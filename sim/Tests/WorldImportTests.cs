@@ -177,6 +177,48 @@ public class WorldImportTests
         Assert.Equal(80, world.worldResources.mainWood[0].amount);
         Assert.Single(world.worldResources.mainOre);
         Assert.Equal(100, world.worldResources.mainOre[0].amount);
+
+        // Version 1 files have no water bodies.
+        Assert.Empty(world.waterBodies);
+    }
+
+    [Fact]
+    public void ParseWorldJson_ReadsWaterBodies()
+    {
+        string godotMapJson = @"{
+            ""format"": ""godot-2d-map"",
+            ""version"": 2,
+            ""mapName"": ""Tidewater"",
+            ""worldSize"": 4,
+            ""seed"": 7,
+            ""blockTypes"": [
+                [3, 3, 3, 3],
+                [3, 4, 4, 3],
+                [3, 4, 2, 3],
+                [3, 3, 3, 3]
+            ],
+            ""territories"": [],
+            ""ocean"": {""name"": ""Ocean"", ""x"": 0, ""y"": 0, ""number"": -1, ""blocks"": [], ""keyLocations"": []},
+            ""rivers"": [],
+            ""riverBlocks"": [],
+            ""forests"": [],
+            ""waterBodies"": [
+                {""name"": ""Ocean"", ""type"": ""Ocean"", ""x"": 0, ""y"": 0, ""size"": 2, ""deepest"": ""Deepwater"", ""blocks"": [[0, 0], [0, 1]]},
+                {""name"": ""Crystal Pond"", ""type"": ""Pond"", ""x"": 2, ""y"": 2, ""size"": 1, ""deepest"": ""Shallowwater"", ""blocks"": [[2, 2]]}
+            ],
+            ""resources"": {}
+        }";
+
+        World world = Json.ParseWorldJson(godotMapJson);
+
+        Assert.Equal(2, world.waterBodies.Count);
+        var pond = world.FindWaterBody(2, 2);
+        Assert.NotNull(pond);
+        Assert.Equal("Crystal Pond", pond.name);
+        Assert.Equal("Pond", pond.type);
+        Assert.Equal("Shallowwater", pond.deepest);
+        Assert.Equal("Ocean", world.FindWaterBody(0, 1).type);
+        Assert.Null(world.FindWaterBody(1, 1));
     }
 
     [Fact]

@@ -39,6 +39,11 @@ public static class TileInspectorFormatter
         sb.AppendLine($"[b]Elevation Tier:[/b] {GetElevationTier(block.blockType)}");
 
         var geoFeatures = new List<string>();
+        var waterBody = world.FindWaterBody(x, y);
+        if (waterBody != null)
+        {
+            geoFeatures.Add($"Water Body: [color=#56b6c2]{waterBody.name}[/color] ({waterBody.type}, {waterBody.blocks?.Count ?? 0} tiles)");
+        }
         if (block.isOcean)
         {
             string oceanName = !string.IsNullOrEmpty(world.ocean?.name) ? world.ocean.name : "Great Ocean";

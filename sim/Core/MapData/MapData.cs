@@ -227,6 +227,20 @@ public static class MapData
         }
     }
 
+    /// <summary>
+    /// One connected body of water from the map generator (godot-2d-map version 2+).
+    /// type is "Ocean", "Pond", "Lagoon", "Inland Sea" or "Lake".
+    /// </summary>
+    public class WaterBody
+    {
+        public string name = "";
+        public string type = "";
+        public int x;
+        public int y;
+        public string deepest = "";
+        public List<GenericCoordinate> blocks = new List<GenericCoordinate>();
+    }
+
     public class World
     {
         public string mapName;
@@ -240,6 +254,23 @@ public static class MapData
         public List<GenericArea> forests;
         public List<GenericCoordinate> forestBlocks;
         public ResourceList worldResources;
+        // Every body of water and its type; empty for maps older than godot-2d-map version 2.
+        public List<WaterBody> waterBodies = new List<WaterBody>();
+
+        /// <summary>The water body containing tile (x, y), or null.</summary>
+        public WaterBody FindWaterBody(int x, int y)
+        {
+            if (waterBodies == null) return null;
+            foreach (var body in waterBodies)
+            {
+                if (body.blocks == null) continue;
+                foreach (var b in body.blocks)
+                {
+                    if (b.x == x && b.y == y) return body;
+                }
+            }
+            return null;
+        }
 
         public World(int size)
         {

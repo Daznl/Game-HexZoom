@@ -147,6 +147,27 @@ public class TileInspectorTests
     }
 
     [Fact]
+    public void FormatTileDetails_WaterBody_ShowsNameAndType()
+    {
+        var (manager, world) = CreateTestWorld(20);
+        world.waterBodies.Add(new WaterBody
+        {
+            name = "Crystal Lagoon",
+            type = "Lagoon",
+            x = 5,
+            y = 6,
+            deepest = "Shallowwater",
+            blocks = new List<GenericCoordinate> { new GenericCoordinate(5, 6), new GenericCoordinate(4, 6) }
+        });
+
+        string waterText = TileInspectorFormatter.FormatTileDetails(manager, 5, 6);
+        Assert.Contains("Water Body: [color=#56b6c2]Crystal Lagoon[/color] (Lagoon, 2 tiles)", waterText);
+
+        string landText = TileInspectorFormatter.FormatTileDetails(manager, 7, 7);
+        Assert.DoesNotContain("Water Body:", landText);
+    }
+
+    [Fact]
     public void FormatTileDetails_CivilizationBuilding_DisplaysOwnerAndType()
     {
         var (manager, world) = CreateTestWorld(20);

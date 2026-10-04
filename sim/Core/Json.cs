@@ -477,6 +477,24 @@ public class Json
         world.forests = ParseAreaList(root["forests"] as JArray);
         world.forestBlocks = new List<GenericCoordinate>();
 
+        // waterBodies (version 2+): every body of water and its type
+        world.waterBodies = new List<MapData.WaterBody>();
+        if (root["waterBodies"] is JArray waterBodies)
+        {
+            foreach (var wbToken in waterBodies)
+            {
+                world.waterBodies.Add(new MapData.WaterBody
+                {
+                    name = wbToken["name"]?.ToString() ?? "",
+                    type = wbToken["type"]?.ToString() ?? "",
+                    x = wbToken["x"]?.Value<int>() ?? 0,
+                    y = wbToken["y"]?.Value<int>() ?? 0,
+                    deepest = wbToken["deepest"]?.ToString() ?? "",
+                    blocks = ParseCoordinateList(wbToken["blocks"] as JArray),
+                });
+            }
+        }
+
         // worldResources
         world.worldResources = ParseResourceList(root["resources"] ?? root["worldResources"]);
 

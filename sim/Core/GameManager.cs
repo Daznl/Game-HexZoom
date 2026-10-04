@@ -88,11 +88,27 @@ public class GameManager
 
     public void LoadWorld()
     {
+        LoadWorld("world1");
+    }
 
-        LoadedWorld = json.LoadGameData("world1");
+    public void LoadWorld(string worldName)
+    {
+        LoadedWorld = json.LoadGameData(worldName);
+        if (LoadedWorld != null)
+        {
+            UpdateMapInformation(LoadedWorld);
+            SetLoadedWorld(LoadedWorld);
+        }
+    }
 
-        UpdateMapInformation(LoadedWorld);
-        SetLoadedWorld(LoadedWorld);
+    public void LoadWorld(MapData.World world)
+    {
+        if (world != null)
+        {
+            LoadedWorld = world;
+            UpdateMapInformation(LoadedWorld);
+            SetLoadedWorld(LoadedWorld);
+        }
     }
 
     public void UpdateMapInformation(World world)

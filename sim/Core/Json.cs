@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using RaceProgression.Compat;
@@ -27,9 +28,48 @@ public class Json
         SaveDirectory = saveDirectory;
     }
 
+    public class SavedWorldInfo
+    {
+        public string Name { get; set; }
+        public string FilePath { get; set; }
+        public int WorldSize { get; set; }
+        public int TerritoryCount { get; set; }
+        public int Seed { get; set; }
+        public DateTime LastModified { get; set; }
+        public bool IsBundled { get; set; }
+    }
+
+    public class SimulationSaveInfo
+    {
+        public string WorldName { get; set; }
+        public string WorldFilePath { get; set; }
+        public int Year { get; set; }
+        public int Month { get; set; }
+        public int Day { get; set; }
+        public string SavedDate { get; set; }
+        public List<RaceSaveSummary> Races { get; set; } = new List<RaceSaveSummary>();
+    }
+
+    public class RaceSaveSummary
+    {
+        public string RaceName { get; set; }
+        public int Population { get; set; }
+        public int Houses { get; set; }
+        public int Towns { get; set; }
+        public float Food { get; set; }
+        public float Wood { get; set; }
+        public float Ore { get; set; }
+    }
+
     public string GetSavePath(string fileName)
     {
-        return Path.Combine(SaveDirectory, fileName + ".json");
+        if (string.IsNullOrWhiteSpace(fileName)) return SaveDirectory;
+        if (Path.IsPathRooted(fileName))
+        {
+            return fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? fileName : fileName + ".json";
+        }
+        string withExt = fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? fileName : fileName + ".json";
+        return Path.Combine(SaveDirectory, withExt);
     }
 
     public void SaveGameData(MapData.World world, string fileName)
@@ -53,6 +93,23 @@ public class Json
         }
     }
 
+    public void SaveSimulationState(SimulationSaveInfo saveInfo, string saveFileName)
+    {
+        try
+        {
+            string savesDir = Path.Combine(SaveDirectory, "saves");
+            Directory.CreateDirectory(savesDir);
+            string savePath = Path.Combine(savesDir, saveFileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? saveFileName : saveFileName + ".json");
+            string json = JsonConvert.SerializeObject(saveInfo, Formatting.Indented);
+            File.WriteAllText(savePath, json);
+            Debug.Log($"Simulation saved to: {savePath}");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("Error saving simulation state: " + ex.Message);
+        }
+    }
+
     public MapData.World LoadGameData(string fileName)
     {
         try
@@ -64,12 +121,24 @@ public class Json
             {
                 jsonData = File.ReadAllText(loadPath);
             }
-            else if (FallbackLoader != null)
+            else
             {
-                jsonData = FallbackLoader(fileName);
-                if (jsonData != null)
+                // Check in worlds/ subfolder
+                string cleanName = Path.GetFileName(fileName);
+                string inWorlds = Path.Combine(SaveDirectory, "worlds", cleanName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? cleanName : cleanName + ".json");
+                if (File.Exists(inWorlds))
                 {
-                    Debug.Log($"No {loadPath}; using the bundled {fileName}.json");
+                    loadPath = inWorlds;
+                    jsonData = File.ReadAllText(loadPath);
+                }
+                else if (FallbackLoader != null)
+                {
+                    string fallbackKey = Path.GetFileNameWithoutExtension(fileName);
+                    jsonData = FallbackLoader(fallbackKey);
+                    if (jsonData != null)
+                    {
+                        Debug.Log($"No {loadPath}; using the bundled {fallbackKey}.json");
+                    }
                 }
             }
 
@@ -86,6 +155,78 @@ public class Json
             Debug.LogError("Error loading game data: " + ex.Message);
             return null;
         }
+    }
+
+    public List<SavedWorldInfo> ListSavedWorlds(string extraDirectory = null)
+    {
+        var result = new List<SavedWorldInfo>();
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void ScanDirectory(string dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
+            foreach (string file in Directory.GetFiles(dir, "*.json"))
+            {
+                if (seenPaths.Contains(file)) continue;
+                seenPaths.Add(file);
+                try
+                {
+                    string text = File.ReadAllText(file);
+                    var token = JToken.Parse(text);
+                    if (token is JObject obj)
+                    {
+                        string mapName = obj["mapName"]?.ToString() ?? Path.GetFileNameWithoutExtension(file);
+                        int worldSize = obj["worldSize"]?.Value<int>() ?? 0;
+                        int seed = obj["seed"]?.Value<int>() ?? 0;
+                        int territoryCount = (obj["territories"] as JArray)?.Count ?? (obj["World"]?["territory"] as JArray)?.Count ?? 0;
+
+                        if (worldSize > 0 || obj["World"] != null || obj["blockTypes"] != null)
+                        {
+                            result.Add(new SavedWorldInfo
+                            {
+                                Name = mapName,
+                                FilePath = file,
+                                WorldSize = worldSize,
+                                TerritoryCount = territoryCount,
+                                Seed = seed,
+                                LastModified = File.GetLastWriteTime(file),
+                                IsBundled = false
+                            });
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        // 1. Check user://worlds/
+        ScanDirectory(Path.Combine(SaveDirectory, "worlds"));
+
+        // 2. Check user:// root
+        ScanDirectory(SaveDirectory);
+
+        // 3. Check extra directory (e.g. map-generator/out/)
+        if (!string.IsNullOrWhiteSpace(extraDirectory))
+        {
+            ScanDirectory(extraDirectory);
+        }
+
+        // 4. Ensure bundled world1 is included
+        if (FallbackLoader != null && !result.Any(w => w.Name == "Galathia" || Path.GetFileNameWithoutExtension(w.FilePath).Equals("world1", StringComparison.OrdinalIgnoreCase)))
+        {
+            result.Insert(0, new SavedWorldInfo
+            {
+                Name = "Galathia (Bundled)",
+                FilePath = "world1",
+                WorldSize = 100,
+                TerritoryCount = 5,
+                Seed = 42,
+                LastModified = DateTime.MinValue,
+                IsBundled = true
+            });
+        }
+
+        return result;
     }
 
     public static MapData.World ParseWorldJson(string jsonData)

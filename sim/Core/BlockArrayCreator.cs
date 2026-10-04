@@ -18,17 +18,19 @@ public class BlockArrayCreator
         {
             for (int j = 0; j < mapSize; j++)
             {
-                bool isBlockRiver = world.riverBlockDataArray[i, j].isRiver;
-                RiverBlockData riverData = world.riverBlockDataArray[i, j];
+                Blocktype bt = world.worldBlockTypesArray[i, j];
+                bool isWater = (bt == Blocktype.Water || bt == Blocktype.Shallowwater || bt == Blocktype.Deepwater);
+                bool isBlockRiver = !isWater && world.riverBlockDataArray[i, j].isRiver;
+                RiverBlockData riverData = isBlockRiver ? world.riverBlockDataArray[i, j] : default(RiverBlockData);
 
                 loadedMapBlocks[i, j] = new Block
                 {
                     Coordinate = new GenericCoordinate(i, j),
-                    blockType = world.worldBlockTypesArray[i, j],
+                    blockType = bt,
                     isOcean = false,
                     ocean = -1,
                     isRiver = isBlockRiver,
-                    river = isBlockRiver ? riverData : default(RiverBlockData)
+                    river = riverData
                 };
             }
         }

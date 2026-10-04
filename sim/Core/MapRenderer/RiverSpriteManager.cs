@@ -33,35 +33,80 @@ public class RiverSpriteManager
     public string riverQuadSprite = "riverQuadSprite";
     public string DetermineSprite(RiverBlockData riverData)
     {
-        string riverSprite;
-        if (riverData.secondMergeDirection != MapData.Direction.NoDirection)
+        var dirs = new List<MapData.Direction>(4);
+        void AddDir(MapData.Direction d)
         {
-            riverSprite = riverQuadSprite;
-        }
-        else
-        {
-            if (riverData.firstMergeDirection != MapData.Direction.NoDirection)
+            if (d != MapData.Direction.NoDirection && !dirs.Contains(d))
             {
-                riverSprite = RiverMerger(riverData);
-            }
-            else
-            {
-                if (riverData.previousRiverDirection == MapData.Direction.NoDirection)
-                {
-                    riverSprite = RiverStart(riverData);
-                }
-                else if (riverData.nextRiverDirection == MapData.Direction.NoDirection)
-                {
-                    riverSprite = RiverEnd(riverData);
-                }
-                else
-                {
-                    riverSprite = RiverStandard(riverData);
-                }
+                dirs.Add(d);
             }
         }
 
-        return riverSprite;
+        AddDir(riverData.previousRiverDirection);
+        AddDir(riverData.nextRiverDirection);
+        AddDir(riverData.firstMergeDirection);
+        AddDir(riverData.secondMergeDirection);
+
+        if (dirs.Count >= 4)
+        {
+            return riverQuadSprite;
+        }
+
+        if (dirs.Count == 3)
+        {
+            return RiverMergerDirs(dirs);
+        }
+
+        if (dirs.Count == 2)
+        {
+            return RiverStandard(new RiverBlockData
+            {
+                previousRiverDirection = dirs[0],
+                nextRiverDirection = dirs[1]
+            });
+        }
+
+        if (dirs.Count == 1)
+        {
+            if (riverData.previousRiverDirection == MapData.Direction.NoDirection)
+            {
+                return RiverStart(new RiverBlockData { nextRiverDirection = dirs[0] });
+            }
+            else if (riverData.nextRiverDirection == MapData.Direction.NoDirection)
+            {
+                return RiverEnd(new RiverBlockData { previousRiverDirection = dirs[0] });
+            }
+            else
+            {
+                return riverData.nextRiverDirection != MapData.Direction.NoDirection
+                    ? RiverStart(new RiverBlockData { nextRiverDirection = dirs[0] })
+                    : RiverEnd(new RiverBlockData { previousRiverDirection = dirs[0] });
+            }
+        }
+
+        return null;
+    }
+
+    private string RiverMergerDirs(List<MapData.Direction> dirs)
+    {
+        if (!dirs.Contains(MapData.Direction.right))
+        {
+            return riverTripleSprite2;
+        }
+        if (!dirs.Contains(MapData.Direction.left))
+        {
+            return riverTripleSprite;
+        }
+        if (!dirs.Contains(MapData.Direction.up))
+        {
+            return riverTripleSprite3;
+        }
+        if (!dirs.Contains(MapData.Direction.down))
+        {
+            return riverTripleSprite1;
+        }
+        Debug.LogError("merge river sprite error");
+        return null;
     }
 
     public string RiverStart(RiverBlockData riverData)
@@ -120,37 +165,24 @@ public class RiverSpriteManager
 
     public string RiverMerger(RiverBlockData riverData)
     {
-        string riverSprite;
-        if (riverData.previousRiverDirection != MapData.Direction.right &&
-            riverData.nextRiverDirection != MapData.Direction.right &&
-            riverData.firstMergeDirection != MapData.Direction.right)
+        var dirs = new List<MapData.Direction>(4);
+        void AddDir(MapData.Direction d)
         {
-            riverSprite = riverTripleSprite2;
+            if (d != MapData.Direction.NoDirection && !dirs.Contains(d))
+            {
+                dirs.Add(d);
+            }
         }
-        else if (riverData.previousRiverDirection != MapData.Direction.left &&
-            riverData.nextRiverDirection != MapData.Direction.left &&
-            riverData.firstMergeDirection != MapData.Direction.left)
+        AddDir(riverData.previousRiverDirection);
+        AddDir(riverData.nextRiverDirection);
+        AddDir(riverData.firstMergeDirection);
+        AddDir(riverData.secondMergeDirection);
+
+        if (dirs.Count == 3)
         {
-            riverSprite = riverTripleSprite;
+            return RiverMergerDirs(dirs);
         }
-        else if (riverData.previousRiverDirection != MapData.Direction.up &&
-            riverData.nextRiverDirection != MapData.Direction.up &&
-            riverData.firstMergeDirection != MapData.Direction.up)
-        {
-            riverSprite = riverTripleSprite3;
-        }
-        else if (riverData.previousRiverDirection != MapData.Direction.down &&
-            riverData.nextRiverDirection != MapData.Direction.down &&
-            riverData.firstMergeDirection != MapData.Direction.down)
-        {
-            riverSprite = riverTripleSprite1;
-        }
-        else
-        {
-            Debug.LogError("merge river sprite error");
-            riverSprite = null;
-        }
-        return riverSprite;
+        return DetermineSprite(riverData);
     }
 
     public string RiverStandard(RiverBlockData riverData)

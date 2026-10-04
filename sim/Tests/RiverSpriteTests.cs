@@ -34,5 +34,11 @@ public class RiverSpriteTests
         var manager = new RiverSpriteManager();
         Assert.Equal("riverQuadSprite", manager.DetermineSprite(River(Direction.up, Direction.down, Direction.left, Direction.right)));
         Assert.Equal("riverTripleSprite2", manager.DetermineSprite(River(Direction.up, Direction.down, Direction.left)));
+
+        // 2-connection river blocks with merge directions must return straight or bend, never triple
+        Assert.Equal("riverBendSpriteUR", manager.DetermineSprite(River(Direction.NoDirection, Direction.down, Direction.left)));
+        Assert.Equal("riverBendSprite", manager.DetermineSprite(River(Direction.NoDirection, Direction.down, Direction.right)));
+        Assert.Equal("riverBendSpriteDL", manager.DetermineSprite(River(Direction.up, Direction.NoDirection, Direction.right)));
+        Assert.Equal("riverStraightSprite", manager.DetermineSprite(River(Direction.up, Direction.down, Direction.down)));
     }
 }

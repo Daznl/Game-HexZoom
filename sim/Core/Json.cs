@@ -237,26 +237,180 @@ public class Json
             return null;
         }
 
+        MapData.World world = null;
         var token = JToken.Parse(jsonData);
         if (token is JObject obj)
         {
             // Detect format: godot-2d-map (new format)
             if (obj["format"]?.ToString() == "godot-2d-map" || (obj["World"] == null && obj["blockTypes"] != null))
             {
-                return ParseGodot2DMap(obj);
+                world = ParseGodot2DMap(obj);
             }
-
             // Legacy Unity save: {"World": { ... }}
-            if (obj["World"] is JObject)
+            else if (obj["World"] is JObject)
             {
                 var container = JsonConvert.DeserializeObject<SaveDataContainer>(jsonData);
-                return container?.World;
+                world = container?.World;
             }
         }
 
-        // Default fallback
-        var fallbackContainer = JsonConvert.DeserializeObject<SaveDataContainer>(jsonData);
-        return fallbackContainer?.World;
+        if (world == null)
+        {
+            // Default fallback
+            var fallbackContainer = JsonConvert.DeserializeObject<SaveDataContainer>(jsonData);
+            world = fallbackContainer?.World;
+        }
+
+        if (world != null)
+        {
+            ScrubRiversOnWater(world);
+            CleanRiverBlockConnections(world);
+        }
+
+        return world;
+    }
+
+    private static void ScrubRiversOnWater(MapData.World world)
+    {
+        if (world.worldBlockTypesArray == null) return;
+        int size = world.worldSize;
+
+        if (world.riverBlockDataArray != null)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                for (int y = 0; y < size; y++)
+                {
+                    Blocktype bt = world.worldBlockTypesArray[x, y];
+                    if (bt == Blocktype.Water || bt == Blocktype.Shallowwater || bt == Blocktype.Deepwater)
+                    {
+                        world.riverBlockDataArray[x, y] = default(RiverBlockData);
+                    }
+                }
+            }
+        }
+
+        if (world.territory != null)
+        {
+            foreach (var t in world.territory)
+            {
+                if (t.rivers != null)
+                {
+                    t.rivers.RemoveAll(r =>
+                    {
+                        if (r.x < 0 || r.x >= size || r.y < 0 || r.y >= size) return false;
+                        Blocktype bt = world.worldBlockTypesArray[r.x, r.y];
+                        return bt == Blocktype.Water || bt == Blocktype.Shallowwater || bt == Blocktype.Deepwater;
+                    });
+                }
+            }
+        }
+    }
+
+    private static void CleanRiverBlockConnections(MapData.World world)
+    {
+        if (world.worldBlockTypesArray == null || world.riverBlockDataArray == null) return;
+        int size = world.worldSize;
+
+        for (int x = 0; x < size; x++)
+        {
+            for (int y = 0; y < size; y++)
+            {
+                RiverBlockData rb = world.riverBlockDataArray[x, y];
+                if (!rb.isRiver) continue;
+
+                bool IsWaterOrOutOfBounds(int nx, int ny)
+                {
+                    if (nx < 0 || nx >= size || ny < 0 || ny >= size) return true;
+                    Blocktype bt = world.worldBlockTypesArray[nx, ny];
+                    return bt == Blocktype.Water || bt == Blocktype.Shallowwater || bt == Blocktype.Deepwater;
+                }
+
+                (int nx, int ny) Step(int cx, int cy, Direction d) => d switch
+                {
+                    Direction.right => (cx + 1, cy),
+                    Direction.left => (cx - 1, cy),
+                    Direction.up => (cx, cy + 1),
+                    Direction.down => (cx, cy - 1),
+                    _ => (cx, cy)
+                };
+
+                // Merge directions cannot point to water or outside bounds
+                if (rb.firstMergeDirection != Direction.NoDirection)
+                {
+                    var (mx, my) = Step(x, y, rb.firstMergeDirection);
+                    if (IsWaterOrOutOfBounds(mx, my))
+                    {
+                        rb.firstMergeDirection = Direction.NoDirection;
+                    }
+                }
+
+                if (rb.secondMergeDirection != Direction.NoDirection)
+                {
+                    var (m2x, m2y) = Step(x, y, rb.secondMergeDirection);
+                    if (IsWaterOrOutOfBounds(m2x, m2y))
+                    {
+                        rb.secondMergeDirection = Direction.NoDirection;
+                    }
+                }
+
+                // If first merge is NoDirection but second merge is present, promote second to first
+                if (rb.firstMergeDirection == Direction.NoDirection && rb.secondMergeDirection != Direction.NoDirection)
+                {
+                    rb.firstMergeDirection = rb.secondMergeDirection;
+                    rb.secondMergeDirection = Direction.NoDirection;
+                }
+
+                // Collect unique non-NoDirection directions
+                var dirs = new List<Direction>(4);
+                void AddDir(Direction d)
+                {
+                    if (d != Direction.NoDirection && !dirs.Contains(d))
+                        dirs.Add(d);
+                }
+                AddDir(rb.previousRiverDirection);
+                AddDir(rb.nextRiverDirection);
+                AddDir(rb.firstMergeDirection);
+                AddDir(rb.secondMergeDirection);
+
+                if (dirs.Count <= 2)
+                {
+                    rb.firstMergeDirection = Direction.NoDirection;
+                    rb.secondMergeDirection = Direction.NoDirection;
+                    if (dirs.Count == 2)
+                    {
+                        if (rb.previousRiverDirection == Direction.NoDirection)
+                        {
+                            rb.previousRiverDirection = dirs[0] == rb.nextRiverDirection ? dirs[1] : dirs[0];
+                        }
+                        else if (rb.nextRiverDirection == Direction.NoDirection)
+                        {
+                            rb.nextRiverDirection = dirs[0] == rb.previousRiverDirection ? dirs[1] : dirs[0];
+                        }
+                    }
+                }
+
+                world.riverBlockDataArray[x, y] = rb;
+            }
+        }
+
+        if (world.territory != null)
+        {
+            foreach (var t in world.territory)
+            {
+                if (t.rivers != null)
+                {
+                    for (int i = 0; i < t.rivers.Count; i++)
+                    {
+                        var tr = t.rivers[i];
+                        if (tr.x >= 0 && tr.x < size && tr.y >= 0 && tr.y < size)
+                        {
+                            t.rivers[i] = world.riverBlockDataArray[tr.x, tr.y];
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static MapData.World ParseGodot2DMap(JObject root)
@@ -299,18 +453,22 @@ public class Json
                 int y = rbToken["y"]?.Value<int>() ?? 0;
                 if (x >= 0 && x < worldSize && y >= 0 && y < worldSize)
                 {
-                    world.riverBlockDataArray[x, y] = new RiverBlockData
+                    Blocktype bt = world.worldBlockTypesArray != null ? world.worldBlockTypesArray[x, y] : Blocktype.Nothing;
+                    if (bt != Blocktype.Water && bt != Blocktype.Shallowwater && bt != Blocktype.Deepwater)
                     {
-                        x = x,
-                        y = y,
-                        isRiver = true,
-                        riverNumber = rbToken["riverNumber"]?.Value<int>() ?? -1,
-                        internalRiverNumber = rbToken["internalRiverNumber"]?.Value<int>() ?? 0,
-                        previousRiverDirection = ParseDirection(rbToken["previousDirection"] ?? rbToken["previousRiverDirection"]),
-                        nextRiverDirection = ParseDirection(rbToken["nextDirection"] ?? rbToken["nextRiverDirection"]),
-                        firstMergeDirection = ParseDirection(rbToken["firstMergeDirection"]),
-                        secondMergeDirection = ParseDirection(rbToken["secondMergeDirection"])
-                    };
+                        world.riverBlockDataArray[x, y] = new RiverBlockData
+                        {
+                            x = x,
+                            y = y,
+                            isRiver = true,
+                            riverNumber = rbToken["riverNumber"]?.Value<int>() ?? -1,
+                            internalRiverNumber = rbToken["internalRiverNumber"]?.Value<int>() ?? 0,
+                            previousRiverDirection = ParseDirection(rbToken["previousDirection"] ?? rbToken["previousRiverDirection"]),
+                            nextRiverDirection = ParseDirection(rbToken["nextDirection"] ?? rbToken["nextRiverDirection"]),
+                            firstMergeDirection = ParseDirection(rbToken["firstMergeDirection"]),
+                            secondMergeDirection = ParseDirection(rbToken["secondMergeDirection"])
+                        };
+                    }
                 }
             }
         }
@@ -356,18 +514,26 @@ public class Json
                 {
                     foreach (var rToken in tRivers)
                     {
-                        territory.rivers.Add(new RiverBlockData
+                        int rx = rToken["x"]?.Value<int>() ?? 0;
+                        int ry = rToken["y"]?.Value<int>() ?? 0;
+                        Blocktype rbt = (rx >= 0 && rx < worldSize && ry >= 0 && ry < worldSize && world.worldBlockTypesArray != null)
+                            ? world.worldBlockTypesArray[rx, ry]
+                            : Blocktype.Nothing;
+                        if (rbt != Blocktype.Water && rbt != Blocktype.Shallowwater && rbt != Blocktype.Deepwater)
                         {
-                            x = rToken["x"]?.Value<int>() ?? 0,
-                            y = rToken["y"]?.Value<int>() ?? 0,
-                            isRiver = true,
-                            riverNumber = rToken["riverNumber"]?.Value<int>() ?? -1,
-                            internalRiverNumber = rToken["internalRiverNumber"]?.Value<int>() ?? 0,
-                            previousRiverDirection = ParseDirection(rToken["previousDirection"] ?? rToken["previousRiverDirection"]),
-                            nextRiverDirection = ParseDirection(rToken["nextDirection"] ?? rToken["nextRiverDirection"]),
-                            firstMergeDirection = ParseDirection(rToken["firstMergeDirection"]),
-                            secondMergeDirection = ParseDirection(rToken["secondMergeDirection"])
-                        });
+                            territory.rivers.Add(new RiverBlockData
+                            {
+                                x = rx,
+                                y = ry,
+                                isRiver = true,
+                                riverNumber = rToken["riverNumber"]?.Value<int>() ?? -1,
+                                internalRiverNumber = rToken["internalRiverNumber"]?.Value<int>() ?? 0,
+                                previousRiverDirection = ParseDirection(rToken["previousDirection"] ?? rToken["previousRiverDirection"]),
+                                nextRiverDirection = ParseDirection(rToken["nextDirection"] ?? rToken["nextRiverDirection"]),
+                                firstMergeDirection = ParseDirection(rToken["firstMergeDirection"]),
+                                secondMergeDirection = ParseDirection(rToken["secondMergeDirection"])
+                            });
+                        }
                     }
                 }
 

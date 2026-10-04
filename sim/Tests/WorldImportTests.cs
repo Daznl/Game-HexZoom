@@ -264,4 +264,78 @@ public class WorldImportTests
             : new Newtonsoft.Json.Linq.JValue(input.ToString());
         Assert.Equal(expected, Json.ParseDirection(token));
     }
+
+    [Fact]
+    public void WaterTiles_NeverReceiveRiverFlags_EvenIfJsonContainsThem()
+    {
+        string jsonWithRiverOnWater = @"{
+            ""format"": ""godot-2d-map"",
+            ""version"": 1,
+            ""mapName"": ""WaterRiverTest"",
+            ""worldSize"": 3,
+            ""seed"": 42,
+            ""blockTypes"": [
+                [3, 1, 2],
+                [4, 4, 2],
+                [3, 1, 2]
+            ],
+            ""territories"": [
+                {
+                    ""id"": 0,
+                    ""name"": ""Land"",
+                    ""biome"": ""Temperate"",
+                    ""center"": [1, 1],
+                    ""blocks"": [[1, 0], [1, 1]],
+                    ""peaks"": [],
+                    ""mountainRanges"": [],
+                    ""lakes"": [],
+                    ""landConnections"": [],
+                    ""borders"": [],
+                    ""coast"": {""name"": """", ""x"": 0, ""y"": 0, ""number"": -1, ""blocks"": [], ""keyLocations"": []},
+                    ""rivers"": [
+                        {""x"": 0, ""y"": 0, ""riverNumber"": 0, ""nextDirection"": ""right"", ""previousDirection"": ""none""},
+                        {""x"": 1, ""y"": 0, ""riverNumber"": 0, ""nextDirection"": ""none"", ""previousDirection"": ""none""}
+                    ],
+                    ""resources"": {}
+                }
+            ],
+            ""ocean"": {""name"": ""Ocean"", ""x"": 0, ""y"": 0, ""number"": -2, ""blocks"": [[0, 0]], ""keyLocations"": []},
+            ""rivers"": [],
+            ""riverBlocks"": [
+                {""x"": 0, ""y"": 0, ""riverNumber"": 0, ""nextDirection"": ""right"", ""previousDirection"": ""none""},
+                {""x"": 0, ""y"": 1, ""riverNumber"": 0, ""nextDirection"": ""right"", ""previousDirection"": ""none""},
+                {""x"": 0, ""y"": 2, ""riverNumber"": 0, ""nextDirection"": ""right"", ""previousDirection"": ""none""},
+                {""x"": 1, ""y"": 0, ""riverNumber"": 0, ""nextDirection"": ""none"", ""previousDirection"": ""none""}
+            ],
+            ""forests"": [],
+            ""resources"": {}
+        }";
+
+        var world = Json.ParseWorldJson(jsonWithRiverOnWater);
+        Assert.NotNull(world);
+
+        // Water tiles (0,0 is Deepwater=3, 0,1 is Water=1, 0,2 is Shallowwater=2) must have isRiver == false
+        Assert.False(world.riverBlockDataArray[0, 0].isRiver);
+        Assert.False(world.riverBlockDataArray[0, 1].isRiver);
+        Assert.False(world.riverBlockDataArray[0, 2].isRiver);
+        // Land tile (1,0 is Land=4) keeps its river flag
+        Assert.True(world.riverBlockDataArray[1, 0].isRiver);
+
+        // Territory rivers on water must be stripped
+        Assert.DoesNotContain(world.territory[0].rivers, r => r.x == 0 && r.y == 0);
+        Assert.Contains(world.territory[0].rivers, r => r.x == 1 && r.y == 0);
+
+        // BlockArrayCreator must also guarantee no water block has isRiver == true
+        var creator = new BlockArrayCreator();
+        var blocks = creator.CreateBlockArray(world);
+
+        Assert.False(blocks[0, 0].isRiver);
+        Assert.False(blocks[0, 1].isRiver);
+        Assert.False(blocks[0, 2].isRiver);
+        Assert.False(blocks[0, 0].river.isRiver);
+        Assert.False(blocks[0, 1].river.isRiver);
+        Assert.False(blocks[0, 2].river.isRiver);
+        Assert.True(blocks[1, 0].isRiver);
+        Assert.True(blocks[1, 0].river.isRiver);
+    }
 }

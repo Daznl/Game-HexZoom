@@ -16,19 +16,19 @@ This document defines the formal boundary and data interchange contract between 
    - Race Progression core simulation is written in **C# .NET 8** (`Core/`, `Races/`).
 
 3. **Data Contract as the Single Source of Truth:**
-   - The two subsystems communicate solely via the **`godot-2d-map` (version 1)** data contract.
+   - The two subsystems communicate solely via the **`godot-2d-map` (version 2)** data contract.
    - Any modifications made to `map-generator` (algorithms, generation speed, noise, biomes, island generation, UI) **will not break** `race-progression` as long as the generated output conforms to this schema.
 
 ---
 
-## 2. JSON Schema: `godot-2d-map` (Version 1)
+## 2. JSON Schema: `godot-2d-map` (Version 2)
 
 Output format serialized by `map-generator/generator/serializer.gd` and deserialized by `race-progression/Core/Json.cs`:
 
 ```jsonc
 {
   "format": "godot-2d-map",
-  "version": 1,
+  "version": 2,                         // 2 added waterBodies (optional when reading; version-1 files have none)
   "mapName": "Galathia",
   "worldSize": 100,
   "seed": 42,
@@ -42,6 +42,7 @@ Output format serialized by `map-generator/generator/serializer.gd` and deserial
   "rivers": [ Area, ... ],
   "riverBlocks": [ RiverBlock, ... ],   // Sparse list of river tiles
   "forests": [],                        // Optional generic areas
+  "waterBodies": [ WaterBody, ... ],    // Every body of water and its type (version 2+)
   "resources": ResourceList             // All resources distributed across the world
 }
 ```
@@ -65,6 +66,23 @@ Output format serialized by `map-generator/generator/serializer.gd` and deserial
 }
 ```
 
+
+#### WaterBody (version 2+)
+```jsonc
+{
+  "name": "Crystal Lagoon",
+  "type": "Lagoon",              // "Ocean" | "Pond" | "Lagoon" | "Inland Sea" | "Lake"
+  "x": 7,
+  "y": 25,
+  "size": 16,                    // number of tiles
+  "deepest": "Shallowwater",     // deepest block type in the body (a blockTypeNames entry)
+  "blocks": [[7, 25], [8, 25]]   // every tile; each water tile is in exactly one body
+}
+```
+Type rules (in order): Ocean touches the map edge; Pond is enclosed and ≤ 8 tiles; Lagoon is
+enclosed, ≤ 40 tiles, has no deep water and is ≤ 2 land tiles from the ocean; Inland Sea is
+enclosed, ≥ 150 tiles and has deep water; anything else is a Lake. See
+`map-generator/docs/JSON_FORMAT.md`.
 #### Territory
 ```jsonc
 {

@@ -1,0 +1,124 @@
+# Data Contract: Map Generation & Race Progression
+
+This document defines the formal boundary and data interchange contract between **Map Generator** (`map-generator/`) and **Race Progression** (`race-progression/`).
+
+---
+
+## 1. Principles of Isolation
+
+1. **Independent Subsystems:**
+   - `map-generator/` is responsible solely for procedural geography, elevation, biomes, rivers, territories, and natural resources. It has **no knowledge of races, characters, buildings, or population**.
+   - `race-progression/` is responsible for societal simulation (races, characters, jobs, food, housing, expansion, diplomacy). It **does not generate geography**; it only consumes maps.
+
+2. **No Direct Code Dependencies:**
+   - Neither subsystem references or imports code from the other.
+   - Map Generator is written in **GDScript** (`generator/*.gd`).
+   - Race Progression core simulation is written in **C# .NET 8** (`Core/`, `Races/`).
+
+3. **Data Contract as the Single Source of Truth:**
+   - The two subsystems communicate solely via the **`godot-2d-map` (version 1)** data contract.
+   - Any modifications made to `map-generator` (algorithms, generation speed, noise, biomes, island generation, UI) **will not break** `race-progression` as long as the generated output conforms to this schema.
+
+---
+
+## 2. JSON Schema: `godot-2d-map` (Version 1)
+
+Output format serialized by `map-generator/generator/serializer.gd` and deserialized by `race-progression/Core/Json.cs`:
+
+```jsonc
+{
+  "format": "godot-2d-map",
+  "version": 1,
+  "mapName": "Galathia",
+  "worldSize": 100,
+  "seed": 42,
+  "blockTypeNames": [
+    "Nothing", "Water", "Shallowwater", "Deepwater", "Land", "Mountain",
+    "Highland", "Hill", "Peak", "Sand", "Lowland", "DryLand", "Swamp", "Swamplowland"
+  ],
+  "blockTypes": [ [3, 3, ...], ... ],   // blockTypes[x][y] = index into blockTypeNames (x: 0..worldSize-1, y: 0..worldSize-1)
+  "territories": [ Territory, ... ],
+  "ocean": Area,
+  "rivers": [ Area, ... ],
+  "riverBlocks": [ RiverBlock, ... ],   // Sparse list of river tiles
+  "forests": [],                        // Optional generic areas
+  "resources": ResourceList             // All resources distributed across the world
+}
+```
+
+### Coordinate System
+- Coordinates are `[x, y]` integers.
+- `(0, 0)` is at the **bottom-left** with `y` pointing upwards (consistent across data models).
+- Tile rendering engines flip `y` for Godot TileMapLayer rendering: cell `(x, worldSize - 1 - y)`.
+
+### Supporting Data Structures
+
+#### Area
+```jsonc
+{
+  "name": "Lake Mirror",
+  "x": 12,
+  "y": 40,
+  "number": -1,
+  "blocks": [[12, 40], [13, 40]],
+  "keyLocations": [{ "x": 12, "y": 40, "name": "Ironheart Peak" }]
+}
+```
+
+#### Territory
+```jsonc
+{
+  "id": 0,
+  "name": "Territory 0",
+  "biome": "Temperate",          // "Temperate" | "Desert" | "Swamp" | "Mountain" | "Plains" | "Island"
+  "center": [78, 10],
+  "blocks": [[x, y], ...],      // Every tile belonging to this territory
+  "peaks": [{ "x": 75, "y": 12, "name": "Peak Name" }],
+  "mountainRanges": [Area],
+  "lakes": [Area],
+  "landConnections": [1, 2],    // IDs of adjacent territories reachable by land
+  "borders": [Area],            // Border tiles grouped by neighbour ID
+  "coast": Area,                // Coastal land tiles
+  "rivers": [RiverBlock],       // River blocks inside this territory
+  "resources": ResourceList     // Resources inside this territory
+}
+```
+
+#### RiverBlock
+```jsonc
+{
+  "x": 40,
+  "y": 51,
+  "riverNumber": 0,
+  "internalRiverNumber": 3,
+  "previousDirection": "up",     // "none" | "right" | "left" | "up" | "down"
+  "nextDirection": "left",
+  "firstMergeDirection": "none",
+  "secondMergeDirection": "none"
+}
+```
+
+#### ResourceList
+```jsonc
+{
+  "mainFood": [],
+  "bonusFood": [[x, y, amount], ...],
+  "mainWood": [...],
+  "bonusWood": [...],
+  "mainOre": [...],
+  "bonusOre": [...],
+  "luxuryResource": [...]
+}
+```
+
+---
+
+## 3. How Changes Are Verified
+
+- **If modifying `map-generator`**:
+  Run tests: `godot --headless --path map-generator -s res://tests/run_tests.gd`
+  Ensure `test_serializer.gd` passes (lossless round-trip & schema validation).
+
+- **If modifying `race-progression`**:
+  Run tests: `dotnet test race-progression/Tests`
+  Ensure `WorldImportTests.cs` passes (verifies parsing of `godot-2d-map` JSON).

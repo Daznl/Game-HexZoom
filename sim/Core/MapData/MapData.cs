@@ -1,0 +1,274 @@
+using System.Collections.Generic;
+
+// Shared map data: the world format that race progression imports (world1.json).
+// Nothing in here may depend on the Races assembly or on Godot.
+public static class MapData
+{
+    public enum Direction
+    {
+        NoDirection, right, left, up, down,
+    };
+
+    public enum Blocktype
+    {
+        Nothing, Water, Shallowwater, Deepwater, Land, Mountain, Highland,
+        Hill, Peak, Sand, Lowland, DryLand, Swamp, Swamplowland,
+    }
+
+    public class Block
+    {
+        // Unity's per-block Sprite lives in the Godot renderer now, so this class stays engine-free.
+        public GenericCoordinate Coordinate { get; set; }
+        public Blocktype blockType { get; set; }
+        public bool isOcean { get; set; }
+        public int ocean { get; set; }
+        public bool isRiver { get; set; }
+
+        public RiverBlockData river;
+        public bool isLake { get; set; }
+        public int Lake { get; set; }
+        public bool isTerritory { get; set; }
+        public int territory { get; set; }
+        public bool isMountainRange { get; set; }
+        public int mountainRange { get; set; }
+        public bool isCoast { get; set; }
+        public bool hasFood { get; set; }
+        public bool hasBonusFood { get; set; }
+        public bool hasWood { get; set; }
+        public bool hasBonusWood { get; set; }
+        public bool hasMainOre { get; set; }
+        public bool hasBonusOre { get; set; }
+        public bool hasLuxuryResource { get; set; }
+        public int[] resourcesAmount;
+
+        public Block()
+        {
+            resourcesAmount = new int[7]; // Assuming 7 different resources
+
+            // Default values for boolean properties
+            isOcean = false;
+            isRiver = false;
+            isLake = false;
+            isTerritory = false;
+            isMountainRange = false;
+            isCoast = false;
+            hasFood = false;
+            hasBonusFood = false;
+            hasWood = false;
+            hasBonusWood = false;
+            hasMainOre = false;
+            hasBonusOre = false;
+            hasLuxuryResource = false;
+
+            // Default values for integer properties
+            ocean = -1; // Assuming -1 indicates no ocean
+            territory = -1;
+            Lake = -1;
+            mountainRange = -1;
+        }
+    }
+    public class ResourceList
+    {
+        public List<CoordinateWithAmount> mainFood;
+        public List<CoordinateWithAmount> bonusFood;
+        public List<CoordinateWithAmount> mainWood;
+        public List<CoordinateWithAmount> bonusWood;
+        public List<CoordinateWithAmount> mainOre;
+        public List<CoordinateWithAmount> bonusOre;
+        public List<CoordinateWithAmount> luxuryResource;
+
+        public ResourceList()
+        {
+            mainFood = new List<CoordinateWithAmount>();
+            bonusFood = new List<CoordinateWithAmount>();
+            mainWood = new List<CoordinateWithAmount>();
+            bonusWood = new List<CoordinateWithAmount>();
+            mainOre = new List<CoordinateWithAmount>();
+            bonusOre = new List<CoordinateWithAmount>();
+            luxuryResource = new List<CoordinateWithAmount>();
+        }
+    }
+
+    public class Resources
+    {
+        public int food;
+        public int bonusFood;
+        public int mainWood;
+        public int bonusWood;
+        public int mainOre;
+        public int bonusOre;
+        public int luxuryResource;
+    }
+    public class GenericCoordinate : System.IEquatable<GenericCoordinate>
+    {
+        public int x;
+        public int y;
+        public GenericCoordinate(int xVal = 0, int yVal = 0)
+        {
+            x = xVal;
+            y = yVal;
+        }
+
+        public bool Equals(GenericCoordinate other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            if (ReferenceEquals(this, other)) return true;
+            return x == other.x && y == other.y;
+        }
+
+        public override bool Equals(object obj)
+        {
+            if (ReferenceEquals(null, obj)) return false;
+            if (ReferenceEquals(this, obj)) return true;
+            if (obj.GetType() != this.GetType()) return false;
+            return Equals((GenericCoordinate)obj);
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                return (x * 397) ^ y;
+            }
+        }
+    }
+
+    public class CoordinateWithAmount
+    {
+        public int x;
+        public int y;
+        public int amount;
+        public CoordinateWithAmount(int xVal = 0, int yVal = 0, int amountvalue = 0)
+        {
+            x = xVal;
+            y = yVal;
+            amount = amountvalue;
+        }
+    }
+
+    public class GenericLocation
+    {
+        public int x;
+        public int y;
+        public string name;
+
+        public GenericLocation(int xVal = 0, int yVal = 0, string nameVal = "")
+        {
+            x = xVal;
+            y = yVal;
+            name = nameVal;
+        }
+    }
+
+    public class GenericArea
+    {
+        public int x;
+        public int y;
+        public string name;
+        public int number;
+        public List<GenericCoordinate> blocks;
+        public List<GenericLocation> keyLocations;
+
+        public GenericArea(int xVal = 0, int yVal = 0, string nameVal = "")
+        {
+            x = xVal;
+            y = yVal;
+            name = nameVal;
+            blocks = new List<GenericCoordinate>();
+            keyLocations = new List<GenericLocation>();
+        }
+    }
+
+    [System.Serializable]
+    public struct RiverBlockData
+    {
+        public int x;
+        public int y;
+        public bool isRiver;
+        public int riverNumber;
+        public int internalRiverNumber;
+        public Direction previousRiverDirection;
+        public Direction nextRiverDirection;
+        public Direction firstMergeDirection;
+        public Direction secondMergeDirection;
+    }
+
+    public class Territory
+    {
+        public string name;
+        public int id;
+        public GenericCoordinate center;
+        public string biome;
+        public List<GenericCoordinate> blocks;
+        public List<GenericLocation> peaks;
+        public List<GenericArea> mountainRanges;
+        public List<GenericArea> lakes;
+        public List<int> landConnections;
+        public List<GenericArea> borders;
+        public GenericArea coast;
+        public List<RiverBlockData> rivers;
+        public ResourceList TerritoryResources;
+
+        public Territory(GenericCoordinate centerVal, int intid, string continentName, string biomeVal = "Temperate")
+        {
+            name = continentName;
+            landConnections = new List<int>();
+            id = intid; 
+            center = centerVal;
+            biome = biomeVal;
+            blocks = new List<GenericCoordinate>();
+            peaks = new List<GenericLocation>();
+            mountainRanges = new List<GenericArea>();
+            lakes = new List<GenericArea>();
+            coast = new GenericArea();
+            rivers = new List<RiverBlockData>();
+            TerritoryResources = new ResourceList();
+            borders = new List<GenericArea>();
+        }
+    }
+
+    public class World
+    {
+        public string mapName;
+        public int worldSize;
+        public int generationSeed;
+        public Blocktype[,] worldBlockTypesArray;
+        public List<Territory> territory;
+        public GenericArea ocean;
+        public List<GenericArea> rivers;
+        public RiverBlockData[,] riverBlockDataArray;
+        public List<GenericArea> forests;
+        public List<GenericCoordinate> forestBlocks;
+        public ResourceList worldResources;
+
+        public World(int size)
+        {
+            //mapName = FunctionsScript.GetRandomLineFromTextFile("TextFile/RaceNames");
+            worldSize = size;
+            worldBlockTypesArray = new Blocktype[size, size];
+            territory = new List<Territory>();
+            ocean = new GenericArea();
+            rivers = new List<GenericArea>();
+            riverBlockDataArray = new RiverBlockData[size, size];
+            forests = new List<GenericArea>();
+            forestBlocks = new List<GenericCoordinate>();
+            worldResources = new ResourceList();
+        }
+
+        public List<Territory> GetContinents()
+        {
+            return territory;
+        }
+
+        public void SetBlockTypes(Blocktype[,] blockTypes)
+        {
+            for (int i = 0; i < blockTypes.GetLength(0); i++)
+            {
+                for (int j = 0; j < blockTypes.GetLength(1); j++)
+                {
+                    worldBlockTypesArray[i, j] = blockTypes[i, j];
+                }
+            }
+        }
+    }
+}

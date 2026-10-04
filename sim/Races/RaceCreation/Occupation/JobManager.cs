@@ -1,0 +1,351 @@
+using RaceProgression.Compat;
+using System.Collections;
+using System.Collections.Generic;
+using System;
+using System.Linq;
+using static MapData;
+using System.Text;
+
+public class Job
+{
+    //public int JobId { get; private set; }
+
+    public string JobName;
+    public GameResource ResourceType;
+    public int ResourcesGathered;
+    public int Priority;
+    public Character AssignedCharacter;
+
+    // Adjusted constructor
+    public Job(/*int jobId,*/ string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)
+    {
+        //JobId = jobId; // ID is now passed as a parameter
+        JobName = jobName;
+        ResourceType = resourceType;
+        ResourcesGathered = resourcesGathered;
+        Priority = priority;
+        AssignedCharacter = assignedCharacter;
+    }
+}
+public class JobManager
+{
+    private int nextJobId = 1; // Unique job ID generator for this instance
+
+    public List<Job> Jobs;
+    public List<Job> availableJobs;
+    public List<Job> activeJobs;
+
+    public List<Job> activeBuildJobs;
+
+
+    public void Initialise(RaceManager raceManager)
+    {
+        Jobs = new List<Job>();
+        activeJobs = new List<Job>();
+        availableJobs = new List<Job>();
+        activeBuildJobs = new List<Job>();
+
+        CreateJobsAroundSpawn(raceManager);
+    }
+
+    // Tiles that already have gathering jobs, so towns with overlapping land don't double them up.
+    private readonly HashSet<(int x, int y)> workedTiles = new HashSet<(int x, int y)>();
+
+    public void CreateJobsAroundSpawn(/*RaceProperties raceProperties, */RaceManager raceManager)
+    {
+        CreateJobsAround(raceManager, raceManager.spawnPoint.x, raceManager.spawnPoint.y);
+    }
+
+    // Creates gathering jobs on the unworked tiles within walking range of a settlement.
+    // Called for the spawn point and for every completed expansion town.
+    public void CreateJobsAround(RaceManager raceManager, int centreX, int centreY)
+    {
+
+        StringBuilder logBuilder = new StringBuilder();
+        logBuilder.AppendLine($"Creating jobs around {raceManager.raceProperties.RaceName}, position ({centreX}, {centreY})");
+
+        int maxStaminaForMovement = raceManager.raceProperties.Stamina / 2; // Half stamina reserved for the return trip
+
+        for (int x = -maxStaminaForMovement; x <= maxStaminaForMovement; x++)
+        {
+            for (int y = -maxStaminaForMovement; y <= maxStaminaForMovement; y++)
+            {
+                if (x == 0 && y == 0) // Adjust if the spawnPoint is not the center
+                {
+                    continue; // Skip the spawn point itself
+                }
+
+                int adjustedX = centreX + x;
+                int adjustedY = centreY + y;
+
+                // Calculate the total movement cost considering a round trip
+                int totalMovementCost = (Math.Abs(x) + Math.Abs(y)) * 2 * raceManager.raceProperties.MovementCost;
+
+                if (totalMovementCost <= raceManager.raceProperties.Stamina - 1 && workedTiles.Add((adjustedX, adjustedY)))
+                {
+                    // Assuming resources can be gathered with the remaining stamina
+                    int amountOfResourcesGathered = raceManager.raceProperties.Stamina - totalMovementCost;
+
+                    // Check for wood at the current location
+
+                    bool bonusFoodAtLocation = raceManager.allocatedTerritory.TerritoryResources.bonusFood
+                        .Any(food => food.x == adjustedX && food.y == adjustedY);
+
+                    bool mainWoodAtLocation = raceManager.allocatedTerritory.TerritoryResources.mainWood
+                        .Any(wood => wood.x == adjustedX && wood.y == adjustedY);
+
+                    bool bonusWoodAtLocation = raceManager.allocatedTerritory.TerritoryResources.bonusWood
+                        .Any(wood => wood.x == adjustedX && wood.y == adjustedY);
+
+                    bool mainOreAtLocation = raceManager.allocatedTerritory.TerritoryResources.mainOre
+                        .Any(ore => ore.x == adjustedX && ore.y == adjustedY);
+
+                    bool bonusOreAtLocation = raceManager.allocatedTerritory.TerritoryResources.bonusOre
+                        .Any(ore => ore.x == adjustedX && ore.y == adjustedY);
+
+                    bool luxuryResourceAtLocation = raceManager.allocatedTerritory.TerritoryResources.luxuryResource
+                        .Any(luxury => luxury.x == adjustedX && luxury.y == adjustedY);
+
+                    Vector2Int adjustedLocation = new Vector2Int(adjustedX, adjustedY);
+
+                    // Always add a job for food since it's everywhere
+                    AddGatheringJob(null, adjustedLocation, amountOfResourcesGathered, GameResource.MainFood, "food", 0, true, false, logBuilder);
+
+                    AddGatheringJob(mainWoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.MainWood, "main wood", 0, true, false, logBuilder);
+
+                    AddGatheringJob(bonusWoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusWood, "bonus wood", 0, true, false, logBuilder);
+
+                    AddGatheringJob(mainOreAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.MainOre, "main ore", 0, true, false, logBuilder);
+
+                    AddGatheringJob(bonusOreAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusOre, "bonus ore", 0, true, false, logBuilder);
+
+                    AddGatheringJob(luxuryResourceAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.LuxuryResource, "luxury resource", 0, true, false, logBuilder);
+
+                }
+                else
+                {
+                    //Debug.Log($"Position ({adjustedX}, {adjustedY}) is out of reach based on stamina and movement cost.");
+                }
+            }
+        }
+
+        logBuilder.AppendLine($"Finished creating jobs. Total available jobs: {availableJobs.Count}");
+        Debug.Log(logBuilder.ToString());
+    }
+
+
+    public void AddGatheringJob(bool? check, Vector2Int location, int amountOfResourcesGathered, GameResource resourceType, string resourceTag, int priority, bool isResource, bool isBuilding, StringBuilder logBuilder)
+    {
+        if (check == false) return; // Early exit if resource check is false
+
+        string jobTypeDescription = isResource ? "Gathering" : isBuilding ? "Building" : "Generic";
+        string description = $"{jobTypeDescription} {amountOfResourcesGathered} {resourceTag} at ({location.x}, {location.y})";
+
+        // Append the job creation detail to the logBuilder
+        logBuilder.AppendLine($"Adding job for {description}");
+
+        Job newJob = new Job(description, resourceType, amountOfResourcesGathered, priority, null);
+        availableJobs.Add(newJob);
+        Jobs.Add(newJob);
+    }
+
+    public void AddJob(Job job)
+    {
+        availableJobs.Add(job);
+        Jobs.Add(job);
+    }
+
+
+    public void AssignJob(RaceManager raceManager, Character character, Job jobToAssign)
+    {
+        if (jobToAssign == null || character == null)
+        {
+            Debug.LogError("AssignJob: jobToAssign or character is null");
+            return;
+        }
+
+        // Link the job to the character
+        character.Data.job = jobToAssign;
+        jobToAssign.AssignedCharacter = character;
+
+        // Move the job from available to active
+        availableJobs.Remove(jobToAssign);
+        activeJobs.Add(jobToAssign);
+
+        // Update character status
+        raceManager.aliveCharacters.UnEmployed.Remove(character);
+        raceManager.aliveCharacters.Employed.Add(character);
+    }
+
+    public void UnassignJob(RaceManager raceManager, Character character, Job jobToUnassign)
+    {
+        if (jobToUnassign == null || character == null || character.Data.job != jobToUnassign)
+        {
+            Debug.LogError("UnassignJob: jobToUnassign, character, or character's job is null or does not match jobToUnassign");
+            return;
+        }
+
+        // Clear the job assignment from the character
+        character.Data.job = null;
+        jobToUnassign.AssignedCharacter = null;
+
+        // Move the job from active back to available
+        activeJobs.Remove(jobToUnassign);
+        availableJobs.Add(jobToUnassign);
+
+        // Update character status
+        raceManager.aliveCharacters.Employed.Remove(character);
+        raceManager.aliveCharacters.UnEmployed.Add(character);
+    }
+
+    public void RemoveJob(RaceManager raceManager, Job job)
+    {
+        activeJobs.Remove(job);
+        availableJobs.Remove(job);
+        Jobs.Remove(job);
+
+        if (job.AssignedCharacter != null)
+        {
+            Character character = job.AssignedCharacter;
+
+            character.Data.job = null; // Clear the job reference
+
+            // Remove the character from the employed list and add to the unemployed list
+            raceManager.aliveCharacters.Employed.Remove(character);
+            if (!raceManager.aliveCharacters.UnEmployed.Contains(character))
+            {
+                raceManager.aliveCharacters.UnEmployed.Add(character);
+            }
+        }
+
+        Debug.Log($"{job.JobName} removed successfully from all lists.");
+        
+    }
+
+    public void CalculateJobPriority(ResourceManager resourceManager)
+    {
+        StringBuilder logBuilder = new StringBuilder("Job Priorities Calculated:\n");
+
+        // All jobs, not only vacant ones, so priorities of jobs people hold stay current (bug #4).
+        foreach (var job in Jobs)
+        {
+            // Calculate priority based on the type of resource this job gathers
+            switch (job.ResourceType)
+            {
+                case GameResource.MainFood:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.FoodPriority);
+                    break;
+                case GameResource.MainWood:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.WoodPriority);
+                    break;
+                case GameResource.MainOre:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.OrePriority);
+                    break;
+                case GameResource.BonusFood:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.BonusFoodPriority);
+                    break;
+                case GameResource.BonusWood:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.BonusWoodPriority);
+                    break;
+                case GameResource.BonusOre:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.BonusOrePriority);
+                    break;
+                case GameResource.LuxuryResource:
+                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.LuxuryResourcePriority);
+                    break;
+                    // Add any additional resource types here
+            }
+            // Append job priority update to logBuilder
+            logBuilder.AppendLine($"Job '{job.JobName}' updated to {job.Priority}.");
+        }
+
+        // Sort the list of jobs by priority, highest first
+        availableJobs.Sort((job1, job2) => job2.Priority.CompareTo(job1.Priority));
+
+        // Output the final sorted job list priorities
+        //Debug.Log(logBuilder.ToString());
+    }
+
+    public void ReassignJobsBasedOnPriority(RaceManager raceManager)
+    {
+        raceManager.jobManager.availableJobs.Sort((job1, job2) => job2.Priority.CompareTo(job1.Priority)); // Higher first
+        raceManager.jobManager.activeJobs.Sort((job1, job2) => job1.Priority.CompareTo(job2.Priority)); // Lower first
+
+        // Bug #4 fix: move the worker on the *lowest*-priority job (was .Last(), the highest).
+        // Farmers are left alone; BalanceFoodWorkers decides how many the village needs.
+        Job leastImportant = activeJobs.FirstOrDefault(j => j.ResourceType != GameResource.MainFood
+                                                            && j.ResourceType != GameResource.Explorer
+                                                            && j.AssignedCharacter != null);
+        if (raceManager.jobManager.availableJobs.Count > 0 && leastImportant != null &&
+           raceManager.jobManager.availableJobs.First().Priority > leastImportant.Priority)
+        {
+            Character characterToReassign = leastImportant.AssignedCharacter;
+            Job oldJob = characterToReassign.Data.job;
+            Job newJob = raceManager.jobManager.availableJobs.First();
+
+            // First, unassign the old job
+            UnassignJob(raceManager, characterToReassign, oldJob);
+
+            // Then, assign the new job
+            AssignJob(raceManager, characterToReassign, newJob);
+
+            // Debug information after reassignment
+            Debug.Log($"Reassigning Job for {characterToReassign.Data.name}: from '{oldJob.JobName}' to '{newJob.JobName}'. Now works as '{characterToReassign.Data.job.JobName}'.");
+        }
+    }
+
+    // Food first: like a real village, make sure enough people farm to feed everyone plus a
+    // surplus to store for winter (more while the store is below a year's need). Workers are
+    // taken from the unemployed first, then from other gathering, then from building.
+    // Explorers are away and are never pulled back.
+    public const float FoodSurplusTarget = 1.25f;
+    public const float FoodSurplusTargetWhenLow = 1.6f;
+
+    public void BalanceFoodWorkers(RaceManager raceManager)
+    {
+        ResourceManager resources = raceManager.resourceManager;
+        int dailyNeed = raceManager.aliveCharacters.Characters.Count * raceManager.raceProperties.FoodConsumption;
+        bool storeLow = resources.resourceStruct.Food < dailyNeed * raceManager.timeCounter.daysInYear;
+        float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : FoodSurplusTarget);
+
+        int farmed = activeJobs.Where(j => j.ResourceType == GameResource.MainFood).Sum(j => j.ResourcesGathered);
+        while (farmed < target)
+        {
+            Job field = availableJobs.Where(j => j.ResourceType == GameResource.MainFood)
+                                     .OrderByDescending(j => j.ResourcesGathered).FirstOrDefault();
+            if (field == null) return; // all the land is already farmed
+
+            Character worker = raceManager.aliveCharacters.UnEmployed.FirstOrDefault(c => !raceManager.aliveCharacters.OnExpedition.Contains(c))
+                ?? TakeWorkerFrom(raceManager, j => j.ResourceType != GameResource.MainFood && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
+                ?? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder);
+            if (worker == null) return; // nobody left to farm
+
+            AssignJob(raceManager, worker, field);
+            farmed += field.ResourcesGathered;
+        }
+    }
+
+    // Frees the worker on the least productive matching job, or returns null.
+    private Character TakeWorkerFrom(RaceManager raceManager, Func<Job, bool> match)
+    {
+        Job job = activeJobs.Where(j => match(j) && j.AssignedCharacter != null)
+                            .OrderBy(j => j.ResourcesGathered).FirstOrDefault();
+        if (job == null) return null;
+        Character worker = job.AssignedCharacter;
+        UnassignJob(raceManager, worker, job);
+        return worker;
+    }
+
+    public void AssignJobsToUnemployed(RaceManager raceManager)
+    {
+        foreach (Character unemployed in raceManager.aliveCharacters.UnEmployed.ToList()) // Use ToList() to safely modify during iteration
+        {
+            if (raceManager.jobManager.availableJobs.Count > 0)
+            {
+                Job jobToAssign = raceManager.jobManager.availableJobs.First(); // Select the first available job
+                raceManager.jobManager.AssignJob(raceManager, unemployed, jobToAssign);
+            }
+        }
+    }
+
+}

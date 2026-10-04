@@ -1,0 +1,223 @@
+using RaceProgression.Compat;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static BuildingManager;
+
+public class ResourceManager
+{
+    public ResourceStruct resourceStruct;
+
+    // Village food cycle: seasons, a yearly harvest roll, spoilage and hunger.
+    public enum Season { Spring, Summer, Autumn, Winter }
+    public Season CurrentSeason { get; private set; } = Season.Spring;
+    // This year's harvest quality: usually 0.8-1.2, sometimes a poor year at 0.5.
+    public float HarvestFactor { get; private set; } = 1f;
+    public bool IsPoorHarvest => HarvestFactor < 0.75f;
+    // Share of today's food need that couldn't be met (0 = everyone fed, 1 = nobody fed).
+    public float UnfedFraction { get; private set; }
+    // Food production from the fields worked today, before season and harvest scaling.
+    public int BaseFoodProductionRate { get; private set; }
+
+    public const float PoorHarvestChance = 0.1f;
+    public const float PoorHarvestFactor = 0.5f;
+    public const float MonthlySpoilage = 0.02f;
+
+    public void Initialise()
+    {
+        resourceStruct = new ResourceStruct(20000, 0, 0, 0, 0, 0, 0);
+    }
+
+    public static float SeasonFoodMultiplier(Season season) => season switch
+    {
+        Season.Spring => 1.0f,
+        Season.Summer => 1.3f,
+        Season.Autumn => 1.6f, // harvest
+        _ => 0.2f,             // winter
+    };
+
+    // Month of the year 0-11: spring is months 0-2, summer 3-5, autumn 6-8, winter 9-11.
+    public void UpdateSeason(TimeCounter timeCounter)
+    {
+        int monthOfYear = (timeCounter.totalDays % timeCounter.daysInYear) / timeCounter.daysInMonth;
+        CurrentSeason = (Season)(monthOfYear / 3);
+    }
+
+    // Called once a year: good and bad years give each village its own history.
+    public void RollHarvest()
+    {
+        HarvestFactor = Rng.Range(0f, 1f) < PoorHarvestChance ? PoorHarvestFactor : Rng.Range(0.8f, 1.2f);
+    }
+
+    // Called once a month: stored food slowly rots, so villages can't live off one big stockpile.
+    public void ApplySpoilage()
+    {
+        resourceStruct.Food -= (int)(resourceStruct.Food * MonthlySpoilage);
+    }
+
+    public void CalculateProductionAndConsumption(JobManager jobManager, RaceManager raceManager, Town town)
+    {
+        CalculateResourceProductionRate(jobManager);
+        BaseFoodProductionRate = resourceStruct.FoodProductionRate;
+        resourceStruct.FoodProductionRate = (int)Math.Round(BaseFoodProductionRate * SeasonFoodMultiplier(CurrentSeason) * HarvestFactor);
+        resourceStruct.AddResource();
+        CalculateResourceConsumptionRate(raceManager, town);
+
+        int need = resourceStruct.FoodConsumptionRate;
+        UnfedFraction = need > 0 && resourceStruct.Food < need ? 1f - resourceStruct.Food / (float)need : 0f;
+
+        resourceStruct.ConsumeResource();
+    }
+
+    public void CalculateResourceConsumptionRate(RaceManager raceManager, Town town)
+    {
+        CalculateFoodConsumptionRate(raceManager);
+        CalculateWoodConsumptionRate(raceManager, town);
+
+    }
+    public void CalculateFoodConsumptionRate(RaceManager raceManager)
+    {
+        int aliveCharactersCount = 0;
+
+        foreach (var character in raceManager.aliveCharacters.Characters)
+        {
+            aliveCharactersCount++;
+        }
+
+        // Assuming each alive character consumes 1 unit of food per time period
+        // Adjust the consumption rate per character as necessary
+        resourceStruct.FoodConsumptionRate = (int)(aliveCharactersCount * raceManager.raceProperties.FoodConsumption * raceManager.foodConsumptionModifier);
+    }
+
+    public void CalculateWoodConsumptionRate(RaceManager raceManager, Town town)
+    {
+        int totalWoodConsumed = 0;
+
+        // Building sites in every town use wood, not only the starting town's.
+        foreach (Construction construction in raceManager.buildingManager.AllTowns.SelectMany(t => t.constructionsInProgress))
+        {
+            // Iterate through each job within the construction
+            foreach (Job job in construction.jobs)
+            {
+                if (raceManager.jobManager.activeJobs.Contains(job))
+                {
+                    int workerStamina = raceManager.raceProperties.Stamina; // Assuming this is a fixed value per worker per day
+                    totalWoodConsumed += workerStamina; // Assuming 1 wood is consumed per stamina point used
+                }
+            }
+        }
+
+        resourceStruct.WoodConsumptionRate = totalWoodConsumed;
+    }
+    public void CalculateResourceProductionRate(JobManager jobManager)
+    {
+        int totalFoodProduction = 0;
+        int totalWoodProduction = 0;
+        int totalOreProduction = 0;
+        int totalBonusFoodProduction = 0;
+        int totalBonusWoodProduction = 0;
+        int totalBonusOreProduction = 0;
+        int totalLuxuryResourceProduction = 0;
+
+        foreach (Job job in jobManager.activeJobs)
+        {
+            switch (job.ResourceType)
+            {
+                case GameResource.MainFood:
+                    totalFoodProduction += job.ResourcesGathered;
+                    break;
+                case GameResource.MainWood:
+                    totalWoodProduction += job.ResourcesGathered;
+                    break;
+                case GameResource.MainOre:
+                    totalOreProduction += job.ResourcesGathered;
+                    break;
+                case GameResource.BonusFood:
+                    totalBonusFoodProduction += job.ResourcesGathered;
+                    break;
+                case GameResource.BonusWood:
+                    totalBonusWoodProduction += job.ResourcesGathered;
+                    break;
+                case GameResource.BonusOre:
+                    totalBonusOreProduction += job.ResourcesGathered;
+                    break;
+                case GameResource.LuxuryResource:
+                    totalLuxuryResourceProduction += job.ResourcesGathered;
+                    break;
+                default:
+                    // Handle any cases that might have been missed
+                    break;
+            }
+        }
+
+        // Update the resourceStruct with the calculated production rates
+        resourceStruct = resourceStruct.SetAllResourceProductionRates(totalFoodProduction,
+            totalWoodProduction, totalOreProduction, totalBonusFoodProduction, totalBonusWoodProduction,
+            totalBonusOreProduction, totalLuxuryResourceProduction);
+    }
+
+    public void DetermineFoodState(RaceManager raceManager)
+    {
+        float min = 0.1f;
+        float half = 0.5f;
+        float low = 0.75f;
+        float standard = 1.0f;
+        float veryHigh = 1.5f;
+        float twice = 2.0f;
+
+
+
+        // Food state is judged per person: how many days the stock would feed everyone at the
+        // normal rate. (Fixed thresholds meant a big race counted as well fed on the same stock
+        // that fed a small one.)
+        int alive = raceManager.aliveCharacters.Characters.Count;
+        float dailyNeed = System.Math.Max(1, alive * raceManager.raceProperties.FoodConsumption);
+        float daysOfFood = resourceStruct.Food / dailyNeed;
+
+        if (daysOfFood < 30)
+        {
+            raceManager.deathModifier = veryHigh;
+            raceManager.birthModifier = min;
+            raceManager.foodConsumptionModifier = half;
+            resourceStruct = resourceStruct.SetAllResourcePriorities(2, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f);
+        }
+        else if (daysOfFood < 180)
+        {
+            raceManager.deathModifier = standard;
+            raceManager.birthModifier = standard;
+            raceManager.foodConsumptionModifier = standard;
+            resourceStruct = resourceStruct.SetAllResourcePriorities(1, 1, 1, 1, 1, 1, 1);
+        }
+        else if (daysOfFood < 720)
+        {
+            raceManager.deathModifier = low;
+            raceManager.birthModifier = veryHigh;
+            raceManager.foodConsumptionModifier = standard; // well-fed villages save the surplus for winter
+            resourceStruct = resourceStruct.SetAllResourcePriorities(0.75f, 1, 1, 1, 1, 1, 1);
+        }
+        else
+        {
+            raceManager.deathModifier = half;
+            raceManager.birthModifier = twice;
+            raceManager.foodConsumptionModifier = 1.1f;
+            resourceStruct = resourceStruct.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f);
+        }
+    }
+
+    public int DetermineMaxFoodOutput(RaceManager raceManager)
+    {
+        int maxFoodOutput = 0;
+        foreach (Job job in raceManager.jobManager.Jobs)
+        {
+            if (job.ResourceType == GameResource.MainFood)
+            {
+                maxFoodOutput += job.ResourcesGathered;
+            }
+        }
+
+        return maxFoodOutput;
+    }
+}
+
+//logic such that food does not drop past 0
+

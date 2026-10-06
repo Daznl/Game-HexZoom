@@ -74,6 +74,23 @@ A visual smoke test runs Load World, Load Map and Create Races, lets the clock r
 Godot_v4.6.3-stable_mono_win64_console.exe --path . -- --smoke C:/path/to/screenshot.png
 ```
 
+## Timeline (what happened, at a glance)
+
+`Races/Diagnostics/TimelineRecorder` samples every race once a year (population, births, deaths by
+cause, food, harvest, housing, towns, jobs, techs, contacts) and logs events (spawn, discoveries,
+eras, new towns, contacts, extinction). `TimelineReport` renders it as one sparkline per metric,
+flags population crashes with their causes, and lists the events, so a whole run reads in a few
+hundred lines. Every yearly number is also written to CSV for grepping specifics.
+
+- **Headless:** `dotnet test Tests --filter TimelineMonitor` writes `diagnostics/timeline.txt`
+  (+ `timeline.csv`, `timeline-events.csv`). Optional environment variables: `TIMELINE_SEED` (1),
+  `TIMELINE_YEARS` (100), `TIMELINE_FROM` / `TIMELINE_TO` to zoom, `TIMELINE_WIDTH` (60 columns),
+  `TIMELINE_TECHS=0` to list era changes only, `TIMELINE_RACES=Name1,Name2`.
+- **In the game:** each session records itself to `diagnostics/game-timeline.txt` (+ CSVs), saved
+  every 25 years, when races are re-created, and on quit.
+
+`diagnostics/` is gitignored.
+
 ## Layout
 
 | Folder | What | May reference |

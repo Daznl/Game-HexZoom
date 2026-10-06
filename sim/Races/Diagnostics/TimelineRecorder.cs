@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// Records a compact yearly history of every race: a fixed set of metrics sampled each year, plus
+// notable events (spawn, discoveries, eras, towns, contacts, extinction). TimelineReport turns it
+// into sparkline text small enough to read at a glance. It only observes the simulation; nothing
+// here changes it.
+public class TimelineRecorder
+{
+    // Level: the value at year end. Flow: how much a running total grew during the year.
+    // MonthlyMin / MonthlyMax: the extreme seen at any month end during the year.
+    public enum MetricKind { Level, Flow, MonthlyMin, MonthlyMax }
+
+    public class Metric
+    {
+        public string Name;
+        public MetricKind Kind;
+        public Func<RaceManager, float> Read;
+        public Metric(string name, MetricKind kind, Func<RaceManager, float> read) { Name = name; Kind = kind; Read = read; }
+    }
+
+    public static readonly IReadOnlyList<Metric> Metrics = new List<Metric>
+    {
+        new Metric("pop",       MetricKind.Level,      r => r.aliveCharacters.Characters.Count),
+        new Metric("children",  MetricKind.Level,      r => r.aliveCharacters.Children.Count),
+        new Metric("employed",  MetricKind.Level,      r => r.aliveCharacters.Employed.Count),
+        new Metric("idle",      MetricKind.Level,      r => r.aliveCharacters.UnEmployed.Count),
+        new Metric("births",    MetricKind.Flow,       r => r.aliveCharacters.Characters.Count + r.deadCharacters.Characters.Count),
+        new Metric("d.old",     MetricKind.Flow,       r => Deaths(r, DeathCause.OldAge)),
+        new Metric("d.accid",   MetricKind.Flow,       r => Deaths(r, DeathCause.Accident)),
+        new Metric("d.hunger",  MetricKind.Flow,       r => Deaths(r, DeathCause.Hunger)),
+        new Metric("d.disease", MetricKind.Flow,       r => Deaths(r, DeathCause.Disease)),
+        new Metric("d.exped",   MetricKind.Flow,       r => Deaths(r, DeathCause.Expedition)),
+        new Metric("food",      MetricKind.Level,      r => r.resourceManager.resourceStruct.Food),
+        new Metric("foodLow",   MetricKind.MonthlyMin, r => r.resourceManager.resourceStruct.Food),
+        new Metric("foodProd",  MetricKind.Level,      r => r.resourceManager.resourceStruct.FoodProductionRate),
+        new Metric("foodUse",   MetricKind.Level,      r => r.resourceManager.resourceStruct.FoodConsumptionRate),
+        new Metric("unfed%",    MetricKind.MonthlyMax, r => r.resourceManager.UnfedFraction * 100f),
+        new Metric("harvest%",  MetricKind.Level,      r => r.resourceManager.HarvestFactor * 100f),
+        new Metric("wood",      MetricKind.Level,      r => r.resourceManager.resourceStruct.Wood),
+        new Metric("ore",       MetricKind.Level,      r => r.resourceManager.resourceStruct.Ore),
+        new Metric("houses",    MetricKind.Level,      r => r.buildingManager.AllTowns.Sum(t => t.Houses.Count)),
+        new Metric("towns",     MetricKind.Level,      r => r.buildingManager.AllTowns.Count),
+        new Metric("jobs",      MetricKind.Level,      r => r.jobManager.Jobs.Count),
+        new Metric("techs",     MetricKind.Level,      r => r.technology.Known.Count),
+        new Metric("contacts",  MetricKind.Level,      r => r.technology.Contacts.Count),
+    };
+
+    private static float Deaths(RaceManager r, DeathCause cause) => r.DeathsByCause.GetValueOrDefault(cause);
+
+    public static int MetricIndex(string name) => Metrics.ToList().FindIndex(m => m.Name == name);
+
+    public class Event
+    {
+        public int Year;
+        public string Text;
+        public Event(int year, string text) { Year = year; Text = text; }
+    }
+
+    public class RaceTrack
+    {
+        public string Name;
+        public int Start;
+        public int? SpawnYear;
+        public int? ExtinctYear;
+        // Year -> one value per entry in Metrics.
+        public SortedDictionary<int, float[]> Years { get; } = new SortedDictionary<int, float[]>();
+        public List<Event> Events { get; } = new List<Event>();
+
+        internal RaceManager Race;
+        internal float[] LastTotals;      // running totals for Flow metrics
+        internal float[] MonthExtremes;   // MonthlyMin / MonthlyMax accumulators
+        internal int Towns;
+        internal int Era;
+        internal HashSet<RaceManager> Contacts = new HashSet<RaceManager>();
+    }
+
+    private readonly TimeCounter clock;
+    private readonly List<RaceTrack> tracks;
+
+    public IReadOnlyList<RaceTrack> Tracks => tracks;
+    public int LastYear { get; private set; }
+
+    public TimelineRecorder(TimeCounter clock, IEnumerable<RaceManager> races)
+    {
+        this.clock = clock;
+        tracks = races.Where(r => r.aliveCharacters != null && r.technology != null)
+            .Select(r => new RaceTrack { Name = r.raceProperties.RaceName, Start = r.raceProperties.RaceStart, Race = r })
+            .ToList();
+
+        foreach (var track in tracks)
+        {
+            var t = track;
+            t.Race.technology.TechnologyDiscovered += (tech, d) => OnDiscovery(t, tech, d);
+        }
+
+        clock.OnMonthIncremented += OnMonth;
+        clock.OnYearIncremented += OnYear;
+    }
+
+    public void Detach()
+    {
+        clock.OnMonthIncremented -= OnMonth;
+        clock.OnYearIncremented -= OnYear;
+        // Discovery handlers die with the races, which are replaced when a new world is created.
+    }
+
+    private void OnDiscovery(RaceTrack track, TechnologyManager tech, TechnologyManager.Discovery d)
+    {
+        var def = tech.Tree.Get(d.TechId);
+        track.Events.Add(new Event(d.Year, "+" + d.TechId + (d.LearnedFrom != null ? "<" + d.LearnedFrom : "")));
+        if (def.Era > track.Era)
+        {
+            track.Era = def.Era;
+            track.Events.Add(new Event(d.Year, "ERA " + tech.Tree.Eras[def.Era]));
+        }
+    }
+
+    private void OnMonth()
+    {
+        foreach (var t in tracks)
+        {
+            if (!t.Race.hasSpawnedInitialCharacters || t.ExtinctYear != null) continue;
+            if (t.MonthExtremes == null) t.MonthExtremes = NewExtremes();
+            for (int i = 0; i < Metrics.Count; i++)
+            {
+                var m = Metrics[i];
+                if (m.Kind == MetricKind.MonthlyMin) t.MonthExtremes[i] = Math.Min(t.MonthExtremes[i], m.Read(t.Race));
+                else if (m.Kind == MetricKind.MonthlyMax) t.MonthExtremes[i] = Math.Max(t.MonthExtremes[i], m.Read(t.Race));
+            }
+        }
+    }
+
+    private static float[] NewExtremes() =>
+        Metrics.Select(m => m.Kind == MetricKind.MonthlyMin ? float.MaxValue : float.MinValue).ToArray();
+
+    private void OnYear()
+    {
+        int year = clock.currentYear;
+        LastYear = year;
+        foreach (var t in tracks)
+        {
+            var r = t.Race;
+            if (!r.hasSpawnedInitialCharacters || t.ExtinctYear != null) continue;
+
+            if (t.SpawnYear == null)
+            {
+                // First snapshot after spawning. Flows count from zero, except that the founders
+                // were spawned rather than born.
+                t.SpawnYear = year;
+                t.LastTotals = Metrics.Select(m => m.Name == "births" ? (float)Founders : 0f).ToArray();
+                t.Events.Add(new Event(year, "spawned"));
+                t.Towns = r.buildingManager.AllTowns.Count;
+            }
+
+            var values = new float[Metrics.Count];
+            for (int i = 0; i < Metrics.Count; i++)
+            {
+                var m = Metrics[i];
+                switch (m.Kind)
+                {
+                    case MetricKind.Level: values[i] = m.Read(r); break;
+                    case MetricKind.Flow:
+                        float total = m.Read(r);
+                        values[i] = total - t.LastTotals[i];
+                        t.LastTotals[i] = total;
+                        break;
+                    default:
+                        float extreme = t.MonthExtremes?[i] ?? m.Read(r);
+                        values[i] = extreme == float.MaxValue || extreme == float.MinValue ? m.Read(r) : extreme;
+                        break;
+                }
+            }
+            t.MonthExtremes = NewExtremes();
+            t.Years[year] = values;
+
+            int towns = r.buildingManager.AllTowns.Count;
+            if (towns > t.Towns) t.Events.Add(new Event(year, towns - t.Towns == 1 ? $"town #{towns}" : $"towns -> {towns}"));
+            else if (towns < t.Towns) t.Events.Add(new Event(year, $"LOST towns -> {towns}"));
+            t.Towns = towns;
+
+            foreach (var other in r.technology.Contacts.Where(c => !t.Contacts.Contains(c)).ToList())
+            {
+                t.Contacts.Add(other);
+                t.Events.Add(new Event(year, "met " + other.raceProperties.RaceName));
+            }
+
+            if (r.aliveCharacters.Characters.Count == 0)
+            {
+                t.ExtinctYear = year;
+                t.Events.Add(new Event(year, "EXTINCT"));
+            }
+        }
+    }
+
+    // CharacterFunctions.SpawnInitialCharacters spawns five of each gender.
+    private const int Founders = 10;
+}

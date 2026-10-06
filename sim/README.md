@@ -154,7 +154,7 @@ that villages behave realistically:
 - **Founders:** they arrive as adults.
 - **The food cycle:** seasons, harvests, spoilage, hunger and overcrowding disease.
 - **Farming:** villages put enough people on farming first.
-- **Housing:** every town builds houses.
+- **Housing:** houses are built when households need them, with no cap; house size grows with technology (6 to 20 people), and builders form companies after Master Builders. See `docs/HOUSING.md`.
 
 Populations now rise and fall with food instead of growing steadily. The Races tab has "Village" and
 "Causes of Death" sections. For details, the tuning constants and open issues, see "Population

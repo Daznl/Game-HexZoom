@@ -3,7 +3,7 @@
 Generated from `Races/Technology/technologies.json` by `tools/tech_tree_drawio.js`; don't edit by hand.
 How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.drawio](technology-tree.drawio).
 
-90 technologies. "Learned by" lists activities, strongest first. Governments (marked ⚑) exclude each other. † = only its own activities or another race teach it.
+91 technologies. "Learned by" lists activities, strongest first. Governments (marked ⚑) exclude each other. † = only its own activities or another race teach it.
 
 ## Primal
 
@@ -13,7 +13,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Stone Tools** | Crafting | - | hunting, cutting wood, gathering food | +5% all gathering | Hand axes, Scrapers |
 | **Fire** | Crafting | - | cutting wood, hunting, gathering food | -10% disease, +5% winter food | Cooking, Warmth through winter |
 | **Spear Hunting** | Animals | Stone Tools | hunting | +15% hunting | Spears |
-| **Huts & Shelters** | Building | Stone Tools | building, cutting wood | +1 per house | Huts |
+| **Huts & Shelters** | Building | Stone Tools | building, cutting wood | - | Huts (8 people) |
 | **Oral Tradition** | Society | - | living together | +5% research | Stories, Passing on knowledge |
 | **Animism** | Magic | - | faith & hardship, living together | - | Spirits of land, beast and sky |
 
@@ -32,7 +32,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Leather Clothing** | Crafting | Hide Tanning | hunting | -10% disease, +5% winter food | Clothes, Boots |
 | **Animal Taming** | Animals | Tracking | hunting | +10% hunting | Hunting dogs |
 | **Bow & Arrow** | Warfare | Tracking | hunting | +15% hunting, -10% accidents | Bows, Archers |
-| **Woodworking** | Crafting | Stone Tools | cutting wood | +15% wood | Wooden tools, Handles |
+| **Woodworking** | Crafting | Stone Tools | cutting wood | +15% wood | Wooden tools, Handles, Timber houses (12 people) |
 | **Rafts & Canoes** | Exploration | Woodworking | exploring, cutting wood | - | Rafts, Dugout canoes |
 | **Kinship & Clans** | Society | Oral Tradition, population 15 | living together | +5% births | Clans, Elders |
 | **Tribal Council** | Society | Kinship & Clans, population 25 | living together | +5% research | Council of elders |
@@ -56,7 +56,8 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Mining** | Crafting | Stone Tools | mining, rare ore, building | +15% ore | Quarries, Mines |
 | **Copper Working** | Crafting | Mining, Pottery | mining | +5% ore | Copper tools, Smelting |
 | **Bronze Working** | Crafting | Copper Working | mining, meeting races | +10% ore, +5% all gathering | Bronze tools |
-| **Masonry** | Building | Mining, Huts & Shelters | building, mining | +15% building, +1 per house | Stone houses, Walls |
+| **Masonry** | Building | Mining, Huts & Shelters | building, mining | +15% building | Stone houses (16 people), Walls |
+| **Master Builders** | Building | Huts & Shelters, Chiefdom | building, living together | +5% building | Building companies (a master and up to 5 companions) |
 | **Sailing** | Exploration | Rafts & Canoes, Weaving & Textiles | exploring | +10% learning from others | Sailboats |
 | **Barter** | Exploration | Oral Tradition, met 1 race | meeting races | +25% learning from others | Trading with strangers |
 | **Pictographs** | Society | Oral Tradition, Pottery | living together | +5% research | Marks on clay, Tallies |
@@ -81,7 +82,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Iron Working** | Crafting | Bronze Working | mining | +20% ore, +5% all gathering | Iron tools, Bloomeries |
 | **Carpentry** | Building | Woodworking, Bronze Working | cutting wood, building | +15% building, +5% wood | Timber frames, Saws |
 | **The Wheel & Carts** | Building | Animal Husbandry, Carpentry | building, exploring | +5% all gathering, +10% building | Carts, Wagons |
-| **Mortar & Arches** | Building | Masonry, Mathematics | building | +1 per house, +15% building | Arches, Large halls |
+| **Mortar & Arches** | Building | Masonry, Mathematics | building | +15% building | Arches, Large houses (20 people) |
 | **Roads** | Exploration | The Wheel & Carts, Trails & Paths, Masonry | building, exploring | +5% all gathering, +10% learning from others | Paved roads |
 | **The Plough** | Food | Agriculture, Animal Husbandry, Iron Working | gathering food | +20% food | Iron ploughs, Oxen teams |
 | **Brewing** | Food | Pottery, Agriculture | gathering food | +5% births | Ale, Mead, Taverns |

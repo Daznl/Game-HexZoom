@@ -1,6 +1,6 @@
 # Next stage: Buildings and settlements
 
-**Status:** planned, not started. Written 2026-10-06, after the `technology-system` stage.
+**Status:** housing done (stage `housing`, 2026-10-06, see `HOUSING.md`): house types in `Races/Buildings/buildings.json`, pay-as-you-build materials, need-based house building with no cap, builders that scale with population and building companies. The owner decided: no sprites for now (a tile is ~1 km, so buildings are data only), one tile per building later, mud huts for treeless races, ore kept with stone houses costing ore, new towns at 120 residents until settlement levels. Everything else below is still planned. Written 2026-10-06, after the `technology-system` stage.
 **Branch to use:** `buildings` (race-progression only; no map format change, so `map-generator/` and
 `docs/DATA_CONTRACT.md` stay untouched).
 

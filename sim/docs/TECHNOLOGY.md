@@ -6,7 +6,7 @@ clothing, tamed animals and husbandry; rare stones lead to magic; a growing popu
 councils, chiefs and forms of government. The tree runs from the **Primal** era to **Feudal**
 and stops there: no gunpowder or machines, but magic is in.
 
-- Tree data: `Races/Technology/technologies.json` (90 technologies, embedded in the Races assembly)
+- Tree data: `Races/Technology/technologies.json` (91 technologies, embedded in the Races assembly)
 - Engine: `Races/Technology/TechnologyTree.cs` (loading and checks), `TechnologyManager.cs` (per race)
 - In game: the **Technology** tab (Tab key cycles Map / Races / Technology), and a Technology
   section on the Races tab
@@ -70,7 +70,6 @@ Effects add up across known technologies. Each is wired into the simulation:
 | `winterFood` | added to winter's food multiplier (0.2) |
 | `poorHarvest` | chance of a poor harvest year |
 | `disease` | disease chance |
-| `housing` | people per house before overcrowding (disease) starts |
 | `buildSpeed` | construction progress |
 | `birthRate` | birth chance |
 | `accidents` | accidental deaths |
@@ -78,6 +77,9 @@ Effects add up across known technologies. Each is wired into the simulation:
 | `diffusion` | learning from races met, and the chance of meeting them |
 
 Multipliers never go below zero. Warfare technologies currently reduce accidents and help hunting.
+
+House sizes are not an effect: Huts & Shelters, Woodworking, Masonry and Mortar & Arches unlock bigger house types
+(`Races/Buildings/buildings.json`), and Master Builders lets builders form companies. See `docs/HOUSING.md`.
 There is no war in the simulation yet; they are ready for it.
 
 ## Editing the tree

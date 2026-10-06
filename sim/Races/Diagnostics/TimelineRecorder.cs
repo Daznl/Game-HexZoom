@@ -9,8 +9,8 @@ using System.Linq;
 public class TimelineRecorder
 {
     // Level: the value at year end. Flow: how much a running total grew during the year.
-    // MonthlyMin / MonthlyMax: the extreme seen at any month end during the year.
-    public enum MetricKind { Level, Flow, MonthlyMin, MonthlyMax }
+    // MonthlyMin / MonthlyMax / MonthlyMean: the extreme or average of the month-end values in the year.
+    public enum MetricKind { Level, Flow, MonthlyMin, MonthlyMax, MonthlyMean }
 
     public class Metric
     {
@@ -34,9 +34,11 @@ public class TimelineRecorder
         new Metric("d.exped",   MetricKind.Flow,       r => Deaths(r, DeathCause.Expedition)),
         new Metric("food",      MetricKind.Level,      r => r.resourceManager.resourceStruct.Food),
         new Metric("foodLow",   MetricKind.MonthlyMin, r => r.resourceManager.resourceStruct.Food),
-        new Metric("foodProd",  MetricKind.Level,      r => r.resourceManager.resourceStruct.FoodProductionRate),
-        new Metric("foodUse",   MetricKind.Level,      r => r.resourceManager.resourceStruct.FoodConsumptionRate),
+        new Metric("foodProd",  MetricKind.MonthlyMean,     r => r.resourceManager.resourceStruct.FoodProductionRate),
+        new Metric("foodUse",   MetricKind.MonthlyMean,     r => r.resourceManager.resourceStruct.FoodConsumptionRate),
         new Metric("unfed%",    MetricKind.MonthlyMax, r => r.resourceManager.UnfedFraction * 100f),
+        new Metric("outlook%",  MetricKind.MonthlyMean, r => r.resourceManager.FoodOutlook * 100f),
+        new Metric("birthMod%", MetricKind.MonthlyMean, r => r.birthModifier * 100f),
         new Metric("harvest%",  MetricKind.Level,      r => r.resourceManager.HarvestFactor * 100f),
         new Metric("wood",      MetricKind.Level,      r => BuildingMaterial.Stock(r.resourceManager.resourceStruct, BuildingMaterial.Wood)),
         new Metric("ore",       MetricKind.Level,      r => BuildingMaterial.Stock(r.resourceManager.resourceStruct, BuildingMaterial.Ore)),
@@ -76,7 +78,8 @@ public class TimelineRecorder
 
         internal RaceManager Race;
         internal float[] LastTotals;      // running totals for Flow metrics
-        internal float[] MonthExtremes;   // MonthlyMin / MonthlyMax accumulators
+        internal float[] MonthExtremes;   // MonthlyMin / MonthlyMax extremes, MonthlyMean sums
+        internal int Months;              // month ends seen this year
         internal int Towns;
         internal int Era;
         internal HashSet<RaceManager> Contacts = new HashSet<RaceManager>();
@@ -131,17 +134,19 @@ public class TimelineRecorder
         {
             if (!t.Race.hasSpawnedInitialCharacters || t.ExtinctYear != null) continue;
             if (t.MonthExtremes == null) t.MonthExtremes = NewExtremes();
+            t.Months++;
             for (int i = 0; i < Metrics.Count; i++)
             {
                 var m = Metrics[i];
                 if (m.Kind == MetricKind.MonthlyMin) t.MonthExtremes[i] = Math.Min(t.MonthExtremes[i], m.Read(t.Race));
                 else if (m.Kind == MetricKind.MonthlyMax) t.MonthExtremes[i] = Math.Max(t.MonthExtremes[i], m.Read(t.Race));
+                else if (m.Kind == MetricKind.MonthlyMean) t.MonthExtremes[i] += m.Read(t.Race);
             }
         }
     }
 
     private static float[] NewExtremes() =>
-        Metrics.Select(m => m.Kind == MetricKind.MonthlyMin ? float.MaxValue : float.MinValue).ToArray();
+        Metrics.Select(m => m.Kind == MetricKind.MonthlyMin ? float.MaxValue : m.Kind == MetricKind.MonthlyMean ? 0f : float.MinValue).ToArray();
 
     private void OnYear()
     {
@@ -174,6 +179,9 @@ public class TimelineRecorder
                         values[i] = total - t.LastTotals[i];
                         t.LastTotals[i] = total;
                         break;
+                    case MetricKind.MonthlyMean:
+                        values[i] = t.Months > 0 ? t.MonthExtremes[i] / t.Months : m.Read(r);
+                        break;
                     default:
                         float extreme = t.MonthExtremes?[i] ?? m.Read(r);
                         values[i] = extreme == float.MaxValue || extreme == float.MinValue ? m.Read(r) : extreme;
@@ -181,6 +189,7 @@ public class TimelineRecorder
                 }
             }
             t.MonthExtremes = NewExtremes();
+            t.Months = 0;
             t.Years[year] = values;
 
             int towns = r.buildingManager.AllTowns.Count;

@@ -15,6 +15,8 @@ public class Job
     public int ResourcesGathered;
     public int Priority;
     public Character AssignedCharacter;
+    // A technology the race must know before anyone can take this job (null = always open).
+    public string RequiresTech;
 
     // Adjusted constructor
     public Job(/*int jobId,*/ string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)
@@ -46,6 +48,38 @@ public class JobManager
         activeBuildJobs = new List<Job>();
 
         CreateJobsAroundSpawn(raceManager);
+    }
+
+    // Workers one food tile can take: each extra worker yields less (diminishing returns), so a
+    // growing village farms its land harder for less food per person instead of standing idle.
+    // The first farmer on a tile feeds about 3 people, later ones fewer, as in a pre-industrial
+    // village, so most adults work the land. Workers 4-5 need Agriculture, 6
+    // Irrigation. A slot that would bring in nothing (on poor, distant tiles) isn't offered.
+    public static readonly IReadOnlyList<(float yield, string tech)> FoodSlots = new List<(float, string)>
+    {
+        (0.7f, null), (0.5f, null), (0.35f, null), (0.25f, "agriculture"), (0.2f, "agriculture"), (0.15f, "irrigation"),
+    };
+
+    // Whether the race can take this job yet.
+    public static bool IsOpen(Job job, RaceManager raceManager) =>
+        job.RequiresTech == null || raceManager.technology?.Knows(job.RequiresTech) == true;
+
+    // How many tiles in walking range of (centreX, centreY) have no gathering jobs yet, i.e. how
+    // much new land a town there would open up. Same reach as CreateJobsAround.
+    public int UnworkedTilesAround(RaceManager raceManager, int centreX, int centreY)
+    {
+        int reach = raceManager.raceProperties.Stamina / 2;
+        int count = 0;
+        for (int x = -reach; x <= reach; x++)
+        {
+            for (int y = -reach; y <= reach; y++)
+            {
+                if (x == 0 && y == 0) continue;
+                int cost = (Math.Abs(x) + Math.Abs(y)) * 2 * raceManager.raceProperties.MovementCost;
+                if (cost <= raceManager.raceProperties.Stamina - 1 && !workedTiles.Contains((centreX + x, centreY + y))) count++;
+            }
+        }
+        return count;
     }
 
     // Tiles that already have gathering jobs, so towns with overlapping land don't double them up.
@@ -108,8 +142,16 @@ public class JobManager
 
                     Vector2Int adjustedLocation = new Vector2Int(adjustedX, adjustedY);
 
-                    // Always add a job for food since it's everywhere
-                    AddGatheringJob(null, adjustedLocation, amountOfResourcesGathered, GameResource.MainFood, "food", 0, true, false, logBuilder);
+                    // Food is everywhere, and a tile can be worked harder: each extra worker on it
+                    // brings in less (see FoodSlots), and the later slots need farming technology.
+                    for (int slot = 0; slot < FoodSlots.Count; slot++)
+                    {
+                        int amount = (int)System.Math.Round(amountOfResourcesGathered * FoodSlots[slot].yield);
+                        if (slot == 0) amount = System.Math.Max(1, amount);
+                        else if (amount == 0) break;
+                        AddGatheringJob(null, adjustedLocation, amount, GameResource.MainFood, slot == 0 ? "food" : $"food (worker {slot + 1})", 0, true, false, logBuilder);
+                        Jobs[^1].RequiresTech = FoodSlots[slot].tech;
+                    }
 
                     // Game animals live on the bonus food tiles.
                     AddGatheringJob(bonusFoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusFood, "game", 0, true, false, logBuilder);
@@ -279,12 +321,13 @@ public class JobManager
         Job leastImportant = activeJobs.FirstOrDefault(j => j.ResourceType != GameResource.MainFood
                                                             && j.ResourceType != GameResource.Explorer
                                                             && j.AssignedCharacter != null);
-        if (raceManager.jobManager.availableJobs.Count > 0 && leastImportant != null &&
-           raceManager.jobManager.availableJobs.First().Priority > leastImportant.Priority)
+        Job bestOpen = availableJobs.FirstOrDefault(j => IsOpen(j, raceManager));
+        if (bestOpen != null && leastImportant != null &&
+           bestOpen.Priority > leastImportant.Priority)
         {
             Character characterToReassign = leastImportant.AssignedCharacter;
             Job oldJob = characterToReassign.Data.job;
-            Job newJob = raceManager.jobManager.availableJobs.First();
+            Job newJob = bestOpen;
 
             // First, unassign the old job
             UnassignJob(raceManager, characterToReassign, oldJob);
@@ -301,8 +344,8 @@ public class JobManager
     // surplus to store for winter (more while the store is below a year's need). Workers are
     // taken from the unemployed first, then from other gathering, then from building.
     // Explorers are away and are never pulled back.
-    public const float FoodSurplusTarget = 1.25f;
-    public const float FoodSurplusTargetWhenLow = 1.6f;
+    public const float FoodSurplusTarget = 1.4f;        // winter (x0.2 for three months) needs a reserve
+    public const float FoodSurplusTargetWhenLow = 1.8f;
 
     public void BalanceFoodWorkers(RaceManager raceManager)
     {
@@ -316,7 +359,7 @@ public class JobManager
                                .Sum(j => ResourceManager.JobYield(j, raceManager.technology));
         while (farmed < target)
         {
-            Job field = availableJobs.Where(j => j.ResourceType == GameResource.MainFood)
+            Job field = availableJobs.Where(j => j.ResourceType == GameResource.MainFood && IsOpen(j, raceManager))
                                      .OrderByDescending(j => j.ResourcesGathered).FirstOrDefault();
             if (field == null) return; // all the land is already farmed
 
@@ -345,9 +388,9 @@ public class JobManager
     {
         foreach (Character unemployed in raceManager.aliveCharacters.UnEmployed.ToList()) // Use ToList() to safely modify during iteration
         {
-            if (raceManager.jobManager.availableJobs.Count > 0)
+            Job jobToAssign = availableJobs.FirstOrDefault(j => IsOpen(j, raceManager)); // the most important open job
+            if (jobToAssign != null)
             {
-                Job jobToAssign = raceManager.jobManager.availableJobs.First(); // Select the first available job
                 raceManager.jobManager.AssignJob(raceManager, unemployed, jobToAssign);
             }
         }

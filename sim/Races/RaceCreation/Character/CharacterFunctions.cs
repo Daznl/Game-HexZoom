@@ -225,8 +225,10 @@ public class CharacterFunctions
     }
 
     // Hunger: when the food stock can't cover today's need, people may starve.
-    // Children and the elderly are twice as vulnerable.
-    public const float HungerDeathChancePerDay = 0.004f;
+    // A day short of food rarely kills outright; children and the elderly are 2.5x as vulnerable.
+    // (At 0.004 a short winter killed a quarter of a village; real famines took ~5-15 %.)
+    public const float HungerDeathChancePerDay = 0.0015f;
+    public const float HungerVulnerability = 2.5f;
 
     private bool ProcessHungerDeath(RaceManager raceManager, Character character)
     {
@@ -235,7 +237,7 @@ public class CharacterFunctions
 
         bool vulnerable = raceManager.aliveCharacters.Children.Contains(character)
                           || character.Data.age >= 0.8f * character.Data.lifeSpan;
-        float chance = HungerDeathChancePerDay * unfed * (vulnerable ? 2f : 1f);
+        float chance = HungerDeathChancePerDay * unfed * (vulnerable ? HungerVulnerability : 1f);
         if (Rng.Range(0f, 1f) >= chance) return false;
 
         ProcessDeath(raceManager, character, DeathCause.Hunger);

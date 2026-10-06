@@ -19,6 +19,41 @@ public class ResourceManager
     // Food production from the fields worked today, before season and harvest scaling.
     public int BaseFoodProductionRate { get; private set; }
 
+    // Food outlook: what the last twelve months brought in against a year's need (1 = just
+    // enough), plus a little for food in store (half a year's store adds 0.25, no more: a store
+    // buys time, it doesn't feed a bigger village for good). People have fewer children as the
+    // outlook tightens, so a village levels off with enough spare to carry it through winter
+    // instead of growing until a famine.
+    public float FoodOutlook { get; private set; } = 2f;
+    public const float OutlookStoreWeight = 0.5f;
+    public const float OutlookStoreCap = 0.5f; // in years of need
+    private readonly Queue<(long produced, long needed)> foodMonths = new Queue<(long, long)>();
+    private long monthProduced, monthNeeded;
+
+    // Births per outlook: almost none at 20 % spare, about normal at 45 %, up to 1.8x with plenty.
+    public static float BirthModifierFor(float outlook) => Math.Clamp((outlook - 1.2f) * 4f, 0.02f, 1.8f);
+
+    public void RecordFoodDay(int produced, int needed)
+    {
+        monthProduced += produced;
+        monthNeeded += needed;
+    }
+
+    // Called monthly: rolls the twelve-month window and updates FoodOutlook.
+    public void CloseFoodMonth()
+    {
+        if (monthNeeded <= 0) return;
+        foodMonths.Enqueue((monthProduced, monthNeeded));
+        if (foodMonths.Count > 12) foodMonths.Dequeue();
+        monthProduced = monthNeeded = 0;
+
+        float scale = 12f / foodMonths.Count; // a young race has fewer than 12 months of history
+        float yearProduced = foodMonths.Sum(m => m.produced) * scale;
+        float yearNeeded = foodMonths.Sum(m => m.needed) * scale;
+        yearNeeded = Math.Max(1f, yearNeeded);
+        FoodOutlook = yearProduced / yearNeeded + OutlookStoreWeight * Math.Min(resourceStruct.Food / yearNeeded, OutlookStoreCap);
+    }
+
     public const float PoorHarvestChance = 0.1f;
     public const float PoorHarvestFactor = 0.5f;
     public const float MonthlySpoilage = 0.02f;
@@ -69,8 +104,13 @@ public class ResourceManager
         resourceStruct.AddResource();
         CalculateResourceConsumptionRate(raceManager, town);
 
+        // Rationing (foodConsumptionModifier below 1) stretches the store, but people on short
+        // rations are still going hungry: the shortfall is measured against a full day's food.
         int need = resourceStruct.FoodConsumptionRate;
-        UnfedFraction = need > 0 && resourceStruct.Food < need ? 1f - resourceStruct.Food / (float)need : 0f;
+        int fullNeed = raceManager.aliveCharacters.Characters.Count * raceManager.raceProperties.FoodConsumption;
+        RecordFoodDay(resourceStruct.FoodProductionRate, fullNeed);
+        int eaten = Math.Min(resourceStruct.Food, need);
+        UnfedFraction = fullNeed > 0 ? Math.Max(0f, 1f - eaten / (float)fullNeed) : 0f;
 
         resourceStruct.ConsumeResource();
     }
@@ -168,13 +208,14 @@ public class ResourceManager
 
     public void DetermineFoodState(RaceManager raceManager)
     {
-        float min = 0.1f;
         float half = 0.5f;
         float low = 0.75f;
         float standard = 1.0f;
         float veryHigh = 1.5f;
-        float twice = 2.0f;
 
+        // Births follow the year's food outlook rather than this month's store.
+        CloseFoodMonth();
+        raceManager.birthModifier = BirthModifierFor(FoodOutlook);
 
 
         // Food state is judged per person: how many days the stock would feed everyone at the
@@ -187,28 +228,24 @@ public class ResourceManager
         if (daysOfFood < 30)
         {
             raceManager.deathModifier = veryHigh;
-            raceManager.birthModifier = min;
             raceManager.foodConsumptionModifier = half;
             resourceStruct = resourceStruct.SetAllResourcePriorities(2, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f);
         }
         else if (daysOfFood < 180)
         {
             raceManager.deathModifier = standard;
-            raceManager.birthModifier = standard;
             raceManager.foodConsumptionModifier = standard;
             resourceStruct = resourceStruct.SetAllResourcePriorities(1, 1, 1, 1, 1, 1, 1);
         }
         else if (daysOfFood < 720)
         {
             raceManager.deathModifier = low;
-            raceManager.birthModifier = veryHigh;
             raceManager.foodConsumptionModifier = standard; // well-fed villages save the surplus for winter
             resourceStruct = resourceStruct.SetAllResourcePriorities(0.75f, 1, 1, 1, 1, 1, 1);
         }
         else
         {
             raceManager.deathModifier = half;
-            raceManager.birthModifier = twice;
             raceManager.foodConsumptionModifier = 1.1f;
             resourceStruct = resourceStruct.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f);
         }
@@ -219,7 +256,7 @@ public class ResourceManager
         int maxFoodOutput = 0;
         foreach (Job job in raceManager.jobManager.Jobs)
         {
-            if (job.ResourceType == GameResource.MainFood)
+            if (job.ResourceType == GameResource.MainFood && JobManager.IsOpen(job, raceManager))
             {
                 maxFoodOutput += job.ResourcesGathered;
             }

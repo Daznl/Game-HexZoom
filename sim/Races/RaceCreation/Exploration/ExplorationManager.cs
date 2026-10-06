@@ -108,34 +108,38 @@ public class ExplorationManager
     }
 
 
+    // A race that has outgrown its land founds a new town. (This used to wait for an exploring
+    // expedition, but expeditions rarely came back, so races hardly ever expanded. Races now know
+    // the land within KnownRadius of their towns.)
     public void HandleExpansion(RaceManager raceManager)
     {
-        if (CheckIfShouldExpand(raceManager, raceManager.resourceManager, raceManager.buildingManager))
-        {
-            if (searchAroundTownsComplete && !constructingNewTown)
-            {
-                CoordinateWithAmount location = PickExpansionLocation();
-                raceManager.buildingManager.ConstructNewTown(location, raceManager);
+        if (constructingNewTown || !CheckIfShouldExpand(raceManager, raceManager.resourceManager, raceManager.buildingManager)) return;
 
-                constructingNewTown = true;
-                Debug.Log("HandleExpansion: FindExpansionsLocation");
-            }
-            else if (!searchAroundTownsComplete && !searchAroundTownsInProgress)
-            {
-                Debug.Log("HandleExpansion: Search Around Towns");
-                SearchAroundTowns(raceManager.buildingManager.StartingTown, raceManager.jobManager);
-                
-            }
+        // Finding a site is costly; after a failed search, wait a year before looking again.
+        if (raceManager.timeCounter.currentYear < nextSiteSearchYear) return;
+        CoordinateWithAmount location = PickExpansionLocation();
+        if (location == null)
+        {
+            nextSiteSearchYear = raceManager.timeCounter.currentYear + 1; // no land left nearby that would add enough
+            return;
         }
+        raceManager.buildingManager.ConstructNewTown(location, raceManager);
+        constructingNewTown = true;
+        Debug.Log("HandleExpansion: FindExpansionsLocation");
     }
+
+    public const float LandFullShare = 0.85f;
+    public const int MinNewTilesForTown = 10;
+    public const int SettledTownResidents = 40;
+
     public bool CheckIfShouldExpand(RaceManager raceManager, ResourceManager resourceManager, BuildingManager buildingManager)
     {
-        int maxFoodOutput = resourceManager.DetermineMaxFoodOutput(raceManager);
-        int currentFoodOutput = resourceManager.BaseFoodProductionRate; // before seasons, so it can match the maximum
-        int currentFood = resourceManager.resourceStruct.Food;
-
-        // Check for foodproduction is Maximised and there is no food
-        if (maxFoodOutput == currentFoodOutput && currentFood < 100)
+        // The land is nearly all worked: most of the food jobs the race can take are taken, so
+        // people leave to farm somewhere new, once every town has been settled (so a town whose
+        // land adds little doesn't set off another straight away).
+        var openFood = raceManager.jobManager.Jobs.Where(j => j.ResourceType == GameResource.MainFood && JobManager.IsOpen(j, raceManager)).ToList();
+        if (openFood.Count > 0 && openFood.Count(j => j.AssignedCharacter != null) >= LandFullShare * openFood.Count
+            && buildingManager.AllTowns.All(t => t.Residents >= SettledTownResidents))
         {
             return true;
         }
@@ -170,23 +174,45 @@ public class ExplorationManager
         Debug.Log($"Creating Expedition");
     }
 
+    private int nextSiteSearchYear;
+    public const int KnownRadius = 10;
+    public const int MinTownSpacing = 4;
+
+    // The best place for a new town: land within KnownRadius of a town, not too close to one, that
+    // opens up at least MinNewTilesForTown unworked tiles. Of those, the race's land preference
+    // picks a shortlist and the one adding the most land wins. Null if there is none.
     public CoordinateWithAmount PickExpansionLocation()
     {
-        findSpawnPoints.Initialize(gameManager);
-        List<CoordinateWithAmount> potentialLocations = findSpawnPoints.FindSpawnPointsForPreference(raceManager.raceProperties.LandPreference, accessibleBlocks.SeenBlocks);
-        // Check if there are any potential locations found
-        if (potentialLocations.Count == 0)
+        var towns = raceManager.buildingManager.AllTowns;
+        var map = gameManager?.globalMap;
+        if (map == null) return null;
+
+        var candidates = new HashSet<GenericCoordinate>();
+        var newTiles = new Dictionary<GenericCoordinate, int>();
+        foreach (Town town in towns)
         {
-            Debug.LogError("No potential expansion locations found.");
+            for (int dx = -KnownRadius; dx <= KnownRadius; dx++)
+            {
+                for (int dy = -KnownRadius; dy <= KnownRadius; dy++)
+                {
+                    var c = new GenericCoordinate(town.Location.x + dx, town.Location.y + dy);
+                    if (candidates.Contains(c) || newTiles.ContainsKey(c)) continue;
+                    if (!map.TryGetValue(c, out Block block) || block.isOcean || block.isLake) continue;
+                    if (towns.Any(t => System.Math.Abs(t.Location.x - c.x) + System.Math.Abs(t.Location.y - c.y) < MinTownSpacing)) continue;
+                    int gain = raceManager.jobManager.UnworkedTilesAround(raceManager, c.x, c.y);
+                    newTiles[c] = gain;
+                    if (gain >= MinNewTilesForTown) candidates.Add(c);
+                }
+            }
         }
+        if (candidates.Count == 0) return null;
 
-        // Randomly select one of the potential locations using Rng.Range (Unity's Random.Range)
-        int randomIndex = Rng.Range(0, potentialLocations.Count);
-        CoordinateWithAmount selectedLocation = potentialLocations[randomIndex];
+        findSpawnPoints.Initialize(gameManager);
+        CoordinateWithAmount selectedLocation = findSpawnPoints.FindSpawnPointsForPreference(raceManager.raceProperties.LandPreference, candidates)
+            .OrderByDescending(l => newTiles[new GenericCoordinate(l.x, l.y)]).ThenByDescending(l => l.amount)
+            .FirstOrDefault();
 
-        Debug.Log($"Selected Expansion Location: X={selectedLocation.x}, Y={selectedLocation.y}");
-
+        if (selectedLocation != null) Debug.Log($"Selected Expansion Location: X={selectedLocation.x}, Y={selectedLocation.y}");
         return selectedLocation;
-
     }
 }

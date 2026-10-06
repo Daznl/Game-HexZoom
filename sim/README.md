@@ -47,7 +47,8 @@ The **Technology** tab (press **Tab** again) shows one race's technology tree: e
 down. Green is known, a bar shows progress, grey is not yet possible, red is a government path the race
 closed off. Click a technology to see how it is learned, what it needs and what it does. Races learn by
 doing (farming, hunting, mining, living together, meeting other races); see `docs/TECHNOLOGY.md`
-and the diagram `docs/technology-tree.drawio`.
+and the diagram `docs/technology-tree.drawio`. The next stage, buildings, is planned in
+`docs/BUILDING_PLAN.md`.
 
 Other controls: **W/A/S/D** move the minimap and **Q/E** zoom it. On the big map, the **mouse
 wheel** zooms and **right-drag** pans. **Race Information** lists the races; pick one to show

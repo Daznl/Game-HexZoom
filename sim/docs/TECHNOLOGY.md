@@ -10,8 +10,10 @@ and stops there: no gunpowder or machines, but magic is in.
 - Engine: `Races/Technology/TechnologyTree.cs` (loading and checks), `TechnologyManager.cs` (per race)
 - In game: the **Technology** tab (Tab key cycles Map / Races / Technology), and a Technology
   section on the Races tab
+- Every technology in one table: [TECHNOLOGY_LIST.md](TECHNOLOGY_LIST.md) (generated)
+- Next stage, turning `unlocks` into real buildings: [BUILDING_PLAN.md](BUILDING_PLAN.md)
 - Diagram: `docs/technology-tree.drawio` (open in draw.io), picture in `docs/technology-tree.drawio.png`.
-  Both are generated from the JSON: `node tools/tech_tree_drawio.js`, then export with
+  Both, and the list, are generated from the JSON: `node tools/tech_tree_drawio.js`, then export with
   `draw.io.exe -x -f png -e -b 10 -o docs/technology-tree.drawio.png docs/technology-tree.drawio`.
 
 ## How a race learns
@@ -103,8 +105,8 @@ diagram, and run the monitor to check pacing.
 ## Not done yet
 
 - Saves still store only a summary; technology state isn't saved (nor is the rest of a race's state).
-- `unlocks` are descriptions. Nothing yet builds baskets, roads, castles or mage towers. They are
-  the hooks for those systems.
+- `unlocks` are descriptions. Nothing yet builds baskets, roads, castles or mage towers. That is the
+  next stage: see [BUILDING_PLAN.md](BUILDING_PLAN.md).
 - Races rarely build a second town in the current simulation, so no technology needs towns
   (`minTowns` is supported but unused).
 - Explorers seldom go out, so most races meet by chance rather than by exploring.

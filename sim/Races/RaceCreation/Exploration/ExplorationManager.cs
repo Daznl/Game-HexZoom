@@ -141,7 +141,7 @@ public class ExplorationManager
         }
 
         // Then check if all towns, including starting and expansion, are at housing capacity
-        return buildingManager.AllTownsAtHousingCapacity();
+        return buildingManager.AllTownsFull();
 
     }
 

@@ -38,9 +38,15 @@ public class TimelineRecorder
         new Metric("foodUse",   MetricKind.Level,      r => r.resourceManager.resourceStruct.FoodConsumptionRate),
         new Metric("unfed%",    MetricKind.MonthlyMax, r => r.resourceManager.UnfedFraction * 100f),
         new Metric("harvest%",  MetricKind.Level,      r => r.resourceManager.HarvestFactor * 100f),
-        new Metric("wood",      MetricKind.Level,      r => r.resourceManager.resourceStruct.Wood),
-        new Metric("ore",       MetricKind.Level,      r => r.resourceManager.resourceStruct.Ore),
+        new Metric("wood",      MetricKind.Level,      r => BuildingMaterial.Stock(r.resourceManager.resourceStruct, BuildingMaterial.Wood)),
+        new Metric("ore",       MetricKind.Level,      r => BuildingMaterial.Stock(r.resourceManager.resourceStruct, BuildingMaterial.Ore)),
         new Metric("houses",    MetricKind.Level,      r => r.buildingManager.AllTowns.Sum(t => t.Houses.Count)),
+        new Metric("beds",      MetricKind.Level,      r => r.buildingManager.AllTowns.Sum(t => t.Beds)),
+        new Metric("homeless",  MetricKind.Level,      r => r.housing?.HomelessPeople ?? 0),
+        new Metric("crowded",   MetricKind.Level,      r => r.housing?.CrowdedHouseholds ?? 0),
+        new Metric("sites",     MetricKind.Level,      r => HousingPlanner.Sites(r).Count),
+        new Metric("builders",  MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Builder)),
+        new Metric("companies", MetricKind.Level,      r => r.housing?.Builders.Companies.Count ?? 0),
         new Metric("towns",     MetricKind.Level,      r => r.buildingManager.AllTowns.Count),
         new Metric("jobs",      MetricKind.Level,      r => r.jobManager.Jobs.Count),
         new Metric("techs",     MetricKind.Level,      r => r.technology.Known.Count),
@@ -74,6 +80,8 @@ public class TimelineRecorder
         internal int Towns;
         internal int Era;
         internal HashSet<RaceManager> Contacts = new HashSet<RaceManager>();
+        internal HashSet<string> HouseTypes = new HashSet<string>();
+        internal bool HadCompanies;
     }
 
     private readonly TimeCounter clock;
@@ -179,6 +187,16 @@ public class TimelineRecorder
             if (towns > t.Towns) t.Events.Add(new Event(year, towns - t.Towns == 1 ? $"town #{towns}" : $"towns -> {towns}"));
             else if (towns < t.Towns) t.Events.Add(new Event(year, $"LOST towns -> {towns}"));
             t.Towns = towns;
+
+            foreach (var type in r.buildingManager.AllTowns.SelectMany(town => town.Houses).Select(h => h.Definition?.Id).Where(id => id != null).Distinct())
+            {
+                if (t.HouseTypes.Add(type) && t.SpawnYear != year) t.Events.Add(new Event(year, "first " + type));
+                else if (t.SpawnYear == year) t.HouseTypes.Add(type);
+            }
+
+            bool hasCompanies = (r.housing?.Builders.Companies.Count ?? 0) > 0;
+            if (hasCompanies && !t.HadCompanies) t.Events.Add(new Event(year, "building companies"));
+            t.HadCompanies |= hasCompanies;
 
             foreach (var other in r.technology.Contacts.Where(c => !t.Contacts.Contains(c)).ToList())
             {

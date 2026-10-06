@@ -97,23 +97,9 @@ public class ResourceManager
 
     public void CalculateWoodConsumptionRate(RaceManager raceManager, Town town)
     {
-        int totalWoodConsumed = 0;
-
-        // Building sites in every town use wood, not only the starting town's.
-        foreach (Construction construction in raceManager.buildingManager.AllTowns.SelectMany(t => t.constructionsInProgress))
-        {
-            // Iterate through each job within the construction
-            foreach (Job job in construction.jobs)
-            {
-                if (raceManager.jobManager.activeJobs.Contains(job))
-                {
-                    int workerStamina = raceManager.raceProperties.Stamina; // Assuming this is a fixed value per worker per day
-                    totalWoodConsumed += workerStamina; // Assuming 1 wood is consumed per stamina point used
-                }
-            }
-        }
-
-        resourceStruct.WoodConsumptionRate = totalWoodConsumed;
+        // Building sites pay for their wood (and ore) as they progress (BuildingManager.PayForWork),
+        // so nothing is drained here.
+        resourceStruct.WoodConsumptionRate = 0;
     }
     // Output of one job after technology bonuses.
     public static int JobYield(Job job, TechnologyManager tech)

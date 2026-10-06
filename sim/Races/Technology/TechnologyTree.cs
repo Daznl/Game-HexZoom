@@ -68,7 +68,6 @@ public static class TechEffect
     public const string WinterFood = "winterFood";   // added to winter's food multiplier
     public const string PoorHarvest = "poorHarvest"; // chance of a poor harvest
     public const string Disease = "disease";         // disease chance
-    public const string Housing = "housing";         // people per house before overcrowding
     public const string BuildSpeed = "buildSpeed";
     public const string BirthRate = "birthRate";
     public const string Accidents = "accidents";     // accidental deaths
@@ -78,7 +77,7 @@ public static class TechEffect
     public static readonly string[] All =
     {
         FoodYield, HuntYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
-        Disease, Housing, BuildSpeed, BirthRate, Accidents, Research, Diffusion,
+        Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion,
     };
 
     public static string Describe(string key, float value)
@@ -95,7 +94,6 @@ public static class TechEffect
             WinterFood => $"{pct} winter food",
             PoorHarvest => $"{pct} poor harvest chance",
             Disease => $"{pct} disease",
-            Housing => $"{(value >= 0 ? "+" : "")}{value:0} people per house before overcrowding",
             BuildSpeed => $"{pct} building speed",
             BirthRate => $"{pct} births",
             Accidents => $"{pct} accidental deaths",

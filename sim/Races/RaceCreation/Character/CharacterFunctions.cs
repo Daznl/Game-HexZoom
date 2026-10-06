@@ -38,8 +38,9 @@ public class CharacterFunctions
         Town initialTown = raceManager.buildingManager.StartingTown;
         for (int i = 0; i < 5; i++)
         {
-            Building newHome = new Building(Building.BuildingFunction.House); // Corrected constructor usage
-            initialTown.AddUnoccupiedHouse(newHome); // Correct method call on the initialTown object
+            // The founders arrive with simple mud huts (no technology or materials needed).
+            Building newHome = new Building(BuildingCatalogue.Standard.Get("mud_hut"));
+            initialTown.AddUnoccupiedHouse(newHome);
         }
         //Debug.Log($"Created 5 unoccupied homes in {initialTown.Name}");
     }
@@ -241,17 +242,22 @@ public class CharacterFunctions
         return true;
     }
 
-    // Disease: overcrowding (more people per house than is comfortable) spreads illness.
+    // Disease: overcrowding (more people per house than the houses sleep) spreads illness.
     // Hunger weakens people, so disease is twice as likely while food is short.
-    public const float ComfortablePeoplePerHouse = 6f;
+    public const float ComfortablePeoplePerHouse = 6f; // used before a race has any houses
     public const float DiseaseChancePerExtraPerson = 0.00002f;
 
     public float DiseaseChance(RaceManager raceManager)
     {
-        TechnologyManager tech = raceManager.technology;
-        float comfortable = ComfortablePeoplePerHouse + (tech?.Modifier(TechEffect.Housing) ?? 0f);
-        return DiseaseChance(PeoplePerHouse(raceManager), raceManager.resourceManager.UnfedFraction > 0, comfortable)
+        return DiseaseChance(PeoplePerHouse(raceManager), raceManager.resourceManager.UnfedFraction > 0, AverageHouseCapacity(raceManager))
                * TechMultiplier(raceManager, TechEffect.Disease);
+    }
+
+    // How many people the race's houses sleep, on average (bigger houses come with technology).
+    public static float AverageHouseCapacity(RaceManager raceManager)
+    {
+        var houses = raceManager.buildingManager.AllTowns.SelectMany(t => t.Houses).ToList();
+        return houses.Count == 0 ? ComfortablePeoplePerHouse : (float)houses.Average(h => h.Capacity);
     }
 
     public static float DiseaseChance(float peoplePerHouse, bool hungry, float comfortablePeoplePerHouse = ComfortablePeoplePerHouse)
@@ -541,8 +547,8 @@ public class CharacterFunctions
         int singleLookingForHomesForHomes = raceManager.SingleLookingForHome.Count;
         //
 
-        int totalConstructionsInProgress = raceManager.buildingManager.StartingTown.constructionsInProgress.Count;
-        int totalConstructionsJobsActive = raceManager.buildingManager.StartingTown.constructionsInProgress.Sum(construction => construction.jobs.Count);
+        int totalConstructionsInProgress = HousingPlanner.Sites(raceManager).Count;
+        int totalConstructionsJobsActive = HousingPlanner.Sites(raceManager).Sum(construction => construction.jobs.Count(j => j.AssignedCharacter != null));
 
 
         string totalText = "<color=#000000>Total Characters:</color> <color=red>" + totalCharacters + "</color>\n" +
@@ -623,7 +629,7 @@ public class CharacterFunctions
             new CounterStat("Village", "Season", V(village.CurrentSeason, village.CurrentSeason == ResourceManager.Season.Winter ? "lightblue" : lime)),
             new CounterStat("Village", "Harvest", harvest),
             new CounterStat("Village", "Hunger", hungry),
-            new CounterStat("Village", "People per House", V($"{PeoplePerHouse(raceManager):0.0}", PeoplePerHouse(raceManager) > ComfortablePeoplePerHouse ? red : lime)),
+            new CounterStat("Village", "People per House", V($"{PeoplePerHouse(raceManager):0.0}", PeoplePerHouse(raceManager) > AverageHouseCapacity(raceManager) ? red : lime)),
             new CounterStat("Village", "Towns", V(1 + raceManager.buildingManager.Expansion.Count, white)),
 
             new CounterStat("Technology", "Era", V(tech?.CurrentEraName ?? "-", yellow)),
@@ -673,6 +679,11 @@ public class CharacterFunctions
             new CounterStat("Housing", "Single Groups", V(singleLookingForHomesForHomes, red)),
             new CounterStat("Housing", "Constructions", V(totalConstructionsInProgress, yellow)),
             new CounterStat("Housing", "Construction Jobs", V(totalConstructionsJobsActive, yellow)),
+            new CounterStat("Housing", "Beds", V(raceManager.buildingManager.AllTowns.Sum(t => t.Beds), white)),
+            new CounterStat("Housing", "Homeless People", V(raceManager.housing?.HomelessPeople ?? 0, (raceManager.housing?.HomelessPeople ?? 0) > 0 ? red : white)),
+            new CounterStat("Housing", "Crowded Households", V(raceManager.housing?.CrowdedHouseholds ?? 0, orange)),
+            new CounterStat("Housing", "Builder Jobs", V(HousingPlanner.Sites(raceManager).Sum(s => s.jobs.Count) + " / " + BuilderWorkforce.Capacity(raceManager), yellow)),
+            new CounterStat("Housing", "Building Companies", V(raceManager.housing?.Builders.Companies.Count ?? 0, yellow)),
 
             new CounterStat("Resources", "Food", V(food, lime)),
             new CounterStat("Resources", "Wood", V(wood, lime)),

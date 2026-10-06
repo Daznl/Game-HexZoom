@@ -6,26 +6,6 @@ using static BuildingManager;
 
 public class BuildingManager
 {
-    private Dictionary<int, int> townHouseMax = new Dictionary<int, int>
-    {
-        { 1, 10 },
-        { 2, 50 },
-        { 3, 100 }
-    };
-
-    public int GetTownHouseMaxPerLevel(int townLevel)
-    {
-        // Check if the dictionary contains the town level
-        if (townHouseMax.TryGetValue(townLevel, out int value))
-        {
-            return value; // Return the corresponding value if found
-        }
-        else
-        {
-            return 0; // Return 0 if the town level is not defined
-        }
-    }
-
     public Town StartingTown;
 
     public List<Town> Expansion { get; set; } = new List<Town>();
@@ -46,76 +26,14 @@ public class BuildingManager
 
     }
 
-    public void HandleBuilding(RaceManager raceManager, Town town)
+    // Starts a house of the given kind in the town. HousingPlanner decides when and what; the
+    // builder jobs are added by BuilderWorkforce.
+    public Construction StartHouse(Town town, BuildingDefinition definition)
     {
-        if (!town.constructionsInProgress.Any())
-        {
-            DetermineBuildingToBuild(raceManager, raceManager.resourceManager, town);
-        }
-    }
-
-    public void DetermineBuildingToBuild(RaceManager raceManager, ResourceManager resourceManager, Town town)
-    {
-        float housingNeed = CalculateHousingNeed(raceManager, town);
-
-        Vector2Int location = new Vector2Int(town.Location.x, town.Location.y);
-
-        // Determine if a new house is needed based on the ratio
-        if (housingNeed > 1 && town.Houses.Count() < GetTownHouseMaxPerLevel(town.TownLevel))
-        {
-            if (raceManager.resourceManager.resourceStruct.Wood >= 1000)
-            {
-                // Capped: a town with no houses reports infinite need, and (int)float.MaxValue * 4
-                // overflowed to a negative priority, so nobody took the building jobs.
-                int priority = (int)System.Math.Min(housingNeed, 10f) * 4;
-                Debug.Log($"prioriy: {priority}");
-                ConstructNewHome(raceManager, town, priority);
-                resourceManager.resourceStruct.AdjustResourcePriority(GameResource.MainWood, 1.5f);
-            }
-            else
-            {
-                resourceManager.resourceStruct.AdjustResourcePriority(GameResource.MainWood, 1.0f);
-            }
-        }
-        else if (housingNeed >= 0.5) // there is one house per person
-        {
-            resourceManager.resourceStruct.AdjustResourcePriority(GameResource.MainWood, 0.5f);
-        }
-        else// there are more houses than there are people
-        {
-            resourceManager.resourceStruct.AdjustResourcePriority(GameResource.MainWood, 0.25f);
-        }
-    }
-    public float CalculateHousingNeed(RaceManager raceManager, Town town)
-    {
-        int totalAliveCharacters = raceManager.aliveCharacters.Characters.Count();
-        int totalHouses = town.Houses.Count();
-
-        // Avoid division by zero by ensuring there's at least one house for calculation
-        if (totalHouses == 0) return float.MaxValue; // Indicating an infinite need for housing
-
-        float characterToHouseRatio = (float)(totalAliveCharacters / totalHouses);
-
-        //A value greater than 1 means there are more characters than houses
-        //A value of 1 suggests a balance between characters and houses.
-        //A value less than 1 indicates more houses than characters
-        return characterToHouseRatio;
-    }
-    private void ConstructNewHome(RaceManager raceManager, Town town, int jobPriority)
-    {
-        // Assuming Building has a constructor that takes a BuildingFunction enum
-        Building houseBuilding = new Building(Building.BuildingFunction.House);
-        int totalWoodRequired = 1000; // Total wood required
-
-        // Create a new construction using the defined constructor
-        Construction newConstruction = new Construction(totalWoodRequired, houseBuilding, town);
-
-        // Add the new construction to the constructionsInProgress list
-        town.constructionsInProgress.Add(newConstruction);
-        Debug.Log($"Adding construction: {newConstruction}"); // When adding
-
-        // Create a new building job
-        CreateNewBuildingJob(newConstruction, raceManager, 3, jobPriority);
+        var construction = new Construction(new Building(definition), town);
+        town.constructionsInProgress.Add(construction);
+        Debug.Log($"Adding construction: {definition.Name} in {town.Name}");
+        return construction;
     }
 
     public void ConstructNewTown(MapData.CoordinateWithAmount location, RaceManager raceManager)
@@ -147,47 +65,19 @@ public class BuildingManager
         }
     }
 
-    public void CreateNewBuildingJob(Construction newConstruction, RaceManager raceManager, int numberOfJobs, int jobPriority)
-    {
-        for (int i = 0; i < numberOfJobs; i++)
-        {
-            Debug.Log($"Created New Building Job priority {jobPriority} ");
-            Job job = new Job("Build House", GameResource.Builder, 0, jobPriority, null);
-            newConstruction.jobs.Add(job);
-            raceManager.jobManager.AddJob(job);
-            Debug.Log($"Creating {job.JobName} Job");
-
-        }
-    }
-
     public void ProgressBuilding(RaceManager raceManager, Town town)
     {
         List<Construction> completedConstructions = new List<Construction>();
 
-        // Iterate through each construction in progress
         foreach (Construction construction in town.constructionsInProgress)
         {
-            int todaysConstructionProgress = 0; // Reset progress for each construction
+            int builders = construction.jobs.Count(job => job.AssignedCharacter != null);
+            int work = (int)System.Math.Round(builders * raceManager.raceProperties.Stamina
+                                              * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
+            int done = PayForWork(ref raceManager.resourceManager.resourceStruct, construction, work);
+            construction.waitingForMaterials = done < work;
+            construction.progress += done;
 
-            // Iterate through each job within the construction
-            foreach (Job job in construction.jobs)
-            {
-                //Debug.Log("foreach (Job job in construction.jobs)");
-                if (raceManager.jobManager.activeJobs.Contains(job))
-                {
-                    //Debug.Log("if (raceManager.jobManager.activeJobs.Contains(job))");
-                    int workerStamina = raceManager.raceProperties.Stamina; // Assuming this is a fixed value per worker per day
-                    todaysConstructionProgress += workerStamina; // Adjust as necessary for actual progress calculation
-                }
-                else
-                {
-                    //Debug.Log($"No job found for with ResourceType=Builder");
-                }
-            }
-
-            construction.progress += (int)System.Math.Round(todaysConstructionProgress * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
-
-            // Mark construction for completion if done
             if (construction.progress >= construction.totalToConstruct)
             {
                 completedConstructions.Add(construction);
@@ -195,7 +85,6 @@ public class BuildingManager
             }
         }
 
-        // Process completed constructions
         foreach (Construction completedConstruction in completedConstructions)
         {
             CompleteConstruction(raceManager, completedConstruction, town);
@@ -241,17 +130,46 @@ public class BuildingManager
         }
     }
 
+    // Materials are paid in step with the work: reaching progress p of a building costing C over
+    // labour L has cost C * p / L in total. Returns how much of the work the store can pay for.
+    public static int PayForWork(ref ResourceStruct store, Construction construction, int work)
+    {
+        var cost = construction.building.Definition.Cost;
+        int labour = construction.totalToConstruct;
+        int target = System.Math.Min(construction.progress + work, labour);
+        foreach (var (material, total) in cost)
+        {
+            if (total <= 0) continue;
+            int paid = construction.paid.GetValueOrDefault(material);
+            int stock = BuildingMaterial.Stock(store, material);
+            int affordable = (int)((long)(paid + stock) * labour / total);
+            target = System.Math.Min(target, affordable);
+        }
+        target = System.Math.Max(target, construction.progress);
+
+        foreach (var (material, total) in cost)
+        {
+            if (total <= 0) continue;
+            int owed = (int)(((long)total * target + labour - 1) / labour) - construction.paid.GetValueOrDefault(material);
+            if (owed <= 0) continue;
+            BuildingMaterial.Take(ref store, material, owed);
+            construction.paid[material] = construction.paid.GetValueOrDefault(material) + owed;
+        }
+        return target - construction.progress;
+    }
+
     public void CompleteConstruction(RaceManager raceManager, Construction constructionToRemove, Town town)
     {
         Debug.Log("Construction complete");
 
         town.AddUnoccupiedHouse(constructionToRemove.building);
 
-        // Remove associated jobs
-        foreach (Job job in constructionToRemove.jobs)
+        foreach (Job job in constructionToRemove.jobs.ToList())
         {
             raceManager.jobManager.RemoveJob(raceManager, job);
         }
+        constructionToRemove.jobs.Clear();
+        if (constructionToRemove.company != null) constructionToRemove.company.Site = null;
 
         town.constructionsInProgress.Remove(constructionToRemove);
     }
@@ -276,26 +194,10 @@ public class BuildingManager
         raceManager.explorationManager.constructingNewTown = false;
     }
 
-    public bool AllTownsAtHousingCapacity()
+    // Every town has reached HousingPlanner.TownFoundingPopulation residents, so the race looks
+    // for land for a new one. (Settlement levels will replace this.)
+    public bool AllTownsFull()
     {
-        // Check if the starting town is at capacity
-        if (StartingTown.Houses.Count < GetTownHouseMaxPerLevel(StartingTown.TownLevel) || StartingTown.UnoccupiedHouse.Any())
-        {
-            return false; // Starting town has room or unoccupied houses, no need for expansion
-        }
-
-        // Check each expansion town
-        foreach (var town in Expansion)
-        {
-            // If any expansion town is not at capacity or has unoccupied houses
-            if (town.Houses.Count < GetTownHouseMaxPerLevel(town.TownLevel) || town.UnoccupiedHouse.Any())
-            {
-                return false; // Found a town that can still expand internally
-            }
-        }
-
-        // If starting and all expansion towns are at capacity with no unoccupied houses
-        return true; // All towns are at capacity, expansion is necessary
+        return AllTowns.All(town => town.Residents >= HousingPlanner.TownFoundingPopulation);
     }
-
 }

@@ -1,0 +1,26 @@
+{
+  "_comment": "Buildings a race can raise. Only houses for now; the rest of race-progression/docs/BUILDING_PLAN.md adds to this list. cost = materials paid as building progresses; labour = builder stamina-days (a builder gives Stamina, 7, a day); builders = workers on the site before Master Builders.",
+  "materials": ["wood", "ore"],
+  "buildings": [
+    { "id": "mud_hut", "name": "Mud & Thatch Hut", "category": "Housing",
+      "requires": [],
+      "capacity": 6, "cost": {}, "labour": 400, "builders": 3,
+      "description": "Mud, reeds and thatch over a pit. Any race can raise one, trees or not." },
+    { "id": "hut", "name": "Hut", "category": "Housing",
+      "requires": ["shelter"],
+      "capacity": 8, "cost": { "wood": 200 }, "labour": 600, "builders": 3,
+      "description": "A framed hut of branches and hides that holds a family of eight." },
+    { "id": "timber_house", "name": "Timber House", "category": "Housing",
+      "requires": ["shelter", "woodworking"],
+      "capacity": 12, "cost": { "wood": 350 }, "labour": 1000, "builders": 3,
+      "description": "Shaped beams and planks make a house for twelve." },
+    { "id": "stone_house", "name": "Stone House", "category": "Housing",
+      "requires": ["masonry"],
+      "capacity": 16, "cost": { "wood": 100, "ore": 300 }, "labour": 1800, "builders": 4,
+      "description": "Cut stone walls under a timber roof, for sixteen people and generations to come." },
+    { "id": "large_house", "name": "Large House", "category": "Housing",
+      "requires": ["construction"],
+      "capacity": 20, "cost": { "wood": 150, "ore": 450 }, "labour": 2500, "builders": 4,
+      "description": "Mortar and arches raise a hall-house for twenty." }
+  ]
+}

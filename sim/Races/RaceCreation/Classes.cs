@@ -25,9 +25,14 @@ public class Building
     public LivingGroup OccupantGroup { get; set; }
     /*public List<Character> Occupants { get; set; } = new List<Character>();*/ // Characters living in the building
 
-    public Building(BuildingFunction function)
+    // What kind of building this is (buildings.json) and, for a house, how many people it sleeps.
+    public BuildingDefinition Definition { get; }
+    public int Capacity => Definition?.Capacity ?? 0;
+
+    public Building(BuildingDefinition definition)
     {
-        Function = function;
+        Function = BuildingFunction.House;
+        Definition = definition;
     }
 
     public void SetOccupantGroup(LivingGroup group)
@@ -104,6 +109,10 @@ public class Town
     public List<Building> OccupiedHouse { get; private set; } = new List<Building>();
     public List<Building> UnoccupiedHouse { get; private set; } = new List<Building>();
 
+    // People the town's houses sleep, and people living in them.
+    public int Beds => System.Linq.Enumerable.Sum(Houses, h => h.Capacity);
+    public int Residents => System.Linq.Enumerable.Sum(OccupiedHouse, h => h.OccupantGroup?.Members.Count ?? 0);
+
     public Town(string name, Vector2Int location, int level)
     {
         Name = name;
@@ -149,18 +158,24 @@ public class TownConstruction
 }
 public class Construction
 {
-    //public Town town;
-    public int totalToConstruct;
+    public Town town;
+    public int totalToConstruct; // labour (builder stamina-days)
     public int progress;
     public Building building;
     public List<Job> jobs;
-    public Construction(int inTotalToConstruct, Building building, Town town)
+    // Materials paid so far; a site pays for its progress as it goes and stalls when the store is empty.
+    public Dictionary<string, int> paid = new Dictionary<string, int>();
+    public bool waitingForMaterials;
+    // The building company working this site (races with Master Builders only).
+    public BuilderCompany company;
+
+    public Construction(Building inBuilding, Town inTown)
     {
-        totalToConstruct = inTotalToConstruct;
-        progress = 0; // Assuming progress should start at 0
-        building = building;
-        jobs = new List<Job>(); // Initialize the jobs list
-        //this.town = town;
+        building = inBuilding;
+        town = inTown;
+        totalToConstruct = inBuilding.Definition.Labour;
+        progress = 0;
+        jobs = new List<Job>();
     }
 }
 

@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Technology/technologies.json" />
+    <EmbeddedResource Include="Buildings/buildings.json" />
   </ItemGroup>
 
   <ItemGroup>

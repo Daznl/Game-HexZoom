@@ -77,6 +77,7 @@ public class RaceManager
     public LivingTogetherManager livingTogetherManager;
     public LivingGroupMovement livingGroupMovement;
     public TechnologyManager technology;
+    public HousingPlanner housing;
 
     // Every race in the world (set by CreateRaces), so races can meet and learn from each other.
     public IReadOnlyList<RaceManager> AllRaces { get; set; } = new List<RaceManager>();
@@ -139,6 +140,7 @@ public class RaceManager
         livingGroupMovement = new LivingGroupMovement();
 
         technology = new TechnologyManager(this);
+        housing = new HousingPlanner();
 
         timeCounter.OnYearIncremented += OnYearIncremented;
         timeCounter.OnMonthIncremented += OnMonthIncremented;
@@ -164,8 +166,8 @@ public class RaceManager
         resourceManager.UpdateSeason(timeCounter);
         resourceManager.ApplySpoilage(technology.Multiplier(TechEffect.Spoilage));
         resourceManager.DetermineFoodState(this);
-        // Every town builds its own houses (only the starting town used to).
-        foreach (Town town in buildingManager.AllTowns) buildingManager.HandleBuilding(this, town);
+        // Houses are built when households need them (see HousingPlanner).
+        housing.Update(this);
 
         explorationManager.HandleExpansion(this);
         technology.UpdateContacts(AllRaces, gameManager?.globalMap);
@@ -177,8 +179,6 @@ public class RaceManager
         jobManager.ReassignJobsBasedOnPriority(this);
         jobManager.BalanceFoodWorkers(this);
         characterFunctions.UpdateCounterText(this);
-        livingGroupMovement.MoveGroupsIntoHomes(this);
-        foreach (Town town in buildingManager.AllTowns) livingGroupMovement.UpdateHouseOccupancyStatus(this, town);
     }
     private void OnDayIncremented()
     {

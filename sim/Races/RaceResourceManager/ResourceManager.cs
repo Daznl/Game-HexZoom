@@ -44,22 +44,28 @@ public class ResourceManager
     }
 
     // Called once a year: good and bad years give each village its own history.
-    public void RollHarvest()
+    // poorHarvestMultiplier scales the poor-harvest chance (technologies such as Irrigation lower it).
+    public void RollHarvest(float poorHarvestMultiplier = 1f)
     {
-        HarvestFactor = Rng.Range(0f, 1f) < PoorHarvestChance ? PoorHarvestFactor : Rng.Range(0.8f, 1.2f);
+        HarvestFactor = Rng.Range(0f, 1f) < PoorHarvestChance * poorHarvestMultiplier ? PoorHarvestFactor : Rng.Range(0.8f, 1.2f);
     }
 
     // Called once a month: stored food slowly rots, so villages can't live off one big stockpile.
-    public void ApplySpoilage()
+    public void ApplySpoilage(float spoilageMultiplier = 1f)
     {
-        resourceStruct.Food -= (int)(resourceStruct.Food * MonthlySpoilage);
+        resourceStruct.Food -= (int)(resourceStruct.Food * MonthlySpoilage * spoilageMultiplier);
     }
 
     public void CalculateProductionAndConsumption(JobManager jobManager, RaceManager raceManager, Town town)
     {
-        CalculateResourceProductionRate(jobManager);
-        BaseFoodProductionRate = resourceStruct.FoodProductionRate;
-        resourceStruct.FoodProductionRate = (int)Math.Round(BaseFoodProductionRate * SeasonFoodMultiplier(CurrentSeason) * HarvestFactor);
+        TechnologyManager tech = raceManager.technology;
+        CalculateResourceProductionRate(jobManager, tech);
+        // Hunted game feeds people the same as gathered food.
+        BaseFoodProductionRate = resourceStruct.FoodProductionRate + resourceStruct.BonusFoodProductionRate;
+        resourceStruct.BonusFoodProductionRate = 0;
+        float season = SeasonFoodMultiplier(CurrentSeason);
+        if (CurrentSeason == Season.Winter && tech != null) season += tech.Modifier(TechEffect.WinterFood);
+        resourceStruct.FoodProductionRate = (int)Math.Round(BaseFoodProductionRate * season * HarvestFactor);
         resourceStruct.AddResource();
         CalculateResourceConsumptionRate(raceManager, town);
 
@@ -109,7 +115,24 @@ public class ResourceManager
 
         resourceStruct.WoodConsumptionRate = totalWoodConsumed;
     }
-    public void CalculateResourceProductionRate(JobManager jobManager)
+    // Output of one job after technology bonuses.
+    public static int JobYield(Job job, TechnologyManager tech)
+    {
+        if (tech == null) return job.ResourcesGathered;
+        float bonus = job.ResourceType switch
+        {
+            GameResource.MainFood => tech.Modifier(TechEffect.FoodYield),
+            GameResource.BonusFood => tech.Modifier(TechEffect.HuntYield),
+            GameResource.MainWood or GameResource.BonusWood => tech.Modifier(TechEffect.WoodYield),
+            GameResource.MainOre or GameResource.BonusOre => tech.Modifier(TechEffect.OreYield),
+            _ => 0f,
+        };
+        bool gathering = job.ResourceType != GameResource.Builder && job.ResourceType != GameResource.Explorer;
+        if (gathering) bonus += tech.Modifier(TechEffect.AllYield);
+        return (int)Math.Round(job.ResourcesGathered * Math.Max(0f, 1f + bonus));
+    }
+
+    public void CalculateResourceProductionRate(JobManager jobManager, TechnologyManager tech = null)
     {
         int totalFoodProduction = 0;
         int totalWoodProduction = 0;
@@ -121,28 +144,29 @@ public class ResourceManager
 
         foreach (Job job in jobManager.activeJobs)
         {
+            int gathered = JobYield(job, tech);
             switch (job.ResourceType)
             {
                 case GameResource.MainFood:
-                    totalFoodProduction += job.ResourcesGathered;
+                    totalFoodProduction += gathered;
                     break;
                 case GameResource.MainWood:
-                    totalWoodProduction += job.ResourcesGathered;
+                    totalWoodProduction += gathered;
                     break;
                 case GameResource.MainOre:
-                    totalOreProduction += job.ResourcesGathered;
+                    totalOreProduction += gathered;
                     break;
                 case GameResource.BonusFood:
-                    totalBonusFoodProduction += job.ResourcesGathered;
+                    totalBonusFoodProduction += gathered;
                     break;
                 case GameResource.BonusWood:
-                    totalBonusWoodProduction += job.ResourcesGathered;
+                    totalBonusWoodProduction += gathered;
                     break;
                 case GameResource.BonusOre:
-                    totalBonusOreProduction += job.ResourcesGathered;
+                    totalBonusOreProduction += gathered;
                     break;
                 case GameResource.LuxuryResource:
-                    totalLuxuryResourceProduction += job.ResourcesGathered;
+                    totalLuxuryResourceProduction += gathered;
                     break;
                 default:
                     // Handle any cases that might have been missed

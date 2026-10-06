@@ -147,7 +147,7 @@ public class CharacterFunctions
             && character.LinkManager.LinkTime >= props.TimeBeforeCanGiveBirth
             && raceManager.timeCounter.totalDays - character.LastBirthDay >= props.BirthSpacingDays
             && character.FamilyRelations.Children.Count < props.MaximumChildAmount
-            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier)
+            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier * TechMultiplier(raceManager, TechEffect.BirthRate))
         {
             return true;
         }
@@ -248,13 +248,22 @@ public class CharacterFunctions
 
     public float DiseaseChance(RaceManager raceManager)
     {
-        return DiseaseChance(PeoplePerHouse(raceManager), raceManager.resourceManager.UnfedFraction > 0);
+        TechnologyManager tech = raceManager.technology;
+        float comfortable = ComfortablePeoplePerHouse + (tech?.Modifier(TechEffect.Housing) ?? 0f);
+        return DiseaseChance(PeoplePerHouse(raceManager), raceManager.resourceManager.UnfedFraction > 0, comfortable)
+               * TechMultiplier(raceManager, TechEffect.Disease);
     }
 
-    public static float DiseaseChance(float peoplePerHouse, bool hungry)
+    public static float DiseaseChance(float peoplePerHouse, bool hungry, float comfortablePeoplePerHouse = ComfortablePeoplePerHouse)
     {
-        float overcrowding = System.Math.Max(0f, peoplePerHouse - ComfortablePeoplePerHouse);
+        float overcrowding = System.Math.Max(0f, peoplePerHouse - comfortablePeoplePerHouse);
         return overcrowding * DiseaseChancePerExtraPerson * (hungry ? 2f : 1f);
+    }
+
+    // 1 + the race's technology modifier for an effect (1 if it has no technology yet).
+    public static float TechMultiplier(RaceManager raceManager, string effect)
+    {
+        return raceManager.technology?.Multiplier(effect) ?? 1f;
     }
 
     public static float PeoplePerHouse(RaceManager raceManager)
@@ -268,7 +277,7 @@ public class CharacterFunctions
     private bool ProcessRandomDeath(RaceManager raceManager, Character character)
     {
         int deathRoll = Rng.Range(0, raceManager.raceProperties.RandomDeathStaticChance);
-        if (deathRoll <= raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier)
+        if (deathRoll <= raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents))
         {
             ProcessDeath(raceManager, character, DeathCause.Accident); // Assuming this method handles the consequences of death
             //Debug.Log($"{character.Data.name} Randomly Died");
@@ -294,6 +303,7 @@ public class CharacterFunctions
     public void ProcessDeath(RaceManager raceManager, Character character, DeathCause cause = DeathCause.Accident)
     {
         character.Data.deathCause = cause;
+        raceManager.technology?.RecordDeath();
         raceManager.DeathsByCause[cause] = raceManager.DeathsByCause.GetValueOrDefault(cause) + 1;
         UpdateAliveAndDeadLists(raceManager, character);
 

@@ -76,6 +76,10 @@ public class RaceManager
     public ExplorationManager explorationManager;
     public LivingTogetherManager livingTogetherManager;
     public LivingGroupMovement livingGroupMovement;
+    public TechnologyManager technology;
+
+    // Every race in the world (set by CreateRaces), so races can meet and learn from each other.
+    public IReadOnlyList<RaceManager> AllRaces { get; set; } = new List<RaceManager>();
 
 
     // Unity: Awake()
@@ -134,6 +138,8 @@ public class RaceManager
 
         livingGroupMovement = new LivingGroupMovement();
 
+        technology = new TechnologyManager(this);
+
         timeCounter.OnYearIncremented += OnYearIncremented;
         timeCounter.OnMonthIncremented += OnMonthIncremented;
         timeCounter.OnDayIncremented += OnDayIncremented;
@@ -145,7 +151,7 @@ public class RaceManager
     private void OnYearIncremented()
     {
         if (!hasSpawnedInitialCharacters) return;
-        resourceManager.RollHarvest();
+        resourceManager.RollHarvest(technology.Multiplier(TechEffect.PoorHarvest));
         characterFunctions.IncrementAge(this);
         characterFunctions.UpdateAdultStatus(this);
         characterFunctions.UpdateWorkingStatus(this);
@@ -156,12 +162,13 @@ public class RaceManager
     {
         if (!hasSpawnedInitialCharacters) return;
         resourceManager.UpdateSeason(timeCounter);
-        resourceManager.ApplySpoilage();
+        resourceManager.ApplySpoilage(technology.Multiplier(TechEffect.Spoilage));
         resourceManager.DetermineFoodState(this);
         // Every town builds its own houses (only the starting town used to).
         foreach (Town town in buildingManager.AllTowns) buildingManager.HandleBuilding(this, town);
 
         explorationManager.HandleExpansion(this);
+        technology.UpdateContacts(AllRaces, gameManager?.globalMap);
 
         jobManager.CalculateJobPriority(resourceManager);
 
@@ -180,6 +187,8 @@ public class RaceManager
         explorationManager.expeditionManager.UpdateExpeditions(this);
 
         resourceManager.CalculateProductionAndConsumption(jobManager, this, buildingManager.StartingTown);
+        technology.RecordDay();
+        technology.AdvanceDay(timeCounter.currentYear);
         characterFunctions.HandleCharacterDeath(this);
         characterFunctions.UpdateAdultThings(this);
         characterFunctions.UpdateCounterText(this);

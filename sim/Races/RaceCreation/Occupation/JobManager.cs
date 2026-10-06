@@ -111,6 +111,9 @@ public class JobManager
                     // Always add a job for food since it's everywhere
                     AddGatheringJob(null, adjustedLocation, amountOfResourcesGathered, GameResource.MainFood, "food", 0, true, false, logBuilder);
 
+                    // Game animals live on the bonus food tiles.
+                    AddGatheringJob(bonusFoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusFood, "game", 0, true, false, logBuilder);
+
                     AddGatheringJob(mainWoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.MainWood, "main wood", 0, true, false, logBuilder);
 
                     AddGatheringJob(bonusWoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusWood, "bonus wood", 0, true, false, logBuilder);
@@ -308,7 +311,9 @@ public class JobManager
         bool storeLow = resources.resourceStruct.Food < dailyNeed * raceManager.timeCounter.daysInYear;
         float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : FoodSurplusTarget);
 
-        int farmed = activeJobs.Where(j => j.ResourceType == GameResource.MainFood).Sum(j => j.ResourcesGathered);
+        // Hunters feed the village too, and technologies raise what each worker brings in.
+        int farmed = activeJobs.Where(j => j.ResourceType == GameResource.MainFood || j.ResourceType == GameResource.BonusFood)
+                               .Sum(j => ResourceManager.JobYield(j, raceManager.technology));
         while (farmed < target)
         {
             Job field = availableJobs.Where(j => j.ResourceType == GameResource.MainFood)
@@ -321,7 +326,7 @@ public class JobManager
             if (worker == null) return; // nobody left to farm
 
             AssignJob(raceManager, worker, field);
-            farmed += field.ResourcesGathered;
+            farmed += ResourceManager.JobYield(field, raceManager.technology);
         }
     }
 

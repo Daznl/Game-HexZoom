@@ -185,7 +185,7 @@ public class BuildingManager
                 }
             }
 
-            construction.progress += todaysConstructionProgress;
+            construction.progress += (int)System.Math.Round(todaysConstructionProgress * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
 
             // Mark construction for completion if done
             if (construction.progress >= construction.totalToConstruct)

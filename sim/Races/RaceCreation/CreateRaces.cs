@@ -123,6 +123,7 @@ public class CreateRaces
                     Debug.LogWarning("RaceBuildingFunctions component not found on " + raceManager.name);
                 }
 
+                raceManager.AllRaces = raceDataHolder.raceManagersList;
                 raceManager.Initialise();
             }
             else

@@ -614,6 +614,10 @@ public class CharacterFunctions
         string hungry = village.UnfedFraction > 0 ? V($"{village.UnfedFraction:P0} unfed", red) : V("Fed", lime);
         int Deaths(DeathCause cause) => raceManager.DeathsByCause.GetValueOrDefault(cause);
 
+        TechnologyManager tech = raceManager.technology;
+        string government = tech?.Known.Select(id => tech.Tree.Get(id)).FirstOrDefault(t => t.ExclusiveGroup == "government")?.Name ?? "Tribe";
+        string lastLearned = tech != null && tech.Discoveries.Count > 0 ? tech.Tree.Get(tech.Discoveries[^1].TechId).Name : "-";
+
         var stats = new List<CounterStat>
         {
             new CounterStat("Village", "Season", V(village.CurrentSeason, village.CurrentSeason == ResourceManager.Season.Winter ? "lightblue" : lime)),
@@ -621,6 +625,12 @@ public class CharacterFunctions
             new CounterStat("Village", "Hunger", hungry),
             new CounterStat("Village", "People per House", V($"{PeoplePerHouse(raceManager):0.0}", PeoplePerHouse(raceManager) > ComfortablePeoplePerHouse ? red : lime)),
             new CounterStat("Village", "Towns", V(1 + raceManager.buildingManager.Expansion.Count, white)),
+
+            new CounterStat("Technology", "Era", V(tech?.CurrentEraName ?? "-", yellow)),
+            new CounterStat("Technology", "Known", V(tech?.Known.Count ?? 0, lime)),
+            new CounterStat("Technology", "Rule", V(government, white)),
+            new CounterStat("Technology", "Races Met", V(tech?.Contacts.Count ?? 0, "lightblue")),
+            new CounterStat("Technology", "Last Learned", V(lastLearned, "violet")),
 
             new CounterStat("Causes of Death", "Old Age", V(Deaths(DeathCause.OldAge), white)),
             new CounterStat("Causes of Death", "Hunger", V(Deaths(DeathCause.Hunger), red)),
@@ -644,6 +654,7 @@ public class CharacterFunctions
             new CounterStat("Relationships", "Parents", V(totalParents, "violet")),
 
             new CounterStat("Work", "Workers", V(totalWorkers, "lightgreen")),
+            new CounterStat("Work", "Hunters", V(raceManager.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.BonusFood), "lightgreen")),
             new CounterStat("Work", "Not Workers", V(totalNotWorkers, "lightgreen")),
             new CounterStat("Work", "Jobs", V(totalJobs, yellow)),
             new CounterStat("Work", "Active Jobs", V(totalActiveJobs, yellow)),

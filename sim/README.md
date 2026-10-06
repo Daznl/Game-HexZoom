@@ -43,6 +43,12 @@ The **Races** tab (or press **Tab**) shows every race side by side, one column p
 into Population, Work, Housing, Resources, Production : Consumption, Dead, Relationships and
 Modifiers. It updates live while the clock runs.
 
+The **Technology** tab (press **Tab** again) shows one race's technology tree: eras across, branches
+down. Green is known, a bar shows progress, grey is not yet possible, red is a government path the race
+closed off. Click a technology to see how it is learned, what it needs and what it does. Races learn by
+doing (farming, hunting, mining, living together, meeting other races); see `docs/TECHNOLOGY.md`
+and the diagram `docs/technology-tree.drawio`.
+
 Other controls: **W/A/S/D** move the minimap and **Q/E** zoom it. On the big map, the **mouse
 wheel** zooms and **right-drag** pans. **Race Information** lists the races; pick one to show
 its character list or a random character's details.

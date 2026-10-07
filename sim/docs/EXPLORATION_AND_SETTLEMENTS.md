@@ -40,7 +40,7 @@ placed for any reason except free farmland, and none differ from the others.
 - Each race has a **known map**: tiles it has **explored** (it knows the terrain and the resources:
   ore, rare ore, rich forest, game, fish, luxury) and tiles it has **seen** (terrain only, from a
   distance).
-- At the start: explored within 3 tiles of the spawn point, seen within 5.
+- At the start: explored within 5 tiles of the spawn point, seen within 7.
 - Every settlement keeps its own surroundings explored (its work radius, see section 4).
 - Gatherers only work explored tiles. New settlements may only be founded on explored tiles.
   This replaces the "10 tiles around every town" rule.
@@ -96,9 +96,10 @@ The old explorer walked tile by tile in one direction and rarely made it back. T
 - **Findings** (shown as events in the timeline and game log):
   - **Settlement sites** (section 4) are scored and remembered in the race's **site list**.
   - **Resource finds:** "Pellanor scouts found ore in the Grey Hills".
-  - **Other races:** if the party explores a tile within 3 of another race's settlement, the two
-    races **meet** (contact both ways). This is added alongside the random roll; the roll is
-    lowered later if exploration meets races often enough.
+  - **Other races** (the only way races meet; the random roll is removed): a party that comes
+    within 2 tiles of another race's settlement meets that race on the spot. Two parties of
+    different races within 2 tiles of each other on the same day meet each other, and the races
+    are in contact once either party gets home.
   - **Explore activity** for technology: each scout-day counts like a fisher's (0.25) times 4.
 
 ### 4. Choosing where to settle
@@ -214,14 +215,13 @@ month).
 After this: `WEALTH.md` (wealth per settlement and trade), then war (raiding and taking land
 or mines).
 
-## Questions for the owner
+## The owner's answers (2026-10-07)
 
-1. **Tier names and sizes:** happy with Camp / Village / Town / City / Great City and the
-   comfortable sizes 40 / 120 / 400 / 1,200 / 3,000?
-2. **How harsh:** the drawbacks above (food -25 % and births -25 % at 2x) or harsher?
-3. **Gathering only on explored land:** this can shrink what a race works at the start. OK, or should
-   the start radius be bigger (5)?
-4. **Meeting races:** keep the random roll as well as meeting by exploration, or meet only by
-   exploring (and trading partners only those found)?
-5. **Splitting away:** should a far, overcrowded settlement one day break off as its own race
-   (later, with government)?
+1. **Tier names and sizes:** yes, as in the table.
+2. **How harsh:** as in the table.
+3. **Start radius:** **5** explored (7 seen), not 3.
+4. **Meeting races: only by exploring. The random roll goes.** Two races meet when
+   - their explorers meet in the field (within 2 tiles of each other on the same day) and a party
+     **gets home** with the news, or
+   - an explorer **reaches a settlement** of another race (within 2 tiles of it); that town sees them.
+5. **Splitting away:** eventually, not in this stage.

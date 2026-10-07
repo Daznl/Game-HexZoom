@@ -158,7 +158,8 @@ public class ResourceManager
         // grass dries; fish and game don't care.
         float herdFactor = 0.5f + 0.5f * HarvestFactor;
         float other = BaseFoodProductionRate - cropFood - herdFood;
-        resourceStruct.FoodProductionRate = (int)Math.Round((cropFood * HarvestFactor + herdFood * herdFactor + other) * season);
+        // Overcrowded settlements walk further to their fields and bring in less (see Settlements).
+        resourceStruct.FoodProductionRate = (int)Math.Round((cropFood * HarvestFactor + herdFood * herdFactor + other) * season * raceManager.crowdingFoodFactor);
         resourceStruct.BonusFoodProductionRate = 0;
         resourceStruct.AddResource();
         CalculateResourceConsumptionRate(raceManager, town);

@@ -71,6 +71,15 @@ public class TimelineRecorder
         new Metric("builders",  MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Builder)),
         new Metric("companies", MetricKind.Level,      r => r.housing?.Builders.Companies.Count ?? 0),
         new Metric("towns",     MetricKind.Level,      r => r.buildingManager.AllTowns.Count),
+        new Metric("villages+", MetricKind.Level,      r => r.buildingManager.AllTowns.Count(t => t.TownLevel >= 2)),
+        new Metric("towns+",    MetricKind.Level,      r => r.buildingManager.AllTowns.Count(t => t.TownLevel >= 3)),
+        new Metric("cities",    MetricKind.Level,      r => r.buildingManager.AllTowns.Count(t => t.TownLevel >= 4)),
+        new Metric("over%",     MetricKind.MonthlyMax, r => 100f * r.TownCrowding.Values.DefaultIfEmpty(0f).Max()),
+        new Metric("foodCrowd%", MetricKind.MonthlyMean, r => 100f * r.crowdingFoodFactor),
+        new Metric("known",     MetricKind.Level,      r => r.explorationManager.accessibleBlocks.ExploredBlocks.Count),
+        new Metric("scouts",    MetricKind.MonthlyMax, r => r.aliveCharacters.OnExpedition.Count),
+        new Metric("expeds",    MetricKind.Flow,       r => r.explorationManager.ExpeditionsSent),
+        new Metric("lost",      MetricKind.Flow,       r => r.explorationManager.ExpeditionsLost),
         new Metric("jobs",      MetricKind.Level,      r => r.jobManager.Jobs.Count),
         new Metric("techs",     MetricKind.Level,      r => r.technology.Known.Count),
         new Metric("contacts",  MetricKind.Level,      r => r.technology.Contacts.Count),
@@ -109,6 +118,7 @@ public class TimelineRecorder
         internal HashSet<string> Trades = new HashSet<string>();
         internal string Disaster;
         internal int OutbreaksSeen;
+        internal int ExplorationEventsSeen;
     }
 
     private readonly TimeCounter clock;
@@ -239,7 +249,7 @@ public class TimelineRecorder
             {
                 var fresh = r.health.Outbreaks.Skip(t.OutbreaksSeen).ToList();
                 t.OutbreaksSeen = r.health.Outbreaks.Count;
-                var races = fresh.Select(o => o.From).Where(f => f != null && !f.StartsWith("the capital") && !f.StartsWith("town ")).Distinct().ToList();
+                var races = fresh.Where(o => o.FromOtherRace).Select(o => o.From).Distinct().ToList();
                 string from = races.Count > 0 ? " <" + string.Join(",", races) : "";
                 t.Events.Add(new Event(year, fresh.Count == 1 ? $"PLAGUE {fresh[0].Town}{from}" : $"PLAGUE x{fresh.Count} towns{from}"));
             }
@@ -250,6 +260,16 @@ public class TimelineRecorder
                 {
                     if (r.trades.PeakWorkers.GetValueOrDefault(trade.Id) > 0 && t.Trades.Add(trade.Id)) t.Events.Add(new Event(year, "first " + trade.Id));
                 }
+            }
+
+            // Settlements founded, rising and falling, and what scouts found.
+            var exploration = r.explorationManager;
+            int newEvents = Math.Min(exploration.Events.Count, exploration.EventsLogged - t.ExplorationEventsSeen);
+            t.ExplorationEventsSeen = exploration.EventsLogged;
+            foreach (var e in exploration.Events.Skip(exploration.Events.Count - newEvents))
+            {
+                if (e.Text.StartsWith("Founded") || e.Text.Contains("grew into") || e.Text.Contains("shrank") || e.Text.Contains("ore seam") || e.Text.Contains("never came back"))
+                    t.Events.Add(new Event(e.Year, e.Text));
             }
 
             foreach (var other in r.technology.Contacts.Where(c => !t.Contacts.Contains(c)).ToList())

@@ -1,255 +1,348 @@
-using RaceProgression.Compat;
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using static ExplorationManager;
+using RaceProgression.Compat;
 using static MapData;
 
+// Why a race sends scouts out (see ExplorationManager.Pressures).
+public enum ExploreReason { Land, Ore, Wood, Crowding, Curiosity }
 
+// A party of scouts. It walks out towards a target a tile at a time, looks around there for a
+// few days, then walks back the way it came, so it always finds its way home. What it sees joins
+// the race's map only when someone gets back.
 public class Expedition
 {
-    public List<Job> jobs;
-    public ExpeditionType type;
-    public List<SearchConditions> conditions;
-    public Vector2Int startPosition;
-    public ExplorerManager exploreManager;
-
-    public struct ExplorerManager
-    {
-        public List<ExploreInDirection> directionExplorers;
-        public List<Character> character;
-
-        // Initialize the lists in the struct using a method since constructors aren't allowed
-        public void InitializeLists()
-        {
-            directionExplorers = new List<ExploreInDirection>();
-            character = new List<Character>();
-        }
-    }
-
-    public Expedition(List<Job> newJob, ExpeditionType Type, List<SearchConditions> searchConditions, Vector2Int point)
-    {
-        jobs = newJob;
-        type = Type;
-        conditions = searchConditions;
-        startPosition = point;
-        exploreManager = new ExplorerManager();
-        exploreManager.InitializeLists();
-    }
-}
-
-public enum ExpeditionType
-{
-    SearchNSEWFromPoint
-    // Other types of expeditions can be added here in the future.
-}
-
-public class SearchConditions
-{
-
-    public bool Started { get;  set; } = false;
-    //public bool InProgress { get;  set; } = false;
-    public bool Finished { get;  set; } = false;
-    public bool Failed { get; set; } = false;
-    public bool Death { get; set; } = false;
-
-    // Constructor to set an initial state, if necessary
-    public SearchConditions()
-    {
-        Started = false;
-        //InProgress = false;
-        Finished = false;
-        Failed = false;
-        Death = false;
-    }
+    public ExploreReason Goal;
+    public Town Home;
+    public readonly List<Character> Members = new List<Character>();
+    public readonly List<Job> Jobs = new List<Job>();
+    public int X, Y;
+    public int TargetX, TargetY;
+    // Tiles walked on the way out, so the party can walk back.
+    public readonly Stack<(int x, int y)> Path = new Stack<(int, int)>();
+    public readonly HashSet<(int x, int y)> Visited = new HashSet<(int, int)>();
+    public int MaxSteps;
+    public int SearchDaysLeft;
+    public bool Returning;
+    public float Progress;
+    public int Days;
+    public int StartYear;
+    public readonly HashSet<GenericCoordinate> Explored = new HashSet<GenericCoordinate>();
+    public readonly HashSet<GenericCoordinate> Seen = new HashSet<GenericCoordinate>();
+    // Races whose scouts this party met in the field (they meet when either party gets home).
+    public readonly HashSet<RaceManager> Met = new HashSet<RaceManager>();
+    public int Deaths;
 }
 
 public class ExpeditionManager
 {
-    public List<Expedition> expeditions;
+    // Range (tiles out) and days per tile, by technology.
+    public const int BaseRange = 15, TrailsRange = 20, HorseRange = 30, SailingRange = 30, NavigationRange = 60;
+    public const float BaseDaysPerTile = 1f, TrailsDaysPerTile = 0.75f, HorseDaysPerTile = 0.4f, WaterDaysPerTile = 0.3f;
+    public const float RoadsRange = 1.25f, RoadsSpeed = 0.75f;
+    public const int SearchDays = 6;
+    // A scout's chance of dying per day away, before terrain and technology (about 5-10 % per trip).
+    public const float DeathChancePerDay = 0.0015f;
+    // Races meet when their scouts come this close to each other, or to a settlement.
+    public const int MeetDistance = 3;
+
+    public List<Expedition> expeditions = new List<Expedition>();
     public GameManager gameManager;
-    public void Initialise()
+
+    public void Initialise() => expeditions = new List<Expedition>();
+
+    public static int Range(TechnologyManager tech)
     {
-        expeditions = new List<Expedition>();
+        float range = BaseRange;
+        if (tech?.Knows("trails") == true) range = TrailsRange;
+        if (tech?.Knows("horseback_riding") == true) range = HorseRange;
+        if (tech?.Knows("roads") == true) range *= RoadsRange;
+        if (tech?.Knows("sailing") == true) range = Math.Max(range, SailingRange);
+        if (tech?.Knows("navigation") == true) range = Math.Max(range, NavigationRange);
+        return (int)range;
     }
 
-    public void UpdateExpeditions(RaceManager raceManager)
+    public static float DaysPerTile(TechnologyManager tech)
     {
-        // Create a list to hold expeditions that will be finished
-        List<Expedition> finishedExpeditions = new List<Expedition>();
+        float days = BaseDaysPerTile;
+        if (tech?.Knows("trails") == true) days = TrailsDaysPerTile;
+        if (tech?.Knows("horseback_riding") == true) days = HorseDaysPerTile;
+        if (tech?.Knows("roads") == true) days *= RoadsSpeed;
+        return days;
+    }
 
-        // Iterate through each expedition in progress
-        foreach (Expedition expedition in expeditions)
+    public static bool IsWater(Block block) =>
+        block == null || block.isOcean || block.isLake || block.blockType == Blocktype.Water
+        || block.blockType == Blocktype.Shallowwater || block.blockType == Blocktype.Deepwater || block.blockType == Blocktype.Nothing;
+
+    public static bool IsHigh(Block block) =>
+        block != null && (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland
+                          || block.blockType == Blocktype.Mountain || block.blockType == Blocktype.Peak);
+
+    // How much slower than open land a tile is to cross.
+    public static float TerrainSlowness(Block block)
+    {
+        if (block == null) return 1f;
+        switch (block.blockType)
         {
-            if (!IsExpeditionComplete(expedition))
-            {
-                switch (expedition.type)
-                {
-                    case ExpeditionType.SearchNSEWFromPoint:
-                        // Execute the logic for SearchNSEWFromPoint type expeditions
-                        SearchNSEWFromPoint(raceManager, raceManager.jobManager, expedition);
-                        break;
-                        // Other expedition types can be handled in additional cases
-                }
-            }
-            else
-            {
-                switch (expedition.type)
-                {
-                    case ExpeditionType.SearchNSEWFromPoint:
-                        // Execute the logic for SearchNSEWFromPoint type expeditions
-                        SearchNSEWFromPoint(raceManager, raceManager.jobManager, expedition);
-                        break;
-                        // Other expedition types can be handled in additional cases
-                }
+            case Blocktype.Mountain: case Blocktype.Peak: return 3f;
+            case Blocktype.Hill: case Blocktype.Highland: case Blocktype.Swamp: case Blocktype.Swamplowland: return 2f;
+        }
+        return block.hasWood || block.hasBonusWood ? 1.5f : 1f;
+    }
 
-                finishedExpeditions.Add(expedition);
-            }
+    // How much more dangerous than open land a tile is.
+    public static float TerrainDanger(Block block)
+    {
+        if (block == null) return 1f;
+        switch (block.blockType)
+        {
+            case Blocktype.Mountain: case Blocktype.Peak: return 3f;
+            case Blocktype.Swamp: case Blocktype.Swamplowland: case Blocktype.DryLand: case Blocktype.Sand: return 2f;
+        }
+        return IsWater(block) ? 1.5f : 1f;
+    }
+
+    // Whether the race's scouts can cross the tile: land always; lakes and coastal water with
+    // Rafts & Canoes; open sea with Sailing.
+    public static bool Passable(Block block, TechnologyManager tech)
+    {
+        if (block == null || block.blockType == Blocktype.Nothing) return false;
+        if (!IsWater(block)) return true;
+        if (tech?.Knows("sailing") == true) return true;
+        if (tech?.Knows("rafts") == true) return block.isLake || block.blockType == Blocktype.Shallowwater;
+        return false;
+    }
+
+    // ---- Sending ----
+
+    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size)
+    {
+        var expedition = new Expedition
+        {
+            Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
+            MaxSteps = Range(race.technology), StartYear = race.timeCounter.currentYear,
+        };
+        for (int i = 0; i < size; i++)
+        {
+            Character scout = race.aliveCharacters.UnEmployed.FirstOrDefault(c => !race.aliveCharacters.OnExpedition.Contains(c))
+                ?? race.jobManager.TakeWorkerFrom(race, j => !JobManager.IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
+                ?? race.jobManager.TakeWorkerFrom(race, j => JobManager.IsFood(j.ResourceType));
+            if (scout == null) break;
+            var job = new Job("Scout", GameResource.Explorer, 0, 0, null);
+            race.jobManager.AddJob(job);
+            race.jobManager.AssignJob(race, scout, job);
+            race.aliveCharacters.OnExpedition.Add(scout);
+            expedition.Members.Add(scout);
+            expedition.Jobs.Add(job);
+        }
+        if (expedition.Members.Count == 0) return null;
+        expedition.Visited.Add((expedition.X, expedition.Y));
+        expeditions.Add(expedition);
+        return expedition;
+    }
+
+    // ---- Daily ----
+
+    public void UpdateExpeditions(RaceManager race)
+    {
+        if (expeditions.Count == 0) return;
+        foreach (Expedition expedition in expeditions.ToList()) Day(race, expedition);
+    }
+
+    private void Day(RaceManager race, Expedition e)
+    {
+        e.Days++;
+        // Scouts can also die of anything else while away.
+        foreach (Character c in e.Members.Where(c => c.Data.deathCause != DeathCause.None).ToList()) e.Members.Remove(c);
+
+        TechnologyManager tech = race.technology;
+        Block here = BlockAt(e.X, e.Y);
+        float danger = DeathChancePerDay * TerrainDanger(here) * DangerFactor(race);
+        foreach (Character c in e.Members.ToList())
+        {
+            if (Rng.Range(0f, 1f) >= danger) continue;
+            e.Members.Remove(c);
+            e.Deaths++;
+            race.aliveCharacters.OnExpedition.Remove(c);
+            race.characterFunctions.ProcessDeath(race, c, DeathCause.Expedition);
+        }
+        if (e.Members.Count == 0)
+        {
+            race.explorationManager.Log($"An expedition looking for {Describe(e.Goal)} never came back");
+            race.explorationManager.ExpeditionReturned(e, success: false);
+            End(race, e, home: false);
+            return;
         }
 
-        // Second pass: safely remove finished expeditions and call FinishExpedition
-        foreach (Expedition finishedExpedition in finishedExpeditions)
+        if (!e.Returning && e.SearchDaysLeft == 0 && e.Path.Count > 0 && e.X == e.TargetX && e.Y == e.TargetY) e.SearchDaysLeft = SearchDays;
+
+        // Walking: a day's progress, slower over rough ground; boats are quick.
+        float daysPerTile = IsWater(here) ? WaterDaysPerTile : DaysPerTile(tech) * TerrainSlowness(here);
+        e.Progress += 1f / daysPerTile;
+        while (e.Progress >= 1f)
         {
-            FinishExpedition(raceManager, finishedExpedition);
+            e.Progress -= 1f;
+            if (e.Returning)
+            {
+                if (e.Path.Count == 0) { Arrive(race, e); return; }
+                var (x, y) = e.Path.Pop();
+                MoveTo(race, e, x, y);
+                if (e.Path.Count == 0) { Arrive(race, e); return; }
+            }
+            else if (e.SearchDaysLeft > 0 || e.Path.Count >= e.MaxSteps)
+            {
+                // Looking around near the target, then home.
+                if (e.SearchDaysLeft <= 0) e.SearchDaysLeft = SearchDays;
+                e.SearchDaysLeft--;
+                if (e.SearchDaysLeft <= 0 || !Wander(race, e)) e.Returning = true;
+            }
+            else if (!StepTowardsTarget(race, e))
+            {
+                e.SearchDaysLeft = SearchDays; // can't get any closer: look around here
+            }
+        }
+        // A party that can never get home (it shouldn't happen) is called back after two years.
+        if (e.Days > 720) e.Returning = true;
+    }
+
+    private float DangerFactor(RaceManager race)
+    {
+        float factor = 1f;
+        if (race.technology?.Knows("trails") == true) factor *= 0.75f;
+        if (race.technology?.Knows("horseback_riding") == true) factor *= 0.75f;
+        factor *= 1f - 0.3f * (race.trades?.Coverage.GetValueOrDefault("weapons") ?? 0f);
+        return factor;
+    }
+
+    // One tile towards the target, preferring tiles not yet walked. False when stuck.
+    private bool StepTowardsTarget(RaceManager race, Expedition e)
+    {
+        var options = new List<(int x, int y)> { (e.X + 1, e.Y), (e.X - 1, e.Y), (e.X, e.Y + 1), (e.X, e.Y - 1) };
+        int current = Math.Abs(e.X - e.TargetX) + Math.Abs(e.Y - e.TargetY);
+        var best = options
+            .Where(p => !e.Visited.Contains(p) && Passable(BlockAt(p.x, p.y), race.technology))
+            .Select(p => (p, d: Math.Abs(p.x - e.TargetX) + Math.Abs(p.y - e.TargetY)))
+            .Where(o => o.d < current)
+            .OrderBy(o => o.d).ThenBy(o => TerrainSlowness(BlockAt(o.p.x, o.p.y)))
+            .Select(o => o.p).ToList();
+        if (best.Count == 0) return false;
+        e.Path.Push((e.X, e.Y));
+        MoveTo(race, e, best[0].x, best[0].y);
+        return true;
+    }
+
+    // A step to a neighbouring tile the party hasn't walked, if there is one.
+    private bool Wander(RaceManager race, Expedition e)
+    {
+        var options = new List<(int x, int y)> { (e.X + 1, e.Y), (e.X - 1, e.Y), (e.X, e.Y + 1), (e.X, e.Y - 1) }
+            .Where(p => !e.Visited.Contains(p) && Passable(BlockAt(p.x, p.y), race.technology)).ToList();
+        if (options.Count == 0) return false;
+        var next = options[Rng.Range(0, options.Count)];
+        e.Path.Push((e.X, e.Y));
+        MoveTo(race, e, next.x, next.y);
+        return true;
+    }
+
+    private void MoveTo(RaceManager race, Expedition e, int x, int y)
+    {
+        e.X = x;
+        e.Y = y;
+        e.Visited.Add((x, y));
+        int radius = IsHigh(BlockAt(x, y)) ? 2 : 1;
+        ExplorationManager.AddCircle(x, y, radius, e.Explored, gameManager?.globalMap);
+        ExplorationManager.AddCircle(x, y, radius + 2, e.Seen, gameManager?.globalMap);
+        MeetOthers(race, e);
+    }
+
+    // Reaching another race's settlement meets that race there and then; meeting its scouts in
+    // the field is news the party carries home.
+    private void MeetOthers(RaceManager race, Expedition e)
+    {
+        foreach (RaceManager other in race.AllRaces)
+        {
+            if (other == race || other.technology == null || !other.hasSpawnedInitialCharacters) continue;
+            bool known = race.technology.Contacts.Contains(other);
+            if (!known && other.buildingManager.AllTowns.Any(t => Math.Abs(t.Location.x - e.X) <= MeetDistance && Math.Abs(t.Location.y - e.Y) <= MeetDistance))
+            {
+                race.technology.MeetRace(other);
+                race.explorationManager.Log($"Scouts reached {other.raceProperties.RaceName} land and met its people");
+                other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} came to one of our settlements");
+                continue;
+            }
+            if (known || other.explorationManager?.expeditionManager == null) continue;
+            foreach (Expedition theirs in other.explorationManager.expeditionManager.expeditions)
+            {
+                if (Math.Abs(theirs.X - e.X) > MeetDistance || Math.Abs(theirs.Y - e.Y) > MeetDistance) continue;
+                e.Met.Add(other);
+                theirs.Met.Add(race);
+            }
         }
     }
 
-    private bool IsExpeditionComplete( Expedition expedition)
+    // Home: what was seen joins the race's map, and races met in the field are now known.
+    private void Arrive(RaceManager race, Expedition e)
     {
-        switch (expedition.type)
+        ExplorationManager exploration = race.explorationManager;
+        var map = gameManager?.globalMap;
+        int oreBefore = exploration.KnownTiles(b => b.hasMainOre);
+        int woodBefore = exploration.KnownTiles(b => b.hasWood || b.hasBonusWood);
+        int tilesBefore = exploration.accessibleBlocks.ExploredBlocks.Count;
+        exploration.accessibleBlocks.ExploredBlocks.UnionWith(e.Explored);
+        exploration.accessibleBlocks.SeenBlocks.UnionWith(e.Seen);
+        exploration.accessibleBlocks.SeenBlocks.UnionWith(e.Explored);
+        int newTiles = exploration.accessibleBlocks.ExploredBlocks.Count - tilesBefore;
+
+        var finds = new List<string>();
+        int ore = exploration.KnownTiles(b => b.hasMainOre) - oreBefore;
+        int wood = exploration.KnownTiles(b => b.hasWood || b.hasBonusWood) - woodBefore;
+        bool neededOre = exploration.NeedsOre();
+        if (ore > 0 && neededOre) finds.Add($"{ore} ore {(ore == 1 ? "seam" : "seams")}");
+        if (wood > 0 && e.Goal == ExploreReason.Wood) finds.Add("forest");
+        foreach (RaceManager other in e.Met)
         {
-            case ExpeditionType.SearchNSEWFromPoint:
-                // Execute the logic for SearchNSEWFromPoint type expeditions
-                if (expedition.conditions[0].Finished == true
-                 && expedition.conditions[1].Finished == true
-                 && expedition.conditions[2].Finished == true
-                 && expedition.conditions[3].Finished == true)
-                {
-                    Debug.Log("IsExpeditionComplete: returning true all tasks done");
-                    return true;
-                }
-                else
-                {
-                    //raceManager.explorationManager.searchAround
-                    return false;
-                }
-            // Other expedition types can be handled in additional cases
-            default:
-                return false;
+            if (race.technology.Contacts.Contains(other)) continue;
+            race.technology.MeetRace(other);
+            finds.Add($"the {other.raceProperties.RaceName}");
+            other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} were met in the wilds");
         }
+        string lost = e.Deaths > 0 ? $", {e.Deaths} lost" : "";
+        exploration.Log($"Scouts back from looking for {Describe(e.Goal)} after {e.Days} days{lost}: {newTiles} new tiles" +
+                        (finds.Count > 0 ? ", found " + string.Join(", ", finds) : ""));
+        bool success = e.Goal switch
+        {
+            ExploreReason.Ore => ore > 0,
+            ExploreReason.Wood => wood > 0,
+            ExploreReason.Land or ExploreReason.Crowding => exploration.PickExpansionLocation() != null,
+            _ => true,
+        };
+        exploration.ExpeditionReturned(e, success);
+        End(race, e, home: true);
     }
 
-    public void SearchNSEWFromPoint(RaceManager raceManager, JobManager jobManager, Expedition expedition)
+    private void End(RaceManager race, Expedition e, bool home)
     {
-        
-        foreach (Job job in expedition.jobs)
-        {
-            if (jobManager.activeJobs.Contains(job))
-            {
-                switch (job.JobName)
-                {
-                    case "Search North":
-                        DetermineStart(raceManager, expedition ,expedition.conditions[0], MapData.Direction.up, 9, job.AssignedCharacter, job);
-                        break;
-                    case "Search South":
-                        DetermineStart(raceManager, expedition, expedition.conditions[1], MapData.Direction.down, 9, job.AssignedCharacter, job);
-                        break;
-                    case "Search East":
-                        DetermineStart(raceManager, expedition, expedition.conditions[2], MapData.Direction.right, 9, job.AssignedCharacter, job);
-                        break;
-                    case "Search West":
-                        DetermineStart(raceManager, expedition, expedition.conditions[3], MapData.Direction.left, 9, job.AssignedCharacter, job);
-                        break;
-                    default:
-                        Debug.Log("Invalid direction");
-                        break;
-                }
-            }
-        }
+        foreach (Job job in e.Jobs) race.jobManager.RemoveJob(race, job);
+        foreach (Character c in e.Members) race.aliveCharacters.OnExpedition.Remove(c);
+        expeditions.Remove(e);
+        race.explorationManager.ExpeditionsSent++;
+        if (!home) race.explorationManager.ExpeditionsLost++;
+        race.explorationManager.ScoutDeaths += e.Deaths;
     }
 
-    public void DetermineStart(RaceManager raceManager, Expedition expedition,  SearchConditions condition, MapData.Direction direction, int radius, Character character, Job job)
+    public static string Describe(ExploreReason reason) => reason switch
     {
-        if (!condition.Started)
-        {
-            //Start
-            ExploreInDirection explorer = new ExploreInDirection(character,condition, expedition, radius, direction, raceManager.explorationManager.accessibleBlocks, raceManager.raceProperties.Stamina, gameManager);
-            raceManager.DayIncrementedForCharacters += explorer.OnDayIncremented;
-            expedition.exploreManager.directionExplorers.Add(explorer);
-            expedition.exploreManager.character.Add(character);
-            condition.Started = true;
+        ExploreReason.Land => "farmland",
+        ExploreReason.Ore => "ore",
+        ExploreReason.Wood => "wood",
+        ExploreReason.Crowding => "room to settle",
+        _ => "what lies beyond",
+    };
 
-            raceManager.aliveCharacters.OnExpedition.Add(character);
-
-            Debug.Log($"{character.Data.name} StartedExpedition in the direction: {direction}");
-
-        }
-        if (condition.Finished)
-        {
-            if (condition.Death)
-            {
-                Debug.Log($"DetermineStart: {character.Data.name} died");
-                raceManager.characterFunctions.ProcessDeath(raceManager, character, DeathCause.Expedition);
-                
-
-                //create New search expedition that is not a NSEW search
-            }
-
-            if (condition.Failed)
-            {
-                //create New search expedition that is not a NSEW search
-            }
-            else
-            {
-                Debug.Log($"DetermineStart: {character.Data.name} got back safetly and successfully");
-                
-            }
-
-            raceManager.jobManager.RemoveJob(raceManager, job);
-            raceManager.aliveCharacters.OnExpedition.Remove(character);
-
-            MergeExplorerData(raceManager, character, expedition);
-        }
-
-    }
-
-    public void MergeExplorerData(RaceManager raceManager, Character character, Expedition expedition )
+    private Block BlockAt(int x, int y)
     {
-        var explorer = expedition.exploreManager.directionExplorers
-                               .FirstOrDefault(e => e.explorerCharacter == character);
-
-        if (explorer != null)
-        {
-            int addedExploredBlocks = 0;
-            int addedSeenBlocks = 0;
-            // Assuming ExplorationManager's accessible blocks are global and accessible here
-            foreach (var block in explorer.functions.TempExploredBlocks)
-            {
-                raceManager.explorationManager.accessibleBlocks.ExploredBlocks.Add(block);
-                addedExploredBlocks++;
-            }
-
-            foreach (var block in explorer.functions.TempSeenBlocks)
-            {
-
-                raceManager.explorationManager.accessibleBlocks.SeenBlocks.Add(block);
-                addedSeenBlocks++;
-
-            }
-
-            Debug.Log($"Explorer '{character.Data.name}' added {addedExploredBlocks} explored blocks and {addedSeenBlocks} seen blocks to global data.");
-        }
-        else
-        {
-            Debug.Log("MergerExplorerData: explorer = null");
-        }
-    }
-
-    private void FinishExpedition(RaceManager raceManager, Expedition expedition)
-    {
-        expeditions.Remove(expedition);
-        raceManager.explorationManager.searchAroundTownsComplete = true;
-        raceManager.explorationManager.searchAroundTownsInProgress = false;
-
+        Block block = null;
+        gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
+        return block;
     }
 }

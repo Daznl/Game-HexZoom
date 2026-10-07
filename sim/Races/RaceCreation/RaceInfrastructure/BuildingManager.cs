@@ -22,7 +22,7 @@ public class BuildingManager
     {
         //constructionsInProgress = new List<Construction>();
         Vector2Int initialSpawnPoint = new Vector2Int(raceManager.spawnPoint.x, raceManager.spawnPoint.y);
-        StartingTown = new Town("InitialSpawnTown", initialSpawnPoint, 1);
+        StartingTown = new Town(Settlements.Name(raceManager, 0), initialSpawnPoint, 1);
 
     }
 
@@ -36,16 +36,17 @@ public class BuildingManager
         return construction;
     }
 
-    public void ConstructNewTown(MapData.CoordinateWithAmount location, RaceManager raceManager)
+    // Settlers set out to found a camp at the site (see ExplorationManager.HandleExpansion).
+    public void ConstructNewTown(MapData.CoordinateWithAmount location, RaceManager raceManager, string foundedFor = "land")
     {
-        int totalWoodRequired = 10000;
+        Vector2Int townLocation = new Vector2Int(location.x, location.y);
+        Town newTown = new Town(Settlements.Name(raceManager, Expansion.Count + 1), townLocation, 1)
+        {
+            FoundedFor = foundedFor,
+            FoundedYear = raceManager.timeCounter.currentYear,
+        };
 
-        int count = Expansion.Count();
-
-        Vector2Int townLocation= new Vector2Int(location.x, location.y);
-        Town newTown = new Town($"expansion{count}",townLocation, 1) ;
-
-        TownConstruction newConstruction = new TownConstruction(totalWoodRequired, townLocation, newTown);
+        TownConstruction newConstruction = new TownConstruction(ExplorationManager.FoundingLabour, townLocation, newTown);
         StartingTown.townConstructionInProgress.Add(newConstruction);
         Debug.Log($"Adding town construction: {newConstruction}");
 
@@ -179,6 +180,8 @@ public class BuildingManager
         Debug.Log("Town Construction complete");
 
         Expansion.Add(townConstruction.town);
+        townConstruction.town.FoundedYear = raceManager.timeCounter.currentYear;
+        raceManager.explorationManager.TownFounded(townConstruction.town);
 
         // The new town opens up the land around it for gathering.
         raceManager.jobManager.CreateJobsAround(raceManager, townConstruction.town.Location.x, townConstruction.town.Location.y);
@@ -192,12 +195,5 @@ public class BuildingManager
         StartingTown.townConstructionInProgress.Remove(townConstruction);
 
         raceManager.explorationManager.constructingNewTown = false;
-    }
-
-    // Every town has reached HousingPlanner.TownFoundingPopulation residents, so the race looks
-    // for land for a new one. (Settlement levels will replace this.)
-    public bool AllTownsFull()
-    {
-        return AllTowns.All(town => town.Residents >= HousingPlanner.TownFoundingPopulation);
     }
 }

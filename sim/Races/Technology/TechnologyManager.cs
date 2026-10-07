@@ -42,17 +42,11 @@ public class TechnologyManager
     // Eras the population-driven activities (living together, faith) count as: Primal and Tribal.
     // Beyond that, officials, scribes, priests and monks carry the society and faith lines.
     public const int HeadcountEras = 0b11;
-    // Exploring done by people who travel for their work (no one goes on expeditions any more).
+    // Exploring done by people who travel for their work (scouts count a point a day).
     public const float ExplorePerFisher = 0.25f;
     // A craftsperson's or servant's day teaches this many times what a labourer's does: a scribe
     // learns more about writing than a farmer about farming.
     public const float SpecialistFactor = 10f;
-
-    // Monthly chance of meeting a race that isn't met yet: on the same territory, on a territory
-    // joined by land, or (with Sailing) anywhere else. Scaled by the Diffusion modifier.
-    public const float MeetChanceSameTerritory = 1f / 60f;
-    public const float MeetChanceNeighbour = 1f / 240f;
-    public const float MeetChanceOverseas = 1f / 600f;
 
     public TechnologyTree Tree { get; }
     public RaceManager Race { get; }
@@ -73,7 +67,8 @@ public class TechnologyManager
     // Per activity, a bit per era of the known technologies it teaches (see LineEras).
     private readonly Dictionary<TechActivity, int> lineEras = new Dictionary<TechActivity, int>();
 
-    // Races this race has met (seen their land while exploring).
+    // Races this race has met: its scouts reached their settlements or met their scouts (see
+    // ExpeditionManager).
     public HashSet<RaceManager> Contacts { get; } = new HashSet<RaceManager>();
 
     public IReadOnlyCollection<string> Known => known;
@@ -297,52 +292,6 @@ public class TechnologyManager
     }
 
     // --- Contact ---
-
-    // Called monthly. A race meets another when it has explored or seen a tile of the other's
-    // territory, or by chance: likely when they share a territory, less likely when their
-    // territories are joined by land, and overseas only once it knows Sailing.
-    public void UpdateContacts(IEnumerable<RaceManager> allRaces, Dictionary<GenericCoordinate, Block> globalMap)
-    {
-        var unmet = new List<RaceManager>();
-        foreach (RaceManager other in allRaces)
-        {
-            if (other == Race || other.allocatedTerritory == null || other.technology == null || !other.hasSpawnedInitialCharacters) continue;
-            if (!Contacts.Contains(other)) unmet.Add(other);
-        }
-        if (unmet.Count == 0) return;
-
-        var accessible = Race.explorationManager?.accessibleBlocks;
-        if (accessible != null && globalMap != null)
-        {
-            var unmetTerritories = new HashSet<int>(unmet.Select(r => r.allocatedTerritory.id));
-            unmetTerritories.Remove(Race.allocatedTerritory?.id ?? -1);
-            foreach (GenericCoordinate tile in accessible.SeenBlocks.Concat(accessible.ExploredBlocks))
-            {
-                if (unmetTerritories.Count == 0) break;
-                if (!globalMap.TryGetValue(tile, out Block block) || !block.isTerritory) continue;
-                if (!unmetTerritories.Remove(block.territory)) continue;
-                foreach (RaceManager met in unmet.Where(r => r.allocatedTerritory.id == block.territory)) MeetRace(met);
-            }
-        }
-
-        float travel = Multiplier(TechEffect.Diffusion);
-        foreach (RaceManager other in unmet)
-        {
-            if (Contacts.Contains(other)) continue;
-            float chance = MeetChance(other) * travel;
-            if (chance > 0 && Rng.Range(0f, 1f) < chance) MeetRace(other);
-        }
-    }
-
-    public float MeetChance(RaceManager other)
-    {
-        Territory mine = Race.allocatedTerritory;
-        Territory theirs = other.allocatedTerritory;
-        if (mine == null || theirs == null) return 0f;
-        if (mine.id == theirs.id) return MeetChanceSameTerritory;
-        if (mine.landConnections.Contains(theirs.id) || theirs.landConnections.Contains(mine.id)) return MeetChanceNeighbour;
-        return Knows("sailing") ? MeetChanceOverseas : 0f;
-    }
 
     // Contact goes both ways.
     public void MeetRace(RaceManager other)

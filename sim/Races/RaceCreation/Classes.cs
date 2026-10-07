@@ -58,51 +58,18 @@ public class Building
     }
 }
 
-public class SearchToRadius
-{
-    public Vector2Int startingPostion;
-    public Vector2Int currentposition;
-    public int endRadius;
-    public HashSet<GenericCoordinate> ExploredBlocks;
-    public HashSet<GenericCoordinate> SeenBlocks;
-
-    public struct Position
-    {
-        public int X { get; set; }
-        public int Y { get; set; }
-    }
-    public struct FlowPositions
-    {
-        public Position Straight { get; set; }
-        public Position Left { get; set; }
-        public Position Right { get; set; }
-    }
-
-    public FlowPositions flowPositions;
-    public struct FlowDirections
-    {
-        public MapData.Direction Straight { get; set; }
-        public MapData.Direction Left { get; set; }
-        public MapData.Direction Right { get; set; }
-    }
-
-    public FlowDirections flowDirections;
-
-    public struct CanMoveDirections
-    {
-        public bool Straight { get; set; }
-        public bool Left { get; set; }
-        public bool Right { get; set; }
-        public bool Back { get; set; }
-    }
-}
-
 public class Town
 {
     public string Name { get; set; }
     public Vector2Int Location { get; set; }
 
+    // The settlement's tier, 1 (camp) to 5 (great city); see Settlements.
     public int TownLevel { get; set; }
+    // Why and when it was founded ("land", "ore", "wood", "crowding"; null for the first).
+    public string FoundedFor { get; set; }
+    public int FoundedYear { get; set; }
+    // The year it fell below half its tier's population (-1 when it hasn't).
+    public int LowSinceYear { get; set; } = -1;
 
     public List<Construction> constructionsInProgress = new List<Construction>();
     public List<TownConstruction> townConstructionInProgress = new List<TownConstruction>();

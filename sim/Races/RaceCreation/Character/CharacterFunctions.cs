@@ -145,7 +145,8 @@ public class CharacterFunctions
             && character.LinkManager.LinkTime >= props.TimeBeforeCanGiveBirth
             && raceManager.timeCounter.totalDays - character.LastBirthDay >= props.BirthSpacingDays
             && character.FamilyRelations.Children.Count < props.MaximumChildAmount
-            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier * raceManager.workBirthModifier * TechMultiplier(raceManager, TechEffect.BirthRate))
+            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier * raceManager.workBirthModifier * TechMultiplier(raceManager, TechEffect.BirthRate)
+                                                          * (1f - Settlements.BirthLoss(CrowdingAtHome(raceManager, character))))
         {
             return true;
         }
@@ -213,8 +214,10 @@ public class CharacterFunctions
         float accidentChance = raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents);
         foreach (Character character in charactersCopy)
         {
-            // Each check only runs if the character survived the previous one.
-            if (ProcessRandomDeath(raceManager, character, accidentChance)) continue;
+            // Each check only runs if the character survived the previous one. Overcrowded
+            // settlements have more accidents and fires.
+            float crowding = CrowdingAtHome(raceManager, character);
+            if (ProcessRandomDeath(raceManager, character, crowding > 1f ? accidentChance * Settlements.AccidentFactor(crowding) : accidentChance)) continue;
             if (ProcessNaturalDeath(raceManager, character)) continue;
             if (ProcessHungerDeath(raceManager, character)) continue;
             // Everyday illness and epidemics (HealthManager.Day worked out today's chances).
@@ -242,6 +245,10 @@ public class CharacterFunctions
         ProcessDeath(raceManager, character, DeathCause.Hunger);
         return true;
     }
+
+    // How overcrowded the settlement a person lives in is (worked out monthly; 0 before then).
+    private static float CrowdingAtHome(RaceManager raceManager, Character character) =>
+        raceManager.TownCrowding.GetValueOrDefault(Settlements.HomeOf(character, raceManager));
 
     public const float ComfortablePeoplePerHouse = 6f; // used before a race has any houses
 

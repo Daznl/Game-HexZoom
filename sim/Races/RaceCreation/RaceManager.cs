@@ -70,6 +70,9 @@ public class RaceManager
     // A band this small keeps having children whatever the work, so illness can't end it.
     public const int SmallBand = 40;
     public float foodConsumptionModifier = 1.0f;
+    // Food lost to overcrowded settlements (1 = none), and how overcrowded each one is. Set monthly.
+    public float crowdingFoodFactor = 1.0f;
+    public Dictionary<Town, float> TownCrowding { get; } = new Dictionary<Town, float>();
 
     public MapData.Territory allocatedTerritory { get; set; }
     public GenericCoordinate spawnPoint;
@@ -180,8 +183,17 @@ public class RaceManager
         // Houses are built when households need them (see HousingPlanner).
         housing.Update(this);
 
-        explorationManager.HandleExpansion(this);
-        technology.UpdateContacts(AllRaces, gameManager?.globalMap);
+        // Settlements rise or drop a tier; overcrowded ones suffer (see Settlements).
+        foreach (var (town, rose) in Settlements.UpdateTiers(this, timeCounter.currentYear))
+        {
+            explorationManager.Log(rose ? $"{town.Name} grew into a {Settlements.Tier(town).Name.ToLowerInvariant()}" : $"{town.Name} shrank to a {Settlements.Tier(town).Name.ToLowerInvariant()}");
+        }
+        TownCrowding.Clear();
+        foreach (Town town in buildingManager.AllTowns) TownCrowding[town] = Settlements.Overcrowding(town, this);
+        crowdingFoodFactor = Settlements.RaceFoodFactor(this);
+        // Scouts go out, and new settlements are founded where they found good land. Races meet
+        // only when their scouts do.
+        explorationManager.Month();
         health.Month();
 
         // Trades (crafts and services) open or close jobs before people look for work.

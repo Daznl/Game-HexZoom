@@ -86,8 +86,8 @@ public class FoodTests
         Assert.True(worstAdvanced < 0.8f, "advanced races still feel droughts");
     }
 
-    // A new town goes where it opens up new land: on land, near the race's towns but not on top
-    // of them, and its jobs cover tiles nobody worked before.
+    // A new town goes where it opens up new land: on land the race has explored, not on top of
+    // its towns, and its jobs cover tiles nobody worked before.
     [Fact]
     public void An_expansion_site_adds_new_land()
     {
@@ -116,14 +116,16 @@ public class FoodTests
                     int distance = System.Math.Abs(town.Location.x - site.x) + System.Math.Abs(town.Location.y - site.y);
                     Assert.True(distance >= ExplorationManager.MinTownSpacing, name + " picked a site on top of a town");
                 }
-                Assert.Contains(rm.buildingManager.AllTowns, t =>
-                    System.Math.Abs(t.Location.x - site.x) <= ExplorationManager.KnownRadius && System.Math.Abs(t.Location.y - site.y) <= ExplorationManager.KnownRadius);
+                // Only land the race has explored.
+                Assert.True(rm.explorationManager.IsExplored(site.x, site.y), name + " picked a site it hasn't explored");
 
                 int newTiles = rm.jobManager.UnworkedTilesAround(rm, site.x, site.y);
                 Assert.True(newTiles >= ExplorationManager.MinNewTilesForTown, $"{name}'s site adds only {newTiles} tiles");
 
-                // Founding the town works that land: jobs appear and the tiles count as worked.
+                // Founding the town explores its surroundings and works that land: jobs appear and
+                // the tiles count as worked.
                 int jobsBefore = rm.jobManager.Jobs.Count;
+                rm.explorationManager.ExploreAround(site.x, site.y, Settlements.Tiers[0].KnownRadius);
                 rm.jobManager.CreateJobsAround(rm, site.x, site.y);
                 Assert.True(rm.jobManager.Jobs.Count > jobsBefore, name + "'s new town brought no jobs");
                 Assert.Equal(0, rm.jobManager.UnworkedTilesAround(rm, site.x, site.y));

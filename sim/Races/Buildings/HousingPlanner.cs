@@ -13,8 +13,6 @@ using System.Linq;
 //      raised while sites wait for materials.
 public class HousingPlanner
 {
-    // A town this full (in residents) lets the race found another town.
-    public const int TownFoundingPopulation = 120;
     // Wood in store beyond what sites still need, in houses' worth, before couples may move out by choice.
     public const float SpareWoodHouses = 2f;
 
@@ -193,9 +191,11 @@ public class HousingPlanner
 
         for (int i = 0; i < toStart; i++)
         {
-            // New houses go to the town with the fewest, so a newly founded town fills up.
+            // New houses go to the settlement with the most room for its tier (beds, built and
+            // being built, against its comfortable size), so a newly founded camp fills up first
+            // and people don't pile into an overcrowded one while another has room.
             Town town = race.buildingManager.AllTowns
-                .OrderBy(t => t.Houses.Count + t.constructionsInProgress.Count).First();
+                .OrderBy(t => (t.Beds + t.constructionsInProgress.Sum(c => c.building.Capacity)) / (float)Settlements.ComfortableSize(t, race)).First();
             race.buildingManager.StartHouse(town, best);
         }
     }

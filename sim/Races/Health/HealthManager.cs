@@ -28,10 +28,9 @@ public class HealthManager
     public const float EndemicPopulation = 2000f;
     public const float EndemicPerDoubling = 0.5f;
 
-    // Towns up to this size are healthy; each doubling beyond it adds half the illness again.
-    // Sanitation raises the size (+100 % sanitation = twice as big).
-    public const float HealthyTownSize = 200f;
-    public const float CrowdingPerDoubling = 0.5f;
+    // A settlement is healthy up to its tier's comfortable size (see Settlements); beyond it,
+    // illness rises in step with the crowding: x2 at twice the size, up to x3. Sanitation raises
+    // the healthy size (+100 % sanitation = twice as big).
     public const float MaxCrowding = 3f;
 
     // Epidemics. A town of 1000 starts one about every 70 years on its own (more if crowded or
@@ -67,6 +66,7 @@ public class HealthManager
         public string Town;
         public int Year;
         public string From;        // null when it started here; else a town or race name
+        public bool FromOtherRace;
         public int MonthsLeft;
         public float DailyChance;
         public int Deaths;
@@ -136,12 +136,11 @@ public class HealthManager
     public static float Endemic(int population) =>
         Math.Min(1f, 0.5f + 0.5f * population / BandPopulation) + EndemicPerDoubling * (float)Math.Log2(1f + population / EndemicPopulation);
 
-    // How much sicker a town of this size is than a small one.
-    public static float Crowding(int residents, float sanitation)
+    // How much sicker a settlement of this many people is than one within its comfortable size.
+    public static float Crowding(int residents, int comfortable, float sanitation)
     {
-        float healthy = HealthyTownSize * Math.Max(0.1f, 1f + sanitation);
-        if (residents <= healthy) return 1f;
-        return Math.Min(MaxCrowding, 1f + CrowdingPerDoubling * (float)Math.Log2(residents / healthy));
+        float healthy = comfortable * Math.Max(0.1f, 1f + sanitation);
+        return Math.Min(MaxCrowding, Settlements.IllnessFactor(residents / Math.Max(1f, healthy)));
     }
 
     private TownHealth HealthOf(Town town)
@@ -173,7 +172,7 @@ public class HealthManager
         }
         // The homeless camp by the first town.
         HealthOf(race.buildingManager.StartingTown).Residents += Math.Max(0, race.aliveCharacters.Characters.Count - housed);
-        foreach (var t in order) t.Crowding = Crowding(t.Residents, sanitation);
+        foreach (var t in order) t.Crowding = Crowding(t.Residents, Settlements.ComfortableSize(t.Town, race), sanitation);
 
         // Outbreaks that were running at the start of the month spread before they can end.
         var sick = order.Where(t => t.Outbreak != null).ToList();
@@ -227,7 +226,7 @@ public class HealthManager
             .OrderBy(t => Distance(from, t.Town.Location))
             .FirstOrDefault();
         if (target == null || !CanCatch(target)) return false;
-        Begin(target, fromRace);
+        Begin(target, fromRace).FromOtherRace = true;
         return true;
     }
 
@@ -251,8 +250,7 @@ public class HealthManager
 
     public string TownName(Town town)
     {
-        int index = race.buildingManager.AllTowns.IndexOf(town);
-        return index <= 0 ? "the capital" : $"town {index + 1}";
+        return town.Name;
     }
 
     private static float Distance(Vector2Int a, Vector2Int b) => (float)Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));

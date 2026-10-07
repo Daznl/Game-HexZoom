@@ -49,14 +49,15 @@ public class HealthTests
     }
 
     [Fact]
-    public void Big_towns_are_unhealthy_and_sanitation_lets_them_grow()
+    public void Overcrowded_settlements_are_unhealthy_and_sanitation_lets_them_grow()
     {
-        Assert.Equal(1f, HealthManager.Crowding(50, 0f));
-        Assert.Equal(1f, HealthManager.Crowding((int)HealthManager.HealthyTownSize, 0f));
-        Assert.Equal(1.5f, HealthManager.Crowding(2 * (int)HealthManager.HealthyTownSize, 0f), 3);
-        Assert.Equal(2f, HealthManager.Crowding(4 * (int)HealthManager.HealthyTownSize, 0f), 3);
-        Assert.Equal(HealthManager.MaxCrowding, HealthManager.Crowding(1000000, 0f));
-        Assert.True(HealthManager.Crowding(800, 1.5f) < HealthManager.Crowding(800, 0f));
+        // A village is comfortable up to 120 people.
+        Assert.Equal(1f, HealthManager.Crowding(50, 120, 0f));
+        Assert.Equal(1f, HealthManager.Crowding(120, 120, 0f));
+        Assert.Equal(1.5f, HealthManager.Crowding(180, 120, 0f), 3);
+        Assert.Equal(2f, HealthManager.Crowding(240, 120, 0f), 3);
+        Assert.Equal(HealthManager.MaxCrowding, HealthManager.Crowding(1000000, 120, 0f));
+        Assert.True(HealthManager.Crowding(240, 120, 1.5f) < HealthManager.Crowding(240, 120, 0f));
     }
 
     [Fact]

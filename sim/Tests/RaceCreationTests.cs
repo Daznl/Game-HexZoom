@@ -51,7 +51,9 @@ public class RaceCreationTests
             // Initialise ran: managers exist and gathering jobs were created around the spawn.
             Assert.NotNull(raceManager.jobManager);
             Assert.NotEmpty(raceManager.jobManager.availableJobs);
-            Assert.Equal("InitialSpawnTown", raceManager.buildingManager.StartingTown.Name);
+            // The first settlement is a named camp.
+            Assert.False(string.IsNullOrWhiteSpace(raceManager.buildingManager.StartingTown.Name));
+            Assert.Equal(1, raceManager.buildingManager.StartingTown.TownLevel);
         }
     }
 

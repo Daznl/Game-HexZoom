@@ -135,6 +135,8 @@ public class JobManager
     // Tiles that already have gathering jobs, so towns with overlapping land don't double them up.
     private readonly HashSet<(int x, int y)> workedTiles = new HashSet<(int x, int y)>();
 
+    public bool IsWorked(int x, int y) => workedTiles.Contains((x, y));
+
     public void CreateJobsAroundSpawn(/*RaceProperties raceProperties, */RaceManager raceManager)
     {
         CreateJobsAround(raceManager, raceManager.spawnPoint.x, raceManager.spawnPoint.y);
@@ -165,35 +167,32 @@ public class JobManager
                 // Calculate the total movement cost considering a round trip
                 int totalMovementCost = (Math.Abs(x) + Math.Abs(y)) * 2 * raceManager.raceProperties.MovementCost;
 
-                if (totalMovementCost <= raceManager.raceProperties.Stamina - 1 && workedTiles.Add((adjustedX, adjustedY)))
+                // Only land the race has explored is worked (see ExplorationManager).
+                if (totalMovementCost <= raceManager.raceProperties.Stamina - 1
+                    && raceManager.explorationManager?.IsExplored(adjustedX, adjustedY) != false
+                    && workedTiles.Add((adjustedX, adjustedY)))
                 {
                     // Assuming resources can be gathered with the remaining stamina
                     int amountOfResourcesGathered = raceManager.raceProperties.Stamina - totalMovementCost;
 
                     // Check for wood at the current location
 
-                    bool bonusFoodAtLocation = raceManager.allocatedTerritory.TerritoryResources.bonusFood
-                        .Any(food => food.x == adjustedX && food.y == adjustedY);
+                    Block block = null;
+                    raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(adjustedX, adjustedY), out block);
 
-                    bool mainWoodAtLocation = raceManager.allocatedTerritory.TerritoryResources.mainWood
-                        .Any(wood => wood.x == adjustedX && wood.y == adjustedY);
-
-                    bool bonusWoodAtLocation = raceManager.allocatedTerritory.TerritoryResources.bonusWood
-                        .Any(wood => wood.x == adjustedX && wood.y == adjustedY);
-
-                    bool mainOreAtLocation = raceManager.allocatedTerritory.TerritoryResources.mainOre
-                        .Any(ore => ore.x == adjustedX && ore.y == adjustedY);
-
-                    bool bonusOreAtLocation = raceManager.allocatedTerritory.TerritoryResources.bonusOre
-                        .Any(ore => ore.x == adjustedX && ore.y == adjustedY);
-
-                    bool luxuryResourceAtLocation = raceManager.allocatedTerritory.TerritoryResources.luxuryResource
-                        .Any(luxury => luxury.x == adjustedX && luxury.y == adjustedY);
+                    // What grows or lies on the tile: from the map, so a settlement outside the
+                    // race's home territory works what is there too (without a map, the territory's lists).
+                    var territory = raceManager.allocatedTerritory.TerritoryResources;
+                    bool On(List<CoordinateWithAmount> list) => list.Any(r => r.x == adjustedX && r.y == adjustedY);
+                    bool bonusFoodAtLocation = block != null ? block.hasBonusFood : On(territory.bonusFood);
+                    bool mainWoodAtLocation = block != null ? block.hasWood : On(territory.mainWood);
+                    bool bonusWoodAtLocation = block != null ? block.hasBonusWood : On(territory.bonusWood);
+                    bool mainOreAtLocation = block != null ? block.hasMainOre : On(territory.mainOre);
+                    bool bonusOreAtLocation = block != null ? block.hasBonusOre : On(territory.bonusOre);
+                    bool luxuryResourceAtLocation = block != null ? block.hasLuxuryResource : On(territory.luxuryResource);
 
                     Vector2Int adjustedLocation = new Vector2Int(adjustedX, adjustedY);
 
-                    Block block = null;
-                    raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(adjustedX, adjustedY), out block);
                     bool water = IsWater(block);
 
                     // Food grows on all land, and a tile can be worked harder: each extra worker on
@@ -484,7 +483,7 @@ public class JobManager
     }
 
     // Frees the worker on the least productive matching job, or returns null.
-    private Character TakeWorkerFrom(RaceManager raceManager, Func<Job, bool> match)
+    public Character TakeWorkerFrom(RaceManager raceManager, Func<Job, bool> match)
     {
         // The least important work goes first (a woodcutter before a healer), then the least productive.
         Job job = activeJobs.Where(j => match(j) && j.AssignedCharacter != null)

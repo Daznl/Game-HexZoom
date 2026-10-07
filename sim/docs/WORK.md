@@ -117,7 +117,11 @@ The timeline (`dotnet test Tests --filter TimelineMonitor`) has rows `idle%`, `f
 workers, and per race a `trades now/peak` and `coverage now` summary. The in-game dashboard has
 a "Trades & Goods" section.
 
-## Results (seed 1, 200 years)
+## Results (seed 1, 200 years, before the food rework)
+
+These were measured before `docs/FOOD.md`. Since then food workers are 75-100 % of a big race's
+workforce, populations are food-limited, and the biggest races are 20-30 % idle after famines
+rather than ~50 %. The trade behaviour (booms, busts, exports) is unchanged.
 
 - Mid-sized races have almost no idle workers (Ephoreans 0-5%, ~25% of people in trades).
 - Ephoreans (ore-rich) keep ~170-280 smiths exporting tools; Pellanor (no ore at all) has

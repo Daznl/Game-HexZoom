@@ -27,6 +27,8 @@ public class Building
 
     // What kind of building this is (buildings.json) and, for a house, how many people it sleeps.
     public BuildingDefinition Definition { get; }
+    // The town the building stands in (set when it is added to a town).
+    public Town Town { get; set; }
     public int Capacity => Definition?.Capacity ?? 0;
 
     public Building(BuildingDefinition definition)
@@ -125,6 +127,7 @@ public class Town
     {
         UnoccupiedHouse.Add(building);
         Houses.Add(building);
+        building.Town = this;
     }
 
     // Method to move a building from unoccupied to occupied

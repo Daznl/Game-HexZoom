@@ -45,6 +45,11 @@ public class TimelineRecorder
         new Metric("d.accid",   MetricKind.Flow,       r => Deaths(r, DeathCause.Accident)),
         new Metric("d.hunger",  MetricKind.Flow,       r => Deaths(r, DeathCause.Hunger)),
         new Metric("d.disease", MetricKind.Flow,       r => Deaths(r, DeathCause.Disease)),
+        new Metric("d.epidem", MetricKind.Flow,       r => r.health?.EpidemicDeaths ?? 0),
+        new Metric("d.child",  MetricKind.Flow,       r => r.health?.ChildDeaths ?? 0),
+        new Metric("child%",   MetricKind.MonthlyMean, r => 100f * (r.health?.ChildMortality() ?? 0)),
+        new Metric("outbreaks", MetricKind.MonthlyMax, r => r.health?.ActiveOutbreaks ?? 0),
+        new Metric("crowd%",   MetricKind.MonthlyMax, r => 100f * (r.health?.WorstCrowding ?? 1)),
         new Metric("d.exped",   MetricKind.Flow,       r => Deaths(r, DeathCause.Expedition)),
         new Metric("food",      MetricKind.Level,      r => r.resourceManager.resourceStruct.Food),
         new Metric("foodLow",   MetricKind.MonthlyMin, r => r.resourceManager.resourceStruct.Food),
@@ -103,6 +108,7 @@ public class TimelineRecorder
         internal bool HadCompanies;
         internal HashSet<string> Trades = new HashSet<string>();
         internal string Disaster;
+        internal int OutbreaksSeen;
     }
 
     private readonly TimeCounter clock;
@@ -228,6 +234,15 @@ public class TimelineRecorder
             string disaster = r.resourceManager.Disaster;
             if (disaster != null && disaster != t.Disaster) t.Events.Add(new Event(year, disaster.ToUpper()));
             t.Disaster = disaster;
+
+            if (r.health != null && r.health.Outbreaks.Count > t.OutbreaksSeen)
+            {
+                var fresh = r.health.Outbreaks.Skip(t.OutbreaksSeen).ToList();
+                t.OutbreaksSeen = r.health.Outbreaks.Count;
+                var races = fresh.Select(o => o.From).Where(f => f != null && !f.StartsWith("the capital") && !f.StartsWith("town ")).Distinct().ToList();
+                string from = races.Count > 0 ? " <" + string.Join(",", races) : "";
+                t.Events.Add(new Event(year, fresh.Count == 1 ? $"PLAGUE {fresh[0].Town}{from}" : $"PLAGUE x{fresh.Count} towns{from}"));
+            }
 
             if (r.trades != null)
             {

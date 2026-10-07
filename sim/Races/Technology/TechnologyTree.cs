@@ -74,11 +74,13 @@ public static class TechEffect
     public const string Research = "research";       // all technology progress
     public const string Diffusion = "diffusion";     // learning from races in contact
     public const string Storage = "storage";         // years of food the race can keep (added to the base)
+    public const string Sanitation = "sanitation";   // how big a town grows before crowding makes it unhealthy
+    public const string Contagion = "contagion";     // chance of an epidemic starting or spreading
 
     public static readonly string[] All =
     {
         FoodYield, HuntYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
-        Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion, Storage,
+        Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion, Storage, Sanitation, Contagion,
     };
 
     public static string Describe(string key, float value)
@@ -100,6 +102,8 @@ public static class TechEffect
             Accidents => $"{pct} accidental deaths",
             Research => $"{pct} research",
             Diffusion => $"{pct} learning from other races",
+            Sanitation => $"{pct} healthy town size",
+            Contagion => $"{pct} epidemics starting and spreading",
             Storage => $"{(value >= 0 ? "+" : "")}{value:0.##} years of food storage",
             _ => $"{key} {value}",
         };

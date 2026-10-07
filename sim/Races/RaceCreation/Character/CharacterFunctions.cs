@@ -210,7 +210,6 @@ public class CharacterFunctions
     public void HandleCharacterDeath(RaceManager raceManager)
     {
         List<Character> charactersCopy = new List<Character>(raceManager.aliveCharacters.Characters);
-        float diseaseChance = DiseaseChance(raceManager);
         float accidentChance = raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents);
         foreach (Character character in charactersCopy)
         {
@@ -218,7 +217,8 @@ public class CharacterFunctions
             if (ProcessRandomDeath(raceManager, character, accidentChance)) continue;
             if (ProcessNaturalDeath(raceManager, character)) continue;
             if (ProcessHungerDeath(raceManager, character)) continue;
-            if (diseaseChance > 0 && Rng.Range(0f, 1f) < diseaseChance) ProcessDeath(raceManager, character, DeathCause.Disease);
+            // Everyday illness and epidemics (HealthManager.Day worked out today's chances).
+            if (raceManager.health != null && raceManager.health.Roll(character)) ProcessDeath(raceManager, character, DeathCause.Disease);
         }
     }
 
@@ -243,28 +243,13 @@ public class CharacterFunctions
         return true;
     }
 
-    // Disease: overcrowding (more people per house than the houses sleep) spreads illness.
-    // Hunger weakens people, so disease is twice as likely while food is short.
     public const float ComfortablePeoplePerHouse = 6f; // used before a race has any houses
-    public const float DiseaseChancePerExtraPerson = 0.00002f;
-
-    public float DiseaseChance(RaceManager raceManager)
-    {
-        return DiseaseChance(PeoplePerHouse(raceManager), raceManager.resourceManager.UnfedFraction > 0, AverageHouseCapacity(raceManager))
-               * TechMultiplier(raceManager, TechEffect.Disease);
-    }
 
     // How many people the race's houses sleep, on average (bigger houses come with technology).
     public static float AverageHouseCapacity(RaceManager raceManager)
     {
         var houses = raceManager.buildingManager.AllTowns.SelectMany(t => t.Houses).ToList();
         return houses.Count == 0 ? ComfortablePeoplePerHouse : (float)houses.Average(h => h.Capacity);
-    }
-
-    public static float DiseaseChance(float peoplePerHouse, bool hungry, float comfortablePeoplePerHouse = ComfortablePeoplePerHouse)
-    {
-        float overcrowding = System.Math.Max(0f, peoplePerHouse - comfortablePeoplePerHouse);
-        return overcrowding * DiseaseChancePerExtraPerson * (hungry ? 2f : 1f);
     }
 
     // 1 + the race's technology modifier for an effect (1 if it has no technology yet).
@@ -625,6 +610,7 @@ public class CharacterFunctions
         int Deaths(DeathCause cause) => raceManager.DeathsByCause.GetValueOrDefault(cause);
 
         TechnologyManager tech = raceManager.technology;
+        HealthManager health = raceManager.health;
         string government = tech?.Known.Select(id => tech.Tree.Get(id)).FirstOrDefault(t => t.ExclusiveGroup == "government")?.Name ?? "Tribe";
         string lastLearned = tech != null && tech.Discoveries.Count > 0 ? tech.Tree.Get(tech.Discoveries[^1].TechId).Name : "-";
 
@@ -647,6 +633,12 @@ public class CharacterFunctions
             new CounterStat("Causes of Death", "Disease", V(Deaths(DeathCause.Disease), orange)),
             new CounterStat("Causes of Death", "Accident", V(Deaths(DeathCause.Accident), yellow)),
             new CounterStat("Causes of Death", "Expedition", V(Deaths(DeathCause.Expedition), yellow)),
+
+            new CounterStat("Health", "Child Deaths", V($"{health?.ChildMortality() ?? 0:P0} of children", (health?.ChildMortality() ?? 0) > 0.3f ? red : orange)),
+            new CounterStat("Health", "Disease Risk", V($"×{health?.DiseaseMultiplier() ?? 1:0.00}", white)),
+            new CounterStat("Health", "Biggest Town", V($"{health?.Towns.Select(t => t.Residents).DefaultIfEmpty(0).Max() ?? 0} (×{health?.WorstCrowding ?? 1:0.00} illness)", (health?.WorstCrowding ?? 1) > 1.5f ? red : lime)),
+            new CounterStat("Health", "Epidemics", V(health == null ? "-" : health.ActiveOutbreaks > 0 ? $"{health.ActiveOutbreaks} raging" : $"{health.Outbreaks.Count} so far", health?.ActiveOutbreaks > 0 ? red : lime)),
+            new CounterStat("Health", "Epidemic Deaths", V(health?.EpidemicDeaths ?? 0, orange)),
 
             new CounterStat("Population", "Total Characters", V(totalCharacters, red)),
             new CounterStat("Population", "Alive", V(totalAlive, lime)),

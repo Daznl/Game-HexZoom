@@ -26,6 +26,16 @@ public class TimelineRecorder
         new Metric("children",  MetricKind.Level,      r => r.aliveCharacters.Children.Count),
         new Metric("employed",  MetricKind.Level,      r => r.aliveCharacters.Employed.Count),
         new Metric("idle",      MetricKind.Level,      r => r.aliveCharacters.UnEmployed.Count),
+        new Metric("idle%",     MetricKind.MonthlyMean, r => 100f * r.aliveCharacters.UnEmployed.Count / Math.Max(1, r.aliveCharacters.Workers.Count)),
+        new Metric("farmers",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.MainFood)),
+        new Metric("fishers",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Fish)),
+        new Metric("herders",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Herd)),
+        new Metric("hunters",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.BonusFood)),
+        new Metric("gatherers", MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType is GameResource.MainWood or GameResource.BonusWood or GameResource.MainOre or GameResource.BonusOre or GameResource.LuxuryResource)),
+        new Metric("crafts",    MetricKind.Level,      r => r.trades?.CraftWorkers ?? 0),
+        new Metric("services",  MetricKind.Level,      r => r.trades?.ServiceWorkers ?? 0),
+        new Metric("tools%",    MetricKind.MonthlyMean, r => 100f * (r.trades?.Coverage.GetValueOrDefault("tools") ?? 0)),
+        new Metric("clothes%",  MetricKind.MonthlyMean, r => 100f * (r.trades?.Coverage.GetValueOrDefault("clothing") ?? 0)),
         new Metric("births",    MetricKind.Flow,       r => r.aliveCharacters.Characters.Count + r.deadCharacters.Characters.Count),
         new Metric("d.old",     MetricKind.Flow,       r => Deaths(r, DeathCause.OldAge)),
         new Metric("d.accid",   MetricKind.Flow,       r => Deaths(r, DeathCause.Accident)),
@@ -85,6 +95,7 @@ public class TimelineRecorder
         internal HashSet<RaceManager> Contacts = new HashSet<RaceManager>();
         internal HashSet<string> HouseTypes = new HashSet<string>();
         internal bool HadCompanies;
+        internal HashSet<string> Trades = new HashSet<string>();
     }
 
     private readonly TimeCounter clock;
@@ -206,6 +217,14 @@ public class TimelineRecorder
             bool hasCompanies = (r.housing?.Builders.Companies.Count ?? 0) > 0;
             if (hasCompanies && !t.HadCompanies) t.Events.Add(new Event(year, "building companies"));
             t.HadCompanies |= hasCompanies;
+
+            if (r.trades != null)
+            {
+                foreach (var trade in r.trades.Catalogue.Trades)
+                {
+                    if (r.trades.PeakWorkers.GetValueOrDefault(trade.Id) > 0 && t.Trades.Add(trade.Id)) t.Events.Add(new Event(year, "first " + trade.Id));
+                }
+            }
 
             foreach (var other in r.technology.Contacts.Where(c => !t.Contacts.Contains(c)).ToList())
             {

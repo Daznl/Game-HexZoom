@@ -92,6 +92,17 @@ public static class TimelineReport
         var crashes = Crashes(t, from, to);
         foreach (var c in crashes) sb.AppendLine("  " + c);
 
+        // Every trade that has had workers: workers now / most ever.
+        var trades = t.Race?.trades;
+        if (trades != null && trades.PeakWorkers.Count > 0)
+        {
+            var parts = trades.Catalogue.Trades.Where(d => trades.PeakWorkers.GetValueOrDefault(d.Id) > 0)
+                .Select(d => $"{d.Id} {trades.Workers(d)}/{trades.PeakWorkers[d.Id]}");
+            sb.AppendLine("  trades now/peak: " + string.Join(", ", parts));
+            var goods = trades.Coverage.Select(kv => $"{kv.Key} {kv.Value * 100:0}%");
+            sb.AppendLine("  coverage now: " + string.Join(", ", goods));
+        }
+
         var events = t.Events.Where(e => e.Year >= from && e.Year <= to)
             .Where(e => options.Techs || !e.Text.StartsWith("+"))
             .GroupBy(e => e.Year)

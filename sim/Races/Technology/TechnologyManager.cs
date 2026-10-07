@@ -68,7 +68,10 @@ public class TechnologyManager
 
     public bool Knows(string id) => known.Contains(id);
     public float Progress(string id) => progress.GetValueOrDefault(id);
-    public float Modifier(string effect) => modifiers.GetValueOrDefault(effect);
+    // An effect's total: known technologies plus the race's goods and services (see TradeManager).
+    public float Modifier(string effect) => TechModifier(effect) + (Race?.trades?.Modifier(effect) ?? 0f);
+    // The part that comes from known technologies alone.
+    public float TechModifier(string effect) => modifiers.GetValueOrDefault(effect);
     // 1 + the effect's sum, never below zero; for effects that scale a chance or rate.
     public float Multiplier(string effect) => Math.Max(0f, 1f + Modifier(effect));
 
@@ -110,6 +113,11 @@ public class TechnologyManager
     {
         foreach (Job job in Race.jobManager.activeJobs)
         {
+            if (job.Trade != null)
+            {
+                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints);
+                continue;
+            }
             TechActivity? activity = ActivityFor(job.ResourceType);
             if (activity.HasValue) AddActivity(activity.Value, 1f);
         }
@@ -123,7 +131,9 @@ public class TechnologyManager
     public static TechActivity? ActivityFor(GameResource resource) => resource switch
     {
         GameResource.MainFood => TechActivity.Food,
+        GameResource.Fish => TechActivity.Food,
         GameResource.BonusFood => TechActivity.Hunt,
+        GameResource.Herd => TechActivity.Hunt,
         GameResource.MainWood => TechActivity.Wood,
         GameResource.BonusWood => TechActivity.Wood,
         GameResource.MainOre => TechActivity.Ore,

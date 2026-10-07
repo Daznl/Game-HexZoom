@@ -29,10 +29,11 @@ public class HousingPlanner
     public void Update(RaceManager race)
     {
         foreach (Town town in race.buildingManager.AllTowns) race.livingGroupMovement.UpdateHouseOccupancyStatus(race, town);
-        DropSettledCouples(race);
+        var adults = new HashSet<Character>(race.aliveCharacters.Adults);
+        DropSettledCouples(race, adults);
 
-        SplitCrowdedHouseholds(race);
-        MoveIntoFreeHouses(race);
+        SplitCrowdedHouseholds(race, adults);
+        MoveIntoFreeHouses(race, adults);
 
         BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race);
         bool plentifulWood = PlentifulWood(race, best);
@@ -54,9 +55,8 @@ public class HousingPlanner
 
     // ---- 1. Crowded households ----
 
-    private void SplitCrowdedHouseholds(RaceManager race)
+    private void SplitCrowdedHouseholds(RaceManager race, HashSet<Character> adults)
     {
-        var adults = new HashSet<Character>(race.aliveCharacters.Adults);
         foreach (LivingGroup group in race.livingTogetherManager.LivingGroups.ToList())
         {
             if (!group.IsHoused || group.CurrentHome == null) continue;
@@ -126,7 +126,7 @@ public class HousingPlanner
 
     // ---- 2. Moving into empty houses ----
 
-    private void MoveIntoFreeHouses(RaceManager race)
+    private void MoveIntoFreeHouses(RaceManager race, HashSet<Character> adults)
     {
         var free = race.buildingManager.AllTowns.SelectMany(t => t.UnoccupiedHouse.Select(h => (town: t, home: h))).ToList();
 
@@ -142,7 +142,7 @@ public class HousingPlanner
         foreach (Couple couple in race.CoupleLookingForHome.ToList())
         {
             if (free.Count == 0) break;
-            List<Character> movers = CoupleWithChildren(race, couple);
+            List<Character> movers = CoupleWithChildren(race, couple, adults);
             var (town, home) = TakeBestFit(free, movers.Count);
             MoveToNewHousehold(race, movers, home, town);
         }
@@ -157,10 +157,9 @@ public class HousingPlanner
         return pick;
     }
 
-    private static List<Character> CoupleWithChildren(RaceManager race, Couple couple)
+    private static List<Character> CoupleWithChildren(RaceManager race, Couple couple, HashSet<Character> adults)
     {
         LivingGroup current = couple.characters[0].Data.LivingGroup;
-        var adults = new HashSet<Character>(race.aliveCharacters.Adults);
         var descendants = race.livingGroupMovement.GetDescendants(couple.characters);
         return (current?.Members ?? couple.characters)
             .Where(m => couple.characters.Contains(m) || (descendants.Contains(m) && !adults.Contains(m)))
@@ -168,13 +167,13 @@ public class HousingPlanner
     }
 
     // A couple stops looking once they have a home of their own (just them and their children).
-    private static void DropSettledCouples(RaceManager race)
+    private static void DropSettledCouples(RaceManager race, HashSet<Character> adults)
     {
         race.CoupleLookingForHome.RemoveAll(couple =>
         {
             if (couple.characters.Count < 2) return true;
             LivingGroup group = couple.characters[0].Data.LivingGroup;
-            return group != null && group.IsHoused && group.Members.Count == CoupleWithChildren(race, couple).Count;
+            return group != null && group.IsHoused && group.Members.Count == CoupleWithChildren(race, couple, adults).Count;
         });
     }
 

@@ -148,12 +148,13 @@ public class ResourceManager
         float bonus = job.ResourceType switch
         {
             GameResource.MainFood => tech.Modifier(TechEffect.FoodYield),
-            GameResource.BonusFood => tech.Modifier(TechEffect.HuntYield),
+            GameResource.BonusFood or GameResource.Herd => tech.Modifier(TechEffect.HuntYield),
             GameResource.MainWood or GameResource.BonusWood => tech.Modifier(TechEffect.WoodYield),
             GameResource.MainOre or GameResource.BonusOre => tech.Modifier(TechEffect.OreYield),
             _ => 0f,
         };
-        bool gathering = job.ResourceType != GameResource.Builder && job.ResourceType != GameResource.Explorer;
+        bool gathering = job.ResourceType != GameResource.Builder && job.ResourceType != GameResource.Explorer
+                         && job.ResourceType != GameResource.Craft && job.ResourceType != GameResource.Service;
         if (gathering) bonus += tech.Modifier(TechEffect.AllYield);
         return (int)Math.Round(job.ResourcesGathered * Math.Max(0f, 1f + bonus));
     }
@@ -174,6 +175,8 @@ public class ResourceManager
             switch (job.ResourceType)
             {
                 case GameResource.MainFood:
+                case GameResource.Fish:
+                case GameResource.Herd:
                     totalFoodProduction += gathered;
                     break;
                 case GameResource.MainWood:

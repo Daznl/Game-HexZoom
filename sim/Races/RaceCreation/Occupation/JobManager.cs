@@ -17,6 +17,8 @@ public class Job
     public Character AssignedCharacter;
     // A technology the race must know before anyone can take this job (null = always open).
     public string RequiresTech;
+    // The trade, for Craft and Service jobs (see TradeManager).
+    public TradeDefinition Trade;
 
     // Adjusted constructor
     public Job(/*int jobId,*/ string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)
@@ -59,6 +61,42 @@ public class JobManager
     {
         (0.7f, null), (0.5f, null), (0.35f, null), (0.25f, "agriculture"), (0.2f, "agriculture"), (0.15f, "irrigation"),
     };
+
+    // Water can't be farmed. Anyone can gather shellfish and wade for fish along the shore; nets,
+    // weirs and boats let more people fish further out.
+    public static readonly IReadOnlyList<(float yield, string tech)> WaterFishSlots = new List<(float, string)>
+    {
+        (0.5f, null), (0.4f, "fishing"), (0.3f, "fishing"), (0.25f, "rafts"), (0.2f, "sailing"), (0.15f, "navigation"),
+    };
+    // Fields beside a river or the sea also have a little fishing.
+    public static readonly IReadOnlyList<(float yield, string tech)> ShoreFishSlots = new List<(float, string)>
+    {
+        (0.4f, "fishing"), (0.25f, "rafts"),
+    };
+    // Herds graze the land around the fields; rough land (hills, dry land) carries more of them.
+    public static readonly IReadOnlyList<(float yield, string tech)> HerdSlots = new List<(float, string)>
+    {
+        (0.35f, "husbandry"), (0.25f, "selective_breeding"),
+    };
+    public static readonly IReadOnlyList<(float yield, string tech)> RoughLandHerdSlots = new List<(float, string)>
+    {
+        (0.4f, "husbandry"), (0.3f, "husbandry"), (0.25f, "selective_breeding"),
+    };
+
+    // Jobs that feed people.
+    public static bool IsFood(GameResource resource) =>
+        resource == GameResource.MainFood || resource == GameResource.BonusFood || resource == GameResource.Fish || resource == GameResource.Herd;
+
+    private static bool IsWater(Block block) =>
+        block != null && (block.isOcean || block.isLake || block.blockType == Blocktype.Water
+                          || block.blockType == Blocktype.Shallowwater || block.blockType == Blocktype.Deepwater);
+
+    private static bool IsRoughLand(Block block) =>
+        block != null && (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland || block.blockType == Blocktype.DryLand);
+
+    private static bool IsPasture(Block block) =>
+        block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak
+        && block.blockType != Blocktype.Swamp && block.blockType != Blocktype.Swamplowland;
 
     // Whether the race can take this job yet.
     public static bool IsOpen(Job job, RaceManager raceManager) =>
@@ -142,16 +180,17 @@ public class JobManager
 
                     Vector2Int adjustedLocation = new Vector2Int(adjustedX, adjustedY);
 
-                    // Food is everywhere, and a tile can be worked harder: each extra worker on it
-                    // brings in less (see FoodSlots), and the later slots need farming technology.
-                    for (int slot = 0; slot < FoodSlots.Count; slot++)
-                    {
-                        int amount = (int)System.Math.Round(amountOfResourcesGathered * FoodSlots[slot].yield);
-                        if (slot == 0) amount = System.Math.Max(1, amount);
-                        else if (amount == 0) break;
-                        AddGatheringJob(null, adjustedLocation, amount, GameResource.MainFood, slot == 0 ? "food" : $"food (worker {slot + 1})", 0, true, false, logBuilder);
-                        Jobs[^1].RequiresTech = FoodSlots[slot].tech;
-                    }
+                    Block block = null;
+                    raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(adjustedX, adjustedY), out block);
+                    bool water = IsWater(block);
+
+                    // Food grows on all land, and a tile can be worked harder: each extra worker on
+                    // it brings in less (see FoodSlots), and the later slots need farming technology.
+                    // Water is fished instead. (Without a map, every tile is land.)
+                    if (!water) AddSlots(FoodSlots, adjustedLocation, amountOfResourcesGathered, GameResource.MainFood, "food", logBuilder);
+                    if (water) AddSlots(WaterFishSlots, adjustedLocation, amountOfResourcesGathered, GameResource.Fish, "fish", logBuilder);
+                    else if (block != null && (block.isRiver || block.isCoast)) AddSlots(ShoreFishSlots, adjustedLocation, amountOfResourcesGathered, GameResource.Fish, "fish", logBuilder);
+                    if (IsPasture(block)) AddSlots(IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots, adjustedLocation, amountOfResourcesGathered, GameResource.Herd, "herd", logBuilder);
 
                     // Game animals live on the bonus food tiles.
                     AddGatheringJob(bonusFoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusFood, "game", 0, true, false, logBuilder);
@@ -178,6 +217,20 @@ public class JobManager
         Debug.Log(logBuilder.ToString());
     }
 
+
+    // One job per slot, each bringing in its share of what the tile gives. A slot that would bring
+    // in nothing isn't created (the first food slot always brings in at least 1).
+    private void AddSlots(IReadOnlyList<(float yield, string tech)> slots, Vector2Int location, int gathered, GameResource resource, string tag, StringBuilder logBuilder)
+    {
+        for (int slot = 0; slot < slots.Count; slot++)
+        {
+            int amount = (int)System.Math.Round(gathered * slots[slot].yield);
+            if (slot == 0 && resource == GameResource.MainFood) amount = System.Math.Max(1, amount);
+            if (amount == 0) break;
+            AddGatheringJob(null, location, amount, resource, slot == 0 ? tag : $"{tag} (worker {slot + 1})", 0, true, false, logBuilder);
+            Jobs[^1].RequiresTech = slots[slot].tech;
+        }
+    }
 
     public void AddGatheringJob(bool? check, Vector2Int location, int amountOfResourcesGathered, GameResource resourceType, string resourceTag, int priority, bool isResource, bool isBuilding, StringBuilder logBuilder)
     {
@@ -278,6 +331,8 @@ public class JobManager
             switch (job.ResourceType)
             {
                 case GameResource.MainFood:
+                case GameResource.Fish:
+                case GameResource.Herd:
                     job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.FoodPriority);
                     break;
                 case GameResource.MainWood:
@@ -313,30 +368,24 @@ public class JobManager
 
     public void ReassignJobsBasedOnPriority(RaceManager raceManager)
     {
-        raceManager.jobManager.availableJobs.Sort((job1, job2) => job2.Priority.CompareTo(job1.Priority)); // Higher first
-        raceManager.jobManager.activeJobs.Sort((job1, job2) => job1.Priority.CompareTo(job2.Priority)); // Lower first
-
         // Bug #4 fix: move the worker on the *lowest*-priority job (was .Last(), the highest).
         // Farmers are left alone; BalanceFoodWorkers decides how many the village needs.
-        Job leastImportant = activeJobs.FirstOrDefault(j => j.ResourceType != GameResource.MainFood
-                                                            && j.ResourceType != GameResource.Explorer
-                                                            && j.AssignedCharacter != null);
-        Job bestOpen = availableJobs.FirstOrDefault(j => IsOpen(j, raceManager));
-        if (bestOpen != null && leastImportant != null &&
-           bestOpen.Priority > leastImportant.Priority)
+        // Up to one worker in 50 changes job a month, so new trades fill even when nobody is idle.
+        var movable = activeJobs.Where(j => j.ResourceType != GameResource.MainFood && j.ResourceType != GameResource.Fish
+                                            && j.ResourceType != GameResource.Herd && j.ResourceType != GameResource.Explorer
+                                            && j.AssignedCharacter != null)
+                                .OrderBy(j => j.Priority).ToList();
+        var open = availableJobs.Where(j => IsOpen(j, raceManager)).OrderByDescending(j => j.Priority).ToList();
+        int moves = System.Math.Min(System.Math.Max(1, activeJobs.Count / 50), System.Math.Min(movable.Count, open.Count));
+        for (int i = 0; i < moves; i++)
         {
+            Job leastImportant = movable[i];
+            Job bestOpen = open[i];
+            if (bestOpen.Priority <= leastImportant.Priority) break;
+
             Character characterToReassign = leastImportant.AssignedCharacter;
-            Job oldJob = characterToReassign.Data.job;
-            Job newJob = bestOpen;
-
-            // First, unassign the old job
-            UnassignJob(raceManager, characterToReassign, oldJob);
-
-            // Then, assign the new job
-            AssignJob(raceManager, characterToReassign, newJob);
-
-            // Debug information after reassignment
-            Debug.Log($"Reassigning Job for {characterToReassign.Data.name}: from '{oldJob.JobName}' to '{newJob.JobName}'. Now works as '{characterToReassign.Data.job.JobName}'.");
+            UnassignJob(raceManager, characterToReassign, leastImportant);
+            AssignJob(raceManager, characterToReassign, bestOpen);
         }
     }
 
@@ -355,16 +404,20 @@ public class JobManager
         float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : FoodSurplusTarget);
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
-        int farmed = activeJobs.Where(j => j.ResourceType == GameResource.MainFood || j.ResourceType == GameResource.BonusFood)
+        int farmed = activeJobs.Where(j => IsFood(j.ResourceType))
                                .Sum(j => ResourceManager.JobYield(j, raceManager.technology));
-        while (farmed < target)
+        if (farmed >= target) return;
+
+        // Fields, fishing and herds, best first.
+        var fields = new Queue<Job>(availableJobs.Where(j => (j.ResourceType == GameResource.MainFood || j.ResourceType == GameResource.Fish || j.ResourceType == GameResource.Herd)
+                                                             && IsOpen(j, raceManager))
+                                                 .OrderByDescending(j => j.ResourcesGathered));
+        while (farmed < target && fields.Count > 0)
         {
-            Job field = availableJobs.Where(j => j.ResourceType == GameResource.MainFood && IsOpen(j, raceManager))
-                                     .OrderByDescending(j => j.ResourcesGathered).FirstOrDefault();
-            if (field == null) return; // all the land is already farmed
+            Job field = fields.Dequeue();
 
             Character worker = raceManager.aliveCharacters.UnEmployed.FirstOrDefault(c => !raceManager.aliveCharacters.OnExpedition.Contains(c))
-                ?? TakeWorkerFrom(raceManager, j => j.ResourceType != GameResource.MainFood && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
+                ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
                 ?? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder);
             if (worker == null) return; // nobody left to farm
 

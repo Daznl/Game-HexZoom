@@ -226,7 +226,11 @@ public enum GameResource
     BonusOre,
     LuxuryResource,
     Builder,
-    Explorer
+    Explorer,
+    Fish,       // food from water tiles (and rivers, coasts)
+    Herd,       // food from grazing herds, plus wool and hides
+    Craft,      // a trade that makes goods (see TradeManager)
+    Service,    // a trade that serves the people: healers, guards...
 }
 
 public struct ResourceStruct

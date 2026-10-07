@@ -235,7 +235,8 @@ public class CharacterFunctions
         float unfed = raceManager.resourceManager.UnfedFraction;
         if (unfed <= 0) return false;
 
-        bool vulnerable = raceManager.aliveCharacters.Children.Contains(character)
+        // Children by age (searching the children list for every person was slow in big races).
+        bool vulnerable = character.Data.age < raceManager.raceProperties.BirthingAge
                           || character.Data.age >= 0.8f * character.Data.lifeSpan;
         float chance = HungerDeathChancePerDay * unfed * (vulnerable ? HungerVulnerability : 1f);
         if (Rng.Range(0f, 1f) >= chance) return false;
@@ -662,7 +663,12 @@ public class CharacterFunctions
             new CounterStat("Relationships", "Parents", V(totalParents, "violet")),
 
             new CounterStat("Work", "Workers", V(totalWorkers, "lightgreen")),
+            new CounterStat("Work", "Farmers", V(raceManager.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.MainFood), "lightgreen")),
+            new CounterStat("Work", "Fishers", V(raceManager.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Fish), "lightgreen")),
+            new CounterStat("Work", "Herders", V(raceManager.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Herd), "lightgreen")),
             new CounterStat("Work", "Hunters", V(raceManager.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.BonusFood), "lightgreen")),
+            new CounterStat("Work", "Craftspeople", V(raceManager.trades?.CraftWorkers ?? 0, "lightgreen")),
+            new CounterStat("Work", "Services", V(raceManager.trades?.ServiceWorkers ?? 0, "lightgreen")),
             new CounterStat("Work", "Not Workers", V(totalNotWorkers, "lightgreen")),
             new CounterStat("Work", "Jobs", V(totalJobs, yellow)),
             new CounterStat("Work", "Active Jobs", V(totalActiveJobs, yellow)),
@@ -703,6 +709,27 @@ public class CharacterFunctions
             new CounterStat("Production : Consumption", "Bonus Ore", Rate(bonusOreProductionRate, bonusOreConsumptionRate)),
             new CounterStat("Production : Consumption", "Luxury", Rate(luxuryResourceProductionRate, luxuryResourceConsumptionRate)),
         };
+
+        // Every trade (the dashboard's rows are fixed, so all of them, by their first title): workers,
+        // the title they go by now, and the share of users their good serves or of posts filled.
+        TradeManager trades = raceManager.trades;
+        if (trades != null)
+        {
+            foreach (TradeDefinition trade in trades.Catalogue.Trades)
+            {
+                string value = "-";
+                string color = white;
+                if (trade.Unlocked(tech))
+                {
+                    float share = trades.Coverage.GetValueOrDefault(trade.IsCraft ? trade.Makes : trade.Id);
+                    string title = trade.Title(tech);
+                    value = trades.Workers(trade) + (title != trade.Titles[0].Name ? " " + title : "")
+                          + (trade.IsCraft ? $" ({trades.Catalogue.Good(trade.Makes).Name} {share:P0})" : $" ({share:P0} of posts)");
+                    color = share >= 0.9f ? lime : orange;
+                }
+                stats.Add(new CounterStat("Trades & Goods", trade.Titles[0].Name, V(value, color)));
+            }
+        }
 
         raceManager.SetCounterText(totalText, stats);
     }

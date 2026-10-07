@@ -123,15 +123,17 @@ public class LivingGroupMovement
         }
     }
 
-    public List<Character> GetDescendants(List<Character> couple)
+    // The given people and everyone descended from them. A set: children have two parents, so a
+    // list counted each child twice, grandchildren four times, and so on.
+    public HashSet<Character> GetDescendants(List<Character> couple)
     {
-        var descendants = new List<Character>();
+        var descendants = new HashSet<Character>();
         var queue = new Queue<Character>(couple);
 
         while (queue.Count > 0)
         {
             var currentCharacter = queue.Dequeue();
-            descendants.Add(currentCharacter);
+            if (!descendants.Add(currentCharacter)) continue;
 
             foreach (var child in currentCharacter.FamilyRelations.Children)
             {

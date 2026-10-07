@@ -78,6 +78,7 @@ public class RaceManager
     public LivingGroupMovement livingGroupMovement;
     public TechnologyManager technology;
     public HousingPlanner housing;
+    public TradeManager trades;
 
     // Every race in the world (set by CreateRaces), so races can meet and learn from each other.
     public IReadOnlyList<RaceManager> AllRaces { get; set; } = new List<RaceManager>();
@@ -141,6 +142,7 @@ public class RaceManager
 
         technology = new TechnologyManager(this);
         housing = new HousingPlanner();
+        trades = new TradeManager(this);
 
         timeCounter.OnYearIncremented += OnYearIncremented;
         timeCounter.OnMonthIncremented += OnMonthIncremented;
@@ -172,6 +174,8 @@ public class RaceManager
         explorationManager.HandleExpansion(this);
         technology.UpdateContacts(AllRaces, gameManager?.globalMap);
 
+        // Trades (crafts and services) open or close jobs before people look for work.
+        trades.Month();
         jobManager.CalculateJobPriority(resourceManager);
 
         jobManager.AssignJobsToUnemployed(this);
@@ -187,11 +191,13 @@ public class RaceManager
         explorationManager.expeditionManager.UpdateExpeditions(this);
 
         resourceManager.CalculateProductionAndConsumption(jobManager, this, buildingManager.StartingTown);
+        trades.Day();
         technology.RecordDay();
         technology.AdvanceDay(timeCounter.currentYear);
         characterFunctions.HandleCharacterDeath(this);
         characterFunctions.UpdateAdultThings(this);
-        characterFunctions.UpdateCounterText(this);
+        // The counters are refreshed monthly (12 times a second at normal speed); rebuilding
+        // them every day was a quarter of the simulation's time in big races.
 
         foreach (Town town in buildingManager.AllTowns) buildingManager.ProgressBuilding(this, town);
     }

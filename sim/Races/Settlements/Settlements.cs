@@ -162,4 +162,7 @@ public static class Settlements
     }
 
     public static string Describe(Town town) => $"{town.Name} ({Tier(town).Name.ToLowerInvariant()})";
+
+    // The map marker for a settlement: its tier, with a gold border for the capital.
+    public static string MarkerSprite(Town town, RaceManager race) => Tier(town).Name.Replace(" ", "") + (IsCapital(town, race) ? "Capital" : "");
 }

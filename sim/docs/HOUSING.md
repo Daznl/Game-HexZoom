@@ -41,9 +41,10 @@ Materials are paid as the work progresses (`BuildingManager.PayForWork`): a tent
 a tenth of the materials. Main and bonus wood (and ore) count as the same material. A site short of
 materials stalls, keeps one builder and lets the rest go back to other work.
 
-A race founds a new town (via the existing exploration) once **every town has 120 residents**
-(`HousingPlanner.TownFoundingPopulation`), or when its food land is maxed out and the store is empty.
-Settlement levels will replace this.
+New settlements are founded by need on land the race's scouts have explored (see
+[EXPLORATION_AND_SETTLEMENTS.md](EXPLORATION_AND_SETTLEMENTS.md)). New houses go to the settlement
+with the most room for its tier (beds, built and being built, against its comfortable size), so a
+new camp fills up first.
 
 ## Builders (`BuilderWorkforce`)
 

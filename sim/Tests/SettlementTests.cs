@@ -181,7 +181,8 @@ public class SettlementTests
             }
             Assert.True(days < 1000, "the scouts never came home");
             Assert.Equal(sent + 1, exploration.ExpeditionsSent);
-            Assert.NotEmpty(party.Explored);
+            // (Where the party could go depends on where the race started; the century test checks
+            // that scouting opens up new land.)
             if (party.Members.Count > 0) Assert.Subset(exploration.accessibleBlocks.ExploredBlocks, party.Explored);
             Assert.All(party.Members, m => Assert.DoesNotContain(m, pellanor.aliveCharacters.OnExpedition));
 
@@ -204,8 +205,12 @@ public class SettlementTests
         try
         {
             var (_, clock, races) = World();
+            var knownAtStart = races.ToDictionary(r => r, r => r.explorationManager.accessibleBlocks.ExploredBlocks.Count);
             clock.Update(true, Frame);
             while (clock.totalDays < 140 * clock.daysInYear) clock.Update(false, Frame);
+
+            // Scouts open up new land.
+            Assert.Contains(races, r => r.explorationManager.accessibleBlocks.ExploredBlocks.Count > knownAtStart[r] + 50);
 
             Assert.Contains(races, r => r.buildingManager.AllTowns.Count > 1);
             Assert.Contains(races, r => r.buildingManager.AllTowns.Any(t => t.TownLevel >= 3));

@@ -1,7 +1,70 @@
 # Exploration and settlements (plan)
 
-**Status:** plan, not built. Written 2026-10-07. Comes **before** `WEALTH.md`: wealth is earned
-and spent by settlements, and trade needs routes that explorers have found.
+**Status:** built on branch `exploration-and-settlements` (2026-10-07). The plan below is kept as
+written; **"As built"** says where the build differs and what it does on seed 1. Comes **before**
+`WEALTH.md`: wealth is earned and spent by settlements, and trade needs routes that explorers have found.
+
+## As built
+
+Code: `Races/Settlements/Settlements.cs` (tiers, comfortable sizes, drawbacks, names),
+`Races/RaceCreation/Exploration/ExplorationManager.cs` (known map, reasons to explore, sites,
+founding), `ExpeditionManager.cs` (scouting parties; the old direction walkers are gone). Tests:
+`Tests/SettlementTests.cs`.
+
+Differences from the plan:
+
+- **Range and speed** are larger than planned, so races ever meet (they start 37-41 tiles apart):
+  15 tiles out on foot (1 day a tile), 20 with Trails (0.75), 30 with Horseback Riding (0.4), Roads
+  x1.25 range and x0.75 days; 30 with Sailing, 60 with Navigation; boats cross 3 tiles a day.
+  Scouts meet within 3 tiles (not 2).
+- **When scouts go:** a reason only pushes when the race has no answer to it on the land it knows:
+  no site to settle while the land is filling up (75 %+ of food jobs taken) or a settlement is full,
+  no ore seam while it needs ore (it knows Mining, Masonry or Copper Working and works no ore), no
+  forest while it has no wood. A trip that finds nothing makes the race wait before trying again for
+  that reason: 1, 2, 4, 8, 16 years (at most 4 for farmland and room). At least 6 months between
+  trips; curiosity alone every 8 years, halved by each of Trails, Rafts, Horseback Riding, Sailing,
+  Navigation. A race needs 15 workers to send scouts and sends at most a tenth of them (2-4).
+- **No target, no trip:** scouts head only for unexplored land they can see and reach; an islet
+  race without boats sends no one.
+- **Founding for farmland:** when 85 % of the open food jobs are taken and the last settlement
+  was founded 2+ years ago. (Anyone may work any settlement's fields, so a new camp's land is used
+  long before many people live there; waiting for its people held founding back and people starved.)
+  For ore or wood: as soon as a seam or forest is known. Cost: 2,000 labour and up to 100 wood
+  (the settlers take what can be spared; they don't wait for it).
+- **Not built:** the tier "work radius" (farmland stays the 3 tiles a worker can walk; the
+  column is the land a settlement keeps explored: 5, 5, 6, 7, 8); families moving out of an
+  overcrowded settlement (instead, new houses go to the settlement with most room for its tier);
+  darkening unexplored land on the map.
+- **On screen:** settlements on the map by tier (bigger and redder as they rise, gold border for
+  the capital; clicking the tile names it); a **Settlements** section in the Races tab (camps to
+  great cities, capital, most crowded, newest and why, food lost to crowding, scouts out,
+  expeditions, known land, latest news). Timeline: `villages+ towns+ cities over% foodCrowd% known
+  scouts expeds lost`, and events for founding, rising, shrinking, ore found, parties lost.
+
+**Seed 1, 300 years** (TimelineMonitor):
+
+| Race | People | Settlements (cities) | Feudal | Scouts lost / trips | Met first |
+|---|---|---|---|---|---|
+| Pellanor | 17.8k | 73 (14) | Y211 | 16 / 123 | Y160 |
+| Elizabeth (islet) | 8.9k | 37 (5) | Y251 | 7 / 84 | Y199, after Sailing (Y182) |
+| Ephoreans | 1.4k | 8 (1) | Y216 | 12 / 137 | Y165 |
+| Dalia | 0.8k | 5 (1) | Y239 | 15 / 95 | Y160 |
+| Elsie (islet) | 0.6k | 5 | - (45 technologies) | 5 / 139 | Y171 |
+
+(This run was before settlers stopped waiting for wood; see below.) Pellanor's scouts found ore in
+Y71, 41 years after it spawned, and it founded a mining camp beside it, so it learns metalworking
+from its own ore. The camp waited until Y105 for 100 spare wood; settlers now take what wood there is. Hunger is low (under 40 deaths a race). Races meet much later than
+with the old random roll (Y160-170 instead of Y40-60), so they learn less from each other early on.
+Overcrowding rarely bites: races found new settlements (for land) before old ones fill up. A race
+that grows fast still spreads widely: see "Open question" below.
+
+**Open question for the owner: how fast should a land-hungry race spread?** A settlement's farmland
+is fixed (3 tiles round it), so a growing race either founds new settlements or goes hungry and idle.
+Founding when the land is full (as built) gives Pellanor 73 settlements and 17.8k people by Y300 with
+little hunger. Making it wait 10 years between foundings gave 20 settlements and 4.3k, but 626 hunger
+deaths and a third of workers idle. Options: (1) keep as built; (2) let higher tiers farm further
+(the planned work radius), so towns and cities feed more people from one place; (3) slow founding
+again and accept hunger as the brake.
 
 ## The owner's brief (2026-10-07)
 

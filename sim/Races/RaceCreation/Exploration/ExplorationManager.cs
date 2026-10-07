@@ -44,10 +44,10 @@ public class ExplorationManager
     // Days between parties, and the longest a race waits after trips that found nothing.
     public const int MinDaysBetweenTrips = 180;
     public const int MaxBackoffYears = 16;
-    // The newest settlement needs this many people (or this many years) before the race founds
-    // another for farmland, so one whose land adds little doesn't set off another straight away.
-    public const int SettledResidents = 40;
-    public const int SettledYears = 10;
+    // Years after founding a settlement before the race founds another for farmland. (Anyone
+    // may work any settlement's fields, so a new settlement's land is in use long before many
+    // people live there; the land being full is what counts.)
+    public const int YearsBetweenFoundings = 2;
     // Farmland and room are wanted urgently: the wait after fruitless trips is shorter.
     public const int MaxLandBackoffYears = 4;
 
@@ -306,9 +306,9 @@ public class ExplorationManager
         }
         noSite.Remove(reason.Value);
 
-        // The settlers take wood for their first shelters.
-        if (race.resourceManager.resourceStruct.Wood < FoundingWood && !NeedsWood()) return;
-        if (!NeedsWood()) race.resourceManager.resourceStruct.Wood -= FoundingWood;
+        // The settlers take wood for their first shelters, as much as can be spared (they don't
+        // wait for it: a race short of wood is often the one that most needs a new settlement).
+        race.resourceManager.resourceStruct.Wood -= Math.Min(FoundingWood, Math.Max(0, race.resourceManager.resourceStruct.Wood));
         race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value));
         constructingNewTown = true;
     }
@@ -330,11 +330,10 @@ public class ExplorationManager
         var (crowded, over) = WorstCrowding();
         if (crowded != null && over >= CrowdedToFound) return ExploreReason.Crowding;
 
-        // The land is nearly all worked, once the newest settlement has filled out a little.
+        // The land is nearly all worked (a couple of years after the last founding).
         Town newest = towns.OrderByDescending(t => t.FoundedYear).First();
         bool settled = newest == raceManager.buildingManager.StartingTown
-                       || Settlements.People(newest, raceManager) >= SettledResidents
-                       || raceManager.timeCounter.currentYear - newest.FoundedYear >= SettledYears;
+                       || raceManager.timeCounter.currentYear - newest.FoundedYear >= YearsBetweenFoundings;
         if (FoodLandTaken() >= LandFullShare && settled)
         {
             return ExploreReason.Land;

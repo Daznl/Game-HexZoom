@@ -246,6 +246,49 @@ public class CharacterFunctions
         return true;
     }
 
+    // The Settlements section: settlements by tier, the capital, the most crowded, and scouting.
+    private static List<CounterStat> SettlementStats(RaceManager race)
+    {
+        string V(object value, string color) => $"<color={color}>{value}</color>";
+        var towns = race.buildingManager.AllTowns;
+        string Count(int level) => V(towns.Count(t => t.TownLevel == level), "#FFFFFF");
+        string Describe(Town t)
+        {
+            float over = race.TownCrowding.GetValueOrDefault(t);
+            return V($"{t.Name} ({Settlements.Tier(t).Name.ToLowerInvariant()}) {Settlements.People(t, race)}/{Settlements.ComfortableSize(t, race)}", over > 1f ? "red" : over > 0.8f ? "orange" : "lime");
+        }
+        Town crowded = towns.OrderByDescending(t => race.TownCrowding.GetValueOrDefault(t)).First();
+        Town newest = towns.OrderByDescending(t => t.FoundedYear).First();
+        ExplorationManager exploration = race.explorationManager;
+        var parties = exploration.expeditionManager.expeditions;
+        string scouts = parties.Count == 0 ? V("none out", "#FFFFFF")
+            : V(string.Join(", ", parties.Select(e => $"{e.Members.Count} for {ExpeditionManager.Describe(e.Goal)}")), "lightblue");
+        // Short, so the column stays narrow; the whole story is in the timeline.
+        string lastNews = "-";
+        if (exploration.Events.Count > 0)
+        {
+            var news = exploration.Events[^1];
+            string text = news.Text.Length > 26 ? news.Text[..25] + "…" : news.Text;
+            lastNews = $"Y{news.Year} {text}";
+        }
+        return new List<CounterStat>
+        {
+            new CounterStat("Settlements", "Camps", Count(1)),
+            new CounterStat("Settlements", "Villages", Count(2)),
+            new CounterStat("Settlements", "Towns", Count(3)),
+            new CounterStat("Settlements", "Cities", Count(4)),
+            new CounterStat("Settlements", "Great Cities", Count(5)),
+            new CounterStat("Settlements", "Capital", Describe(race.buildingManager.StartingTown)),
+            new CounterStat("Settlements", "Most Crowded", Describe(crowded)),
+            new CounterStat("Settlements", "Newest", newest == race.buildingManager.StartingTown ? "-" : V($"{newest.Name}, Y{newest.FoundedYear}, for {newest.FoundedFor}", "#FFFFFF")),
+            new CounterStat("Settlements", "Food Lost", V($"{1f - race.crowdingFoodFactor:P0} to crowding", race.crowdingFoodFactor < 0.99f ? "red" : "lime")),
+            new CounterStat("Settlements", "Scouts", scouts),
+            new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),
+            new CounterStat("Settlements", "Known Land", V($"{exploration.accessibleBlocks.ExploredBlocks.Count} tiles", "#FFFFFF")),
+            new CounterStat("Settlements", "Latest News", V(lastNews, "yellow")),
+        };
+    }
+
     // How overcrowded the settlement a person lives in is (worked out monthly; 0 before then).
     private static float CrowdingAtHome(RaceManager raceManager, Character character) =>
         raceManager.TownCrowding.GetValueOrDefault(Settlements.HomeOf(character, raceManager));
@@ -627,7 +670,7 @@ public class CharacterFunctions
             new CounterStat("Village", "Harvest", harvest),
             new CounterStat("Village", "Hunger", hungry),
             new CounterStat("Village", "People per House", V($"{PeoplePerHouse(raceManager):0.0}", PeoplePerHouse(raceManager) > AverageHouseCapacity(raceManager) ? red : lime)),
-            new CounterStat("Village", "Towns", V(1 + raceManager.buildingManager.Expansion.Count, white)),
+            new CounterStat("Village", "Settlements", V(raceManager.buildingManager.AllTowns.Count, white)),
 
             new CounterStat("Technology", "Era", V(tech?.CurrentEraName ?? "-", yellow)),
             new CounterStat("Technology", "Known", V(tech?.Known.Count ?? 0, lime)),
@@ -711,6 +754,8 @@ public class CharacterFunctions
             new CounterStat("Production : Consumption", "Bonus Ore", Rate(bonusOreProductionRate, bonusOreConsumptionRate)),
             new CounterStat("Production : Consumption", "Luxury", Rate(luxuryResourceProductionRate, luxuryResourceConsumptionRate)),
         };
+
+        stats.AddRange(SettlementStats(raceManager));
 
         // Every trade (the dashboard's rows are fixed, so all of them, by their first title): workers,
         // the title they go by now, and the share of users their good serves or of posts filled.

@@ -60,9 +60,10 @@ On top of that:
   `community` points. Later technologies need practice. Technologies
   marked `"insight": false` don't: magic's roots (Crystal Lore, Arcane Metallurgy) need rare stones or
   ore, and governments only come from the race's way of life.
-- **Learning from others.** A race meets another when its explorers see the other's territory, or by chance
-  each month: likely when they share a territory, less likely when the territories are joined by land,
-  and overseas only once it knows Sailing. After that it learns technologies the other knows (only if it does some of the work one era below) at
+- **Learning from others.** Races meet only through their scouts: a party that comes within 3 tiles
+  of another race's settlement, or meets its scouts in the field and gets home with the news (see
+  [EXPLORATION_AND_SETTLEMENTS.md](EXPLORATION_AND_SETTLEMENTS.md)). Overseas needs boats (Rafts for
+  lakes and shallows, Sailing for the open sea). After that it learns technologies the other knows (only if it does some of the work one era below) at
   1/40 of the cost a year (more teachers help with diminishing returns; Barter, Currency,
   Trade Routes and similar raise it). A technology learned mostly this way is shown as "from the X".
 - **Conditions.** Some technologies need a population (Agriculture 30, Writing 50, Monarchy 60,
@@ -94,7 +95,7 @@ Effects add up across known technologies. Each is wired into the simulation:
 | `birthRate` | birth chance |
 | `accidents` | accidental deaths |
 | `research` | all technology progress |
-| `diffusion` | learning from races met, and the chance of meeting them |
+| `diffusion` | learning from races met |
 
 Multipliers never go below zero. Warfare technologies currently reduce accidents and help hunting.
 
@@ -129,6 +130,4 @@ diagram, and run the monitor to check pacing.
 - Saves still store only a summary; technology state isn't saved (nor is the rest of a race's state).
 - `unlocks` are descriptions. Nothing yet builds baskets, roads, castles or mage towers. That is the
   next stage: see [BUILDING_PLAN.md](BUILDING_PLAN.md).
-- Races rarely build a second town in the current simulation, so no technology needs towns
-  (`minTowns` is supported but unused).
-- Explorers seldom go out, so most races meet by chance rather than by exploring.
+- No technology needs towns (`minTowns` is supported but unused).

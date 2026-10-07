@@ -38,7 +38,7 @@ public class RaceBuildingFunctions
     }
 
     // Removes a building based on location
-    public void AddBuildingElement(Vector2Int location, string buildingSprite, int raceID, BuildingType type)
+    public void AddBuildingElement(Vector2Int location, string buildingSprite, int raceID, BuildingType type, string name = null)
     {
         // Create the building element with type
         RaceBuildingElement newBuildingElement = new RaceBuildingElement(location, buildingSprite, raceID, type);
@@ -47,7 +47,7 @@ public class RaceBuildingFunctions
         if (location.x >= 0 && location.x < gameManager.mapBuildings.GetLength(0) && location.y >= 0 && location.y < gameManager.mapBuildings.GetLength(1))
         {
             // Update the GameManager's mapBuildings array with the new building info
-            gameManager.mapBuildings[location.x, location.y] = new GameManager.BuildingInfo(location, buildingSprite, raceID, type);
+            gameManager.mapBuildings[location.x, location.y] = new GameManager.BuildingInfo(location, buildingSprite, raceID, type) { Name = name };
 
             // Call a method to update the map overlay, reflecting the new building
             gameManager.UpdateBuildingOverlay();

@@ -191,6 +191,7 @@ public class RaceManager
         TownCrowding.Clear();
         foreach (Town town in buildingManager.AllTowns) TownCrowding[town] = Settlements.Overcrowding(town, this);
         crowdingFoodFactor = Settlements.RaceFoodFactor(this);
+        UpdateSettlementMarkers();
         // Scouts go out, and new settlements are founded where they found good land. Races meet
         // only when their scouts do.
         explorationManager.Month();
@@ -208,6 +209,21 @@ public class RaceManager
         workBirthModifier = aliveCharacters.Characters.Count < SmallBand ? 1f : JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
         characterFunctions.UpdateCounterText(this);
     }
+    // Each settlement is drawn on the map by its tier; redrawn when it rises or drops.
+    private readonly Dictionary<Town, int> markedLevel = new Dictionary<Town, int>();
+
+    private void UpdateSettlementMarkers()
+    {
+        if (gameManager?.mapBuildings == null || buildingFunctions == null) return;
+        foreach (Town town in buildingManager.AllTowns)
+        {
+            if (markedLevel.TryGetValue(town, out int level) && level == town.TownLevel) continue;
+            markedLevel[town] = town.TownLevel;
+            buildingFunctions.AddBuildingElement(new Vector2Int(town.Location.x, town.Location.y), Settlements.MarkerSprite(town, this),
+                InstanceId, BuildingType.Town, Settlements.Describe(town));
+        }
+    }
+
     private void OnDayIncremented()
     {
         if (!hasSpawnedInitialCharacters) return;

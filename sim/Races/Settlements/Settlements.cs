@@ -92,6 +92,15 @@ public static class Settlements
         return tier.Tech == null || race.technology?.Knows(tier.Tech) == true;
     }
 
+    // The tier a settlement of this many people rises to from its current one: each next tier
+    // needs its population and the race's technology.
+    public static int RiseTo(int level, int people, Func<SettlementTier, bool> canRise)
+    {
+        level = Math.Clamp(level, 1, Tiers.Count);
+        while (level < Tiers.Count && people >= Tiers[level].RisesAt && canRise(Tiers[level])) level++;
+        return level;
+    }
+
     // Returns the settlements that rose or dropped, for the race's log.
     public static List<(Town town, bool rose)> UpdateTiers(RaceManager race, int year)
     {
@@ -99,14 +108,10 @@ public static class Settlements
         foreach (Town town in race.buildingManager.AllTowns)
         {
             int people = People(town, race);
-            int level = Math.Clamp(town.TownLevel, 1, Tiers.Count);
-            while (level < Tiers.Count && people >= Tiers[level].RisesAt && CanRiseTo(Tiers[level], race))
-            {
-                level++;
-                changes.Add((town, true));
-            }
+            int level = RiseTo(town.TownLevel, people, tier => CanRiseTo(tier, race));
             if (level > town.TownLevel)
             {
+                for (int l = town.TownLevel; l < level; l++) changes.Add((town, true));
                 town.TownLevel = level;
                 town.LowSinceYear = -1;
                 race.explorationManager?.ExploreAround(town.Location.x, town.Location.y, Tier(town).KnownRadius);

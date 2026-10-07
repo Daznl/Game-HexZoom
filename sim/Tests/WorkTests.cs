@@ -110,11 +110,19 @@ public class WorkTests
                 Assert.All(rm.jobManager.Jobs.Where(j => j.ResourceType == GameResource.Fish && j.RequiresTech == null), j => Assert.True(IsWaterAt(j.JobName), j.JobName));
             }
 
+            // The best tool coverage each race had at the checks from year 100 (a famine can take
+            // every hand to the fields for a while, so one moment says little).
+            var bestTools = new System.Collections.Generic.Dictionary<RaceManager, float>();
             clock.OnYearIncremented += () =>
             {
                 if (clock.currentYear % 10 != 0) return;
                 foreach (var rm in rms.Where(r => r.hasSpawnedInitialCharacters))
                 {
+                    if (clock.currentYear >= 100)
+                    {
+                        float tools = rm.trades.Coverage.GetValueOrDefault("tools") + rm.trades.Coverage.GetValueOrDefault("metal_tools");
+                        bestTools[rm] = System.Math.Max(bestTools.GetValueOrDefault(rm), tools);
+                    }
                     // Every trade job the race holds is one of its jobs, and only for trades it knows.
                     var tradeJobs = rm.jobManager.Jobs.Where(j => j.Trade != null).ToList();
                     Assert.All(tradeJobs, j => Assert.True(j.Trade.Unlocked(rm.technology) || j.AssignedCharacter == null || rm.trades.Targets[j.Trade.Id] < rm.trades.OpenJobs(j.Trade), j.Trade.Id));
@@ -138,10 +146,9 @@ public class WorkTests
                 // Food comes first: a race whose every worker produces food has no hands for trades.
                 if (rm.jobManager.activeJobs.All(j => JobManager.IsFood(j.ResourceType))) continue;
                 checkedRaces++;
-                // A race that knows herbs has herbalists, and its workers have tools.
-                if (rm.technology.Knows("herbalism")) Assert.True(rm.trades.Workers("healer") > 0, name + " has no healers");
-                float tooled = rm.trades.Coverage.GetValueOrDefault("tools") + rm.trades.Coverage.GetValueOrDefault("metal_tools");
-                if (rm.technology.Knows("stone_tools")) Assert.True(tooled > 0.5f, name + " lacks tools");
+                // A race that knows herbs takes up herbalists, and its workers have tools.
+                if (rm.technology.Knows("herbalism")) Assert.True(rm.trades.PeakWorkers.GetValueOrDefault("healer") > 0, name + " never had healers");
+                if (rm.technology.Knows("stone_tools")) Assert.True(bestTools.GetValueOrDefault(rm) > 0.5f, name + " lacks tools");
                 Assert.True(rm.trades.CraftWorkers + rm.trades.ServiceWorkers > 0, name + " has no trades");
             }
             Assert.True(checkedRaces > 0, "every grown race is busy producing food");

@@ -257,7 +257,7 @@ public class ExpeditionManager
 
     // Reaching another race's settlement meets that race there and then; meeting its scouts in
     // the field is news the party carries home.
-    private void MeetOthers(RaceManager race, Expedition e)
+    public void MeetOthers(RaceManager race, Expedition e)
     {
         foreach (RaceManager other in race.AllRaces)
         {

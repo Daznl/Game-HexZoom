@@ -40,6 +40,8 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Burial Rites** | Magic | Animism | faith & hardship | -5% disease | Graves, Funeral rites |
 | **Shamanism** | Magic | Animism, Herbal Medicine | faith & hardship | -5% disease | Shamans, Trance rituals |
 | **Crystal Lore** † | Magic | Animism | rare stones | - | Charms of glowing stone |
+| **Mining** | Crafting | Stone Tools | mining, rare ore, building | +15% ore | Quarries, Mines |
+| **Barter** | Exploration | Oral Tradition, met 1 race | meeting races | +25% learning from others | Trading with strangers |
 
 ## Ancient
 
@@ -54,13 +56,11 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Animal Husbandry** | Animals | Animal Taming, Agriculture | hunting, gathering food | +10% food, +10% hunting | Herds, Milk, Wool |
 | **Weaving & Textiles** | Crafting | Animal Husbandry, Basket Weaving | hunting, building, gathering food | -10% disease | Looms, Cloth |
 | **Horseback Riding** | Animals | Animal Husbandry | exploring, hunting | +25% learning from others, +5% hunting | Riders, Mounted scouts |
-| **Mining** | Crafting | Stone Tools | mining, rare ore, building | +15% ore | Quarries, Mines |
 | **Copper Working** | Crafting | Mining, Pottery | mining | +5% ore | Copper tools, Smelting |
 | **Bronze Working** | Crafting | Copper Working | mining, meeting races | +10% ore, +5% all gathering | Bronze tools |
 | **Masonry** | Building | Mining, Huts & Shelters | building, mining | +15% building | Stone houses (16 people), Walls |
 | **Master Builders** | Building | Huts & Shelters, Chiefdom | building, living together | +5% building | Building companies (a master and up to 5 companions) |
 | **Sailing** | Exploration | Rafts & Canoes, Weaving & Textiles | exploring | +10% learning from others | Sailboats |
-| **Barter** | Exploration | Oral Tradition, met 1 race | meeting races | +25% learning from others | Trading with strangers |
 | **Pictographs** | Society | Oral Tradition, Pottery | living together | +5% research | Marks on clay, Tallies |
 | **Calendar & Astronomy** | Society | Pictographs, Agriculture | gathering food, faith & hardship | +5% food, -20% poor harvests | Calendars, Planting seasons |
 | **Chiefdom** | Society | Tribal Council, population 40 | living together | +5% research, +5% building | Chiefs |

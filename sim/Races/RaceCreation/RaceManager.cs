@@ -192,6 +192,7 @@ public class RaceManager
 
         jobManager.ReassignJobsBasedOnPriority(this);
         jobManager.BalanceFoodWorkers(this);
+        jobManager.KeepMiners(this);
         workBirthModifier = aliveCharacters.Characters.Count < SmallBand ? 1f : JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
         characterFunctions.UpdateCounterText(this);
     }

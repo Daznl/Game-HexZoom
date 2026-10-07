@@ -25,26 +25,44 @@ Every simulated day the race's activity is counted:
 | `food` | each worker gathering or farming food (main food jobs) |
 | `hunt` | each worker hunting (jobs on bonus-food tiles, new in this stage) |
 | `wood` | each worker on main or bonus wood |
-| `ore` / `rareOre` | each worker on main ore / bonus ore |
+| `ore` / `rareOre` | each worker on main ore / bonus ore (bonus-ore miners count for `ore` too) |
 | `luxury` | each worker gathering luxury resources (rare stones) |
 | `build` | each builder |
-| `explore` | each explorer |
+| `explore` | each explorer, 0.25 per fisher, 0.5 per merchant or carter |
 | `community` | 0.25 per living person |
 | `faith` | 0.03 per person, plus 15 per death and more while people go hungry |
 | `contact` | 4 per race this race has met |
+| trades | each craftsperson or servant: their trade's activity x 10 (a scribe's day teaches more than a labourer's) |
 
 Each technology lists the activities that teach it (`learnedBy`, with weights). Every technology
 the race could learn next gains `sum(activity × weight)` per day, times the race's research bonus.
 When progress reaches the technology's cost, it is known and its effects apply at once.
 
+**Practice (stage `tech-practice`, owner's rule):** a technology of era E advances only from work
+done at era E-1. Primal technologies take any work. Each piece of work is done at some eras:
+
+| Work | Eras it is done at |
+|---|---|
+| Gathering (food, fish, herds, hunting, wood, ore, rare ore, rare stones), exploring, dealing with other races | Primal, plus the era of every known technology that activity teaches (a farmer works with all the food technologies the race knows) |
+| Building | Primal, plus the eras of the technologies the house being built needs (timber house: Tribal; stone house: Ancient; large house: Classical) |
+| A trade | the eras of its known technologies and titles (Shaman: Tribal, Priest: Ancient) |
+| Living together, faith (headcount, deaths) | Primal and Tribal only |
+
+So berry pickers never push a Classical technology, and a race with no ore builds no stone houses
+and never gets Mortar & Arches until it gets ore (raw-material trade is the planned next stage).
+A race whose land has no ore at all stops at Copper Working. While a race has ore jobs open, about
+2 % of its workers (at least 1) mine whatever the need (`JobManager.KeepMiners`), taken from the idle
+or from other work that isn't food. Test: `Tests/PracticeTests.cs` (includes a check that every
+technology can be reached).
+
 On top of that:
-- **Everyday insight.** Every available technology also gains 10 % of the day's `community`
-  points, so a race whose land has (say) no ore still gets to Mining, just slowly. Technologies
+- **Everyday insight.** Every available Primal or Tribal technology also gains 10 % of the day's
+  `community` points. Later technologies need practice. Technologies
   marked `"insight": false` don't: magic's roots (Crystal Lore, Arcane Metallurgy) need rare stones or
   ore, and governments only come from the race's way of life.
 - **Learning from others.** A race meets another when its explorers see the other's territory, or by chance
   each month: likely when they share a territory, less likely when the territories are joined by land,
-  and overseas only once it knows Sailing. After that it learns technologies the other knows at
+  and overseas only once it knows Sailing. After that it learns technologies the other knows (only if it does some of the work one era below) at
   1/40 of the cost a year (more teachers help with diminishing returns; Barter, Currency,
   Trade Routes and similar raise it). A technology learned mostly this way is shown as "from the X".
 - **Conditions.** Some technologies need a population (Agriculture 30, Writing 50, Monarchy 60,
@@ -54,9 +72,9 @@ On top of that:
   mining / settled farming / meeting other races / faith). The first one a race completes closes the
   others. Feudalism needs any one of Despotism, Monarchy or Theocracy.
 
-Era costs (`TechnologyTree.EraCost`): 2,500 / 30,000 / 200,000 / 700,000 / 1,600,000. On the bundled
-world, races reach Tribal within about 15 years of appearing, Ancient by year 55-75, Classical
-by 130-165, and their first Feudal technology by 240-300. They are still learning at year 600. Use
+Era costs (`TechnologyTree.EraCost`): 2,500 / 30,000 / 200,000 / 700,000 / 1,600,000. Seed 1 with
+practice: Ancient 30-65 years after spawning, Classical 55-125, Feudal 135-185 for the
+races with ore (none of the islet races gets there in 300 years). Use
 `dotnet test Tests --filter TechnologyMonitor --logger "console;verbosity=detailed"` to see this.
 
 ## Effects

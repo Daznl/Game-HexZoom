@@ -44,6 +44,9 @@ public class TechnologyManager
     public const int HeadcountEras = 0b11;
     // Exploring done by people who travel for their work (no one goes on expeditions any more).
     public const float ExplorePerFisher = 0.25f;
+    // A craftsperson's or servant's day teaches this many times what a labourer's does: a scribe
+    // learns more about writing than a farmer about farming.
+    public const float SpecialistFactor = 10f;
 
     // Monthly chance of meeting a race that isn't met yet: on the same territory, on a territory
     // joined by land, or (with Sailing) anywhere else. Scaled by the Diffusion modifier.
@@ -175,7 +178,7 @@ public class TechnologyManager
         {
             if (job.Trade != null)
             {
-                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints, TradeEras(job.Trade));
+                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints * SpecialistFactor, TradeEras(job.Trade));
                 // Merchants and carters travel.
                 if (job.Trade.ExplorePoints > 0) AddActivity(TechActivity.Explore, job.Trade.ExplorePoints);
                 continue;
@@ -184,6 +187,8 @@ public class TechnologyManager
             if (!activity.HasValue) continue;
             if (job.ResourceType == GameResource.Builder) AddActivity(activity.Value, 1f, BuilderEras(job.Building));
             else AddActivity(activity.Value, 1f);
+            // Rare ore is still ore: its miners learn about ore too.
+            if (job.ResourceType == GameResource.BonusOre) AddActivity(TechActivity.Ore, 1f);
             // Fishers go out on the water.
             if (job.ResourceType == GameResource.Fish) AddActivity(TechActivity.Explore, ExplorePerFisher);
         }

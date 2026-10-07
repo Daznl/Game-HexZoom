@@ -440,6 +440,27 @@ public class JobManager
         }
     }
 
+    // Some always dig: while the race has ore to work, a few people mine even when nothing needs
+    // ore yet, so it learns to work metal (see TechnologyManager, "Practice"). They come from the
+    // idle or from other work that isn't food, never from the fields.
+    public const float MinerShare = 0.02f;
+
+    public void KeepMiners(RaceManager raceManager)
+    {
+        bool IsMining(Job j) => j.ResourceType is GameResource.MainOre or GameResource.BonusOre;
+        int want = System.Math.Max(1, (int)(raceManager.aliveCharacters.Workers.Count * MinerShare));
+        int have = activeJobs.Count(j => IsMining(j) && j.AssignedCharacter != null);
+        var mines = new Queue<Job>(availableJobs.Where(j => IsMining(j) && IsOpen(j, raceManager)).OrderByDescending(j => j.ResourcesGathered));
+        while (have < want && mines.Count > 0)
+        {
+            Character worker = raceManager.aliveCharacters.UnEmployed.FirstOrDefault(c => !raceManager.aliveCharacters.OnExpedition.Contains(c))
+                ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && !IsMining(j) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer);
+            if (worker == null) return;
+            AssignJob(raceManager, worker, mines.Dequeue());
+            have++;
+        }
+    }
+
     // With food well past the target, the least productive food workers move to open work that
     // isn't food (healers, crafts, builders...), best first, but only as many as there is work for:
     // otherwise people would never leave the fields once there.

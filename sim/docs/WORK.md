@@ -46,7 +46,14 @@ gathering, cut disease and spoilage, raise research and so on. A good can be **r
 better one: workers with metal tools no longer need stone ones.
 
 Trades also teach technologies: each has an activity (smiths count as mining, scribes as living
-together, and so on).
+together, potters and granary keepers as food, and so on). A trade worker's day counts 10 times a
+labourer's (`TechnologyManager.SpecialistFactor`), and only at the eras of the trade's technologies
+and titles (see "Practice" in `TECHNOLOGY.md`). Merchants and carters also count as exploring.
+
+Miners: while a race has ore jobs open, about 2 % of its workers (at least 1) mine even when nothing
+needs ore yet (`JobManager.KeepMiners`, monthly after `BalanceFoodWorkers`), taken from the idle
+or from work that isn't food. Without them nobody mined until smiths existed, and smiths need
+Copper Working, which needs mining.
 
 ## Trade between races
 

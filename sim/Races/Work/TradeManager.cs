@@ -142,10 +142,75 @@ public class TradeManager
 
     public void Month()
     {
+        foreach (var (trade, list) in jobs)
+        {
+            int workers = list.Count(j => j.AssignedCharacter != null);
+            if (workers > PeakWorkers.GetValueOrDefault(trade.Id)) PeakWorkers[trade.Id] = workers;
+        }
         WearGoods();
         UpdateCoverageAndModifiers();
+        SellToContacts();
         Plan();
         RollIncome();
+    }
+
+    // ---- Trade with other races ----
+
+    // How much of what other races lack the race's traders can reach: none without merchants;
+    // more with coin and caravans.
+    public static readonly IReadOnlyList<(string tech, float reach)> TradeReaches = new List<(string, float)>
+    {
+        ("barter", 0.3f), ("currency", 0.6f), ("trade_routes", 1f),
+    };
+
+    // Goods wanted last month that the race's own crafters couldn't make: what traders can sell it.
+    public Dictionary<string, float> Unmet { get; } = new Dictionary<string, float>();
+    // Running totals of goods sold to and bought from other races.
+    public float Exported { get; private set; }
+    public float Imported { get; private set; }
+
+    public float TradeReach()
+    {
+        float reach = 0f;
+        foreach (var (techId, value) in TradeReaches)
+        {
+            if (race.technology?.Knows(techId) == true) reach = value;
+        }
+        return reach * Coverage.GetValueOrDefault("merchant");
+    }
+
+    private IEnumerable<TradeManager> Partners() =>
+        (race.technology?.Contacts ?? Enumerable.Empty<RaceManager>())
+            .Where(r => r.trades != null && r.aliveCharacters?.Characters.Count > 0)
+            .Select(r => r.trades);
+
+    private float ExportDemand(GoodDefinition good)
+    {
+        float reach = TradeReach();
+        return reach <= 0f || !good.Traded ? 0f : reach * Partners().Sum(p => p.Unmet.GetValueOrDefault(good.Id));
+    }
+
+    // Spare goods go to races in contact that are short of them, the shortest first.
+    private void SellToContacts()
+    {
+        float reach = TradeReach();
+        if (reach <= 0f) return;
+        foreach (GoodDefinition good in Catalogue.Goods.Where(g => g.Traded))
+        {
+            float spare = goods.GetValueOrDefault(good.Id) - Need(good) * (1f + SpareShare);
+            foreach (TradeManager partner in Partners().OrderByDescending(p => p.Unmet.GetValueOrDefault(good.Id)))
+            {
+                if (spare <= 0f) break;
+                float amount = Math.Min(spare, partner.Unmet.GetValueOrDefault(good.Id) * reach);
+                if (amount <= 0f) continue;
+                spare -= amount;
+                goods[good.Id] -= amount;
+                partner.goods[good.Id] = partner.goods.GetValueOrDefault(good.Id) + amount;
+                partner.Unmet[good.Id] -= amount;
+                Exported += amount;
+                partner.Imported += amount;
+            }
+        }
     }
 
     private void RollIncome()
@@ -257,7 +322,13 @@ public class TradeManager
 
         foreach (GoodDefinition good in Catalogue.Goods)
         {
-            float wanted = WantedPerMonth(Need(good), goods.GetValueOrDefault(good.Id), good.LifeMonths);
+            float need = Need(good), stock = goods.GetValueOrDefault(good.Id);
+            float local = WantedPerMonth(need, stock, good.LifeMonths);
+            // Traders can sell what races they know can't make for themselves, less what is
+            // already spare on the shelves.
+            float spare = Math.Max(0f, stock - need * (1f + SpareShare));
+            float export = Math.Max(0f, ExportDemand(good) - spare / RefillMonths);
+            float wanted = local + export, made = 0f;
             foreach (TradeDefinition maker in Catalogue.MakersOf(good).Where(open.Contains))
             {
                 float perWorker = maker.PerDay * race.timeCounter.daysInMonth;
@@ -265,7 +336,9 @@ public class TradeManager
                 targets[maker] = workers;
                 Use(maker, workers);
                 wanted -= workers * perWorker;
+                made += workers * perWorker;
             }
+            Unmet[good.Id] = Math.Max(0f, local - made);
         }
 
         foreach (TradeDefinition trade in Catalogue.Trades)

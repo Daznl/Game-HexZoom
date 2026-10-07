@@ -21,6 +21,8 @@ public class GoodDefinition
     [JsonProperty("effects")] public Dictionary<string, float> Effects = new Dictionary<string, float>();
     // A better good that does the same job: users who have one don't need this.
     [JsonProperty("replacedBy")] public string ReplacedBy;
+    // False for goods too bulky or perishable to sell to other races.
+    [JsonProperty("traded")] public bool Traded = true;
 }
 
 // The title a trade goes by once a technology is known (the last known title wins).

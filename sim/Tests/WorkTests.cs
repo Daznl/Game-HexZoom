@@ -25,6 +25,9 @@ public class WorkTests
         }
         // Every good has someone to make it.
         Assert.All(Catalogue.Goods, g => Assert.NotEmpty(Catalogue.MakersOf(g)));
+        // Ale is drunk at home, not shipped to other races.
+        Assert.False(Catalogue.Good("ale").Traded);
+        Assert.Equal("metal_tools", Catalogue.Good("tools").ReplacedBy);
     }
 
     [Fact]
@@ -133,12 +136,23 @@ public class WorkTests
                 string name = rm.raceProperties.RaceName;
                 // A race that knows herbs has herbalists, and its workers have tools.
                 if (rm.technology.Knows("herbalism")) Assert.True(rm.trades.Workers("healer") > 0, name + " has no healers");
-                if (rm.technology.Knows("stone_tools")) Assert.True(rm.trades.Coverage.GetValueOrDefault("tools") > 0.5f, name + " lacks tools");
+                float tooled = rm.trades.Coverage.GetValueOrDefault("tools") + rm.trades.Coverage.GetValueOrDefault("metal_tools");
+                if (rm.technology.Knows("stone_tools")) Assert.True(tooled > 0.5f, name + " lacks tools");
                 Assert.True(rm.trades.CraftWorkers + rm.trades.ServiceWorkers > 0, name + " has no trades");
             }
             // Somebody herds or fishes.
             Assert.Contains(rms, r => r.jobManager.activeJobs.Any(j => j.ResourceType == GameResource.Fish));
             Assert.Contains(rms, r => r.jobManager.activeJobs.Any(j => j.ResourceType == GameResource.Herd));
+
+            // Races trade goods, and every good sold is a good bought.
+            float exported = rms.Sum(r => r.trades.Exported), imported = rms.Sum(r => r.trades.Imported);
+            Assert.True(exported > 0, "no race sold anything");
+            Assert.Equal(exported, imported, exported * 1e-4f);
+            // Metal tools take over from stone where they are made.
+            foreach (var rm in rms.Where(r => r.trades.Coverage.GetValueOrDefault("metal_tools") > 0.9f))
+            {
+                Assert.True(rm.trades.Coverage.GetValueOrDefault("tools") < 0.2f, rm.raceProperties.RaceName + " still uses stone tools");
+            }
         }
         finally
         {

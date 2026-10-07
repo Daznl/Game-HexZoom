@@ -115,24 +115,21 @@ public class CharacterFunctions
         // Find the unlinked adult of the opposite gender closest in age, excluding close family
         foreach (Character otherCharacter in raceManager.aliveCharacters.Adults)
         {
+            // Cheap checks first; the family lists are only searched for a closer match.
+            if (otherCharacter == currentCharacter || otherCharacter.LinkManager.IsLinked
+                || otherCharacter.Data.gender == currentCharacter.Data.gender) continue;
+
+            float ageDifference = Mathf.Abs(otherCharacter.Data.age - currentCharacter.Data.age);
+            if (ageDifference >= closestAgeDifference) continue;
+
             bool isFamilyMember = currentCharacter.FamilyRelations.Parents.Contains(otherCharacter) ||
                               currentCharacter.FamilyRelations.Children.Contains(otherCharacter) ||
                               currentCharacter.FamilyRelations.Siblings.Contains(otherCharacter) ||
                               currentCharacter.FamilyRelations.StepSiblings.Contains(otherCharacter);
-            // Ensure it's not the same character
-            if (otherCharacter != currentCharacter && !isFamilyMember && !otherCharacter.LinkManager.IsLinked
-                && otherCharacter.Data.gender != currentCharacter.Data.gender)
-            {
-                // Calculate age difference
-                float ageDifference = Mathf.Abs(otherCharacter.Data.age - currentCharacter.Data.age);
+            if (isFamilyMember) continue;
 
-                // Update the closestCharacter if this character is the closest so far
-                if (ageDifference < closestAgeDifference)
-                {
-                    closestAgeDifference = ageDifference;
-                    closestCharacter = otherCharacter;
-                }
-            }
+            closestAgeDifference = ageDifference;
+            closestCharacter = otherCharacter;
         }
 
         return closestCharacter;
@@ -214,10 +211,11 @@ public class CharacterFunctions
     {
         List<Character> charactersCopy = new List<Character>(raceManager.aliveCharacters.Characters);
         float diseaseChance = DiseaseChance(raceManager);
+        float accidentChance = raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents);
         foreach (Character character in charactersCopy)
         {
             // Each check only runs if the character survived the previous one.
-            if (ProcessRandomDeath(raceManager, character)) continue;
+            if (ProcessRandomDeath(raceManager, character, accidentChance)) continue;
             if (ProcessNaturalDeath(raceManager, character)) continue;
             if (ProcessHungerDeath(raceManager, character)) continue;
             if (diseaseChance > 0 && Rng.Range(0f, 1f) < diseaseChance) ProcessDeath(raceManager, character, DeathCause.Disease);
@@ -283,10 +281,12 @@ public class CharacterFunctions
     }
 
 
-    private bool ProcessRandomDeath(RaceManager raceManager, Character character)
+    // accidentChance: RandomDeathChance scaled by the death modifier and accident effects, worked
+    // out once a day rather than per person.
+    private bool ProcessRandomDeath(RaceManager raceManager, Character character, float accidentChance)
     {
         int deathRoll = Rng.Range(0, raceManager.raceProperties.RandomDeathStaticChance);
-        if (deathRoll <= raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents))
+        if (deathRoll <= accidentChance)
         {
             ProcessDeath(raceManager, character, DeathCause.Accident); // Assuming this method handles the consequences of death
             //Debug.Log($"{character.Data.name} Randomly Died");

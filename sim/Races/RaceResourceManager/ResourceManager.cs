@@ -145,7 +145,15 @@ public class ResourceManager
     public static int JobYield(Job job, TechnologyManager tech)
     {
         if (tech == null) return job.ResourcesGathered;
-        float bonus = job.ResourceType switch
+        return Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech));
+    }
+
+    private static int Yield(int gathered, float bonus) => (int)Math.Round(gathered * Math.Max(0f, 1f + bonus));
+
+    // The technology (and goods) bonus on one kind of job's output.
+    public static float YieldBonus(GameResource resource, TechnologyManager tech)
+    {
+        float bonus = resource switch
         {
             GameResource.MainFood => tech.Modifier(TechEffect.FoodYield),
             GameResource.BonusFood or GameResource.Herd => tech.Modifier(TechEffect.HuntYield),
@@ -153,10 +161,10 @@ public class ResourceManager
             GameResource.MainOre or GameResource.BonusOre => tech.Modifier(TechEffect.OreYield),
             _ => 0f,
         };
-        bool gathering = job.ResourceType != GameResource.Builder && job.ResourceType != GameResource.Explorer
-                         && job.ResourceType != GameResource.Craft && job.ResourceType != GameResource.Service;
+        bool gathering = resource != GameResource.Builder && resource != GameResource.Explorer
+                         && resource != GameResource.Craft && resource != GameResource.Service;
         if (gathering) bonus += tech.Modifier(TechEffect.AllYield);
-        return (int)Math.Round(job.ResourcesGathered * Math.Max(0f, 1f + bonus));
+        return bonus;
     }
 
     public void CalculateResourceProductionRate(JobManager jobManager, TechnologyManager tech = null)
@@ -169,9 +177,17 @@ public class ResourceManager
         int totalBonusOreProduction = 0;
         int totalLuxuryResourceProduction = 0;
 
+        // The bonuses are the same for every job of a kind, so look them up once a day.
+        var bonuses = new float?[Enum.GetValues(typeof(GameResource)).Length];
         foreach (Job job in jobManager.activeJobs)
         {
-            int gathered = JobYield(job, tech);
+            int gathered = job.ResourcesGathered;
+            if (tech != null)
+            {
+                int kind = (int)job.ResourceType;
+                bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
+                gathered = Yield(gathered, bonuses[kind].Value);
+            }
             switch (job.ResourceType)
             {
                 case GameResource.MainFood:

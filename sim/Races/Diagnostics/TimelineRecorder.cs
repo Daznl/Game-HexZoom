@@ -53,6 +53,8 @@ public class TimelineRecorder
         new Metric("unfed%",    MetricKind.MonthlyMax, r => r.resourceManager.UnfedFraction * 100f),
         new Metric("outlook%",  MetricKind.MonthlyMean, r => r.resourceManager.FoodOutlook * 100f),
         new Metric("birthMod%", MetricKind.MonthlyMean, r => r.birthModifier * 100f),
+        new Metric("workBirth%", MetricKind.MonthlyMean, r => r.workBirthModifier * 100f),
+        new Metric("storeCap",  MetricKind.Level,      r => r.resourceManager.StorageCapacity),
         new Metric("harvest%",  MetricKind.Level,      r => r.resourceManager.HarvestFactor * 100f),
         new Metric("wood",      MetricKind.Level,      r => BuildingMaterial.Stock(r.resourceManager.resourceStruct, BuildingMaterial.Wood)),
         new Metric("ore",       MetricKind.Level,      r => BuildingMaterial.Stock(r.resourceManager.resourceStruct, BuildingMaterial.Ore)),
@@ -100,6 +102,7 @@ public class TimelineRecorder
         internal HashSet<string> HouseTypes = new HashSet<string>();
         internal bool HadCompanies;
         internal HashSet<string> Trades = new HashSet<string>();
+        internal string Disaster;
     }
 
     private readonly TimeCounter clock;
@@ -221,6 +224,10 @@ public class TimelineRecorder
             bool hasCompanies = (r.housing?.Builders.Companies.Count ?? 0) > 0;
             if (hasCompanies && !t.HadCompanies) t.Events.Add(new Event(year, "building companies"));
             t.HadCompanies |= hasCompanies;
+
+            string disaster = r.resourceManager.Disaster;
+            if (disaster != null && disaster != t.Disaster) t.Events.Add(new Event(year, disaster.ToUpper()));
+            t.Disaster = disaster;
 
             if (r.trades != null)
             {

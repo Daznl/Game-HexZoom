@@ -64,6 +64,9 @@ public class RaceManager
 
     public float deathModifier = 1.0f;
     public float birthModifier = 1.0f;
+    // Births also follow work: couples with no living to be had marry later and have fewer
+    // children (see JobManager.BirthModifierForIdle). Set monthly.
+    public float workBirthModifier = 1.0f;
     public float foodConsumptionModifier = 1.0f;
 
     public MapData.Territory allocatedTerritory { get; set; }
@@ -166,7 +169,9 @@ public class RaceManager
     {
         if (!hasSpawnedInitialCharacters) return;
         resourceManager.UpdateSeason(timeCounter);
-        resourceManager.ApplySpoilage(technology.Multiplier(TechEffect.Spoilage));
+        float storageYears = ResourceManager.BaseStorageYears + technology.Modifier(TechEffect.Storage);
+        resourceManager.ApplySpoilage(technology.Multiplier(TechEffect.Spoilage),
+            ResourceManager.StorageCapacityFor(aliveCharacters.Characters.Count, raceProperties.FoodConsumption, storageYears, timeCounter.daysInYear));
         resourceManager.DetermineFoodState(this);
         // Houses are built when households need them (see HousingPlanner).
         housing.Update(this);
@@ -182,6 +187,7 @@ public class RaceManager
 
         jobManager.ReassignJobsBasedOnPriority(this);
         jobManager.BalanceFoodWorkers(this);
+        workBirthModifier = JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
         characterFunctions.UpdateCounterText(this);
     }
     private void OnDayIncremented()

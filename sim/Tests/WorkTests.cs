@@ -129,7 +129,7 @@ public class WorkTests
             clock.Update(true, Frame);
             while (clock.totalDays < 110 * clock.daysInYear) clock.Update(false, Frame);
 
-            var grown = rms.Where(r => r.aliveCharacters.Characters.Count >= 200).ToList();
+            var grown = rms.Where(r => r.aliveCharacters.Characters.Count >= 100).ToList();
             Assert.NotEmpty(grown);
             foreach (var rm in grown)
             {

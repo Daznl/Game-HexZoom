@@ -179,9 +179,11 @@ public class TradeManager
         return reach * Coverage.GetValueOrDefault("merchant");
     }
 
+    // In a fixed order (contacts are a set), so a run plays out the same every time.
     private IEnumerable<TradeManager> Partners() =>
         (race.technology?.Contacts ?? Enumerable.Empty<RaceManager>())
             .Where(r => r.trades != null && r.aliveCharacters?.Characters.Count > 0)
+            .OrderBy(r => r.InstanceId)
             .Select(r => r.trades);
 
     private float ExportDemand(GoodDefinition good)

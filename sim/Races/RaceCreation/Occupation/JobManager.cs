@@ -83,6 +83,16 @@ public class JobManager
         (0.4f, "husbandry"), (0.3f, "husbandry"), (0.25f, "selective_breeding"),
     };
 
+    // Births by the share of workers with no job: unchanged up to 10 % idle (people between jobs),
+    // then falling, to almost none at 55 % idle. Couples who can't make a living wait.
+    public static float BirthModifierForIdle(float idleShare) => Math.Clamp(1f - 2f * (idleShare - 0.1f), 0.05f, 1f);
+
+    public static float IdleShare(RaceManager race)
+    {
+        int workers = race.aliveCharacters.Workers.Count;
+        return workers == 0 ? 0f : race.aliveCharacters.UnEmployed.Count / (float)workers;
+    }
+
     // Jobs that feed people.
     public static bool IsFood(GameResource resource) =>
         resource == GameResource.MainFood || resource == GameResource.BonusFood || resource == GameResource.Fish || resource == GameResource.Herd;
@@ -393,19 +403,21 @@ public class JobManager
     // surplus to store for winter (more while the store is below a year's need). Workers are
     // taken from the unemployed first, then from other gathering, then from building.
     // Explorers are away and are never pulled back.
-    public const float FoodSurplusTarget = 1.4f;        // winter (x0.2 for three months) needs a reserve
-    public const float FoodSurplusTargetWhenLow = 1.8f;
+    public const float FoodSurplusTarget = 1.25f;       // winter (x0.2 for three months) needs a reserve
+    public const float FoodSurplusTargetWhenLow = 1.6f;
 
     public void BalanceFoodWorkers(RaceManager raceManager)
     {
         ResourceManager resources = raceManager.resourceManager;
         int dailyNeed = raceManager.aliveCharacters.Characters.Count * raceManager.raceProperties.FoodConsumption;
-        bool storeLow = resources.resourceStruct.Food < dailyNeed * raceManager.timeCounter.daysInYear;
+        // Low: under half of what the race can store (food beyond storage only rots).
+        bool storeLow = resources.resourceStruct.Food < 0.5f * resources.StorageCapacity;
         float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : FoodSurplusTarget);
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
         int farmed = activeJobs.Where(j => IsFood(j.ResourceType))
                                .Sum(j => ResourceManager.JobYield(j, raceManager.technology));
+        if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, farmed - target * FoodReleaseMargin);
         if (farmed >= target) return;
 
         // Fields, fishing and herds, best first.
@@ -426,11 +438,34 @@ public class JobManager
         }
     }
 
+    // With food well past the target, the least productive food workers move to open work that
+    // isn't food (healers, crafts, builders...), best first, but only as many as there is work for:
+    // otherwise people would never leave the fields once there.
+    public const float FoodReleaseMargin = 1.15f;
+
+    private void ReleaseSurplusFarmers(RaceManager raceManager, float surplus)
+    {
+        var openWork = new Queue<Job>(availableJobs.Where(j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Explorer && IsOpen(j, raceManager))
+                                                   .OrderByDescending(j => j.Priority));
+        foreach (Job food in activeJobs.Where(j => IsFood(j.ResourceType) && j.AssignedCharacter != null)
+                                       .OrderBy(j => j.ResourcesGathered).ToList())
+        {
+            if (openWork.Count == 0) return;
+            int yield = ResourceManager.JobYield(food, raceManager.technology);
+            if (yield > surplus) return;
+            surplus -= yield;
+            Character worker = food.AssignedCharacter;
+            UnassignJob(raceManager, worker, food);
+            AssignJob(raceManager, worker, openWork.Dequeue());
+        }
+    }
+
     // Frees the worker on the least productive matching job, or returns null.
     private Character TakeWorkerFrom(RaceManager raceManager, Func<Job, bool> match)
     {
+        // The least important work goes first (a woodcutter before a healer), then the least productive.
         Job job = activeJobs.Where(j => match(j) && j.AssignedCharacter != null)
-                            .OrderBy(j => j.ResourcesGathered).FirstOrDefault();
+                            .OrderBy(j => j.Priority).ThenBy(j => j.ResourcesGathered).FirstOrDefault();
         if (job == null) return null;
         Character worker = job.AssignedCharacter;
         UnassignJob(raceManager, worker, job);

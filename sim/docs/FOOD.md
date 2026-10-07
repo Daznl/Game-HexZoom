@@ -1,0 +1,60 @@
+# Food, famine and growth
+
+The owner's aim: a race lives on what it grows each year, not on an endless stockpile; only
+technology (and new land) lets it grow more; and a drought can turn into a famine because the
+population eats nearly everything it produces. Code: `Races/RaceResourceManager/ResourceManager.cs`
+(storage, spoilage, harvests, births per food), `JobManager` (births per work, farm workers).
+
+## Food doesn't keep forever
+
+- Stored food rots 2 % a month. Pottery, smoking, granaries and their trades slow that, but by at
+  most 75 % (`MinSpoilageMultiplier`): food always rots a little.
+- A race can only store so much (`StorageCapacity`): a winter's worth (0.25 years of need) to begin
+  with, plus the `storage` effect of Basket Weaving (+0.05), Smoking & Drying (+0.1), Pottery (+0.1)
+  and Granaries (+0.2), so about 0.7 years at best. Food beyond that rots at half a month
+  (`OverflowSpoilage`). A new village always keeps at least 5000 (`MinStorage`), its founding store.
+
+## Land gives diminishing returns
+
+Technology and goods bonuses on food jobs follow `bonus / (1 + bonus)` (`ResourceManager.FoodBonus`):
++25 % counts as +20 %, +100 % as +50 %, a Feudal race's +240 % as about +70 %. Before this a late
+farmer fed 10 people and only a third of workers produced food; now one feeds two or three, and
+75-100 % of workers in a race that has filled its land produce food, as in a pre-industrial society.
+Other work (wood, ore) keeps the full bonus.
+
+## Births follow food and work
+
+- **Food outlook** (last 12 months' production against need, plus up to 0.125 for food in store):
+  births are almost nil at 10 % spare and normal at 35 % (`BirthModifierFor`). So a race grows until
+  it eats nearly all it grows.
+- **Work**: births are unchanged up to 10 % of workers idle, then fall to almost none at 55 %
+  (`JobManager.BirthModifierForIdle`). Couples with no living to make wait. Shown as `workBirth%` on
+  the timeline and "Birth (work)" on the dashboard.
+
+## Droughts and blights
+
+On top of the yearly harvest roll (0.8-1.2, a 10 % chance of a poor 0.5 year):
+- **Drought**: 2.5 % a year, lasts 2-4 years, harvests at 35-60 %.
+- **Blight**: 2 % a year, one year at 30-50 %.
+
+They come whatever the race knows (it's the weather). Technologies that make poor harvests rarer
+(Irrigation, Calendar & Astronomy, Divination) soften them instead: at a poor-harvest multiplier of
+0.25 a drought takes 62 % of what it would. The harvest hits fields fully and herds by half; fish
+and game not at all, so fishing peoples ride droughts out. Timeline events `DROUGHT` / `BLIGHT`;
+the dashboard's Harvest row names them.
+
+## Who farms
+
+Each month enough people are put on food to bring in 1.25x need (1.6x while the store is under half
+full). With food more than 15 % over that target, the least productive food workers move to open
+work that isn't food (healers, crafts, builders), only as many as there is work for. When food is
+short, workers are taken from the least important work first (a woodcutter before a healer).
+
+## What it looks like (seed 1, 300 years)
+
+Small races level off at what their land feeds (the islet races at 105-120). Big races fill their
+land, then live close to the edge: Pellanor fell 31 % (Y239-261, 5,947 hunger deaths), Dalia 33 %
+in five years (Y250-255, 6,690), with smaller famines after. Populations still reach 10-21k
+(Ephoreans was still growing at 15k), so 300 years take ~10 minutes; with children rarely dying
+and no disease, growth is only checked by food and work. That is the next stage (disease). Eras:
+Feudal 90-165 years after spawning (still fast for the big races; `TechnologyTree.EraCost`).

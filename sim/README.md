@@ -156,6 +156,7 @@ that villages behave realistically:
 - **Farming:** villages put enough people on farming first.
 - **Housing:** houses are built when households need them, with no cap; house size grows with technology (6 to 20 people), and builders form companies after Master Builders. See `docs/HOUSING.md`.
 - **Work:** water is fished and pasture herded; 29 trades (toolmakers, smiths, weavers, healers, priests, scribes, merchants...) open as technologies are learned, sized by the materials to hand and the demand for their goods, and races trade goods with each other. See `docs/WORK.md`.
+- **Food:** stored food always rots and is capped by storage; land gives diminishing returns; births follow food and work; droughts and blights cause famines. See `docs/FOOD.md`.
 
 Populations now rise and fall with food instead of growing steadily. The Races tab has "Village" and
 "Causes of Death" sections. For details, the tuning constants and open issues, see "Population

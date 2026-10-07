@@ -148,13 +148,16 @@ public class TechnologyTests
         var tech = NewManager();
         var farm = new Job("farm", GameResource.MainFood, 100, 0, null);
         var hunt = new Job("hunt", GameResource.BonusFood, 100, 0, null);
+        var wood = new Job("wood", GameResource.MainWood, 100, 0, null);
         Assert.Equal(100, ResourceManager.JobYield(farm, tech));
 
         tech.Learn("foraging_lore", 0); // +5% food
         tech.Learn("stone_tools", 0);   // +5% all gathering
         tech.Learn("spear_hunting", 0); // +15% hunting
-        Assert.Equal(110, ResourceManager.JobYield(farm, tech));
-        Assert.Equal(120, ResourceManager.JobYield(hunt, tech));
+        // Food has diminishing returns (bonus / (1 + bonus)): +10% gives +9%, +20% gives +17%.
+        Assert.Equal(109, ResourceManager.JobYield(farm, tech));
+        Assert.Equal(117, ResourceManager.JobYield(hunt, tech));
+        Assert.Equal(105, ResourceManager.JobYield(wood, tech)); // other work gets the full bonus
         Assert.Equal(100, ResourceManager.JobYield(farm, null));
     }
 

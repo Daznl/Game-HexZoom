@@ -18,6 +18,8 @@ public class ResourceManager
     public float UnfedFraction { get; private set; }
     // Food production from the fields worked today, before season and harvest scaling.
     public int BaseFoodProductionRate { get; private set; }
+    // The parts of it from fields and from herds (the harvest hits these; fish and game it doesn't).
+    private int cropFood, herdFood;
 
     // Food outlook: what the last twelve months brought in against a year's need (1 = just
     // enough), plus a little for food in store (half a year's store adds 0.25, no more: a store
@@ -26,12 +28,13 @@ public class ResourceManager
     // instead of growing until a famine.
     public float FoodOutlook { get; private set; } = 2f;
     public const float OutlookStoreWeight = 0.5f;
-    public const float OutlookStoreCap = 0.5f; // in years of need
+    public const float OutlookStoreCap = 0.25f; // in years of need: a full store adds 0.125
     private readonly Queue<(long produced, long needed)> foodMonths = new Queue<(long, long)>();
     private long monthProduced, monthNeeded;
 
-    // Births per outlook: almost none at 20 % spare, about normal at 45 %, up to 1.8x with plenty.
-    public static float BirthModifierFor(float outlook) => Math.Clamp((outlook - 1.2f) * 4f, 0.02f, 1.8f);
+    // Births per outlook: almost none at 10 % spare, about normal at 35 %, up to 1.8x with plenty.
+    // So a race grows until it eats nearly all it grows, and a bad year bites.
+    public static float BirthModifierFor(float outlook) => Math.Clamp((outlook - 1.1f) * 4f, 0.02f, 1.8f);
 
     public void RecordFoodDay(int produced, int needed)
     {
@@ -57,6 +60,28 @@ public class ResourceManager
     public const float PoorHarvestChance = 0.1f;
     public const float PoorHarvestFactor = 0.5f;
     public const float MonthlySpoilage = 0.02f;
+    // Storing food better slows rot but never stops it: at most a 75% cut (0.5 % a month).
+    public const float MinSpoilageMultiplier = 0.25f;
+
+    // Food can only be kept as long as there is somewhere to keep it: a winter's worth to begin
+    // with, more with pots, drying racks and granaries (the "storage" effect, in years). Food beyond
+    // that rots quickly, so a race lives on what it grows, not on a mountain of stored grain.
+    public const float BaseStorageYears = 0.25f;
+    public const float OverflowSpoilage = 0.5f; // share of the food beyond storage lost each month
+    public const int MinStorage = 5000;         // a newly founded village keeps its founding store
+    public float StorageCapacity { get; private set; } = MinStorage;
+
+    public static float StorageCapacityFor(int people, int foodPerPersonDay, float storageYears, int daysInYear) =>
+        Math.Max(MinStorage, people * foodPerPersonDay * Math.Max(0f, storageYears) * daysInYear);
+
+    // Disasters on top of the yearly harvest roll: a drought lasts 2-4 years and halves harvests or
+    // worse; a blight ruins one. Technologies that make poor harvests rarer (Irrigation, Calendar,
+    // Divination) make these rarer too. A race eating all it grows, with only a winter in store,
+    // starves within months.
+    public const float DroughtChance = 0.025f;
+    public const float BlightChance = 0.02f;
+    public string Disaster { get; private set; }  // null, "drought" or "blight"
+    public int DisasterYearsLeft { get; private set; }
 
     public void Initialise()
     {
@@ -80,15 +105,45 @@ public class ResourceManager
 
     // Called once a year: good and bad years give each village its own history.
     // poorHarvestMultiplier scales the poor-harvest chance (technologies such as Irrigation lower it).
+    // Droughts and blights come whatever a race knows (it's the weather); its technologies soften
+    // them instead: at a multiplier of 0.25 a drought takes 62 % of what it would.
     public void RollHarvest(float poorHarvestMultiplier = 1f)
     {
+        if (DisasterYearsLeft <= 0)
+        {
+            Disaster = null;
+            float roll = Rng.Range(0f, 1f);
+            if (roll < DroughtChance)
+            {
+                Disaster = "drought";
+                DisasterYearsLeft = Rng.Range(2, 5);
+            }
+            else if (roll < DroughtChance + BlightChance)
+            {
+                Disaster = "blight";
+                DisasterYearsLeft = 1;
+            }
+        }
+
+        if (Disaster != null)
+        {
+            DisasterYearsLeft--;
+            float loss = 1f - (Disaster == "drought" ? Rng.Range(0.35f, 0.6f) : Rng.Range(0.3f, 0.5f));
+            HarvestFactor = 1f - loss * (0.5f + 0.5f * Math.Min(1f, poorHarvestMultiplier));
+            return;
+        }
         HarvestFactor = Rng.Range(0f, 1f) < PoorHarvestChance * poorHarvestMultiplier ? PoorHarvestFactor : Rng.Range(0.8f, 1.2f);
     }
 
-    // Called once a month: stored food slowly rots, so villages can't live off one big stockpile.
-    public void ApplySpoilage(float spoilageMultiplier = 1f)
+    // Called once a month: stored food slowly rots, so villages can't live off one big stockpile,
+    // and food beyond what the race can store rots fast.
+    public void ApplySpoilage(float spoilageMultiplier = 1f, float storageCapacity = float.MaxValue)
     {
-        resourceStruct.Food -= (int)(resourceStruct.Food * MonthlySpoilage * spoilageMultiplier);
+        StorageCapacity = storageCapacity;
+        float food = resourceStruct.Food;
+        float overflow = Math.Max(0f, food - storageCapacity);
+        float rate = MonthlySpoilage * Math.Max(MinSpoilageMultiplier, spoilageMultiplier);
+        resourceStruct.Food -= (int)((food - overflow) * rate + overflow * OverflowSpoilage);
     }
 
     public void CalculateProductionAndConsumption(JobManager jobManager, RaceManager raceManager, Town town)
@@ -97,10 +152,14 @@ public class ResourceManager
         CalculateResourceProductionRate(jobManager, tech);
         // Hunted game feeds people the same as gathered food.
         BaseFoodProductionRate = resourceStruct.FoodProductionRate + resourceStruct.BonusFoodProductionRate;
-        resourceStruct.BonusFoodProductionRate = 0;
         float season = SeasonFoodMultiplier(CurrentSeason);
         if (CurrentSeason == Season.Winter && tech != null) season += tech.Modifier(TechEffect.WinterFood);
-        resourceStruct.FoodProductionRate = (int)Math.Round(BaseFoodProductionRate * season * HarvestFactor);
+        // The harvest (and drought or blight) is about the fields; herds lose half as much as the
+        // grass dries; fish and game don't care.
+        float herdFactor = 0.5f + 0.5f * HarvestFactor;
+        float other = BaseFoodProductionRate - cropFood - herdFood;
+        resourceStruct.FoodProductionRate = (int)Math.Round((cropFood * HarvestFactor + herdFood * herdFactor + other) * season);
+        resourceStruct.BonusFoodProductionRate = 0;
         resourceStruct.AddResource();
         CalculateResourceConsumptionRate(raceManager, town);
 
@@ -164,12 +223,18 @@ public class ResourceManager
         bool gathering = resource != GameResource.Builder && resource != GameResource.Explorer
                          && resource != GameResource.Craft && resource != GameResource.Service;
         if (gathering) bonus += tech.Modifier(TechEffect.AllYield);
-        return bonus;
+        return JobManager.IsFood(resource) ? FoodBonus(bonus) : bonus;
     }
+
+    // Land gives diminishing returns: every technology raises the harvest, but less and less.
+    // +25 % counts as +20 %, +100 % as +50 %, and a Feudal race's +240 % as about +70 %, so a
+    // farmer feeds two or three people rather than ten.
+    public static float FoodBonus(float bonus) => bonus > 0f ? bonus / (1f + bonus) : bonus;
 
     public void CalculateResourceProductionRate(JobManager jobManager, TechnologyManager tech = null)
     {
         int totalFoodProduction = 0;
+        cropFood = herdFood = 0;
         int totalWoodProduction = 0;
         int totalOreProduction = 0;
         int totalBonusFoodProduction = 0;
@@ -191,8 +256,14 @@ public class ResourceManager
             switch (job.ResourceType)
             {
                 case GameResource.MainFood:
-                case GameResource.Fish:
+                    cropFood += gathered;
+                    totalFoodProduction += gathered;
+                    break;
                 case GameResource.Herd:
+                    herdFood += gathered;
+                    totalFoodProduction += gathered;
+                    break;
+                case GameResource.Fish:
                     totalFoodProduction += gathered;
                     break;
                 case GameResource.MainWood:

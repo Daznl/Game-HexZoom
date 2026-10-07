@@ -145,7 +145,7 @@ public class CharacterFunctions
             && character.LinkManager.LinkTime >= props.TimeBeforeCanGiveBirth
             && raceManager.timeCounter.totalDays - character.LastBirthDay >= props.BirthSpacingDays
             && character.FamilyRelations.Children.Count < props.MaximumChildAmount
-            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier * TechMultiplier(raceManager, TechEffect.BirthRate))
+            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier * raceManager.workBirthModifier * TechMultiplier(raceManager, TechEffect.BirthRate))
         {
             return true;
         }
@@ -619,7 +619,8 @@ public class CharacterFunctions
         string Rate(object production, object consumption) => $"{V(production, lime)} : {V(consumption, red)}";
 
         ResourceManager village = raceManager.resourceManager;
-        string harvest = village.IsPoorHarvest ? V($"Poor (×{village.HarvestFactor:0.00})", red) : V($"×{village.HarvestFactor:0.00}", lime);
+        string harvest = village.Disaster != null ? V($"{char.ToUpper(village.Disaster[0])}{village.Disaster[1..]} (×{village.HarvestFactor:0.00})", red)
+                       : village.IsPoorHarvest ? V($"Poor (×{village.HarvestFactor:0.00})", red) : V($"×{village.HarvestFactor:0.00}", lime);
         string hungry = village.UnfedFraction > 0 ? V($"{village.UnfedFraction:P0} unfed", red) : V("Fed", lime);
         int Deaths(DeathCause cause) => raceManager.DeathsByCause.GetValueOrDefault(cause);
 
@@ -678,6 +679,8 @@ public class CharacterFunctions
 
             new CounterStat("Modifiers", "Death", V(deathModifier, lime)),
             new CounterStat("Modifiers", "Birth", V(birthModifier, lime)),
+            new CounterStat("Modifiers", "Birth (work)", V($"{raceManager.workBirthModifier:0.00}", raceManager.workBirthModifier < 0.9f ? orange : lime)),
+            new CounterStat("Resources", "Food Storage", V($"{food:0} / {village.StorageCapacity:0}", food > village.StorageCapacity ? orange : lime)),
             new CounterStat("Modifiers", "Food Consumption", V(foodConsumptionModifier, lime)),
 
             new CounterStat("Housing", "Unoccupied Homes", V(totalUnoccupiedHomes, white)),

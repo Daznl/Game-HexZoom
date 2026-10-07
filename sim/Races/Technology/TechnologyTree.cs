@@ -73,11 +73,12 @@ public static class TechEffect
     public const string Accidents = "accidents";     // accidental deaths
     public const string Research = "research";       // all technology progress
     public const string Diffusion = "diffusion";     // learning from races in contact
+    public const string Storage = "storage";         // years of food the race can keep (added to the base)
 
     public static readonly string[] All =
     {
         FoodYield, HuntYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
-        Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion,
+        Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion, Storage,
     };
 
     public static string Describe(string key, float value)
@@ -99,6 +100,7 @@ public static class TechEffect
             Accidents => $"{pct} accidental deaths",
             Research => $"{pct} research",
             Diffusion => $"{pct} learning from other races",
+            Storage => $"{(value >= 0 ? "+" : "")}{value:0.##} years of food storage",
             _ => $"{key} {value}",
         };
     }

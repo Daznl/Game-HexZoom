@@ -21,9 +21,9 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 
 | Technology | Branch | Needs | Learned by | Effects | Brings |
 |---|---|---|---|---|---|
-| **Basket Weaving** | Food | Foraging Lore | gathering food | +5% food, -10% spoilage | Baskets |
+| **Basket Weaving** | Food | Foraging Lore | gathering food | +5% food, -10% spoilage, +0.05 years of food storage | Baskets |
 | **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | +3% all gathering | Paths between gathering grounds |
-| **Smoking & Drying** | Food | Fire | gathering food, hunting | -25% spoilage, +10% winter food | Smoked meat, Dried fruit |
+| **Smoking & Drying** | Food | Fire | gathering food, hunting | -25% spoilage, +10% winter food, +0.1 years of food storage | Smoked meat, Dried fruit |
 | **Herbal Medicine** | Society | Foraging Lore | gathering food, faith & hardship | -20% disease | Healing herbs, Poultices |
 | **Plant Lore** | Food | Basket Weaving | gathering food | +3% food | Seeds, Knowing where plants grow back |
 | **Fishing** | Food | Spear Hunting | gathering food, hunting | +5% food | Fish spears, Weirs |
@@ -47,8 +47,8 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 |---|---|---|---|---|---|
 | **Orchards & Tree Planting** | Food | Plant Lore, Woodworking | gathering food, cutting wood | +5% food, +10% wood | Orchards, Planted woods |
 | **Agriculture** | Food | Plant Lore, population 30 | gathering food | +25% food | Fields, Farmers |
-| **Pottery** | Crafting | Fire, Basket Weaving | building, gathering food | -20% spoilage | Pots, Kilns |
-| **Granaries** | Building | Pottery, Agriculture | building, gathering food | -30% spoilage, +10% winter food | Granaries |
+| **Pottery** | Crafting | Fire, Basket Weaving | building, gathering food | -20% spoilage, +0.1 years of food storage | Pots, Kilns |
+| **Granaries** | Building | Pottery, Agriculture | building, gathering food | -30% spoilage, +10% winter food, +0.2 years of food storage | Granaries |
 | **Irrigation** | Food | Agriculture | gathering food | +15% food, -25% poor harvests | Ditches, Water channels |
 | **Animal Husbandry** | Animals | Animal Taming, Agriculture | hunting, gathering food | +10% food, +10% hunting | Herds, Milk, Wool |
 | **Weaving & Textiles** | Crafting | Animal Husbandry, Basket Weaving | hunting, building, gathering food | -10% disease | Looms, Cloth |

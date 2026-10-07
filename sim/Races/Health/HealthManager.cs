@@ -16,9 +16,17 @@ public class HealthManager
     // year and about as many again before adulthood, so 30-50 % never grew up.
     public const float InfantDeathsPerYear = 0.22f;
     public const float ChildhoodDeaths = 0.22f;     // spread over the rest of childhood
-    public const float AdultDeaths = 0.10f;         // spread over the adult years
-    public const float ElderlyDeathsPerYear = 0.03f;
+    public const float AdultDeaths = 0.35f;         // spread over the adult years (fevers, flux, childbirth)
+    public const float ElderlyDeathsPerYear = 0.05f;
     public const float HungerFactor = 2f;           // hunger weakens people
+
+    // Everyday illness follows the race's size. A small band has few diseases to catch (half
+    // the illness at first, all of it at BandPopulation people); a big race keeps diseases going
+    // among its people (measles and smallpox need a large population to stay around): +50 % per
+    // doubling beyond EndemicPopulation (x1.5 at 2000 people, x2 at 6000, x2.5 at 14000).
+    public const float BandPopulation = 200f;
+    public const float EndemicPopulation = 2000f;
+    public const float EndemicPerDoubling = 0.5f;
 
     // Towns up to this size are healthy; each doubling beyond it adds half the illness again.
     // Sanitation raises the size (+100 % sanitation = twice as big).
@@ -27,12 +35,15 @@ public class HealthManager
     public const float MaxCrowding = 3f;
 
     // Epidemics. A town of 1000 starts one about every 70 years on its own (more if crowded or
-    // hungry); most outbreaks are caught from another town or race.
+    // hungry); most outbreaks are caught from another town or race. A big race keeps diseases
+    // going among its many towns, so each of its towns starts them more often: twice as often
+    // per RacePopulationForTwice people.
     public const float OutbreaksPerYearPer1000 = 0.015f;
+    public const float RacePopulationForTwice = 3000f;
     public const int MinOutbreakTown = 30;             // hamlets are too small to start one
     public const float MinOutbreakDeaths = 0.10f, MaxOutbreakDeaths = 0.30f;
     public const int MinOutbreakMonths = 2, MaxOutbreakMonths = 5;
-    public const int ImmunityYears = 20;
+    public const int ImmunityYears = 15;
     public const float NearTownTiles = 15f;
     public const float SpreadNearPerMonth = 0.25f;     // to a town of the same race within NearTownTiles
     public const float SpreadFarPerMonth = 0.06f;      // to its other towns
@@ -77,6 +88,8 @@ public class HealthManager
 
     private readonly float[] everydayDaily = new float[4];
     private float raceMultiplier = 1f;
+    // Today's everyday-illness factor from the race's size (see Endemic).
+    public float EndemicFactor { get; private set; } = 1f;
 
     public HealthManager(RaceManager race)
     {
@@ -84,8 +97,11 @@ public class HealthManager
     }
 
     // 1 for no medicine. Disease effects (technologies, healers, clothing...) add up, but with
-    // diminishing returns: -100 % halves illness, -200 % leaves a third. Never zero.
-    public static float DiseaseMultiplier(float modifier) => modifier < 0 ? 1f / (1f - modifier) : 1f + modifier;
+    // diminishing returns, and medicine before germ theory could do only so much: illness never
+    // falls below MinDiseaseMultiplier (-100 % gives 0.73, -200 % 0.63).
+    public const float MinDiseaseMultiplier = 0.45f;
+    public static float DiseaseMultiplier(float modifier) =>
+        modifier < 0 ? MinDiseaseMultiplier + (1f - MinDiseaseMultiplier) / (1f - modifier) : 1f + modifier;
 
     public float DiseaseMultiplier() => DiseaseMultiplier(race.technology?.Modifier(TechEffect.Disease) ?? 0f);
 
@@ -96,21 +112,29 @@ public class HealthManager
         return age < birthingAge ? Child : Adult;
     }
 
+    // Races with few children raise hardier ones: childhood illness is scaled by
+    // maxChildren / MostChildren (7 children: 39 % die young, 4 children: 23 %).
+    public const int MostChildren = 7;
+
     // Yearly chance of dying of everyday illness at each stage, with no medicine.
-    public static float[] YearlyIllness(int birthingAge, int lifeSpan)
+    public static float[] YearlyIllness(int birthingAge, int lifeSpan, int maxChildren = MostChildren)
     {
         int childYears = Math.Max(1, birthingAge - 1);
         int adultYears = Math.Max(1, (int)(0.8f * lifeSpan) - birthingAge);
+        float hardiness = Math.Clamp(maxChildren / (float)MostChildren, 0.3f, 1f);
         return new[]
         {
-            InfantDeathsPerYear,
-            1f - (float)Math.Pow(1f - ChildhoodDeaths, 1.0 / childYears),
+            InfantDeathsPerYear * hardiness,
+            (1f - (float)Math.Pow(1f - ChildhoodDeaths, 1.0 / childYears)) * hardiness,
             1f - (float)Math.Pow(1f - AdultDeaths, 1.0 / adultYears),
             ElderlyDeathsPerYear,
         };
     }
 
     public static float Daily(float yearly, int daysInYear) => 1f - (float)Math.Pow(1f - yearly, 1.0 / daysInYear);
+
+    public static float Endemic(int population) =>
+        Math.Min(1f, 0.5f + 0.5f * population / BandPopulation) + EndemicPerDoubling * (float)Math.Log2(1f + population / EndemicPopulation);
 
     // How much sicker a town of this size is than a small one.
     public static float Crowding(int residents, float sanitation)
@@ -163,10 +187,11 @@ public class HealthManager
         }
 
         float hunger = race.resourceManager.UnfedFraction > 0 ? HungerFactor : 1f;
+        float size = 1f + race.aliveCharacters.Characters.Count / RacePopulationForTwice;
         foreach (var t in order)
         {
             if (t.Residents < MinOutbreakTown || !CanCatch(t)) continue;
-            float chance = OutbreaksPerYearPer1000 * t.Residents / 1000f / 12f * t.Crowding * hunger * Contagion;
+            float chance = OutbreaksPerYearPer1000 * t.Residents / 1000f / 12f * size * t.Crowding * hunger * Contagion;
             if (Rng.value < chance) Begin(t, null);
         }
     }
@@ -212,8 +237,8 @@ public class HealthManager
     private Outbreak Begin(TownHealth t, string from)
     {
         int months = Rng.Range(MinOutbreakMonths, MaxOutbreakMonths + 1);
-        // Medicine softens epidemics, but only by half as much as everyday illness.
-        float deaths = Rng.Range(MinOutbreakDeaths, MaxOutbreakDeaths) * (float)Math.Sqrt(DiseaseMultiplier());
+        // Medicine did little against plague; crowded towns suffer more.
+        float deaths = Math.Min(0.6f, Rng.Range(MinOutbreakDeaths, MaxOutbreakDeaths) * (float)Math.Sqrt(DiseaseMultiplier()) * (float)Math.Sqrt(t.Crowding));
         int days = months * race.timeCounter.daysInYear / 12;
         t.Outbreak = new Outbreak
         {
@@ -236,9 +261,10 @@ public class HealthManager
     public void Day()
     {
         raceMultiplier = DiseaseMultiplier();
-        float[] yearly = YearlyIllness(race.raceProperties.BirthingAge, race.raceProperties.LifeSpan);
+        EndemicFactor = Endemic(race.aliveCharacters.Characters.Count);
+        float[] yearly = YearlyIllness(race.raceProperties.BirthingAge, race.raceProperties.LifeSpan, race.raceProperties.MaximumChildAmount);
         float hunger = race.resourceManager.UnfedFraction > 0 ? HungerFactor : 1f;
-        for (int s = 0; s < 4; s++) everydayDaily[s] = Daily(yearly[s], race.timeCounter.daysInYear) * raceMultiplier * hunger;
+        for (int s = 0; s < 4; s++) everydayDaily[s] = Daily(yearly[s], race.timeCounter.daysInYear) * raceMultiplier * EndemicFactor * hunger;
 
         if (order.Count == 0) HealthOf(race.buildingManager.StartingTown);
         foreach (var t in order)
@@ -272,13 +298,14 @@ public class HealthManager
         return true;
     }
 
-    // The share of children who would die of illness before adulthood at today's medicine, in a
-    // small healthy town with food (for the dashboard).
+    // The share of children who would die of illness before adulthood at today's medicine and
+    // race size, in a small town with food (for the dashboard).
     public float ChildMortality()
     {
-        float[] yearly = YearlyIllness(race.raceProperties.BirthingAge, race.raceProperties.LifeSpan);
-        float survive = 1f - Math.Min(1f, yearly[Infant] * raceMultiplier);
-        for (int age = 1; age < race.raceProperties.BirthingAge; age++) survive *= 1f - Math.Min(1f, yearly[Child] * raceMultiplier);
+        float[] yearly = YearlyIllness(race.raceProperties.BirthingAge, race.raceProperties.LifeSpan, race.raceProperties.MaximumChildAmount);
+        float m = raceMultiplier * EndemicFactor;
+        float survive = 1f - Math.Min(1f, yearly[Infant] * m);
+        for (int age = 1; age < race.raceProperties.BirthingAge; age++) survive *= 1f - Math.Min(1f, yearly[Child] * m);
         return 1f - survive;
     }
 }

@@ -69,7 +69,9 @@ Effects add up across known technologies. Each is wired into the simulation:
 | `spoilage` | monthly food spoilage |
 | `winterFood` | added to winter's food multiplier (0.2) |
 | `poorHarvest` | chance of a poor harvest year |
-| `disease` | disease chance |
+| `disease` | everyday illness and epidemics; diminishing returns with a floor (see [DISEASE.md](DISEASE.md)) |
+| `sanitation` | how big a town grows before it turns unhealthy |
+| `contagion` | chance of an epidemic starting or spreading |
 | `buildSpeed` | construction progress |
 | `birthRate` | birth chance |
 | `accidents` | accidental deaths |

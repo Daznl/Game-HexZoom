@@ -67,6 +67,8 @@ public class RaceManager
     // Births also follow work: couples with no living to be had marry later and have fewer
     // children (see JobManager.BirthModifierForIdle). Set monthly.
     public float workBirthModifier = 1.0f;
+    // A band this small keeps having children whatever the work, so illness can't end it.
+    public const int SmallBand = 40;
     public float foodConsumptionModifier = 1.0f;
 
     public MapData.Territory allocatedTerritory { get; set; }
@@ -190,7 +192,7 @@ public class RaceManager
 
         jobManager.ReassignJobsBasedOnPriority(this);
         jobManager.BalanceFoodWorkers(this);
-        workBirthModifier = JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
+        workBirthModifier = aliveCharacters.Characters.Count < SmallBand ? 1f : JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
         characterFunctions.UpdateCounterText(this);
     }
     private void OnDayIncremented()

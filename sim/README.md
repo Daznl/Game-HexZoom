@@ -47,8 +47,8 @@ The **Technology** tab (press **Tab** again) shows one race's technology tree: e
 down. Green is known, a bar shows progress, grey is not yet possible, red is a government path the race
 closed off. Click a technology to see how it is learned, what it needs and what it does. Races learn by
 doing (farming, hunting, mining, living together, meeting other races); see `docs/TECHNOLOGY.md`
-and the diagram `docs/technology-tree.drawio`. The next stage is disease (starting notes in
-`../docs/HANDOFF.md`); the rest of the buildings work is planned in `docs/BUILDING_PLAN.md`.
+and the diagram `docs/technology-tree.drawio`. Disease is described in `docs/DISEASE.md`; next comes era pacing, then
+firewood (see `../docs/HANDOFF.md`); the rest of the buildings work is planned in `docs/BUILDING_PLAN.md`.
 
 Other controls: **W/A/S/D** move the minimap and **Q/E** zoom it. On the big map, the **mouse
 wheel** zooms and **right-drag** pans. **Race Information** lists the races; pick one to show
@@ -152,14 +152,15 @@ Bugs #2, #3 and #4 are also fixed, as part of the population rework. Bug #5 is s
 that villages behave realistically:
 - **Fertility:** it follows lifespan, and partners are of the opposite gender.
 - **Founders:** they arrive as adults.
-- **The food cycle:** seasons, harvests, spoilage, hunger and overcrowding disease.
+- **The food cycle:** seasons, harvests, spoilage and hunger.
 - **Farming:** villages put enough people on farming first.
 - **Housing:** houses are built when households need them, with no cap; house size grows with technology (6 to 20 people), and builders form companies after Master Builders. See `docs/HOUSING.md`.
 - **Work:** water is fished and pasture herded; 29 trades (toolmakers, smiths, weavers, healers, priests, scribes, merchants...) open as technologies are learned, sized by the materials to hand and the demand for their goods, and races trade goods with each other. See `docs/WORK.md`.
 - **Food:** stored food always rots and is capped by storage; land gives diminishing returns; births follow food and work; droughts and blights cause famines. See `docs/FOOD.md`.
+- **Disease:** everyday illness takes 15-40 % of children; big races and big towns are sicker; epidemics sweep through towns, spread to races in contact and leave survivors immune; medicine, wells, sanitation and quarantine push back. See `docs/DISEASE.md`.
 
-Populations now rise and fall with food instead of growing steadily. The Races tab has "Village" and
-"Causes of Death" sections. For details and tuning constants see `docs/FOOD.md`, `docs/WORK.md` and
+Populations now rise and fall with food instead of growing steadily. The Races tab has "Village",
+"Causes of Death" and "Health" sections. For details and tuning constants see `docs/FOOD.md`, `docs/WORK.md`, `docs/DISEASE.md` and
 `docs/HOUSING.md`; open issues are in `../docs/HANDOFF.md`. `Tests/PopulationMonitor.cs` prints a
 per-race breakdown every 5 years.
 

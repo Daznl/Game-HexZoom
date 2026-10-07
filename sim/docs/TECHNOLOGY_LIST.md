@@ -3,7 +3,7 @@
 Generated from `Races/Technology/technologies.json` by `tools/tech_tree_drawio.js`; don't edit by hand.
 How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.drawio](technology-tree.drawio).
 
-91 technologies. "Learned by" lists activities, strongest first. Governments (marked ⚑) exclude each other. † = only its own activities or another race teach it.
+94 technologies. "Learned by" lists activities, strongest first. Governments (marked ⚑) exclude each other. † = only its own activities or another race teach it.
 
 ## Primal
 
@@ -49,6 +49,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Agriculture** | Food | Plant Lore, population 30 | gathering food | +25% food | Fields, Farmers |
 | **Pottery** | Crafting | Fire, Basket Weaving | building, gathering food | -20% spoilage, +0.1 years of food storage | Pots, Kilns |
 | **Granaries** | Building | Pottery, Agriculture | building, gathering food | -30% spoilage, +10% winter food, +0.2 years of food storage | Granaries |
+| **Wells** | Building | Masonry | building, living together | -10% disease, +50% healthy town size | Stone-lined wells, Clean water for bigger villages |
 | **Irrigation** | Food | Agriculture | gathering food | +15% food, -25% poor harvests | Ditches, Water channels |
 | **Animal Husbandry** | Animals | Animal Taming, Agriculture | hunting, gathering food | +10% food, +10% hunting | Herds, Milk, Wool |
 | **Weaving & Textiles** | Crafting | Animal Husbandry, Basket Weaving | hunting, building, gathering food | -10% disease | Looms, Cloth |
@@ -77,12 +78,14 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Code of Laws** | Society | Writing, Chiefdom | living together | -10% accidents | Written laws, Judges |
 | **Mathematics** | Society | Writing | building, living together | +10% building | Measurement, Geometry |
 | **Physicians** | Society | Herbal Medicine, Writing | living together, faith & hardship | -20% disease | Physicians |
+| **Quarantine** | Society | Physicians, Code of Laws | living together, faith & hardship | -50% epidemics | Closing a sick town, Turning away sick travellers |
 | **Philosophy** | Society | Code of Laws, Mathematics | living together, meeting races | +10% research | Schools of thought |
 | **Currency** | Exploration | Barter, Bronze Working | meeting races, mining | +25% learning from others | Coins, Markets |
 | **Iron Working** | Crafting | Bronze Working | mining | +20% ore, +5% all gathering | Iron tools, Bloomeries |
 | **Carpentry** | Building | Woodworking, Bronze Working | cutting wood, building | +15% building, +5% wood | Timber frames, Saws |
 | **The Wheel & Carts** | Building | Animal Husbandry, Carpentry | building, exploring | +5% all gathering, +10% building | Carts, Wagons |
 | **Mortar & Arches** | Building | Masonry, Mathematics | building | +15% building | Arches, Large houses (20 people) |
+| **Sanitation** | Building | Mortar & Arches, Wells | building, living together | -10% disease, +100% healthy town size, -20% epidemics | Drains and sewers, Aqueducts, Public baths |
 | **Roads** | Exploration | The Wheel & Carts, Trails & Paths, Masonry | building, exploring | +5% all gathering, +10% learning from others | Paved roads |
 | **The Plough** | Food | Agriculture, Animal Husbandry, Iron Working | gathering food | +20% food | Iron ploughs, Oxen teams |
 | **Brewing** | Food | Pottery, Agriculture | gathering food | +5% births | Ale, Mead, Taverns |

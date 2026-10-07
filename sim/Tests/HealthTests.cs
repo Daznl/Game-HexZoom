@@ -13,24 +13,26 @@ public class HealthTests
     public void Medicine_helps_with_diminishing_returns_and_never_ends_disease()
     {
         Assert.Equal(1f, HealthManager.DiseaseMultiplier(0f));
-        Assert.Equal(0.5f, HealthManager.DiseaseMultiplier(-1f), 3);
-        Assert.Equal(1f / 3f, HealthManager.DiseaseMultiplier(-2f), 3);
-        Assert.True(HealthManager.DiseaseMultiplier(-10f) > 0f);
+        Assert.Equal(0.725f, HealthManager.DiseaseMultiplier(-1f), 3);
+        Assert.True(HealthManager.DiseaseMultiplier(-2f) < HealthManager.DiseaseMultiplier(-1f));
+        Assert.True(HealthManager.DiseaseMultiplier(-100f) > HealthManager.MinDiseaseMultiplier);
         Assert.Equal(1.2f, HealthManager.DiseaseMultiplier(0.2f), 3);
     }
 
-    // Without medicine, 30-50 % of children die before adulthood (as before ~1800), whatever the lifespan.
+    // Without medicine, 30-50 % of children die before adulthood (as before ~1800), whatever the
+    // lifespan; races with few children (long-lived ones) raise hardier ones.
     [Theory]
-    [InlineData(20)]
-    [InlineData(60)]
-    [InlineData(100)]
-    public void Without_medicine_a_third_or_more_of_children_never_grow_up(int lifeSpan)
+    [InlineData(20, 7, 0.30, 0.50)]
+    [InlineData(60, 7, 0.30, 0.50)]
+    [InlineData(100, 7, 0.30, 0.50)]
+    [InlineData(100, 4, 0.18, 0.30)]
+    public void Without_medicine_a_third_or_more_of_children_never_grow_up(int lifeSpan, int maxChildren, double min, double max)
     {
         int birthingAge = (int)(0.2f * (lifeSpan + 5));
-        float[] yearly = HealthManager.YearlyIllness(birthingAge, lifeSpan);
+        float[] yearly = HealthManager.YearlyIllness(birthingAge, lifeSpan, maxChildren);
         double survive = 1 - yearly[HealthManager.Infant];
         for (int age = 1; age < birthingAge; age++) survive *= 1 - yearly[HealthManager.Child];
-        Assert.InRange(1 - survive, 0.30, 0.50);
+        Assert.InRange(1 - survive, min, max);
 
         // Babies are most at risk, then the old; adults least.
         Assert.True(yearly[HealthManager.Infant] > yearly[HealthManager.Elderly]);

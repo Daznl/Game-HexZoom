@@ -47,8 +47,8 @@ The **Technology** tab (press **Tab** again) shows one race's technology tree: e
 down. Green is known, a bar shows progress, grey is not yet possible, red is a government path the race
 closed off. Click a technology to see how it is learned, what it needs and what it does. Races learn by
 doing (farming, hunting, mining, living together, meeting other races); see `docs/TECHNOLOGY.md`
-and the diagram `docs/technology-tree.drawio`. The next stage, buildings, is planned in
-`docs/BUILDING_PLAN.md`.
+and the diagram `docs/technology-tree.drawio`. The next stage is disease (starting notes in
+`../docs/HANDOFF.md`); the rest of the buildings work is planned in `docs/BUILDING_PLAN.md`.
 
 Other controls: **W/A/S/D** move the minimap and **Q/E** zoom it. On the big map, the **mouse
 wheel** zooms and **right-drag** pans. **Race Information** lists the races; pick one to show
@@ -138,7 +138,7 @@ hundred lines. Every yearly number is also written to CSV for grepping specifics
 - **Staggered Race Emergence:** Instead of hardcoded Year 10 for all races, races dynamically calculate their start year (between Year 5 and Year 50) based on lifespan. Ancient races emerge earlier, shorter-lived races emerge later. Prior to emergence, characters and homes are not created, daily/monthly simulation loops are bypassed, and UI displays indicate when the race will spawn.
 - **Interactive Character Inspection:** The Characters tab includes a race selection dropdown, click-to-view character details (with clickable links for parents, partners, siblings, and housemates), and frame-buffered reactive updates that refresh ages and statuses in real time.
 
-## Known bugs (see ../HANDOFF.md)
+## Known bugs (see ../docs/HANDOFF.md)
 
 **Bug #1 (the clock) is fixed in this port.** The clock now advances one day at a time, so every
 day, month and year event fires. Races start when their designated start year arrives and spawn their first characters. Time runs
@@ -159,8 +159,8 @@ that villages behave realistically:
 - **Food:** stored food always rots and is capped by storage; land gives diminishing returns; births follow food and work; droughts and blights cause famines. See `docs/FOOD.md`.
 
 Populations now rise and fall with food instead of growing steadily. The Races tab has "Village" and
-"Causes of Death" sections. For details, the tuning constants and open issues, see "Population
-rework" and "Village food cycle" in `../HANDOFF.md`. `Tests/PopulationMonitor.cs` prints a
+"Causes of Death" sections. For details and tuning constants see `docs/FOOD.md`, `docs/WORK.md` and
+`docs/HOUSING.md`; open issues are in `../docs/HANDOFF.md`. `Tests/PopulationMonitor.cs` prints a
 per-race breakdown every 5 years.
 
 ## Exporting

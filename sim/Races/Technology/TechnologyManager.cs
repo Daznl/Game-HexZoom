@@ -8,6 +8,13 @@ using static MapData;
 // mined, built, explored; how many live together; deaths and hunger; other races met) add progress
 // to every technology it could learn next, weighted by that technology's "learnedBy" table.
 // Races in contact also slowly pick up technologies the other knows.
+//
+// Practice: a technology advances only from work one era below it. Every piece of work is done at
+// some eras (see LineEras): a farmer works with every food technology the race knows, a builder
+// with the technologies of the house they build, a smith with their trade's. A technology of era E
+// takes only the work done at era E-1 (Primal technologies take any work), so berry pickers never
+// push a Classical technology, and a race with no ore builds no stone houses and gets no further
+// in building. Learning from other races also needs some work at era E-1.
 public class TechnologyManager
 {
     public enum TechState { Locked, Available, Known, Closed }
@@ -28,8 +35,15 @@ public class TechnologyManager
     // Share of a technology's cost learned per day from one race in contact that knows it
     // (40 years on its own, with no Diffusion bonuses). More teachers help with diminishing returns.
     public const float DiffusionPerDay = 1f / (360f * 40f);
-    // Share of today's Community activity that goes to every available technology.
+    // Share of today's Community activity that goes to every available technology of era
+    // MaxInsightEra or earlier (everyday life teaches only simple things).
     public const float InsightShare = 0.1f;
+    public const int MaxInsightEra = 1;
+    // Eras the population-driven activities (living together, faith) count as: Primal and Tribal.
+    // Beyond that, officials, scribes, priests and monks carry the society and faith lines.
+    public const int HeadcountEras = 0b11;
+    // Exploring done by people who travel for their work (no one goes on expeditions any more).
+    public const float ExplorePerFisher = 0.25f;
 
     // Monthly chance of meeting a race that isn't met yet: on the same territory, on a territory
     // joined by land, or (with Sailing) anywhere else. Scaled by the Diffusion modifier.
@@ -51,6 +65,10 @@ public class TechnologyManager
     // Lifetime activity totals, and today's (being counted) activity.
     public Dictionary<TechActivity, float> ActivityTotals { get; } = Enum.GetValues(typeof(TechActivity)).Cast<TechActivity>().ToDictionary(a => a, a => 0f);
     private readonly Dictionary<TechActivity, float> today = Enum.GetValues(typeof(TechActivity)).Cast<TechActivity>().ToDictionary(a => a, a => 0f);
+    // Today's activity by the era it was done at: todayAt[activity][era].
+    private readonly Dictionary<TechActivity, float[]> todayAt = new Dictionary<TechActivity, float[]>();
+    // Per activity, a bit per era of the known technologies it teaches (see LineEras).
+    private readonly Dictionary<TechActivity, int> lineEras = new Dictionary<TechActivity, int>();
 
     // Races this race has met (seen their land while exploring).
     public HashSet<RaceManager> Contacts { get; } = new HashSet<RaceManager>();
@@ -64,6 +82,7 @@ public class TechnologyManager
     {
         Race = race;
         Tree = tree ?? TechnologyTree.Standard;
+        foreach (TechActivity a in today.Keys) todayAt[a] = new float[Tree.Eras.Count];
     }
 
     public bool Knows(string id) => known.Contains(id);
@@ -100,10 +119,51 @@ public class TechnologyManager
 
     // --- Activity recording ---
 
-    public void AddActivity(TechActivity activity, float amount)
+    // Work done at the activity's usual eras (see LineEras).
+    public void AddActivity(TechActivity activity, float amount) => AddActivity(activity, amount, LineEras(activity));
+
+    // Work done at the given eras (a bit per era).
+    public void AddActivity(TechActivity activity, float amount, int eras)
     {
         today[activity] += amount;
+        float[] at = todayAt[activity];
+        for (int era = 0; era < at.Length; era++)
+        {
+            if ((eras & (1 << era)) != 0) at[era] += amount;
+        }
     }
+
+    // The eras an activity is done at: Primal always (picking berries, felling trees, digging by
+    // hand), plus the era of every known technology it teaches; a farmer works with all the food
+    // technologies the race knows. Living together and faith count as Primal and Tribal only, and
+    // building as Primal (builders add the eras of the house they build, see BuilderEras).
+    public int LineEras(TechActivity activity)
+    {
+        if (activity is TechActivity.Community or TechActivity.Faith) return HeadcountEras;
+        if (activity == TechActivity.Build) return 1;
+        return 1 | lineEras.GetValueOrDefault(activity);
+    }
+
+    public int ErasOf(IEnumerable<string> techIds)
+    {
+        int eras = 0;
+        foreach (string id in techIds)
+        {
+            if (known.Contains(id)) eras |= 1 << Tree.Get(id).Era;
+        }
+        return eras;
+    }
+
+    // A builder works at Primal and at the eras of the technologies their house needs.
+    public int BuilderEras(BuildingDefinition building) => 1 | (building == null ? 0 : ErasOf(building.Requires));
+
+    // A craftsperson or servant works at the eras of their trade's technologies they know
+    // (Priest: Priesthood, Physician: Medicine).
+    public int TradeEras(TradeDefinition trade) =>
+        ErasOf(trade.Requires.Concat(trade.RequiresAny).Concat(trade.Titles.Where(t => t.Tech != null).Select(t => t.Tech)));
+
+    // Work done today at an era (for tests).
+    public float TodayAt(TechActivity activity, int era) => todayAt[activity][era];
 
     public void RecordDeath() => AddActivity(TechActivity.Faith, FaithPerDeath);
 
@@ -115,11 +175,17 @@ public class TechnologyManager
         {
             if (job.Trade != null)
             {
-                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints);
+                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints, TradeEras(job.Trade));
+                // Merchants and carters travel.
+                if (job.Trade.ExplorePoints > 0) AddActivity(TechActivity.Explore, job.Trade.ExplorePoints);
                 continue;
             }
             TechActivity? activity = ActivityFor(job.ResourceType);
-            if (activity.HasValue) AddActivity(activity.Value, 1f);
+            if (!activity.HasValue) continue;
+            if (job.ResourceType == GameResource.Builder) AddActivity(activity.Value, 1f, BuilderEras(job.Building));
+            else AddActivity(activity.Value, 1f);
+            // Fishers go out on the water.
+            if (job.ResourceType == GameResource.Fish) AddActivity(TechActivity.Explore, ExplorePerFisher);
         }
 
         int population = Population;
@@ -158,18 +224,22 @@ public class TechnologyManager
         {
             if (State(tech) != TechState.Available) continue;
 
+            // Only work one era below counts (any work for a Primal technology).
             float gain = 0f;
+            bool practised = tech.Era == 0;
             foreach (var (activity, weight) in tech.LearnedBy)
             {
-                gain += today[activity] * weight;
+                float work = tech.Era == 0 ? today[activity] : todayAt[activity][tech.Era - 1];
+                gain += work * weight;
+                practised |= work > 0;
             }
-            // Everyday life teaches a little of everything, so a race whose land lacks (say) ore
-            // still gets there, only much more slowly than one that mines.
-            if (tech.Insight) gain += today[TechActivity.Community] * InsightShare;
+            // Everyday life teaches a little of the simple things.
+            if (tech.Insight && tech.Era <= MaxInsightEra) gain += today[TechActivity.Community] * InsightShare;
             gain *= research;
 
-            // A race picks its own government; it isn't taught by its neighbours.
-            int teachers = tech.ExclusiveGroup != null ? 0 : Contacts.Count(c => c.technology != null && c.technology.Knows(tech.Id));
+            // A race picks its own government; it isn't taught by its neighbours. Others can only
+            // teach a race that does some of the work one era below.
+            int teachers = tech.ExclusiveGroup != null || !practised ? 0 : Contacts.Count(c => c.technology != null && c.technology.Knows(tech.Id));
             if (teachers > 0)
             {
                 float taught = (float)Math.Sqrt(teachers) * tech.Cost * DiffusionPerDay * diffusion;
@@ -187,6 +257,7 @@ public class TechnologyManager
         {
             ActivityTotals[activity] += today[activity];
             today[activity] = 0f;
+            Array.Clear(todayAt[activity]);
         }
 
         if (completed == null) return;
@@ -208,6 +279,7 @@ public class TechnologyManager
         TechnologyDefinition tech = Tree.Get(id) ?? throw new ArgumentException($"Unknown technology '{id}'");
         if (!known.Add(id)) return;
         progress[id] = tech.Cost;
+        foreach (TechActivity activity in tech.LearnedBy.Keys) lineEras[activity] = lineEras.GetValueOrDefault(activity) | 1 << tech.Era;
         if (tech.ExclusiveGroup != null) closedGroups.Add(tech.ExclusiveGroup);
         foreach (var (effect, value) in tech.Effects)
         {

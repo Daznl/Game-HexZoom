@@ -19,6 +19,8 @@ public class Job
     public string RequiresTech;
     // The trade, for Craft and Service jobs (see TradeManager).
     public TradeDefinition Trade;
+    // The building, for builder jobs (builders practise its technologies, see TechnologyManager).
+    public BuildingDefinition Building;
 
     // Adjusted constructor
     public Job(/*int jobId,*/ string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)

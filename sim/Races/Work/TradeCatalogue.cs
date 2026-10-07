@@ -60,6 +60,8 @@ public class TradeDefinition
     // What the work teaches (a TechActivity name), points per worker-day.
     [JsonProperty("activity")] public string ActivityName;
     [JsonProperty("activityPoints")] public float ActivityPoints = 1f;
+    // Exploring done by the work (merchants and carters travel), points per worker-day.
+    [JsonProperty("explore")] public float ExplorePoints;
     // Job priority against gathering jobs (a gatherer's is its daily yield, about 1-7).
     [JsonProperty("priority")] public int Priority = 10;
 

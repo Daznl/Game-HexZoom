@@ -131,15 +131,20 @@ public class WorkTests
 
             var grown = rms.Where(r => r.aliveCharacters.Characters.Count >= 100).ToList();
             Assert.NotEmpty(grown);
+            int checkedRaces = 0;
             foreach (var rm in grown)
             {
                 string name = rm.raceProperties.RaceName;
+                // Food comes first: a race whose every worker produces food has no hands for trades.
+                if (rm.jobManager.activeJobs.All(j => JobManager.IsFood(j.ResourceType))) continue;
+                checkedRaces++;
                 // A race that knows herbs has herbalists, and its workers have tools.
                 if (rm.technology.Knows("herbalism")) Assert.True(rm.trades.Workers("healer") > 0, name + " has no healers");
                 float tooled = rm.trades.Coverage.GetValueOrDefault("tools") + rm.trades.Coverage.GetValueOrDefault("metal_tools");
                 if (rm.technology.Knows("stone_tools")) Assert.True(tooled > 0.5f, name + " lacks tools");
                 Assert.True(rm.trades.CraftWorkers + rm.trades.ServiceWorkers > 0, name + " has no trades");
             }
+            Assert.True(checkedRaces > 0, "every grown race is busy producing food");
             // Somebody herds or fishes.
             Assert.Contains(rms, r => r.jobManager.activeJobs.Any(j => j.ResourceType == GameResource.Fish));
             Assert.Contains(rms, r => r.jobManager.activeJobs.Any(j => j.ResourceType == GameResource.Herd));

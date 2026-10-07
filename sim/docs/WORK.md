@@ -24,6 +24,7 @@ Every month each trade is given a number of jobs (`TradeManager.Plan`):
   - *Demand*: the goods that wear out each month, plus refilling the shelves (with 25% spare)
     over six months (`WantedPerMonth`), plus what traders can sell to other races (below).
 - **Services** get one post per `ratio` people (or towns), as long as their materials last.
+  With every service open they employ about 9 % of the population.
 - A trade grows by at most half (+2) a month and shrinks by a quarter (at least 1)
   (`StepTowards`), so booms and busts play out over months.
 
@@ -91,23 +92,23 @@ nobody is idle (a gatherer's priority is its daily yield, about 1-7).
 | jeweller | Beadmaker, Jeweller (Bronze Working), Goldsmith (Guilds) | Crystal Lore | 2 luxury | 0.1 jewellery | see good |
 | alchemist | Alchemist | Alchemy | 0.5 luxury, 1 food | 0.5 potions | see good |
 | enchanter | Enchanter | Enchanting | 1 luxury, 1 ore | 0.05 enchanted tools | see good |
-| healer | Herbalist, Physician (Physicians), Healer (Healing Magic) | Herbal Medicine | - | 1 per 60 people | -30% disease |
-| shaman | Shaman, Priest (Priesthood) | Shamanism | - | 1 per 120 people | -5% disease, +2% birthRate |
-| storyteller | Storyteller, Elder (Kinship & Clans) | Oral Tradition | - | 1 per 80 people | +4% research |
-| smoker | Smoker | Smoking & Drying | 1 wood | 1 per 50 people | -15% spoilage, +5% winterFood |
-| guard | Watchman, Warrior (Bow & Arrow), Soldier (Bronze Weapons), Spearman (Iron Weapons), Crossbowman (Crossbows), Man-at-arms (Chivalry) | one of Palisades / Bow & Arrow | - | 1 per 40 people | -15% accidents |
-| granary_keeper | Granary keeper | Granaries | - | 1 per 150 people | -15% spoilage |
-| official | Retainer, Enforcer (Despotism), Courtier (Monarchy), Magistrate (Republic), Temple official (Theocracy), Steward (Feudalism) | Chiefdom | - | 1 per 200 people | +2% research, -3% accidents |
-| scribe | Scribe | Writing | - | 1 per 120 people | +6% research |
-| teacher | Teacher, Scholar (Monasteries & Scholars) | Philosophy | - | 1 per 200 people | +6% research |
-| judge | Judge | Code of Laws | - | 1 per 250 people | -8% accidents |
-| merchant | Trader, Merchant (Currency), Caravan master (Trade Routes) | Barter | - | 1 per 150 people | +15% diffusion |
-| carter | Carter, Waggoner (Roads) | The Wheel & Carts | - | 1 per 150 people | +3% allYield |
-| miller | Miller | Water & Wind Mills | - | 1 per 100 people | +6% foodYield |
-| monk | Monk | Monasteries & Scholars | - | 1 per 150 people | +5% research, -5% disease |
-| knight | Knight | Chivalry | 2 food | 1 per 250 people | -5% accidents |
-| runecarver | Runecarver | Rune Carving | 0.3 luxury | 1 per 300 people | +3% research |
-| wizard | Wizard | Arcane Orders | 1 luxury | 1 per 400 people | +6% research, -5% disease |
+| healer | Herbalist, Physician (Physicians), Healer (Healing Magic) | Herbal Medicine | - | 1 per 100 people | -30% disease |
+| shaman | Shaman, Priest (Priesthood) | Shamanism | - | 1 per 200 people | -5% disease, +2% birthRate |
+| storyteller | Storyteller, Elder (Kinship & Clans) | Oral Tradition | - | 1 per 130 people | +4% research |
+| smoker | Smoker | Smoking & Drying | 1 wood | 1 per 80 people | -15% spoilage, +5% winterFood |
+| guard | Watchman, Warrior (Bow & Arrow), Soldier (Bronze Weapons), Spearman (Iron Weapons), Crossbowman (Crossbows), Man-at-arms (Chivalry) | one of Palisades / Bow & Arrow | - | 1 per 70 people | -15% accidents |
+| granary_keeper | Granary keeper | Granaries | - | 1 per 250 people | -15% spoilage |
+| official | Retainer, Enforcer (Despotism), Courtier (Monarchy), Magistrate (Republic), Temple official (Theocracy), Steward (Feudalism) | Chiefdom | - | 1 per 330 people | +2% research, -3% accidents |
+| scribe | Scribe | Writing | - | 1 per 200 people | +6% research |
+| teacher | Teacher, Scholar (Monasteries & Scholars) | Philosophy | - | 1 per 330 people | +6% research |
+| judge | Judge | Code of Laws | - | 1 per 400 people | -8% accidents |
+| merchant | Trader, Merchant (Currency), Caravan master (Trade Routes) | Barter | - | 1 per 250 people | +15% diffusion |
+| carter | Carter, Waggoner (Roads) | The Wheel & Carts | - | 1 per 250 people | +3% allYield |
+| miller | Miller | Water & Wind Mills | - | 1 per 170 people | +6% foodYield |
+| monk | Monk | Monasteries & Scholars | - | 1 per 250 people | +5% research, -5% disease |
+| knight | Knight | Chivalry | 2 food | 1 per 400 people | -5% accidents |
+| runecarver | Runecarver | Rune Carving | 0.3 luxury | 1 per 500 people | +3% research |
+| wizard | Wizard | Arcane Orders | 1 luxury | 1 per 650 people | +6% research, -5% disease |
 
 ## Diagnostics
 

@@ -1,6 +1,7 @@
 using System.Linq;
 using RaceProgression.Compat;
 using Xunit;
+using static MapData;
 
 // Food that doesn't keep forever, births that follow work, land with diminishing returns, and
 // droughts and blights.
@@ -83,5 +84,55 @@ public class FoodTests
         Assert.True(worstPrimitive < 0.5f, $"worst primitive harvest {worstPrimitive}");
         Assert.True(worstAdvanced > worstPrimitive, "technology didn't soften disasters");
         Assert.True(worstAdvanced < 0.8f, "advanced races still feel droughts");
+    }
+
+    // A new town goes where it opens up new land: on land, near the race's towns but not on top
+    // of them, and its jobs cover tiles nobody worked before.
+    [Fact]
+    public void An_expansion_site_adds_new_land()
+    {
+        Rng.InitState(1);
+        var previousSink = Debug.Sink;
+        Debug.Sink = (level, message) => { };
+        try
+        {
+            var gameManager = TestWorld.LoadedGameManager();
+            var races = new RaceSystem(gameManager, new TimeCounter());
+            races.CreateRaces.CreateRacesStart();
+            var rms = races.RaceDataHolder.raceManagersList.Where(r => r.jobManager?.Jobs != null).ToList();
+
+            int sitesFound = 0;
+            foreach (var rm in rms)
+            {
+                var site = rm.explorationManager.PickExpansionLocation();
+                if (site == null) continue;
+                sitesFound++;
+                string name = rm.raceProperties.RaceName;
+
+                gameManager.globalMap.TryGetValue(new GenericCoordinate(site.x, site.y), out Block block);
+                Assert.True(block != null && !block.isOcean && !block.isLake, name + " picked water");
+                foreach (var town in rm.buildingManager.AllTowns)
+                {
+                    int distance = System.Math.Abs(town.Location.x - site.x) + System.Math.Abs(town.Location.y - site.y);
+                    Assert.True(distance >= ExplorationManager.MinTownSpacing, name + " picked a site on top of a town");
+                }
+                Assert.Contains(rm.buildingManager.AllTowns, t =>
+                    System.Math.Abs(t.Location.x - site.x) <= ExplorationManager.KnownRadius && System.Math.Abs(t.Location.y - site.y) <= ExplorationManager.KnownRadius);
+
+                int newTiles = rm.jobManager.UnworkedTilesAround(rm, site.x, site.y);
+                Assert.True(newTiles >= ExplorationManager.MinNewTilesForTown, $"{name}'s site adds only {newTiles} tiles");
+
+                // Founding the town works that land: jobs appear and the tiles count as worked.
+                int jobsBefore = rm.jobManager.Jobs.Count;
+                rm.jobManager.CreateJobsAround(rm, site.x, site.y);
+                Assert.True(rm.jobManager.Jobs.Count > jobsBefore, name + "'s new town brought no jobs");
+                Assert.Equal(0, rm.jobManager.UnworkedTilesAround(rm, site.x, site.y));
+            }
+            Assert.True(sitesFound > 0, "no race found a site for a new town");
+        }
+        finally
+        {
+            Debug.Sink = previousSink;
+        }
     }
 }

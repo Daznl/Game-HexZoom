@@ -63,6 +63,39 @@ Founding decisions (`ExplorationManager.PickExpansionLocation`, `UnworkedTilesAr
 reach, so a race with carts and roads only founds a settlement where it opens up land beyond what
 its settlements already work.
 
+## Knock-on fixes
+
+Bigger reach broke three things that had only worked because land ran out fast. All three are in
+this stage.
+
+1. **Founding for farmland** (`ExplorationManager.FoodLandTaken`). The rule "found when 85 % of the
+   open food jobs are taken" never fired once each settlement had hundreds of far, poor fields:
+   Pellanor stopped at 5 settlements, every worker farmed, crowding reached 176 % and disease cut it
+   from 1.8k to 1.2k. The land now also counts as full when the best free field brings in less than
+   `PoorFieldShare` (half) of a field two steps from a new settlement (`NewFieldYield`). On foot that
+   is the old point, when only the 1-yield fields are left.
+2. **Founding for room** (`ExplorationManager.WhyFound`). It had no wait between foundings, and a new
+   camp doesn't empty the crowded town at once, so Elizabeth founded 103 camps in 12 years. It now
+   waits `YearsBetweenFoundings` (2) like founding for farmland.
+3. **Builders pulled onto full granaries** (`JobManager.BalanceFoodWorkers`). The race aimed for
+   125 % of the day's food and took builders off their sites to get there, even with the store at
+   90 % of capacity, where the extra only rots. Elizabeth had 107 house sites and no builders, so no
+   houses and no new settlements. Now a store at `FullStoreShare` (90 %) or more aims for 100 %, and
+   builders are taken only while the store is low (under half).
+
+## Results (seed 1)
+
+| | Before (`exploration-and-settlements`) | Now |
+|---|---|---|
+| Pellanor, Y200 | about 7k | 17.6k, 25 settlements |
+| Elizabeth, Y200 | under 2k | 11.2k, 16 settlements |
+| Pellanor, Y300 | 17.8k, 73 settlements | 51.5k (run before fix 3) |
+| Hunger, homeless, stalled sites, Y200 | (not compared) | none |
+| 300-year timeline | 3-8 min | 34 min (run before fix 3) |
+
+Better yields feed more people per worker, so races grow much faster. If that is too fast, the walk
+percentages in the table above are the dial. 200 years take about 4 minutes.
+
 ## Not built yet
 
 - **Paths and roads as things built on the map.** `BUILDING_PLAN.md` plans paved roads between towns

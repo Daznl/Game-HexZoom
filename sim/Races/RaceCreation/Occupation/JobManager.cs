@@ -114,28 +114,77 @@ public class JobManager
     public static bool IsOpen(Job job, RaceManager raceManager) =>
         job.RequiresTech == null || raceManager.technology?.Knows(job.RequiresTech) == true;
 
+    // --- Walking to work (see docs/TRAVEL.md) ---
+    // A worker has Stamina for the day. The walk out and the loaded walk home are paid first, and
+    // what is left goes to gathering. Paths, baskets, pack animals, carts and roads make each leg
+    // cheaper (the walkOut and walkHome effects), so the same tile yields more and land further
+    // out comes within reach. Each leg costs at least MinLegCost of the race's MovementCost a tile.
+    public const float MinLegCost = 0.1f;
+
+    // Stamina per tile of distance, there and back.
+    public static float TileCost(RaceManager race)
+    {
+        TechnologyManager tech = race.technology;
+        float walkOut = Math.Max(MinLegCost, 1f + (tech?.TechModifier(TechEffect.WalkOut) ?? 0f));
+        float walkHome = Math.Max(MinLegCost, 1f + (tech?.TechModifier(TechEffect.WalkHome) ?? 0f));
+        return race.raceProperties.MovementCost * (walkOut + walkHome);
+    }
+
+    // Stamina left for gathering on a tile this far from the settlement.
+    public static float Gathered(RaceManager race, int distance) =>
+        race.raceProperties.Stamina - distance * TileCost(race);
+
+    // The furthest tile (in steps) a worker can reach with at least 1 stamina left to gather.
+    public static int Reach(RaceManager race)
+    {
+        float cost = TileCost(race);
+        return cost <= 0f ? 0 : (int)Math.Floor((race.raceProperties.Stamina - 1) / cost + 1e-4f);
+    }
+
+    // One kind of work on a tile: its slot table (null for a single job) and the jobs made so far.
+    private class TileWork
+    {
+        public GameResource Resource;
+        public string Tag;
+        public IReadOnlyList<(float yield, string tech)> Slots;
+        public readonly List<Job> Jobs = new List<Job>();
+    }
+
+    // A tile some settlement works: its walk from the nearest settlement, and the work on it.
+    private class WorkedTile
+    {
+        public int X, Y;
+        public int Distance;
+        public readonly List<TileWork> Work = new List<TileWork>();
+    }
+
+    // Tiles that already have gathering jobs, so towns with overlapping land don't double them up.
+    private readonly Dictionary<(int x, int y), WorkedTile> workedTiles = new Dictionary<(int x, int y), WorkedTile>();
+    // Every settlement whose land is worked, so new reach can be opened around each of them.
+    private readonly List<(int x, int y)> centres = new List<(int x, int y)>();
+    // The TileCost the jobs' yields were worked out with.
+    private float tileCost = -1f;
+
+    public bool IsWorked(int x, int y) => workedTiles.ContainsKey((x, y));
+    public int WorkedTileCount => workedTiles.Count;
+
     // How many tiles in walking range of (centreX, centreY) have no gathering jobs yet, i.e. how
     // much new land a town there would open up. Same reach as CreateJobsAround.
     public int UnworkedTilesAround(RaceManager raceManager, int centreX, int centreY)
     {
-        int reach = raceManager.raceProperties.Stamina / 2;
+        int reach = Reach(raceManager);
         int count = 0;
         for (int x = -reach; x <= reach; x++)
         {
-            for (int y = -reach; y <= reach; y++)
+            int span = reach - Math.Abs(x);
+            for (int y = -span; y <= span; y++)
             {
                 if (x == 0 && y == 0) continue;
-                int cost = (Math.Abs(x) + Math.Abs(y)) * 2 * raceManager.raceProperties.MovementCost;
-                if (cost <= raceManager.raceProperties.Stamina - 1 && !workedTiles.Contains((centreX + x, centreY + y))) count++;
+                if (!workedTiles.ContainsKey((centreX + x, centreY + y))) count++;
             }
         }
         return count;
     }
-
-    // Tiles that already have gathering jobs, so towns with overlapping land don't double them up.
-    private readonly HashSet<(int x, int y)> workedTiles = new HashSet<(int x, int y)>();
-
-    public bool IsWorked(int x, int y) => workedTiles.Contains((x, y));
 
     public void CreateJobsAroundSpawn(/*RaceProperties raceProperties, */RaceManager raceManager)
     {
@@ -146,117 +195,126 @@ public class JobManager
     // Called for the spawn point and for every completed expansion town.
     public void CreateJobsAround(RaceManager raceManager, int centreX, int centreY)
     {
+        if (tileCost < 0f) tileCost = TileCost(raceManager);
+        centres.Add((centreX, centreY));
+        OpenLandAround(raceManager, centreX, centreY);
+    }
 
-        StringBuilder logBuilder = new StringBuilder();
-        logBuilder.AppendLine($"Creating jobs around {raceManager.raceProperties.RaceName}, position ({centreX}, {centreY})");
+    // Called when the race learns a technology that changes walking: every worked tile's jobs get
+    // the new yields, and each settlement opens the land that has come within reach. Only the
+    // worked tiles and the rings around the settlements are visited, once per such technology.
+    public void TravelChanged(RaceManager raceManager)
+    {
+        float cost = TileCost(raceManager);
+        if (Math.Abs(cost - tileCost) < 1e-4f) return;
+        tileCost = cost;
+        foreach (WorkedTile tile in workedTiles.Values) Refresh(raceManager, tile);
+        foreach (var (x, y) in centres) OpenLandAround(raceManager, x, y);
+    }
 
-        int maxStaminaForMovement = raceManager.raceProperties.Stamina / 2; // Half stamina reserved for the return trip
+    // Works every tile within reach of (centreX, centreY): new explored tiles get jobs, and tiles
+    // already worked from further away are now walked from here, so they yield more.
+    private void OpenLandAround(RaceManager raceManager, int centreX, int centreY)
+    {
+        int reach = Reach(raceManager);
+        // People who walk the land every day know it.
+        if (reach > 0) raceManager.explorationManager?.ExploreAround(centreX, centreY, reach);
 
-        for (int x = -maxStaminaForMovement; x <= maxStaminaForMovement; x++)
+        for (int x = -reach; x <= reach; x++)
         {
-            for (int y = -maxStaminaForMovement; y <= maxStaminaForMovement; y++)
+            int span = reach - Math.Abs(x);
+            for (int y = -span; y <= span; y++)
             {
-                if (x == 0 && y == 0) // Adjust if the spawnPoint is not the center
+                if (x == 0 && y == 0) continue; // the settlement itself
+                int tileX = centreX + x, tileY = centreY + y;
+                int distance = Math.Abs(x) + Math.Abs(y);
+
+                if (workedTiles.TryGetValue((tileX, tileY), out WorkedTile worked))
                 {
-                    continue; // Skip the spawn point itself
+                    if (distance < worked.Distance)
+                    {
+                        worked.Distance = distance;
+                        Refresh(raceManager, worked);
+                    }
+                    continue;
                 }
-
-                int adjustedX = centreX + x;
-                int adjustedY = centreY + y;
-
-                // Calculate the total movement cost considering a round trip
-                int totalMovementCost = (Math.Abs(x) + Math.Abs(y)) * 2 * raceManager.raceProperties.MovementCost;
 
                 // Only land the race has explored is worked (see ExplorationManager).
-                if (totalMovementCost <= raceManager.raceProperties.Stamina - 1
-                    && raceManager.explorationManager?.IsExplored(adjustedX, adjustedY) != false
-                    && workedTiles.Add((adjustedX, adjustedY)))
-                {
-                    // Assuming resources can be gathered with the remaining stamina
-                    int amountOfResourcesGathered = raceManager.raceProperties.Stamina - totalMovementCost;
-
-                    // Check for wood at the current location
-
-                    Block block = null;
-                    raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(adjustedX, adjustedY), out block);
-
-                    // What grows or lies on the tile: from the map, so a settlement outside the
-                    // race's home territory works what is there too (without a map, the territory's lists).
-                    var territory = raceManager.allocatedTerritory.TerritoryResources;
-                    bool On(List<CoordinateWithAmount> list) => list.Any(r => r.x == adjustedX && r.y == adjustedY);
-                    bool bonusFoodAtLocation = block != null ? block.hasBonusFood : On(territory.bonusFood);
-                    bool mainWoodAtLocation = block != null ? block.hasWood : On(territory.mainWood);
-                    bool bonusWoodAtLocation = block != null ? block.hasBonusWood : On(territory.bonusWood);
-                    bool mainOreAtLocation = block != null ? block.hasMainOre : On(territory.mainOre);
-                    bool bonusOreAtLocation = block != null ? block.hasBonusOre : On(territory.bonusOre);
-                    bool luxuryResourceAtLocation = block != null ? block.hasLuxuryResource : On(territory.luxuryResource);
-
-                    Vector2Int adjustedLocation = new Vector2Int(adjustedX, adjustedY);
-
-                    bool water = IsWater(block);
-
-                    // Food grows on all land, and a tile can be worked harder: each extra worker on
-                    // it brings in less (see FoodSlots), and the later slots need farming technology.
-                    // Water is fished instead. (Without a map, every tile is land.)
-                    if (!water) AddSlots(FoodSlots, adjustedLocation, amountOfResourcesGathered, GameResource.MainFood, "food", logBuilder);
-                    if (water) AddSlots(WaterFishSlots, adjustedLocation, amountOfResourcesGathered, GameResource.Fish, "fish", logBuilder);
-                    else if (block != null && (block.isRiver || block.isCoast)) AddSlots(ShoreFishSlots, adjustedLocation, amountOfResourcesGathered, GameResource.Fish, "fish", logBuilder);
-                    if (IsPasture(block)) AddSlots(IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots, adjustedLocation, amountOfResourcesGathered, GameResource.Herd, "herd", logBuilder);
-
-                    // Game animals live on the bonus food tiles.
-                    AddGatheringJob(bonusFoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusFood, "game", 0, true, false, logBuilder);
-
-                    AddGatheringJob(mainWoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.MainWood, "main wood", 0, true, false, logBuilder);
-
-                    AddGatheringJob(bonusWoodAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusWood, "bonus wood", 0, true, false, logBuilder);
-
-                    AddGatheringJob(mainOreAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.MainOre, "main ore", 0, true, false, logBuilder);
-
-                    AddGatheringJob(bonusOreAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.BonusOre, "bonus ore", 0, true, false, logBuilder);
-
-                    AddGatheringJob(luxuryResourceAtLocation, adjustedLocation, amountOfResourcesGathered, GameResource.LuxuryResource, "luxury resource", 0, true, false, logBuilder);
-
-                }
-                else
-                {
-                    //Debug.Log($"Position ({adjustedX}, {adjustedY}) is out of reach based on stamina and movement cost.");
-                }
+                if (raceManager.explorationManager?.IsExplored(tileX, tileY) == false) continue;
+                WorkedTile tile = new WorkedTile { X = tileX, Y = tileY, Distance = distance };
+                DescribeWork(raceManager, tile);
+                workedTiles.Add((tileX, tileY), tile);
+                Refresh(raceManager, tile);
             }
         }
-
-        logBuilder.AppendLine($"Finished creating jobs. Total available jobs: {availableJobs.Count}");
-        Debug.Log(logBuilder.ToString());
     }
 
-
-    // One job per slot, each bringing in its share of what the tile gives. A slot that would bring
-    // in nothing isn't created (the first food slot always brings in at least 1).
-    private void AddSlots(IReadOnlyList<(float yield, string tech)> slots, Vector2Int location, int gathered, GameResource resource, string tag, StringBuilder logBuilder)
+    // What can be gathered on a tile (its jobs are made by Refresh).
+    private static void DescribeWork(RaceManager raceManager, WorkedTile tile)
     {
-        for (int slot = 0; slot < slots.Count; slot++)
+        Block block = null;
+        raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(tile.X, tile.Y), out block);
+
+        // What grows or lies on the tile: from the map, so a settlement outside the
+        // race's home territory works what is there too (without a map, the territory's lists).
+        var territory = raceManager.allocatedTerritory.TerritoryResources;
+        bool On(List<CoordinateWithAmount> list) => list.Any(r => r.x == tile.X && r.y == tile.Y);
+        void Add(bool present, GameResource resource, string tag, IReadOnlyList<(float yield, string tech)> slots = null)
         {
-            int amount = (int)System.Math.Round(gathered * slots[slot].yield);
-            if (slot == 0 && resource == GameResource.MainFood) amount = System.Math.Max(1, amount);
-            if (amount == 0) break;
-            AddGatheringJob(null, location, amount, resource, slot == 0 ? tag : $"{tag} (worker {slot + 1})", 0, true, false, logBuilder);
-            Jobs[^1].RequiresTech = slots[slot].tech;
+            if (present) tile.Work.Add(new TileWork { Resource = resource, Tag = tag, Slots = slots });
+        }
+
+        bool water = IsWater(block);
+
+        // Food grows on all land, and a tile can be worked harder: each extra worker on
+        // it brings in less (see FoodSlots), and the later slots need farming technology.
+        // Water is fished instead. (Without a map, every tile is land.)
+        Add(!water, GameResource.MainFood, "food", FoodSlots);
+        Add(water, GameResource.Fish, "fish", WaterFishSlots);
+        Add(!water && block != null && (block.isRiver || block.isCoast), GameResource.Fish, "fish", ShoreFishSlots);
+        if (IsPasture(block)) Add(true, GameResource.Herd, "herd", IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots);
+
+        // Game animals live on the bonus food tiles.
+        Add(block != null ? block.hasBonusFood : On(territory.bonusFood), GameResource.BonusFood, "game");
+        Add(block != null ? block.hasWood : On(territory.mainWood), GameResource.MainWood, "main wood");
+        Add(block != null ? block.hasBonusWood : On(territory.bonusWood), GameResource.BonusWood, "bonus wood");
+        Add(block != null ? block.hasMainOre : On(territory.mainOre), GameResource.MainOre, "main ore");
+        Add(block != null ? block.hasBonusOre : On(territory.bonusOre), GameResource.BonusOre, "bonus ore");
+        Add(block != null ? block.hasLuxuryResource : On(territory.luxuryResource), GameResource.LuxuryResource, "luxury resource");
+    }
+
+    // Sets the yield of every job on the tile from its distance and today's walking cost, and adds
+    // the slots that now bring in something. Jobs are never removed, so workers keep their places.
+    private void Refresh(RaceManager raceManager, WorkedTile tile)
+    {
+        float gathered = Gathered(raceManager, tile.Distance);
+        foreach (TileWork work in tile.Work)
+        {
+            int slots = work.Slots?.Count ?? 1;
+            for (int slot = 0; slot < slots; slot++)
+            {
+                // One job per slot, each bringing in its share of what the tile gives. A slot that
+                // would bring in nothing isn't offered (the first food slot always brings in at least 1).
+                int amount = (int)Math.Round(gathered * (work.Slots?[slot].yield ?? 1f));
+                if (slot == 0 && (work.Slots == null || work.Resource == GameResource.MainFood)) amount = Math.Max(1, amount);
+                string tag = slot == 0 ? work.Tag : $"{work.Tag} (worker {slot + 1})";
+                if (slot < work.Jobs.Count)
+                {
+                    Job job = work.Jobs[slot];
+                    job.ResourcesGathered = Math.Max(1, amount);
+                    job.JobName = GatheringName(job.ResourcesGathered, tag, tile.X, tile.Y);
+                    continue;
+                }
+                if (amount == 0) break;
+                Job created = new Job(GatheringName(amount, tag, tile.X, tile.Y), work.Resource, amount, 0, null);
+                created.RequiresTech = work.Slots?[slot].tech;
+                AddJob(created);
+                work.Jobs.Add(created);
+            }
         }
     }
 
-    public void AddGatheringJob(bool? check, Vector2Int location, int amountOfResourcesGathered, GameResource resourceType, string resourceTag, int priority, bool isResource, bool isBuilding, StringBuilder logBuilder)
-    {
-        if (check == false) return; // Early exit if resource check is false
-
-        string jobTypeDescription = isResource ? "Gathering" : isBuilding ? "Building" : "Generic";
-        string description = $"{jobTypeDescription} {amountOfResourcesGathered} {resourceTag} at ({location.x}, {location.y})";
-
-        // Append the job creation detail to the logBuilder
-        logBuilder.AppendLine($"Adding job for {description}");
-
-        Job newJob = new Job(description, resourceType, amountOfResourcesGathered, priority, null);
-        availableJobs.Add(newJob);
-        Jobs.Add(newJob);
-    }
+    private static string GatheringName(int amount, string tag, int x, int y) => $"Gathering {amount} {tag} at ({x}, {y})";
 
     public void AddJob(Job job)
     {
@@ -406,6 +464,9 @@ public class JobManager
     // Explorers are away and are never pulled back.
     public const float FoodSurplusTarget = 1.25f;       // winter (x0.2 for three months) needs a reserve
     public const float FoodSurplusTargetWhenLow = 1.6f;
+    // With the store nearly full, extra food only rots: enough for today is enough, and the
+    // surplus farmers go back to other work (building above all).
+    public const float FullStoreShare = 0.9f;
 
     public void BalanceFoodWorkers(RaceManager raceManager)
     {
@@ -413,7 +474,8 @@ public class JobManager
         int dailyNeed = raceManager.aliveCharacters.Characters.Count * raceManager.raceProperties.FoodConsumption;
         // Low: under half of what the race can store (food beyond storage only rots).
         bool storeLow = resources.resourceStruct.Food < 0.5f * resources.StorageCapacity;
-        float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : FoodSurplusTarget);
+        bool storeFull = resources.resourceStruct.Food >= FullStoreShare * resources.StorageCapacity;
+        float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : storeFull ? 1f : FoodSurplusTarget);
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
         int farmed = activeJobs.Where(j => IsFood(j.ResourceType))
@@ -431,7 +493,9 @@ public class JobManager
 
             Character worker = raceManager.aliveCharacters.UnEmployed.FirstOrDefault(c => !raceManager.aliveCharacters.OnExpedition.Contains(c))
                 ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
-                ?? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder);
+                // Builders leave their sites only when food is running short: otherwise no
+                // house or settlement would ever be finished while the fields want more hands.
+                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder) : null);
             if (worker == null) return; // nobody left to farm
 
             AssignJob(raceManager, worker, field);

@@ -285,6 +285,11 @@ public class TechnologyManager
         {
             modifiers[effect] = modifiers.GetValueOrDefault(effect) + value;
         }
+        // Walking got cheaper: every settlement works its land again with the new reach.
+        if (tech.Effects.ContainsKey(TechEffect.WalkOut) || tech.Effects.ContainsKey(TechEffect.WalkHome))
+        {
+            Race?.jobManager?.TravelChanged(Race);
+        }
 
         var discovery = new Discovery { TechId = id, Year = year, LearnedFrom = learnedFrom };
         discoveries.Add(discovery);

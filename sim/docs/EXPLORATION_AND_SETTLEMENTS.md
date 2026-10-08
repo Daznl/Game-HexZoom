@@ -31,8 +31,9 @@ Differences from the plan:
   long before many people live there; waiting for its people held founding back and people starved.)
   For ore or wood: as soon as a seam or forest is known. Cost: 2,000 labour and up to 100 wood
   (the settlers take what can be spared; they don't wait for it).
-- **Not built:** the tier "work radius" (farmland stays the 3 tiles a worker can walk; the
-  column is the land a settlement keeps explored: 5, 5, 6, 7, 8); families moving out of an
+- **Not built:** the tier "work radius" (the column is the land a settlement keeps explored: 5, 5,
+  6, 7, 8). Farmland reach comes from technology instead, since `travel-and-reach`: 3 tiles on foot,
+  up to 8 with carts and roads (see `docs/TRAVEL.md`); families moving out of an
   overcrowded settlement (instead, new houses go to the settlement with most room for its tier);
   darkening unexplored land on the map.
 - **On screen:** settlements on the map by tier (bigger and redder as they rise, gold border for

@@ -158,6 +158,7 @@ that villages behave realistically:
 - **Work:** water is fished and pasture herded; 29 trades (toolmakers, smiths, weavers, healers, priests, scribes, merchants...) open as technologies are learned, sized by the materials to hand and the demand for their goods, and races trade goods with each other. See `docs/WORK.md`.
 - **Food:** stored food always rots and is capped by storage; land gives diminishing returns; births follow food and work; droughts and blights cause famines. See `docs/FOOD.md`.
 - **Technology by practice:** a technology advances only from work done one era below it (farmers who know Agriculture push the Plough; berry pickers don't). A race without ore never builds stone houses and stops before Mortar & Arches and metalworking. See `docs/TECHNOLOGY.md`.
+- **Travel and reach:** a worker pays the walk out and the loaded walk home from their stamina before gathering; paths, baskets, pack animals, riding, carts and roads make walking cheaper, so every tile yields more and settlements work land further out (3 tiles on foot, 8 with roads). Learning such a technology re-values every worked tile at once. See `docs/TRAVEL.md`.
 - **Disease:** everyday illness takes 15-40 % of children; big races and big towns are sicker; epidemics sweep through towns, spread to races in contact and leave survivors immune; medicine, wells, sanitation and quarantine push back. See `docs/DISEASE.md`.
 
 Populations now rise and fall with food instead of growing steadily. The Races tab has "Village",

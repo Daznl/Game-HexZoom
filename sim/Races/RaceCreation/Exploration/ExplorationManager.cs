@@ -53,6 +53,7 @@ public class ExplorationManager
 
     // Founding.
     public const float LandFullShare = 0.85f;
+    public const float PoorFieldShare = 0.5f;
     public const float CrowdedToFound = 1.2f;
     public const int MinNewTilesForTown = 10;
     public const int MinTownSpacing = 4;
@@ -160,18 +161,26 @@ public class ExplorationManager
 
     public bool NeedsWood() => !raceManager.jobManager.Jobs.Any(j => j.ResourceType == GameResource.MainWood || j.ResourceType == GameResource.BonusWood);
 
-    // Share of the open food jobs that are taken.
+    // Share of the open food jobs that are taken. The land also counts as full (1) when the best
+    // field nobody works brings in less than PoorFieldShare of a field by a new settlement: with
+    // carts and roads a settlement has many far, poor fields, and nobody farms those for long
+    // when better land can be settled (see docs/TRAVEL.md).
     public float FoodLandTaken()
     {
-        int open = 0, taken = 0;
+        int open = 0, taken = 0, bestFree = 0;
         foreach (Job j in raceManager.jobManager.Jobs)
         {
             if (j.ResourceType != GameResource.MainFood || !JobManager.IsOpen(j, raceManager)) continue;
             open++;
             if (j.AssignedCharacter != null) taken++;
+            else bestFree = Math.Max(bestFree, j.ResourcesGathered);
         }
-        return open == 0 ? 1f : taken / (float)open;
+        if (open == 0 || bestFree < PoorFieldShare * NewFieldYield()) return 1f;
+        return taken / (float)open;
     }
+
+    // What the first farmer on a field two steps from a new settlement brings in.
+    public float NewFieldYield() => JobManager.Gathered(raceManager, 2) * JobManager.FoodSlots[0].yield;
 
     // The most overcrowded settlement that can't rise to the next tier yet, and how overcrowded it is.
     public (Town town, float over) WorstCrowding()
@@ -326,15 +335,18 @@ public class ExplorationManager
         if (NeedsOre() && ResourceSite(ExploreReason.Ore) != null) return ExploreReason.Ore;
         if (NeedsWood() && ResourceSite(ExploreReason.Wood) != null) return ExploreReason.Wood;
 
+        // A couple of years after the last founding: a new camp takes time to draw people.
         var towns = raceManager.buildingManager.AllTowns;
-        var (crowded, over) = WorstCrowding();
-        if (crowded != null && over >= CrowdedToFound) return ExploreReason.Crowding;
-
-        // The land is nearly all worked (a couple of years after the last founding).
         Town newest = towns.OrderByDescending(t => t.FoundedYear).First();
         bool settled = newest == raceManager.buildingManager.StartingTown
                        || raceManager.timeCounter.currentYear - newest.FoundedYear >= YearsBetweenFoundings;
-        if (FoodLandTaken() >= LandFullShare && settled)
+        if (!settled) return null;
+
+        var (crowded, over) = WorstCrowding();
+        if (crowded != null && over >= CrowdedToFound) return ExploreReason.Crowding;
+
+        // The land is nearly all worked.
+        if (FoodLandTaken() >= LandFullShare)
         {
             return ExploreReason.Land;
         }

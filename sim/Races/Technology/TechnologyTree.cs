@@ -76,11 +76,14 @@ public static class TechEffect
     public const string Storage = "storage";         // years of food the race can keep (added to the base)
     public const string Sanitation = "sanitation";   // how big a town grows before crowding makes it unhealthy
     public const string Contagion = "contagion";     // chance of an epidemic starting or spreading
+    public const string WalkOut = "walkOut";         // stamina a worker spends walking out to a tile
+    public const string WalkHome = "walkHome";       // stamina spent carrying the load home
 
     public static readonly string[] All =
     {
         FoodYield, HuntYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
         Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion, Storage, Sanitation, Contagion,
+        WalkOut, WalkHome,
     };
 
     public static string Describe(string key, float value)
@@ -104,6 +107,8 @@ public static class TechEffect
             Diffusion => $"{pct} learning from other races",
             Sanitation => $"{pct} healthy town size",
             Contagion => $"{pct} epidemics starting and spreading",
+            WalkOut => $"{pct} effort walking out to work",
+            WalkHome => $"{pct} effort carrying loads home",
             Storage => $"{(value >= 0 ? "+" : "")}{value:0.##} years of food storage",
             _ => $"{key} {value}",
         };

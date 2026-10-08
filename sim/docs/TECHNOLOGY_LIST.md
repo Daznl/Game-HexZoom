@@ -21,8 +21,8 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 
 | Technology | Branch | Needs | Learned by | Effects | Brings |
 |---|---|---|---|---|---|
-| **Basket Weaving** | Food | Foraging Lore | gathering food | +5% food, -10% spoilage, +0.05 years of food storage | Baskets |
-| **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | +3% all gathering | Paths between gathering grounds |
+| **Basket Weaving** | Food | Foraging Lore | gathering food | -25% carrying loads home, -10% spoilage, +0.05 years of food storage | Baskets |
+| **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | -15% walking out to work, -15% carrying loads home | Paths between gathering grounds |
 | **Smoking & Drying** | Food | Fire | gathering food, hunting | -25% spoilage, +10% winter food, +0.1 years of food storage | Smoked meat, Dried fruit |
 | **Herbal Medicine** | Society | Foraging Lore | gathering food, faith & hardship | -20% disease | Healing herbs, Poultices |
 | **Plant Lore** | Food | Basket Weaving | gathering food | +3% food | Seeds, Knowing where plants grow back |
@@ -53,9 +53,9 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Granaries** | Building | Pottery, Agriculture | building, gathering food | -30% spoilage, +10% winter food, +0.2 years of food storage | Granaries |
 | **Wells** | Building | Masonry | building, living together | -10% disease, +50% healthy town size | Stone-lined wells, Clean water for bigger villages |
 | **Irrigation** | Food | Agriculture | gathering food | +15% food, -25% poor harvests | Ditches, Water channels |
-| **Animal Husbandry** | Animals | Animal Taming, Agriculture | hunting, gathering food | +10% food, +10% hunting | Herds, Milk, Wool |
+| **Animal Husbandry** | Animals | Animal Taming, Agriculture | hunting, gathering food | +10% food, +10% hunting, -15% carrying loads home | Herds, Milk, Wool, Pack animals |
 | **Weaving & Textiles** | Crafting | Animal Husbandry, Basket Weaving | hunting, building, gathering food | -10% disease | Looms, Cloth |
-| **Horseback Riding** | Animals | Animal Husbandry | exploring, hunting | +25% learning from others, +5% hunting | Riders, Mounted scouts |
+| **Horseback Riding** | Animals | Animal Husbandry | exploring, hunting | +25% learning from others, +5% hunting, -15% walking out to work | Riders, Mounted scouts |
 | **Copper Working** | Crafting | Mining, Pottery | mining | +5% ore | Copper tools, Smelting |
 | **Bronze Working** | Crafting | Copper Working | mining, meeting races | +10% ore, +5% all gathering | Bronze tools |
 | **Masonry** | Building | Mining, Huts & Shelters | building, mining | +15% building | Stone houses (16 people), Walls |
@@ -83,10 +83,10 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Currency** | Exploration | Barter, Bronze Working | meeting races, mining | +25% learning from others | Coins, Markets |
 | **Iron Working** | Crafting | Bronze Working | mining | +20% ore, +5% all gathering | Iron tools, Bloomeries |
 | **Carpentry** | Building | Woodworking, Bronze Working | cutting wood, building | +15% building, +5% wood | Timber frames, Saws |
-| **The Wheel & Carts** | Building | Animal Husbandry, Carpentry | building, exploring | +5% all gathering, +10% building | Carts, Wagons |
+| **The Wheel & Carts** | Building | Animal Husbandry, Carpentry | building, exploring | -20% carrying loads home, +10% building | Carts, Wagons |
 | **Mortar & Arches** | Building | Masonry, Mathematics | building | +15% building | Arches, Large houses (20 people) |
 | **Sanitation** | Building | Mortar & Arches, Wells | building, living together | -10% disease, +100% healthy town size, -20% epidemics | Drains and sewers, Aqueducts, Public baths |
-| **Roads** | Exploration | The Wheel & Carts, Trails & Paths, Masonry | building, exploring | +5% all gathering, +10% learning from others | Paved roads |
+| **Roads** | Exploration | The Wheel & Carts, Trails & Paths, Masonry | building, exploring | -20% walking out to work, -5% carrying loads home, +10% learning from others | Paved roads |
 | **The Plough** | Food | Agriculture, Animal Husbandry, Iron Working | gathering food | +20% food | Iron ploughs, Oxen teams |
 | **Brewing** | Food | Pottery, Agriculture | gathering food | +5% births | Ale, Mead, Taverns |
 | **Trade Routes** | Exploration | Currency, The Wheel & Carts | meeting races, exploring | +50% learning from others, +3% all gathering | Caravans, Merchants |

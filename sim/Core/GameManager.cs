@@ -48,6 +48,8 @@ public class GameManager
         public BuildingType Type; // Add building type
         // A settlement's name and tier, e.g. "Ashmere (village)"; null for other markers.
         public string Name;
+        // A settlement's buildings other than houses, e.g. "Smithy x2, Temple"; null for none.
+        public string Buildings;
 
         public BuildingInfo(Vector2Int coordinates, string buildingSprite, int ownerID, BuildingType type)
         {

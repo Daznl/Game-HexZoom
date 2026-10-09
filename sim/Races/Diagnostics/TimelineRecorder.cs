@@ -67,6 +67,7 @@ public class TimelineRecorder
         new Metric("beds",      MetricKind.Level,      r => r.buildingManager.AllTowns.Sum(t => t.Beds)),
         new Metric("homeless",  MetricKind.Level,      r => r.housing?.HomelessPeople ?? 0),
         new Metric("crowded",   MetricKind.Level,      r => r.housing?.CrowdedHouseholds ?? 0),
+        new Metric("works",     MetricKind.Level,      r => r.buildingManager.AllTowns.Sum(t => t.Works.Count)),
         new Metric("sites",     MetricKind.Level,      r => HousingPlanner.Sites(r).Count),
         new Metric("builders",  MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Builder)),
         new Metric("companies", MetricKind.Level,      r => r.housing?.Builders.Companies.Count ?? 0),
@@ -231,7 +232,7 @@ public class TimelineRecorder
             else if (towns < t.Towns) t.Events.Add(new Event(year, $"LOST towns -> {towns}"));
             t.Towns = towns;
 
-            foreach (var type in r.buildingManager.AllTowns.SelectMany(town => town.Houses).Select(h => h.Definition?.Id).Where(id => id != null).Distinct())
+            foreach (var type in r.buildingManager.AllTowns.SelectMany(town => town.Houses.Concat(town.Works)).Select(h => h.Definition?.Id).Where(id => id != null).Distinct())
             {
                 if (t.HouseTypes.Add(type) && t.SpawnYear != year) t.Events.Add(new Event(year, "first " + type));
                 else if (t.SpawnYear == year) t.HouseTypes.Add(type);

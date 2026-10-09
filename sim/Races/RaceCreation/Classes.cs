@@ -17,8 +17,9 @@ public class Building
 {
     public enum BuildingFunction
     {
-        House, // Represents homes where characters live
-               // Other building functions can be added here in the future
+        House,     // homes where characters live
+        Workplace, // where a trade works (see TownPlanner)
+        Civic,     // a settlement's shrines, halls and walls
     }
 
     public BuildingFunction Function { get; set; } // Specifies the function of the building
@@ -33,7 +34,8 @@ public class Building
 
     public Building(BuildingDefinition definition)
     {
-        Function = BuildingFunction.House;
+        Function = definition == null || definition.IsHouse ? BuildingFunction.House
+                 : definition.IsWorkplace ? BuildingFunction.Workplace : BuildingFunction.Civic;
         Definition = definition;
     }
 
@@ -77,6 +79,11 @@ public class Town
     public List<Building> Houses { get; private set; } = new List<Building>();
     public List<Building> OccupiedHouse { get; private set; } = new List<Building>();
     public List<Building> UnoccupiedHouse { get; private set; } = new List<Building>();
+    // Workplaces and civic buildings (see TownPlanner).
+    public List<Building> Works { get; private set; } = new List<Building>();
+
+    public bool Has(string buildingId) => Works.Exists(b => b.Definition.Id == buildingId);
+    public bool IsBuilding(string buildingId) => constructionsInProgress.Exists(c => c.building.Definition.Id == buildingId);
 
     // People the town's houses sleep, and people living in them.
     public int Beds => System.Linq.Enumerable.Sum(Houses, h => h.Capacity);
@@ -87,6 +94,12 @@ public class Town
         Name = name;
         Location = location;
         TownLevel = level;
+    }
+
+    public void AddWork(Building building)
+    {
+        Works.Add(building);
+        building.Town = this;
     }
 
     // Method to add a building as unoccupied initially

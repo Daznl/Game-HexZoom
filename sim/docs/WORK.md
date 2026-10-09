@@ -9,6 +9,8 @@ with nothing to use them. Now:
   or the sea add a little fishing. Herds graze pasture once Animal Husbandry is known (rough land
   carries more), and bring in wool and hides as well as food. See `JobManager.WaterFishSlots`,
   `ShoreFishSlots`, `HerdSlots`.
+- **Trades work in buildings** (since stage `buildings`, see `BUILDINGS.md`): a trade has only as
+  many jobs as its workplaces hold, and more are built when it wants more workers.
 - **Trades** turn materials into **goods** (crafts) or serve the people (services). Data:
   `Races/Work/trades.json`; code: `Races/Work/TradeManager.cs`, `TradeCatalogue.cs`.
 

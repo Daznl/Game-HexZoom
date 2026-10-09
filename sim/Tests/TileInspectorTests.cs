@@ -186,4 +186,25 @@ public class TileInspectorTests
         Assert.Contains("Dwarves", text);
         Assert.Contains("Owner ID: #0", text);
     }
+
+    [Fact]
+    public void FormatTileDetails_Settlement_ListsItsBuildings()
+    {
+        var (manager, world) = CreateTestWorld(20);
+        manager.InitialiseBuildingArray();
+
+        var town = new Town("Ashmere", new RaceProgression.Compat.Vector2Int(5, 5), 2);
+        town.AddWork(new Building(BuildingCatalogue.Standard.Get("smithy")));
+        town.AddWork(new Building(BuildingCatalogue.Standard.Get("smithy")));
+        town.AddWork(new Building(BuildingCatalogue.Standard.Get("meeting_hall")));
+        manager.mapBuildings[5, 5] = new GameManager.BuildingInfo(new RaceProgression.Compat.Vector2Int(5, 5), "Village", 0, BuildingType.Town)
+        {
+            Name = "Ashmere (village)",
+            Buildings = TownPlanner.Describe(town),
+        };
+
+        string text = TileInspectorFormatter.FormatTileDetails(manager, 5, 5, id => "Dwarves");
+
+        Assert.Contains("Buildings:[/b] Smithy x2, Meeting Hall", text);
+    }
 }

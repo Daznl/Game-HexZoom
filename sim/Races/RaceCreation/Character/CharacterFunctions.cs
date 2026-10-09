@@ -281,6 +281,10 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Capital", Describe(race.buildingManager.StartingTown)),
             new CounterStat("Settlements", "Most Crowded", Describe(crowded)),
             new CounterStat("Settlements", "Newest", newest == race.buildingManager.StartingTown ? "-" : V($"{newest.Name}, Y{newest.FoundedYear}, for {newest.FoundedFor}", "#FFFFFF")),
+            new CounterStat("Settlements", "Workplaces", V(towns.Sum(t => t.Works.Count(b => b.Function == Building.BuildingFunction.Workplace)), "#FFFFFF")),
+            new CounterStat("Settlements", "Civic Buildings", V(towns.Sum(t => t.Works.Count(b => b.Function == Building.BuildingFunction.Civic)), "#FFFFFF")),
+            new CounterStat("Settlements", "Being Built", V(string.Join(", ", HousingPlanner.Sites(race).Where(s => !s.building.Definition.IsHouse)
+                                                                  .GroupBy(s => s.building.Definition.Name).Take(3).Select(g => g.Count() == 1 ? g.Key : $"{g.Key} x{g.Count()}")) is { Length: > 0 } b ? b : "-", "#FFFFFF")),
             new CounterStat("Settlements", "Food Lost", V($"{1f - race.crowdingFoodFactor:P0} to crowding", race.crowdingFoodFactor < 0.99f ? "red" : "lime")),
             new CounterStat("Settlements", "Scouts", scouts),
             new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),

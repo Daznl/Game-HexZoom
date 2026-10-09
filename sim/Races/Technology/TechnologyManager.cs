@@ -85,8 +85,9 @@ public class TechnologyManager
 
     public bool Knows(string id) => known.Contains(id);
     public float Progress(string id) => progress.GetValueOrDefault(id);
-    // An effect's total: known technologies plus the race's goods and services (see TradeManager).
-    public float Modifier(string effect) => TechModifier(effect) + (Race?.trades?.Modifier(effect) ?? 0f);
+    // An effect's total: known technologies plus the race's goods and services (see TradeManager)
+    // and its buildings (see TownPlanner).
+    public float Modifier(string effect) => TechModifier(effect) + (Race?.trades?.Modifier(effect) ?? 0f) + (Race?.works?.Modifier(effect) ?? 0f);
     // The part that comes from known technologies alone.
     public float TechModifier(string effect) => modifiers.GetValueOrDefault(effect);
     // 1 + the effect's sum, never below zero; for effects that scale a chance or rate.

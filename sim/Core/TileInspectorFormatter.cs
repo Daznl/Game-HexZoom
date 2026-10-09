@@ -236,6 +236,7 @@ public static class TileInspectorFormatter
             string raceName = getRaceName?.Invoke(building.OwnerID) ?? $"Race #{building.OwnerID}";
             sb.AppendLine($"[b]Structure Type:[/b] [color=#e5c07b]{building.Type}[/color]");
             if (building.Name != null) sb.AppendLine($"[b]Settlement:[/b] [color=#e5c07b]{building.Name}[/color]");
+            if (building.Buildings != null) sb.AppendLine($"[b]Buildings:[/b] {building.Buildings}");
             sb.AppendLine($"[b]Controlling Civilization:[/b] {raceName} (Owner ID: #{building.OwnerID})");
             sb.AppendLine($"[b]Building Sprite:[/b] {building.BuildingSprite ?? "Default"}");
         }

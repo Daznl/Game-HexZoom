@@ -26,8 +26,8 @@ public class BuildingManager
 
     }
 
-    // Starts a house of the given kind in the town. HousingPlanner decides when and what; the
-    // builder jobs are added by BuilderWorkforce.
+    // Starts a building of the given kind in the town. HousingPlanner (houses) and TownPlanner
+    // (workplaces, civic buildings) decide when and what; the builder jobs are added by BuilderWorkforce.
     public Construction StartHouse(Town town, BuildingDefinition definition)
     {
         var construction = new Construction(new Building(definition), town);
@@ -163,7 +163,8 @@ public class BuildingManager
     {
         Debug.Log("Construction complete");
 
-        town.AddUnoccupiedHouse(constructionToRemove.building);
+        if (constructionToRemove.building.Function == Building.BuildingFunction.House) town.AddUnoccupiedHouse(constructionToRemove.building);
+        else town.AddWork(constructionToRemove.building);
 
         foreach (Job job in constructionToRemove.jobs.ToList())
         {

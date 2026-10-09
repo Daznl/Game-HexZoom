@@ -11,10 +11,20 @@ public class BuildingDefinition
     [JsonProperty("name")] public string Name;
     [JsonProperty("category")] public string Category;
     [JsonProperty("description")] public string Description = "";
-    // Technologies that must all be known.
+    // Technologies that must all be known, and one of requiresAny if any are listed.
     [JsonProperty("requires")] public List<string> Requires = new List<string>();
+    [JsonProperty("requiresAny")] public List<string> RequiresAny = new List<string>();
     // People it houses (0 for buildings that aren't homes).
     [JsonProperty("capacity")] public int Capacity;
+    // Workplace: the trade (trades.json) that works in it, and how many workers it holds.
+    [JsonProperty("trade")] public string Trade;
+    [JsonProperty("workers")] public int Workers;
+    // Civic: the smallest settlement tier that raises one.
+    [JsonProperty("minTier")] public int MinTier = 1;
+    // Effect key (see TechEffect) -> amount when the whole race lives in settlements that have one.
+    [JsonProperty("effects")] public Dictionary<string, float> Effects = new Dictionary<string, float>();
+    // A building whose effects this one takes over in a settlement that has both.
+    [JsonProperty("replaces")] public string Replaces;
     // Material -> amount, paid bit by bit as the work progresses.
     [JsonProperty("cost")] public Dictionary<string, int> Cost = new Dictionary<string, int>();
     // Builder stamina-days of work.
@@ -23,6 +33,10 @@ public class BuildingDefinition
     [JsonProperty("builders")] public int Builders = 3;
 
     [JsonIgnore] public bool IsHouse => Category == "Housing";
+    [JsonIgnore] public bool IsWorkplace => Category == "Workplace";
+    [JsonIgnore] public bool IsCivic => Category == "Civic";
+
+    public IEnumerable<string> AllRequirements => Requires.Concat(RequiresAny);
 }
 
 // The materials a building can cost, mapped onto the race's resource store.
@@ -69,6 +83,36 @@ public static class BuildingMaterial
     };
 }
 
+// Whether a race can get the materials for a building: a material counts if the store covers it on
+// top of what open sites still owe, or if the race gathers it and no site is already stalled
+// waiting for it (so slow materials such as ore don't pile up half-built sites). Worked out once
+// for many buildings; Reserve adds a newly started site's cost to what is owed.
+public class MaterialCheck
+{
+    private readonly ResourceStruct store;
+    private readonly Dictionary<string, int> owed = new Dictionary<string, int>();
+    private readonly HashSet<string> comingIn = new HashSet<string>();
+
+    public MaterialCheck(RaceManager race, List<Construction> sites)
+    {
+        store = race.resourceManager.resourceStruct;
+        foreach (string material in BuildingMaterial.All)
+        {
+            owed[material] = sites.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
+            bool stalled = sites.Any(s => s.waitingForMaterials && s.building.Definition.Cost.ContainsKey(material));
+            if (!stalled && BuildingMaterial.Gathered(race.jobManager, material)) comingIn.Add(material);
+        }
+    }
+
+    public bool CanGet(BuildingDefinition building) =>
+        building.Cost.All(c => BuildingMaterial.Stock(store, c.Key) - owed.GetValueOrDefault(c.Key) >= c.Value || comingIn.Contains(c.Key));
+
+    public void Reserve(BuildingDefinition building)
+    {
+        foreach (var (material, amount) in building.Cost) owed[material] = owed.GetValueOrDefault(material) + amount;
+    }
+}
+
 // Every building definition, loaded once from the buildings.json embedded in this assembly.
 public class BuildingCatalogue
 {
@@ -77,6 +121,9 @@ public class BuildingCatalogue
 
     public BuildingDefinition Get(string id) => byId.TryGetValue(id, out var b) ? b : null;
     public IEnumerable<BuildingDefinition> Houses => Buildings.Where(b => b.IsHouse);
+    public IEnumerable<BuildingDefinition> Civic => Buildings.Where(b => b.IsCivic);
+    public IEnumerable<BuildingDefinition> WorkplacesOf(string tradeId) => Buildings.Where(b => b.IsWorkplace && b.Trade == tradeId);
+    public IEnumerable<BuildingDefinition> WithEffects => Buildings.Where(b => b.Effects.Count > 0);
 
     private static BuildingCatalogue standard;
     public static BuildingCatalogue Standard => standard ??= LoadEmbedded();
@@ -93,22 +140,37 @@ public class BuildingCatalogue
         string resource = assembly.GetManifestResourceNames().First(n => n.EndsWith("buildings.json"));
         using Stream stream = assembly.GetManifestResourceStream(resource);
         using var reader = new StreamReader(stream);
-        return Parse(reader.ReadToEnd(), TechnologyTree.Standard);
+        return Parse(reader.ReadToEnd(), TechnologyTree.Standard, TradeCatalogue.Standard);
     }
 
-    // Parses and checks the catalogue. Throws on duplicate ids, unknown technologies or materials,
-    // and on houses without room or work.
-    public static BuildingCatalogue Parse(string json, TechnologyTree tree)
+    private static readonly string[] Categories = { "Housing", "Workplace", "Civic" };
+
+    // Parses and checks the catalogue. Throws on duplicate ids, unknown categories, technologies,
+    // trades, effects or materials, on houses without room, workplaces without workers, and on
+    // buildings without work. With trades given, every trade must have a workplace.
+    public static BuildingCatalogue Parse(string json, TechnologyTree tree, TradeCatalogue trades = null)
     {
         FileModel model = JsonConvert.DeserializeObject<FileModel>(json);
         var catalogue = new BuildingCatalogue { Buildings = model.Buildings };
         foreach (BuildingDefinition b in catalogue.Buildings)
         {
             if (!catalogue.byId.TryAdd(b.Id, b)) throw new InvalidDataException($"Duplicate building id '{b.Id}'");
-            foreach (string tech in b.Requires)
+            if (!Categories.Contains(b.Category)) throw new InvalidDataException($"{b.Id}: unknown category '{b.Category}'");
+            foreach (string tech in b.AllRequirements)
             {
                 if (tree.Get(tech) == null) throw new InvalidDataException($"{b.Id}: unknown technology '{tech}'");
             }
+            foreach (string effect in b.Effects.Keys)
+            {
+                if (!TechEffect.All.Contains(effect)) throw new InvalidDataException($"{b.Id}: unknown effect '{effect}'");
+            }
+            if (b.IsWorkplace)
+            {
+                if (b.Workers <= 0) throw new InvalidDataException($"{b.Id}: a workplace needs workers");
+                if (trades != null && trades.Trade(b.Trade) == null) throw new InvalidDataException($"{b.Id}: unknown trade '{b.Trade}'");
+            }
+            if (b.IsCivic && (b.MinTier < 1 || b.MinTier > Settlements.Tiers.Count))
+                throw new InvalidDataException($"{b.Id}: minTier must be 1-{Settlements.Tiers.Count}");
             foreach (string material in b.Cost.Keys)
             {
                 if (!BuildingMaterial.All.Contains(material) || !model.Materials.Contains(material))
@@ -120,28 +182,31 @@ public class BuildingCatalogue
         }
         if (!catalogue.Houses.Any(h => h.Requires.Count == 0 && h.Cost.Count == 0))
             throw new InvalidDataException("There must be a house any race can build with no technology or materials");
+        foreach (BuildingDefinition b in catalogue.Buildings.Where(b => b.Replaces != null))
+        {
+            if (catalogue.Get(b.Replaces) == null) throw new InvalidDataException($"{b.Id}: replaces unknown building '{b.Replaces}'");
+        }
+        foreach (TradeDefinition trade in trades?.Trades ?? Enumerable.Empty<TradeDefinition>())
+        {
+            if (!catalogue.WorkplacesOf(trade.Id).Any()) throw new InvalidDataException($"Trade '{trade.Id}' has no workplace");
+        }
         return catalogue;
     }
 
     public bool Unlocked(BuildingDefinition b, TechnologyManager tech) =>
-        b.Requires.All(id => tech != null && tech.Knows(id));
+        b.Requires.All(id => tech != null && tech.Knows(id)) && (b.RequiresAny.Count == 0 || b.RequiresAny.Any(id => tech != null && tech.Knows(id)));
 
-    // The roomiest house the race knows how to build and can get the materials for. A material
-    // counts if the store covers this house on top of what open sites still owe, or if the race
-    // gathers it and no site is already stalled waiting for it (so slow materials such as ore
-    // don't pile up half-built houses). The mud hut always qualifies.
+    // Whether the race can get the materials for the building (see MaterialCheck).
+    public static bool Obtainable(RaceManager race, BuildingDefinition building, List<Construction> sites) =>
+        new MaterialCheck(race, sites).CanGet(building);
+
+    // The roomiest house the race knows how to build and can get the materials for (see
+    // Obtainable). The mud hut always qualifies.
     public BuildingDefinition BestHouse(RaceManager race)
     {
         var sites = HousingPlanner.Sites(race);
-        bool Obtainable(string material, int amount)
-        {
-            int owed = sites.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
-            if (BuildingMaterial.Stock(race.resourceManager.resourceStruct, material) - owed >= amount) return true;
-            bool stalled = sites.Any(s => s.waitingForMaterials && s.building.Definition.Cost.ContainsKey(material));
-            return !stalled && BuildingMaterial.Gathered(race.jobManager, material);
-        }
         return Houses.Where(h => Unlocked(h, race.technology))
-                     .Where(h => h.Cost.All(c => Obtainable(c.Key, c.Value)))
+                     .Where(h => Obtainable(race, h, sites))
                      .OrderByDescending(h => h.Capacity)
                      .First();
     }

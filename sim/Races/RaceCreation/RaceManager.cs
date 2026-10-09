@@ -86,6 +86,8 @@ public class RaceManager
     public LivingGroupMovement livingGroupMovement;
     public TechnologyManager technology;
     public HousingPlanner housing;
+    // Workplaces and civic buildings (see TownPlanner).
+    public TownPlanner works;
     public TradeManager trades;
     public HealthManager health;
 
@@ -151,6 +153,7 @@ public class RaceManager
 
         technology = new TechnologyManager(this);
         housing = new HousingPlanner();
+        works = new TownPlanner();
         trades = new TradeManager(this);
         health = new HealthManager(this);
 
@@ -217,6 +220,11 @@ public class RaceManager
         if (gameManager?.mapBuildings == null || buildingFunctions == null) return;
         foreach (Town town in buildingManager.AllTowns)
         {
+            // The tile inspector lists the settlement's buildings.
+            var map = gameManager.mapBuildings;
+            if (town.Location.x >= 0 && town.Location.x < map.GetLength(0) && town.Location.y >= 0 && town.Location.y < map.GetLength(1)
+                && map[town.Location.x, town.Location.y] is GameManager.BuildingInfo marker && marker.Type == BuildingType.Town)
+                marker.Buildings = TownPlanner.Describe(town);
             if (markedLevel.TryGetValue(town, out int level) && level == town.TownLevel) continue;
             markedLevel[town] = town.TownLevel;
             buildingFunctions.AddBuildingElement(new Vector2Int(town.Location.x, town.Location.y), Settlements.MarkerSprite(town, this),

@@ -36,8 +36,11 @@ public class HousingPlanner
         BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race);
         bool plentifulWood = PlentifulWood(race, best);
         StartNeededHouses(race, best, plentifulWood);
+        // Workplaces and civic buildings (see TownPlanner).
+        race.works?.Update(race);
 
-        List<Construction> sites = Sites(race);
+        // Houses are staffed first, so families aren't left homeless for a temple.
+        List<Construction> sites = Sites(race).OrderBy(s => s.building.Definition.IsHouse ? 0 : 1).ToList();
         Builders.Update(race, sites, BuilderPriority());
         SetMaterialPriorities(race, sites, plentifulWood);
 
@@ -184,7 +187,7 @@ public class HousingPlanner
         CouplesWaiting = race.CoupleLookingForHome.Count;
 
         int wanted = HomelessHouseholds + (plentifulWood ? CouplesWaiting : 0);
-        List<Construction> sites = Sites(race);
+        List<Construction> sites = Sites(race).Where(s => s.building.Definition.IsHouse).ToList();
         int freeHouses = race.buildingManager.AllTowns.Sum(t => t.UnoccupiedHouse.Count);
         int maxSites = Math.Max(1, BuilderWorkforce.Capacity(race) / best.Builders);
         int toStart = Math.Min(wanted - sites.Count - freeHouses, maxSites - sites.Count);

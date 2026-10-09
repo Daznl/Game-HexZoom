@@ -312,12 +312,21 @@ public class TradeManager
         }
 
         var targets = new Dictionary<TradeDefinition, float>();
+        // A trade works only in its buildings (see TownPlanner): what it would like is recorded, so
+        // more get built, and only as many as there is room for work.
+        float Housed(TradeDefinition trade, float workers)
+        {
+            if (race.works == null) return workers;
+            // Rounded as the target is, so nothing is built for a post nobody would fill.
+            race.works.Wanted[trade.Id] = (int)Math.Floor(workers + 0.5f);
+            return Math.Min(workers, race.works.Room(trade.Id));
+        }
         // Higher-priority trades get first call on shared materials.
         var open = Catalogue.Trades.Where(t => t.Unlocked(tech)).OrderByDescending(t => t.Priority).ToList();
 
         foreach (TradeDefinition trade in open.Where(t => t.IsService))
         {
-            float workers = Math.Min(ServicePosts(trade), WorkersFor(trade));
+            float workers = Housed(trade, Math.Min(ServicePosts(trade), WorkersFor(trade)));
             targets[trade] = workers;
             Use(trade, workers);
         }
@@ -334,7 +343,7 @@ public class TradeManager
             foreach (TradeDefinition maker in Catalogue.MakersOf(good).Where(open.Contains))
             {
                 float perWorker = maker.PerDay * race.timeCounter.daysInMonth;
-                float workers = Math.Max(0f, Math.Min(wanted / perWorker, WorkersFor(maker)));
+                float workers = Housed(maker, Math.Max(0f, Math.Min(wanted / perWorker, WorkersFor(maker))));
                 targets[maker] = workers;
                 Use(maker, workers);
                 wanted -= workers * perWorker;

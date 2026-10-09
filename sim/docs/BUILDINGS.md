@@ -104,9 +104,21 @@ and +0.2 years of storage on their own), so they are kept small.
 - Timeline: row `works` (buildings other than houses) and a "first <building>" event, e.g.
   `Y131 first smithy`, `Y162 first blacksmith`.
 
-## Results (seed 1, 200 years)
+## Results
 
-RESULTS
+- **Seed 1, 200 years:** Pellanor raised its first buildings in a sensible order: Meeting Hall Y52,
+  Clan Longhouse Y57, Chieftain's Hall Y77, Granary Y88, Temple Y99, Oracle's Sanctum Y108,
+  Infirmary Y129, Smithy Y131, Barracks Y137, Monastery, Great Library and Marketplace Y148,
+  Blacksmith's Forge Y162, Bathhouse Y188. Big races have 500-750 buildings besides houses
+  by Y200 (about 25-35 to a settlement).
+- **Trades keep up.** Seed 2 at Y160, against `main`: every service and good the big races use is
+  97-100 % covered, as before, and trade workers grow with the population (Shalador 16.2k people:
+  162 healers, 72 smiths; on `main` 13k people: 130 healers, 61 smiths).
+- **Speed:** about the same. Seed 1, 200 years: 3 min (`main` 3.5 min). Seed 2, 160 years: 2m44
+  (`main` 2m18, with populations 20-40 % smaller). Seed 2 grows big races after Y120, so 200
+  years of it take much longer than seed 1.
+- Populations swing from run to run whatever the change, because the races share one random stream
+  (see TRAVEL.md, One tile, one race). One seed says little about a single race.
 
 ## Not built yet
 

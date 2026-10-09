@@ -1,6 +1,6 @@
 # Plan: professions, skill and family trades
 
-**Status:** planned 2026-10-09, owner's answers folded in the same day; nothing built. **Branch to use:** `professions` (race-progression only;
+**Status:** planned 2026-10-09, owner's answers folded in the same day. Phases 1-3 built on branch `professions` (see `PROFESSIONS.md`); phase 3 balance still being checked. **Branch to use:** `professions` (race-progression only;
 no map format change).
 
 ## Owner's brief

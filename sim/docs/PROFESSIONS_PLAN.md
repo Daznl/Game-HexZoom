@@ -1,6 +1,6 @@
 # Plan: professions, skill and family trades
 
-**Status:** planned 2026-10-09, nothing built. **Branch to use:** `professions` (race-progression only;
+**Status:** planned 2026-10-09, owner's answers folded in the same day; nothing built. **Branch to use:** `professions` (race-progression only;
 no map format change).
 
 ## Owner's brief
@@ -67,7 +67,7 @@ So yes, it works as a labour market, but not as people with trades. That is what
 - **Unused skill fades** slowly (say 5 % of the gap a year once out of the work for 2 years).
   It never drops below Journeyman once Skilled was reached.
 - **Calling:** the kind of work the person thinks of as theirs: the one with most experience,
-  or, before any, their inclination (below). Shown as "Master Blacksmith", "Journeyman Potter",
+  or, before any, the family trade they were raised in (section 5). Shown as "Master Blacksmith", "Journeyman Potter",
   "Farmer".
 
 ### 2. Skill matters
@@ -86,12 +86,12 @@ until someone else is moved in.
 
 ### 3. Who gets which job (fit, not chance)
 
-Each person has an **affinity** for each kind of work: experience, plus inclination, plus family
+Each person has an **affinity** for each kind of work: their experience, plus their family's
 trade. All assignment uses it:
 - **Filling a job:** of the people free to take it, the one with the most affinity, not the
   first in the list.
-- **Taking someone off a kind of work** (food shortage, a trade shrinking, a job removed): the one
-  with the least affinity goes first. Masters are moved last.
+- **Taking someone off a kind of work** (a trade shrinking, a job removed): the one with the least
+  affinity goes first.
 - **Changing jobs costs something:** a monthly move (`ReassignJobsBasedOnPriority`) only happens
   if the new job is worth clearly more than the old one, weighed by what the person loses (their
   skill in the old work). An experienced potter stays a potter through a slow month.
@@ -105,32 +105,35 @@ trade. All assignment uses it:
   people grouped by calling (and idle people by calling), so finding the best person for a job is
   a lookup in that group, with a fallback to anyone.
 
-### 4. Inclinations
+### 4. Food first, masters last (owner's answer)
 
-At coming of age each person gets one or two **inclinations** from a small set of temperaments,
-each pointing at kinds of work:
-- *Hands* (crafts: smith, potter, carpenter, weaver...)
-- *Land* (farming, herding)
-- *Wild* (hunting, scouting, woodcutting)
-- *Spirit* (shaman, healer, runecarver, wizard)
-- *Learning* (scribe, teacher, monk)
-- *Arms* (guard, knight, weaponsmith)
-- *Trade* (merchant, carter)
+When food runs short, the fields still come first (`BalanceFoodWorkers`), and anyone may be
+pulled, masters included. But:
+- **Masters go last.** The pull order is idle people first, then labourers, then people by
+  rising skill in their calling (Novices before Journeymen, before Skilled, before Masters).
+  Within a level, the less important work goes first, as now.
+- **Nobody loses their standing for it.** Time on the fields during a shortage is marked as
+  food duty: their calling's experience doesn't fade while they're there, and their level is
+  kept exactly.
+- **They go back first.** When food recovers (`ReleaseSurplusFarmers`), people on food duty
+  are released before regular farmers, highest skill first, straight back to their calling's
+  work if it has a place. If it doesn't, they wait at the head of its call-back list.
 
-The odds lean on the race's character: a race whose preferences favour mountains gets more *Hands*
-and *Arms*, and magic-leaning races get more *Spirit*. An inclination adds affinity, and makes
-the person learn that work faster (x1.25).
+### 5. Born into it (family trades, owner's answer)
 
-### 5. Born into it (family trades)
-
-- A child **follows a parent's calling** with a chance that depends on how the society works:
-  low for bands and tribes (people do what's needed), higher with Kinship & Clans, much higher
-  with Guilds (craft families) and Feudalism (serfs farm, knights' sons become knights). Data:
-  per technology, `inheritCalling`.
+- **A child is likely to follow a parent's calling.** One base chance for now (about 60 %,
+  data), the same in every society. It's a hook: later factors can raise or lower it per child
+  (personal stats, when those come; whether the trade has room; a society like Guilds or
+  Feudalism). For now, technology does not change it.
+- Which parent: the one with the higher skill in their calling. If neither parent has a calling,
+  or the chance fails, the child picks their work as now (by need, then affinity).
 - A child who follows a calling **starts as an Apprentice**: they learned at home (half a year
   of experience per year from age 8 until adulthood, capped).
-- Inherited callings give a household a **family trade** shown in the house/household view
-  ("the Smiths of Ashmere"). Names could later take the trade ("Tamsin Cooper").
+- The household shows its **family trade** ("the smiths of Ashmere") once two generations have
+  worked it.
+- **Inclinations** (a person leaning towards a kind of work by temperament) are **left for
+  later**, to come with personal stats (owner's answer). Nothing in this plan requires them.
+  Any adult can take any work.
 
 ### 6. Masters teach
 
@@ -138,21 +141,59 @@ A trade with masters learns faster: a newcomer's experience grows faster while t
 master for every few apprentices (data, e.g. 1 per 5, up to x1.5). With Guilds this rises further
 (formal apprenticeship). Without masters (all lost to plague) a trade learns slowly again.
 
+### 7. Family names and trade surnames (owner: "if there's a good method, but be careful")
+
+**Today** every person gets a random first name and a random last name at birth
+(`Character.GenerateFullName`, from `TextFile/CharacterFirstNames` and `CharacterLastNames`).
+Brothers don't share a surname, and nothing in a name means anything. The UI finds a person by
+their full name (`GameTextDisplay`).
+
+**Proposed method**, in two steps:
+1. **Family names are inherited.** Founders keep a random surname. A child takes the surname of
+   the parent whose calling they follow, or else of the parent in whose household they're born.
+   Given names stay random.
+2. **A trade surname is earned, once, by a family line.** When someone reaches **Skilled** in a
+   calling they inherited (the second generation in the trade), and the race keeps records
+   (knows **Writing**), that person and their children from then on take the trade's surname:
+   Smith, Potter, Weaver, Cooper (carpenter), Fletcher, Mason (builder), Tanner, Brewer,
+   Shepherd, Fisher, Hunter... Data: per kind of work, a short list of surnames in
+   `professions.json`, picked by the race's naming style. Once given, it's kept, like real
+   surnames: a Smith who becomes a farmer is still a Smith. Siblings already grown keep their
+   old surname, so a family can split into the Smiths and the rest.
+
+**Being careful:**
+- **Never touch the simulation's random numbers.** Names are drawn from the shared stream
+  today, so changing how names are drawn would change every run (as tile claims showed).
+  Names move to their own random generator, seeded from the world seed. A run is the same
+  with or without trade surnames.
+- **No gameplay effect.** A surname never changes skill, jobs or anything else. It's flavour
+  and a record of the family's past.
+- **Not everyone becomes a Smith.** Only lines that keep a trade for two generations and reach
+  Skilled get one, and only after Writing. The timeline counts how many families have a trade
+  surname, so we can check it stays a minority (aim under about a third).
+- **Find people by id, not name.** As inherited surnames make more people share names, the
+  character lookup in `GameTextDisplay` moves to a per-character id.
+- **Neutral names only.** Plain trade words fitting a fantasy world, per race style (a race
+  could use "Ironhand" for a smith line instead of "Smith"). No real-world family or ethnic name
+  lists.
+
 ## Data
 
 `Races/Work/professions.json`, checked against `trades.json`, like buildings:
-- Each kind of work: `masterYears`, `inclination`, `related` (kind -> share), titles per level if
-  not "<level> <trade title>".
-- Skill multipliers per level, fade rate, inclination learning bonus.
-- Per technology: `inheritCalling` (chance a child follows a parent's calling).
+- Each kind of work: `masterYears`, `related` (kind -> share), titles per level if not
+  "<level> <trade title>", `surnames` (by naming style).
+- Skill multipliers per level (0.8 Novice to 1.3 Master), fade rate, inherit chance (0.6), the
+  apprenticeship from age 8.
 
 ## On screen
 
 - Character details (`GameTextDisplay`): calling and level ("Journeyman Potter, 4 years"),
-  inclinations, the work they've done, a parent's trade if they followed it.
-- Races tab: masters and skill per trade ("smith 72 (9 masters)"), job changes per worker a year.
+  the work they've done, a parent's trade if they followed it, "on food duty" while pulled to
+  the fields.
+- Races tab: masters and skill per trade ("smith 72 (9 masters)"), job changes per worker a
+  year, families with a trade surname.
 - Timeline: `churn` (changes of kind of work per worker-year), `skill%` (average skill
-  multiplier of workers), `masters`, and events such as "first master smith".
+  multiplier of workers), `masters`, `tradeNames%`, and events such as "first master smith".
 
 ## Build order (phases, each committed and tested)
 
@@ -160,25 +201,29 @@ master for every few apprentices (data, e.g. 1 per 5, up to x1.5). With Guilds t
    Record a baseline for seeds 1-3.
 2. **Experience and callings:** track experience per person and kind, levels and titles, on
    screen. No effect on the simulation yet.
-3. **Skill counts:** the multipliers on yield, goods, services, building, practice. Retune if
-   races outgrow the old balance (the multiplier averages about 1 for a typical workforce).
+3. **Skill counts:** the multipliers (0.8-1.3) on yield, goods, services, building, practice.
+   Retune if races outgrow the old balance (the multiplier averages about 1 for a typical
+   workforce).
 4. **Fit-based assignment:** affinity in every assignment and removal, the switching cost,
-   calling idle workers back. Target: craft and builder spells measured in years, not months;
-   food workers still follow the food balance; no rise in hunger or idle share.
-5. **Inclinations and family trades:** coming-of-age inclinations, inheritance by technology,
-   apprentices from childhood, family trade on the household.
+   calling idle workers back, masters last to the fields with food duty keeping their level.
+   Target: craft and builder spells measured in years, not months; food workers still follow
+   the food balance; no rise in hunger or idle share.
+5. **Family trades:** children following a parent (60 %), apprentices from childhood, family
+   trade on the household.
 6. **Masters teach, guilds:** the mentoring speed-up.
-7. **Tune and document** (`PROFESSIONS.md`): churn, skill and growth against the baseline on
+7. **Names:** names on their own random generator (check runs are unchanged), inherited family
+   names, trade surnames after Writing, lookup by id.
+8. **Tune and document** (`PROFESSIONS.md`): churn, skill and growth against the baseline on
    seeds 1-3; per-character performance (big races have 15-20k people).
 
-## Decisions for the owner
+## Owner's answers (2026-10-09)
 
-1. **How much skill matters:** 0.8 to 1.3 as proposed, or wider (a master twice a novice)?
-2. **Born into it:** a chance that grows with Guilds and Feudalism as proposed, or something
-   stricter (castes, where a child almost always follows the parent)?
-3. **Who can do what:** any adult can take any work, with inclinations only tilting the odds
-   (proposed)? Or should some work need an inclination or a family trade (a wizard must have
-   *Spirit*)?
-4. **Food first still:** in a famine masters are still pulled onto the fields (proposed, last of
-   all), or are some callings never pulled (priests, wizards)?
-5. **Names:** should family trades turn into surnames (Smith, Cooper, Fletcher)?
+1. **How much skill matters:** 0.8 to 1.3 is fine.
+2. **Born into it:** a child is likely to follow a parent, and other factors may change that
+   later. Built as one base chance (about 60 %) with a hook for those factors.
+3. **Who can do what:** comes later with personal stats; forget it for now. Inclinations are
+   left for that stage too.
+4. **Famine:** masters can be pulled to the fields if food is needed, last of all, and must
+   not lose their master status when they come back.
+5. **Surnames:** yes, if the method is good and careful. Method above (section 7), for the
+   owner to confirm before phase 7.

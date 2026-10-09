@@ -361,6 +361,8 @@ public class ExplorationManager
     {
         nearest = int.MaxValue;
         if (block == null || ExpeditionManager.IsWater(block) || block.blockType == Blocktype.Peak) return false;
+        // Not on land another race works.
+        if (JobManager.ClaimedByOther(raceManager, c.x, c.y)) return false;
         foreach (Town t in towns)
         {
             int d = Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y);
@@ -434,7 +436,7 @@ public class ExplorationManager
         if (!HasMap) return null;
         Func<Block, bool> has = resource == ExploreReason.Ore ? (b => b.hasMainOre) : (b => b.hasWood || b.hasBonusWood);
         var deposits = accessibleBlocks.ExploredBlocks
-            .Where(c => Map.TryGetValue(c, out Block b) && has(b) && !raceManager.jobManager.IsWorked(c.x, c.y))
+            .Where(c => Map.TryGetValue(c, out Block b) && has(b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y))
             .ToList();
         if (deposits.Count == 0) return null;
 

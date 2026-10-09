@@ -168,8 +168,23 @@ public class JobManager
     public bool IsWorked(int x, int y) => workedTiles.ContainsKey((x, y));
     public int WorkedTileCount => workedTiles.Count;
 
-    // How many tiles in walking range of (centreX, centreY) have no gathering jobs yet, i.e. how
-    // much new land a town there would open up. Same reach as CreateJobsAround.
+    // A tile another race already works, or another race's settlement stands on: it is theirs, so
+    // this race never works it (first come, first served; see docs/TRAVEL.md).
+    public static bool ClaimedByOther(RaceManager raceManager, int x, int y)
+    {
+        foreach (RaceManager other in raceManager.AllRaces)
+        {
+            if (other == raceManager || other.jobManager == null) continue;
+            if (other.jobManager.workedTiles.ContainsKey((x, y)) || other.jobManager.centres.Contains((x, y))) return true;
+        }
+        return false;
+    }
+
+    // A tile this race could still start working: not worked by it, and not another race's.
+    public bool IsFree(RaceManager raceManager, int x, int y) => !workedTiles.ContainsKey((x, y)) && !ClaimedByOther(raceManager, x, y);
+
+    // How many tiles in walking range of (centreX, centreY) have no gathering jobs yet (by this race
+    // or any other), i.e. how much new land a town there would open up. Same reach as CreateJobsAround.
     public int UnworkedTilesAround(RaceManager raceManager, int centreX, int centreY)
     {
         int reach = Reach(raceManager);
@@ -180,7 +195,7 @@ public class JobManager
             for (int y = -span; y <= span; y++)
             {
                 if (x == 0 && y == 0) continue;
-                if (!workedTiles.ContainsKey((centreX + x, centreY + y))) count++;
+                if (IsFree(raceManager, centreX + x, centreY + y)) count++;
             }
         }
         return count;
@@ -239,8 +254,10 @@ public class JobManager
                     continue;
                 }
 
-                // Only land the race has explored is worked (see ExplorationManager).
+                // Only land the race has explored is worked (see ExplorationManager), and never land
+                // another race already works.
                 if (raceManager.explorationManager?.IsExplored(tileX, tileY) == false) continue;
+                if (ClaimedByOther(raceManager, tileX, tileY)) continue;
                 WorkedTile tile = new WorkedTile { X = tileX, Y = tileY, Distance = distance };
                 DescribeWork(raceManager, tile);
                 workedTiles.Add((tileX, tileY), tile);

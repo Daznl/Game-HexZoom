@@ -63,6 +63,19 @@ Founding decisions (`ExplorationManager.PickExpansionLocation`, `UnworkedTilesAr
 reach, so a race with carts and roads only founds a settlement where it opens up land beyond what
 its settlements already work.
 
+## One tile, one race (2026-10-09)
+
+A tile is worked by one settlement only. Within a race this was always so: there is one record per
+tile, walked from the nearest settlement. Between races it was not, because each race had its own
+records. On seed 1, Dalia and Pellanor both worked (46, 57). Now the claim is first come, first served
+(`JobManager.ClaimedByOther`):
+
+- A race never opens jobs on a tile another race already works, or on another race's settlement.
+- Free land for founding (`UnworkedTilesAround`) doesn't count other races' tiles, a known ore seam
+  or stand of wood that another race works isn't a reason to found a mining camp
+  (`ExplorationManager.ResourceSite`), and no settlement is founded on another race's land (`CanSettle`).
+- Claims are never given up or taken. Taking land is for war, later.
+
 ## Knock-on fixes
 
 Bigger reach broke three things that had only worked because land ran out fast. All three are in

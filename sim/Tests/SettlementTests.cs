@@ -63,6 +63,13 @@ public class SettlementTests
 
     private static RaceManager Race(List<RaceManager> races, string name) => races.First(r => r.raceProperties.RaceName == name);
 
+    // The tile a gathering job is on, from its name ("Gathering 3 food at (x, y)").
+    private static (int, int) TileOf(Job job)
+    {
+        var at = job.JobName.Substring(job.JobName.LastIndexOf("(") + 1).TrimEnd(')').Split(',').Select(s => int.Parse(s.Trim())).ToArray();
+        return (at[0], at[1]);
+    }
+
     [Fact]
     public void Races_start_knowing_the_land_around_them_and_work_only_that()
     {
@@ -228,6 +235,22 @@ public class SettlementTests
                 Assert.True(race.DeathsByCause.GetValueOrDefault(DeathCause.Expedition) <= 1 + race.explorationManager.ExpeditionsSent / 3,
                     $"{race.raceProperties.RaceName} lost {race.DeathsByCause.GetValueOrDefault(DeathCause.Expedition)} scouts in {race.explorationManager.ExpeditionsSent} trips");
             }
+
+            // No tile is worked by two races, and nobody farms another race's settlement.
+            var owner = new Dictionary<(int, int), RaceManager>();
+            foreach (RaceManager race in races)
+            {
+                foreach (var at in race.jobManager.Jobs.Where(j => j.JobName.StartsWith("Gathering")).Select(TileOf).Distinct())
+                {
+                    Assert.False(owner.TryGetValue(at, out RaceManager other),
+                        $"{at} worked by {race.raceProperties.RaceName} and {other?.raceProperties.RaceName}");
+                    owner[at] = race;
+                }
+            }
+            foreach (RaceManager race in races)
+                foreach (Town town in race.buildingManager.AllTowns)
+                    Assert.True(!owner.TryGetValue((town.Location.x, town.Location.y), out RaceManager farmer) || farmer == race,
+                        $"{town.Name} farmed by {farmer?.raceProperties.RaceName}");
         }
         finally { Debug.Sink = previous; }
     }

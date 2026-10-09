@@ -19,28 +19,61 @@ dotnet test race-progression/Tests --filter JobChurnMonitor --logger "console;ve
 
 ### Baseline (before professions), years 100-130
 
-| Seed | Race | Workers | Changes / worker-year | Never changed (10+ yrs) | Kinds held (median / most) | Median months: farming | building | woodcutting | mining | crafts* |
+Each seed is reproducible within one process since the land preference pool became per world
+(before, a second seed in the same test run started from a half-used pool and played out
+differently).
+
+| Seed | Race | Workers | Changes / worker-year | Never changed (10+ yrs) | Kinds held (median / most) | Median months: farming | fishing | building | woodcutting | mining |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Elizabeth | 11190 | 0.29 | 15 % | 3 / 13 | 88 | 2 | 4 | 1 | 3-4 |
-| 1 | Dalia | 474 | 0.52 | 24 % | 4 / 11 | 11 | 2 | 9 | 7 | 1-3 |
-| 1 | Ephoreans | 100 | 0.64 | 33 % | 5 / 11 | 6 | 2 | 3 | 12 | 1 |
-| 1 | Elsie | 212 | 0.05 | 57 % | 1 / 3 | (fishing 184) | 1 | - | - | - |
-| 2 | Valerian | 846 | 0.40 | 14 % | 5 / 14 | 38 | 2 | 5 | 8 | 1-2 |
-| 2 | Elara | 1429 | 0.21 | 23 % | 3 / 8 | 33 | 1 | 1 | - | 2-8 |
-| 2 | Altari | 1017 | 0.38 | 21 % | 4 / 12 | 37 | 2 | 9 | 9 | 1-2 |
-| 2 | Shalador | 2627 | 0.30 | 17 % | 3 / 9 | 35 | 2 | 4 | 6 | 1-3 |
-| 3 | Emery | 207 | 0.46 | 35 % | 3 / 7 | 5 | 2 | 10 | 11 | - |
-| 3 | Lachrymae | 2332 | 0.29 | 20 % | 3 / 10 | 42 | 1 | 2 | 3 | 2-4 |
-| 3 | Ewan | 674 | 0.49 | 25 % | 5 / 13 | 27 | 1 | 4 | 7 | 1-2 |
-| 3 | Serendia | 436 | 0.04 | 65 % | 1 / 5 | (fishing 157) | 1 | - | - | 3 |
-| 3 | Darla | 199 | 0.47 | 27 % | 4 / 12 | 8 | 2 | 10 | 17 | 1-6 |
+| 1 | Pellanor | 1673 | 0.31 | 11 % | 4 / 10 | 54 | 51 | 2 | 3 | 4 |
+| 1 | Dalia | 182 | 0.52 | 24 % | 5 / 14 | 13 | - | 2 | 6 | 11 |
+| 1 | Ephoreans | 27 | 1.10 | 33 % | 5 / 7 | 4 | - | 2 | 3 | 6 |
+| 1 | Elizabeth | 466 | 0.06 | 59 % | 1 / 4 | - | 142 | 1 | - | - |
+| 1 | Elsie | 213 | 0.04 | 62 % | 1 / 3 | - | 140 | 1 | - | - |
+| 2 | Shalador | 3944 | 0.23 | 29 % | 3 / 11 | 27 | 23 | 2 | 6 | 7 |
+| 2 | Daphne | 1844 | 0.33 | 8 % | 4 / 13 | 72 | 64 | 2 | 9 | 4 |
+| 2 | Altari | 351 | 0.35 | 21 % | 4 / 14 | 28 | - | 2 | 5 | 7 |
+| 2 | Valerian | 395 | 0.06 | 54 % | 1 / 5 | - | 56 | 1 | - | - |
+| 2 | Elara | 338 | 0.01 | 87 % | 1 / 2 | - | 209 | 1 | - | - |
+| 3 | Lachrymae | 2332 | 0.29 | 20 % | 3 / 10 | 42 | 42 | 1 | 2 | 3 |
+| 3 | Ewan | 674 | 0.49 | 25 % | 5 / 13 | 27 | 28 | 1 | 4 | 7 |
+| 3 | Emery | 207 | 0.46 | 35 % | 3 / 7 | 5 | - | 2 | 10 | 11 |
+| 3 | Darla | 199 | 0.47 | 27 % | 4 / 12 | 8 | - | 2 | 10 | 17 |
+| 3 | Serendia | 436 | 0.04 | 65 % | 1 / 5 | - | 157 | 1 | - | - |
 
-\* Crafts with many spells (toolmaker, leatherworker, potter, basket weaver, smith, smoker).
-Services (healer, guard, shaman, scribe) are mostly 3-8 months.
+Crafts (toolmaker, leatherworker, potter, basket weaver, smith) last 1-4 months in nearly every
+race; services (healer, guard, shaman) 3-8.
 
-What it shows, the same on every seed: food work lasts years in the big races (farming 27-88
-months), but building lasts 1-2 months, and crafts and woodcutting a few months. The commonest
-moves are a loop between farming, woodcutting and building (seed 1's biggest race: mining ->
-building 1087, building -> farming 961, farming -> woodcutting 814). Small races farm in short
-spells too (5-11 months), swapping with woodcutting and hunting. Two fishing races (Elsie,
-Serendia) barely change at all.
+What it shows, the same on every seed: land races keep their food workers for years (farming
+27-72 months in the big ones), but building lasts 1-2 months, woodcutting and mining a few, and
+crafts a few. The commonest moves are a loop between farming, woodcutting and building
+(Pellanor: farming -> woodcutting 956, woodcutting -> building 849, building -> farming 747).
+Small land races farm in short spells too (4-13 months), swapping with woodcutting, mining and
+hunting. Island fishing races (Elizabeth, Elsie, Valerian, Elara, Serendia) barely change:
+fishers stay, and only a few go building or scouting and come back.
+
+## Experience and callings (phase 2)
+
+Every person carries a `Profession` (`Races/Work/Profession.cs`): years of experience per kind of
+work. `ProfessionManager.MonthTick` (start of each month, before jobs change hands) gives every
+worker a month in the kind they did. Data in `Races/Work/professions.json`, checked against
+`trades.json` (`ProfessionCatalogue`):
+
+- **Levels** at a share of the kind's `masterYears`: Novice, Apprentice (1/12), Journeyman
+  (3/12), Skilled (7/12), Master (12/12). A woodcutter masters in 5 years, a smith in 15, a
+  wizard in 20; unlisted trades take 12.
+- **Related kinds** lend a share of their experience (smith -> weaponsmith 0.6, farming <->
+  herding 0.5, carpenter <-> building 0.4...): the effective experience is the larger of their
+  own and the best related share.
+- **Fading:** out of a kind for more than 2 years, experience fades 5 % a year; anyone who ever
+  reached Skilled keeps at least Journeyman.
+- **Calling:** the kind with most experience. Titled "<Level> <title>" ("Master Woodcutter",
+  "Journeyman Blacksmith"; a Novice is just "Farmer"); trades use their current trade title.
+
+On screen: character details show the calling and its years, what they're working as now if
+different, and the work they've done. The race dashboard has Work → Skill (average level
+multiplier, 1 = Journeyman) and Masters, a Skill section for each gathering kind (workers, skill,
+masters), and skill and masters on each trade's row.
+
+Phase 2 changes nothing in the simulation: the churn reports for seeds 1-3 are identical with and
+without it.

@@ -90,6 +90,8 @@ public class RaceManager
     public TownPlanner works;
     public TradeManager trades;
     public HealthManager health;
+    // Experience and callings of the race's workers (see ProfessionManager).
+    public ProfessionManager professions;
 
     // Every race in the world (set by CreateRaces), so races can meet and learn from each other.
     public IReadOnlyList<RaceManager> AllRaces { get; set; } = new List<RaceManager>();
@@ -156,6 +158,7 @@ public class RaceManager
         works = new TownPlanner();
         trades = new TradeManager(this);
         health = new HealthManager(this);
+        professions = new ProfessionManager(this);
 
         timeCounter.OnYearIncremented += OnYearIncremented;
         timeCounter.OnMonthIncremented += OnMonthIncremented;
@@ -199,6 +202,9 @@ public class RaceManager
         // only when their scouts do.
         explorationManager.Month();
         health.Month();
+
+        // The month just worked counts towards everyone's experience, before jobs change hands.
+        professions.MonthTick();
 
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();

@@ -716,6 +716,8 @@ public class CharacterFunctions
             new CounterStat("Work", "Hunters", V(raceManager.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.BonusFood), "lightgreen")),
             new CounterStat("Work", "Craftspeople", V(raceManager.trades?.CraftWorkers ?? 0, "lightgreen")),
             new CounterStat("Work", "Services", V(raceManager.trades?.ServiceWorkers ?? 0, "lightgreen")),
+            new CounterStat("Work", "Skill", V($"×{raceManager.professions?.AverageSkill ?? 0:0.00} (1 = journeyman)", "lightgreen")),
+            new CounterStat("Work", "Masters", V(raceManager.professions?.Masters ?? 0, "lightgreen")),
             new CounterStat("Work", "Not Workers", V(totalNotWorkers, "lightgreen")),
             new CounterStat("Work", "Jobs", V(totalJobs, yellow)),
             new CounterStat("Work", "Active Jobs", V(totalActiveJobs, yellow)),
@@ -761,6 +763,24 @@ public class CharacterFunctions
 
         stats.AddRange(SettlementStats(raceManager));
 
+        // Skill in each kind of work: the workers' average level multiplier and how many are masters.
+        // Gathering kinds have fixed rows; trades show theirs on their own row below.
+        ProfessionManager professions = raceManager.professions;
+        string Skill(string kind)
+        {
+            var s = professions?.Summary.FirstOrDefault(k => k.Kind == kind);
+            return s == null ? "" : $" · skill ×{s.AverageSkill:0.00}" + (s.Masters > 0 ? $", {s.Masters} master{(s.Masters == 1 ? "" : "s")}" : "");
+        }
+        if (professions != null)
+        {
+            foreach (string kind in ProfessionCatalogue.GatheringKinds)
+            {
+                var s = professions.Summary.FirstOrDefault(k => k.Kind == kind);
+                string title = professions.Catalogue.Title(professions.Catalogue.Kind(kind), tech);
+                stats.Add(new CounterStat("Skill", title, V(s == null ? "-" : s.Workers + Skill(kind), white)));
+            }
+        }
+
         // Every trade (the dashboard's rows are fixed, so all of them, by their first title): workers,
         // the title they go by now, and the share of users their good serves or of posts filled.
         TradeManager trades = raceManager.trades;
@@ -775,7 +795,8 @@ public class CharacterFunctions
                     float share = trades.Coverage.GetValueOrDefault(trade.IsCraft ? trade.Makes : trade.Id);
                     string title = trade.Title(tech);
                     value = trades.Workers(trade) + (title != trade.Titles[0].Name ? " " + title : "")
-                          + (trade.IsCraft ? $" ({trades.Catalogue.Good(trade.Makes).Name} {share:P0})" : $" ({share:P0} of posts)");
+                          + (trade.IsCraft ? $" ({trades.Catalogue.Good(trade.Makes).Name} {share:P0})" : $" ({share:P0} of posts)")
+                          + Skill(trade.Id);
                     color = share >= 0.9f ? lime : orange;
                 }
                 stats.Add(new CounterStat("Trades & Goods", trade.Titles[0].Name, V(value, color)));

@@ -8,6 +8,8 @@ public class Character
     public CharacterData Data;
     public FamilyRelations FamilyRelations;
     public LinkManager LinkManager;
+    // Experience in each kind of work and the calling it gives (see Profession).
+    public Profession Profession = new Profession();
     public TimeCounter timeCounter;
     // TimeCounter.totalDays of this character's most recent birth given; enforces BirthSpacingDays.
     public int LastBirthDay = int.MinValue / 2;

@@ -76,6 +76,11 @@ records. On seed 1, Dalia and Pellanor both worked (46, 57). Now the claim is fi
   (`ExplorationManager.ResourceSite`), and no settlement is founded on another race's land (`CanSettle`).
 - Claims are never given up or taken. Taking land is for war, later.
 
+Seed 1 at Y200, before -> after: Pellanor 17.6k and 25 settlements -> 18.5k and 21. Elizabeth 11.4k and 16 -> 2.2k and 7. Elizabeth's
+land touches no other race's (its spawn is 52 tiles from Pellanor's) and it keeps its ore seam. The
+drop comes from the shared random stream: other races' changes reshuffle its weather, plagues and
+technology rolls, and its growth swings widely with them (under 2k before travel-and-reach).
+
 ## Knock-on fixes
 
 Bigger reach broke three things that had only worked because land ran out fast. All three are in

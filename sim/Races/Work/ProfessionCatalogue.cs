@@ -36,6 +36,10 @@ public class ProfessionCatalogue
     [JsonProperty("fadeAfterYears")] public float FadeAfterYears = 2f;
     [JsonProperty("fadePerYear")] public float FadePerYear = 0.05f;
     [JsonProperty("keepLevel")] public string KeepLevelId = "journeyman";
+    // The average multiplier (and practice) of a typical seasoned workforce, which the old balance
+    // stands for: a worker's level is divided by it, so skill is balance-neutral for such a race.
+    [JsonProperty("balanceMultiplier")] public float BalanceMultiplier = 1f;
+    [JsonProperty("balancePractice")] public float BalancePractice = 1f;
     [JsonProperty("levels")] public List<ProfessionLevel> Levels = new List<ProfessionLevel>();
     [JsonProperty("kinds")] public List<ProfessionKind> Kinds = new List<ProfessionKind>();
 
@@ -103,6 +107,7 @@ public class ProfessionCatalogue
         catalogue.KeepLevel = catalogue.Levels.FindIndex(l => l.Id == catalogue.KeepLevelId);
         if (catalogue.KeepLevel < 0) throw new InvalidDataException($"professions: unknown keepLevel '{catalogue.KeepLevelId}'");
         if (catalogue.DefaultMasterYears <= 0) throw new InvalidDataException("professions: defaultMasterYears must be positive");
+        if (catalogue.BalanceMultiplier <= 0 || catalogue.BalancePractice <= 0) throw new InvalidDataException("professions: balance values must be positive");
 
         bool Known(string id) => GatheringKinds.Contains(id) || trades.Trade(id) != null;
 

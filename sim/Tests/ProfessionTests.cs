@@ -146,13 +146,14 @@ public class SkillTests
     {
         var race = Race();
         var job = new Job("farm", GameResource.MainFood, 100, 0, null);
-        Assert.Equal(100, ResourceManager.JobYield(job, race.technology)); // nobody on it: as a Journeyman
+        // Against the old balance (a typical workforce at x1.1): nobody on it counts as a Journeyman.
+        Assert.Equal(91, ResourceManager.JobYield(job, race.technology));
 
         job.AssignedCharacter = Worker(race, "farming", 0);
-        Assert.Equal(80, ResourceManager.JobYield(job, race.technology));
+        Assert.Equal(73, ResourceManager.JobYield(job, race.technology));   // 0.8 / 1.1
         job.AssignedCharacter = Worker(race, "farming", 16); // farming masters in 16 years
-        Assert.Equal(130, ResourceManager.JobYield(job, race.technology));
-        Assert.Equal(1.5f, race.professions.Practice(job));
+        Assert.Equal(118, ResourceManager.JobYield(job, race.technology));  // 1.3 / 1.1
+        Assert.Equal(1.5f / 1.15f, race.professions.Practice(job), 4);
     }
 
     [Fact]
@@ -161,8 +162,8 @@ public class SkillTests
         var race = Race();
         var smith = Worker(race, "smith", 15);
         var farm = new Job("farm", GameResource.MainFood, 100, 0, null) { AssignedCharacter = smith };
-        Assert.Equal(0.8f, race.professions.Skill(farm));
+        Assert.Equal(0.8f / 1.1f, race.professions.Skill(farm), 4);
         var forge = new Job("forge", GameResource.Craft, 0, 10, null) { Trade = TradeCatalogue.Standard.Trade("smith"), AssignedCharacter = smith };
-        Assert.Equal(1.3f, race.professions.Skill(forge));
+        Assert.Equal(1.3f / 1.1f, race.professions.Skill(forge), 4);
     }
 }

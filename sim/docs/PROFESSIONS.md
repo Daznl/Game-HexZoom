@@ -115,3 +115,15 @@ No hunger in any race. Big land races land near the old balance; small races and
 races, whose workers stay in one job for decades, gain the most. Whether skill should make races
 more productive overall, or be balance-neutral (old balance = a typical skilled workforce), is
 for the owner to decide.
+
+**Owner's answer (2026-10-09): keep skill balance-neutral.** `balanceMultiplier` 1.1 and
+`balancePractice` 1.15 in `professions.json`: a worker gives their level's multiplier over these,
+so a typical seasoned workforce produces as before (Novice 0.73, Master 1.18 of the old output;
+the Master/Novice ratio is still 1.3/0.8).
+
+First check, seed 1, 200 years, Y199 (before phase 3 -> neutral): Pellanor 13,832 -> 19,414
+(skill x1.07), Dalia 1,638 -> 1,166, Ephoreans 93 -> 495, Elizabeth 379 -> 13,166, Elsie 210 ->
+846; 16 hunger deaths in Dalia over the run, none before. So neutral output did **not** bring the
+populations back on this seed. A single seed diverges a lot from small changes (Elizabeth was
+5,119 with the non-neutral version), so this needs seeds 2-3 and a look at why the island races
+break out (Elizabeth gains farmland late in both runs) before phase 4 builds on it.

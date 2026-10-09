@@ -4,6 +4,9 @@
   "fadeAfterYears": 2,
   "fadePerYear": 0.05,
   "keepLevel": "journeyman",
+  "_balance": "The old balance stands for a typical seasoned workforce: what a worker gives is their level's multiplier (and practice) divided by these, so a race whose workers average x1.1 produces as before. Owner's choice 2026-10-09: skill is balance-neutral.",
+  "balanceMultiplier": 1.1,
+  "balancePractice": 1.15,
   "levels": [
     { "id": "novice",     "name": "Novice",     "atShare": 0,      "multiplier": 0.8,  "practice": 0.8 },
     { "id": "apprentice", "name": "Apprentice", "atShare": 0.0833, "multiplier": 0.9,  "practice": 0.9 },

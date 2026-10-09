@@ -64,11 +64,13 @@ public class ProfessionManager
         return worker == null ? null : Catalogue.Levels[worker.Profession.CurrentLevel(WorkKind.Of(job), Month, Catalogue)];
     }
 
-    // What the worker on the job gathers, makes, serves or builds against a Journeyman (0.8-1.3).
-    public float Skill(Job job) => LevelOn(job)?.Multiplier ?? 1f;
+    // What the worker on the job gathers, makes, serves or builds against the old balance: their
+    // level's multiplier (0.8 Novice to 1.3 Master) over a typical workforce's (balanceMultiplier).
+    // A job nobody holds is reckoned at Journeyman.
+    public float Skill(Job job) => (LevelOn(job)?.Multiplier ?? 1f) / Catalogue.BalanceMultiplier;
 
-    // How much their day teaches towards technologies against a Journeyman.
-    public float Practice(Job job) => LevelOn(job)?.Practice ?? 1f;
+    // How much their day teaches towards technologies, the same way (0.8 Novice to 1.5 Master).
+    public float Practice(Job job) => (LevelOn(job)?.Practice ?? 1f) / Catalogue.BalancePractice;
 
     // For code that may run without a race's professions (tests, old saves): 1 = Journeyman.
     public static float SkillOf(RaceManager race, Job job) => race?.professions?.Skill(job) ?? 1f;

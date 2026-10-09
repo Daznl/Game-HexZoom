@@ -72,7 +72,12 @@ public class BuildingManager
 
         foreach (Construction construction in town.constructionsInProgress)
         {
-            int builders = construction.jobs.Count(job => job.AssignedCharacter != null);
+            // Each builder counts by their skill (see ProfessionManager.Skill).
+            float builders = 0f;
+            foreach (Job job in construction.jobs)
+            {
+                if (job.AssignedCharacter != null) builders += ProfessionManager.SkillOf(raceManager, job);
+            }
             int work = (int)System.Math.Round(builders * raceManager.raceProperties.Stamina
                                               * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
             int done = PayForWork(ref raceManager.resourceManager.resourceStruct, construction, work);

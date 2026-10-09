@@ -172,19 +172,21 @@ public class TechnologyManager
     {
         foreach (Job job in Race.jobManager.activeJobs)
         {
+            // A skilled worker's day teaches more: 0.8 for a Novice to 1.5 for a Master (see ProfessionManager.Practice).
+            float practice = Race.professions?.Practice(job) ?? 1f;
             if (job.Trade != null)
             {
-                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints * SpecialistFactor, TradeEras(job.Trade));
+                if (job.Trade.Activity.HasValue) AddActivity(job.Trade.Activity.Value, job.Trade.ActivityPoints * SpecialistFactor * practice, TradeEras(job.Trade));
                 // Merchants and carters travel.
                 if (job.Trade.ExplorePoints > 0) AddActivity(TechActivity.Explore, job.Trade.ExplorePoints);
                 continue;
             }
             TechActivity? activity = ActivityFor(job.ResourceType);
             if (!activity.HasValue) continue;
-            if (job.ResourceType == GameResource.Builder) AddActivity(activity.Value, 1f, BuilderEras(job.Building));
-            else AddActivity(activity.Value, 1f);
+            if (job.ResourceType == GameResource.Builder) AddActivity(activity.Value, practice, BuilderEras(job.Building));
+            else AddActivity(activity.Value, practice);
             // Rare ore is still ore: its miners learn about ore too.
-            if (job.ResourceType == GameResource.BonusOre) AddActivity(TechActivity.Ore, 1f);
+            if (job.ResourceType == GameResource.BonusOre) AddActivity(TechActivity.Ore, practice);
             // Fishers go out on the water.
             if (job.ResourceType == GameResource.Fish) AddActivity(TechActivity.Explore, ExplorePerFisher);
         }

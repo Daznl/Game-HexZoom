@@ -201,14 +201,15 @@ public class ResourceManager
         // so nothing is drained here.
         resourceStruct.WoodConsumptionRate = 0;
     }
-    // Output of one job after technology bonuses.
+    // Output of one job after technology bonuses and its worker's skill.
     public static int JobYield(Job job, TechnologyManager tech)
     {
         if (tech == null) return job.ResourcesGathered;
-        return Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech));
+        return Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech), ProfessionManager.SkillOf(tech.Race, job));
     }
 
-    private static int Yield(int gathered, float bonus) => (int)Math.Round(gathered * Math.Max(0f, 1f + bonus));
+    // A skilled worker brings in more (see ProfessionManager.Skill: 0.8 for a Novice to 1.3 for a Master).
+    private static int Yield(int gathered, float bonus, float skill) => (int)Math.Round(gathered * Math.Max(0f, 1f + bonus) * skill);
 
     // The technology (and goods) bonus on one kind of job's output.
     public static float YieldBonus(GameResource resource, TechnologyManager tech)
@@ -252,7 +253,7 @@ public class ResourceManager
             {
                 int kind = (int)job.ResourceType;
                 bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
-                gathered = Yield(gathered, bonuses[kind].Value);
+                gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
             }
             switch (job.ResourceType)
             {

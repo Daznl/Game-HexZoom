@@ -86,8 +86,14 @@ public class TradeManager
 
         foreach (var (trade, list) in jobs)
         {
-            int workers = list.Count(j => j.AssignedCharacter != null);
-            if (workers == 0) continue;
+            // Each worker counts by their skill: a Master makes (or serves) 1.3 times a Journeyman's
+            // share, from 1.3 times the materials; a Novice 0.8 (see ProfessionManager.Skill).
+            float workers = 0f;
+            foreach (Job job in list)
+            {
+                if (job.AssignedCharacter != null) workers += ProfessionManager.SkillOf(race, job);
+            }
+            if (workers <= 0) continue;
             // As many as the materials in store allow get to work today.
             float working = workers;
             foreach (var (material, amount) in trade.Inputs) working = Math.Min(working, (float)Math.Floor(Available(material) / amount));

@@ -77,3 +77,41 @@ masters), and skill and masters on each trade's row.
 
 Phase 2 changes nothing in the simulation: the churn reports for seeds 1-3 are identical with and
 without it.
+
+## Skill counts (phase 3)
+
+A worker's level in the kind of work they're doing now (not their calling) multiplies what they
+do, from the `multiplier` per level (Novice 0.8, Apprentice 0.9, Journeyman 1.0, Skilled 1.15,
+Master 1.3) via `ProfessionManager.Skill(job)`:
+- **Gathering:** `ResourceManager.JobYield` and the daily production rates.
+- **Crafts and services:** `TradeManager.Day` counts each worker by skill, so a Master makes
+  1.3 shares of goods (from 1.3 shares of material) and a service post held by a Master covers
+  1.3 posts' worth (capped at full coverage).
+- **Building:** `BuildingManager.ProgressBuilding` counts each builder by skill.
+- **Practice towards technologies:** `TechnologyManager.RecordDay` multiplies each worker's
+  day by the level's `practice` (Novice 0.8 ... Skilled 1.2, Master 1.5).
+
+A smith farming during a famine farms as a Novice farmer (or better, through related kinds).
+The level is looked up once a month per person (`Profession.CurrentLevel`).
+
+The timeline has `skill%` (average multiplier of workers, 100 = Journeyman) and `masters`.
+
+### Tuning (open)
+
+With the first `masterYears` (farming 8, woodcutting 5) races outgrew the old balance: average
+skill settled at x1.08-1.20, idleness rose in big races and populations jumped. Mastery in the
+gathering kinds now takes longer (farming, herding, fishing 16; hunting, mining 12; building 15;
+woodcutting, scouting 8). Seed 1, 200 years, before -> after:
+
+| Race | Pop Y199 before | after | Avg skill after |
+|---|---|---|---|
+| Pellanor | 13,832 | 16,648 | x1.07 |
+| Dalia | 1,638 | 1,181 | x1.09 |
+| Ephoreans | 93 | 343 | x1.17 |
+| Elizabeth (island) | 379 | 5,119 | x1.00 |
+| Elsie (island) | 210 | 3,825 | x1.13 |
+
+No hunger in any race. Big land races land near the old balance; small races and fishing
+races, whose workers stay in one job for decades, gain the most. Whether skill should make races
+more productive overall, or be balance-neutral (old balance = a typical skilled workforce), is
+for the owner to decide.

@@ -10,8 +10,10 @@ public class ProfessionLevel
     [JsonProperty("name")] public string Name;
     // Reached at this share of the kind's masterYears.
     [JsonProperty("atShare")] public float AtShare;
-    // What a worker at this level gives against a Journeyman (from phase 3).
+    // What a worker at this level gathers, makes, serves or builds against a Journeyman.
     [JsonProperty("multiplier")] public float Multiplier = 1f;
+    // How much their working day teaches towards technologies, against a Journeyman.
+    [JsonProperty("practice")] public float Practice = 1f;
 }
 
 public class ProfessionKind
@@ -62,7 +64,8 @@ public class ProfessionCatalogue
     {
         for (int i = Levels.Count - 1; i > 0; i--)
         {
-            if (years >= YearsFor(kind, i)) return i;
+            // A little slack: twelve monthly steps of 1/12 fall just short of a whole year in floats.
+            if (years + 0.001f >= YearsFor(kind, i)) return i;
         }
         return 0;
     }

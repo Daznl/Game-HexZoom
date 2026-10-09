@@ -33,6 +33,7 @@ public class Profession
         skill.Years = Faded(skill, def, month - 1, catalogue) + 1f / 12f;
         skill.LastMonth = month;
         skill.BestLevel = Math.Max(skill.BestLevel, catalogue.LevelFor(def, skill.Years));
+        cachedMonth = int.MinValue;
     }
 
     // Own experience in the kind today, after any fading.
@@ -56,6 +57,22 @@ public class Profession
 
     public int Level(string kind, int month, ProfessionCatalogue catalogue) =>
         catalogue.LevelFor(catalogue.Kind(kind), EffectiveYears(kind, month, catalogue));
+
+    // Level asked for every working day: kept for the month, per kind (it only changes monthly).
+    private string cachedKind;
+    private int cachedMonth = int.MinValue;
+    private int cachedLevel;
+
+    public int CurrentLevel(string kind, int month, ProfessionCatalogue catalogue)
+    {
+        if (kind != cachedKind || month != cachedMonth)
+        {
+            cachedLevel = Level(kind, month, catalogue);
+            cachedKind = kind;
+            cachedMonth = month;
+        }
+        return cachedLevel;
+    }
 
     // The kind they have most experience in (null before any).
     public string Calling(int month, ProfessionCatalogue catalogue)

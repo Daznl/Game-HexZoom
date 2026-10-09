@@ -50,16 +50,16 @@ public class ProfessionTests
     [Fact]
     public void Experience_Climbs_Through_The_Levels_At_The_Kinds_Pace()
     {
-        // Smiths master in 15 years, woodcutters in 5.
+        // Smiths master in 15 years, woodcutters in 8.
         var smith = new Profession();
         WorkMonths(smith, "smith", 0, 12 * 5);
         var cutter = new Profession();
-        WorkMonths(cutter, "woodcutting", 0, 12 * 5);
+        WorkMonths(cutter, "woodcutting", 0, 12 * 8);
 
         Assert.Equal(5f, smith.Years("smith", 60, Catalogue), 3);
         Assert.Equal(LevelIndex("journeyman"), smith.Level("smith", 60, Catalogue));
-        Assert.Equal(Catalogue.MasterLevel, cutter.Level("woodcutting", 60, Catalogue));
-        Assert.Equal("Master Woodcutter", cutter.Title(60, Catalogue, null));
+        Assert.Equal(Catalogue.MasterLevel, cutter.Level("woodcutting", 96, Catalogue));
+        Assert.Equal("Master Woodcutter", cutter.Title(96, Catalogue, null));
 
         var novice = new Profession();
         WorkMonths(novice, "farming", 0, 3);
@@ -113,5 +113,56 @@ public class ProfessionTests
         Assert.Equal(0f, p.Years("weaponsmith", month, Catalogue));
         Assert.Equal(6f, p.EffectiveYears("weaponsmith", month, Catalogue), 2);   // smith -> weaponsmith 0.6
         Assert.Equal(LevelIndex("journeyman"), p.Level("weaponsmith", month, Catalogue)); // skilled at 8.75 of 15
+    }
+}
+
+// Skill counts (phase 3): a worker's level changes what their job gives.
+public class SkillTests
+{
+    private static RaceManager Race()
+    {
+        RaceProgression.Compat.Rng.InitState(1);
+        var previous = RaceProgression.Compat.Debug.Sink;
+        RaceProgression.Compat.Debug.Sink = (level, message) => { };
+        try
+        {
+            var races = new RaceSystem(TestWorld.LoadedGameManager(), new TimeCounter());
+            races.CreateRaces.CreateRacesStart();
+            return races.RaceDataHolder.raceManagersList.First(r => r.jobManager?.Jobs != null && r.technology != null);
+        }
+        finally { RaceProgression.Compat.Debug.Sink = previous; }
+    }
+
+    private static Character Worker(RaceManager race, string kind, int years)
+    {
+        var c = new Character(race, null, null, race.timeCounter);
+        int month = race.professions.Month;
+        for (int m = month - years * 12; m < month; m++) c.Profession.Work(kind, m, race.professions.Catalogue);
+        return c;
+    }
+
+    [Fact]
+    public void A_master_gathers_more_than_a_novice()
+    {
+        var race = Race();
+        var job = new Job("farm", GameResource.MainFood, 100, 0, null);
+        Assert.Equal(100, ResourceManager.JobYield(job, race.technology)); // nobody on it: as a Journeyman
+
+        job.AssignedCharacter = Worker(race, "farming", 0);
+        Assert.Equal(80, ResourceManager.JobYield(job, race.technology));
+        job.AssignedCharacter = Worker(race, "farming", 16); // farming masters in 16 years
+        Assert.Equal(130, ResourceManager.JobYield(job, race.technology));
+        Assert.Equal(1.5f, race.professions.Practice(job));
+    }
+
+    [Fact]
+    public void Skill_follows_the_kind_of_work_not_the_person()
+    {
+        var race = Race();
+        var smith = Worker(race, "smith", 15);
+        var farm = new Job("farm", GameResource.MainFood, 100, 0, null) { AssignedCharacter = smith };
+        Assert.Equal(0.8f, race.professions.Skill(farm));
+        var forge = new Job("forge", GameResource.Craft, 0, 10, null) { Trade = TradeCatalogue.Standard.Trade("smith"), AssignedCharacter = smith };
+        Assert.Equal(1.3f, race.professions.Skill(forge));
     }
 }

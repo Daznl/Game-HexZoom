@@ -35,6 +35,8 @@ public class TimelineRecorder
         new Metric("crafts",    MetricKind.Level,      r => r.trades?.CraftWorkers ?? 0),
         new Metric("services",  MetricKind.Level,      r => r.trades?.ServiceWorkers ?? 0),
         new Metric("smiths",    MetricKind.MonthlyMax, r => r.trades?.Workers("smith") ?? 0),
+        new Metric("skill%",    MetricKind.MonthlyMean, r => 100f * (r.professions?.AverageSkill ?? 0)),
+        new Metric("masters",   MetricKind.Level,      r => r.professions?.Masters ?? 0),
         new Metric("exports",   MetricKind.Flow,       r => r.trades?.Exported ?? 0),
         new Metric("imports",   MetricKind.Flow,       r => r.trades?.Imported ?? 0),
         new Metric("tools%",    MetricKind.MonthlyMean, r => 100f * (r.trades?.Coverage.GetValueOrDefault("tools") ?? 0)),

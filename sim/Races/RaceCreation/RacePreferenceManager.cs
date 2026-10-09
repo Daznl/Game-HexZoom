@@ -8,7 +8,9 @@ using static RacePreference;
 
 public class RacePreferenceManager
 {
-    private static List<RaceLandPreference> availableLandPreferences = Enum.GetValues(typeof(RaceLandPreference)).Cast<RaceLandPreference>().ToList();
+    // One pool per world (RaceSystem): a static one carried over into the next world in the same
+    // process, so a second run of a seed played out differently from the first.
+    private List<RaceLandPreference> availableLandPreferences = Enum.GetValues(typeof(RaceLandPreference)).Cast<RaceLandPreference>().ToList();
 
     public RaceLandPreference GetRandomLandPreference()
     {

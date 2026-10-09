@@ -2,7 +2,7 @@ using System.Linq;
 using Xunit;
 using static MapData;
 
-// The simulation shares static state (Rng, RacePreferenceManager's preference pool), so run tests one at a time.
+// The simulation shares static state (Rng), so run tests one at a time.
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 public class WorldImportTests

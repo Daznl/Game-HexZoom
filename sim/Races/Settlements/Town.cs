@@ -19,7 +19,7 @@ public class Town
     public bool OnRoad { get; set; }
 
     // What the settlement holds: food, wood, ore and rare stones, and what its workers bring in a
-    // day (see docs/SETTLEMENT_STORES_PLAN.md). A field, so it can be passed by ref.
+    // day (see docs/SETTLEMENT_STORES.md). A field, so it can be passed by ref.
     public ResourceStruct Store;
     // How well it is fed (see ResourceManager).
     public TownFood FoodState { get; } = new TownFood();

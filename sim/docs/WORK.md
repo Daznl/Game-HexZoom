@@ -16,7 +16,9 @@ with nothing to use them. Now:
 
 ## How many work in each trade (the realistic caps)
 
-Every month each trade is given a number of jobs (`TradeManager.Plan`):
+Every month each trade is given a number of jobs (`TradeManager.Plan`), in each settlement on its
+own: its people are the users, its store holds the materials and goods, its workshops the room
+(see [SETTLEMENT_STORES.md](SETTLEMENT_STORES.md)):
 
 - **Crafts** get as many as both of these allow:
   - *Materials*: last month's income of each input, plus 1/24 of any stockpile
@@ -60,7 +62,8 @@ Copper Working, which needs mining.
 ## Trade between races
 
 With Barter a race's **merchants** sell spare goods to races it has met that can't make enough
-for themselves (`SellToContacts`). Reach is 30% of the buyers' shortfall with Barter, 60% with
+for themselves (`SellToContacts`), settlement to settlement, the nearest short settlement first.
+Nothing is paid yet (stage 2, `WEALTH.md`). Reach is 30% of the buyers' shortfall with Barter, 60% with
 Currency, 100% with Trade Routes, times the share of merchant posts filled. What a race's traders
 can sell counts as demand for its crafters, so an ore-rich race keeps hundreds of smiths making
 tools for an ore-poor neighbour. Bulky or perishable goods (ale) aren't traded.

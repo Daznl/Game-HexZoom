@@ -471,7 +471,7 @@ public class JobManager
         
     }
 
-    // ---- Each settlement's own work (see docs/SETTLEMENT_STORES_PLAN.md) ----
+    // ---- Each settlement's own work (see docs/SETTLEMENT_STORES.md) ----
     // People take only the jobs of the settlement they live in: its land, its building sites, its
     // workshops. A job with no settlement (Town null) is open to anyone.
 

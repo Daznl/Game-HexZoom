@@ -7,7 +7,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 // Diagnostic: each settlement's people, work and store over a run (see
-// docs/SETTLEMENT_STORES_PLAN.md). Every STORES_EVERY years, for every race and settlement:
+// docs/SETTLEMENT_STORES.md). Every STORES_EVERY years, for every race and settlement:
 // people (homeless), idle, jobs open to them, food in store and the food outlook, hunger, wood,
 // ore and building sites. Writes race-progression/diagnostics/settlement-stores-seed<N>.txt.
 // Run with: dotnet test Tests -c Release --filter SettlementStoreMonitor --logger "console;verbosity=detailed"

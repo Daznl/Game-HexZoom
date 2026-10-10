@@ -26,14 +26,17 @@ a square kilometre, so houses have no tile or sprite; they belong to a town.
 
 1. **Crowded households split.** While a household has more people than its house sleeps, the
    youngest couple that isn't the household's eldest moves out with their children; failing that,
-   the eldest grown single. They become a homeless household.
-2. **Empty houses are filled**: homeless households (largest first, smallest house that fits), then
-   couples living with family who want their own home.
-3. **New houses are started** for every homeless household, and, while wood is plentiful (2 houses'
-   worth in store beyond what open sites owe), for couples waiting to move out. Lone founders don't
-   count; they pair up. Each house is the roomiest type the race knows and can get materials for: the
-   store covers it, or the race gathers the material and no site is already stalled waiting for it.
-   New houses go to the town with the fewest. **There is no cap.**
+   the eldest grown single. They become a homeless household, still of the settlement they lived in.
+2. **Empty houses are filled**: homeless households take a house in their own settlement (largest
+   first, smallest house that fits), then couples living with family who want their own home (in
+   any settlement).
+3. **New houses are started** for every homeless household, in its own settlement, and, while some
+   settlement has wood plentiful (2 houses' worth in store beyond what its sites owe), for couples
+   waiting to move out, in the settlement with most room. Lone founders don't count; they pair up.
+   Each house is the roomiest type the race knows and the settlement can get materials for: its
+   store covers it, or its people gather the material and none of its sites is already stalled
+   waiting for it. Builders build in any settlement; each site pays from its own settlement's store
+   (see [SETTLEMENT_STORES.md](SETTLEMENT_STORES.md)). **There is no cap.**
 4. **Builder jobs** are matched to the sites (below), and wood or ore gathering is raised while a
    site needs it (1.5 while stalled, 1.0 while building).
 

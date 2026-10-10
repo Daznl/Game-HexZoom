@@ -220,7 +220,7 @@ public class RaceManager
         trades.Month();
         jobManager.CalculateJobPriority(this);
 
-        // People work for the settlement they live in (see docs/SETTLEMENT_STORES_PLAN.md).
+        // People work for the settlement they live in (see docs/SETTLEMENT_STORES.md).
         jobManager.LeaveOtherSettlementsWork(this);
         jobManager.AssignJobsToUnemployed(this);
 

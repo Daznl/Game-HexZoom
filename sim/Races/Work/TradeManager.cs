@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 // A race's trades: crafters who turn materials into goods, and services such as healers and guards.
-// Each settlement runs its own (see docs/SETTLEMENT_STORES_PLAN.md): its workshops' jobs go to its
+// Each settlement runs its own (see docs/SETTLEMENT_STORES.md): its workshops' jobs go to its
 // own people, its crafters work the materials in its store, and its goods serve its own people.
 //
 // Monthly, in each settlement, each trade is given as many jobs as it can use (see Plan):

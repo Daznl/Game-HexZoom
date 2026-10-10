@@ -57,9 +57,9 @@ settlements, `diagnostics/settlement-sites-seed<N>.txt`).
 
 Monthly, for ore, wood and rare stones (luxury):
 
-- **Wanted and not had:** what the trades wanted at their last plan beyond what they could have
-  (`TradeManager.Shortfall`), plus what stalled building sites still owe beyond the store, spread
-  over 6 months.
+- **Wanted and not had**, in each settlement: what its trades wanted at their last plan beyond
+  what they could have (`TradeManager.ShortfallIn`), plus what its stalled building sites still
+  owe beyond its store, spread over 6 months.
 - **Shortage** = wanted-and-not-had / (wanted-and-not-had + last month's income + 1), moving a
   quarter of the way to this month's figure each month. Shown in the timeline as `woodShort%`,
   `oreShort%`, `gemShort%`.
@@ -126,7 +126,7 @@ years below half the population it rose at.
 | 5 | Great City | 1,000 | Guilds or Feudalism | 3,000 | 8 |
 
 The capital (the race's first settlement) is comfortable at 1.5x; Roads add 25 %. The homeless
-count as living in the capital.
+count in the settlement they last lived in.
 
 **Over the comfortable size** (`over` = people / comfortable size), from 1 upwards:
 

@@ -6,7 +6,7 @@ using static BuildingManager;
 
 // A race's food and materials. Each settlement keeps its own store (Town.Store) and is fed from
 // it (Town.FoodState): its workers bring in what its land gives, its people eat from it, and it
-// goes hungry on its own (see docs/SETTLEMENT_STORES_PLAN.md). The season, the yearly harvest and
+// goes hungry on its own (see docs/SETTLEMENT_STORES.md). The season, the yearly harvest and
 // droughts are the race's, as is the weather. The race-wide figures here (Totals, UnfedFraction,
 // FoodOutlook...) add up or average its settlements, for the screens and the monitors.
 public class ResourceManager

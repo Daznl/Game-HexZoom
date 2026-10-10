@@ -44,9 +44,9 @@ This is then multiplied by:
   (camp 40, village 120, town 400, city 1200, great city 3000; x1.5 for the capital, see
   [EXPLORATION_AND_SETTLEMENTS.md](EXPLORATION_AND_SETTLEMENTS.md)); beyond it illness rises in step:
   x2 at twice the size, up to x3. `sanitation` raises the healthy size (Wells +50 %, Sanitation
-  +100 %). People without a house count towards the capital. (Until 2026-10-07 every town was
+  +100 %). People without a house count in the settlement they last lived in. (Until 2026-10-07 every town was
   healthy up to 200 people, and each doubling beyond that added half again.)
-- **Hunger**: x2 while food is short.
+- **Hunger**: x2 in a settlement while its food is short.
 
 ### Epidemics
 

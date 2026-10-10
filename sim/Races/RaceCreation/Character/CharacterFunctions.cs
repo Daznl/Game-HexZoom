@@ -324,6 +324,11 @@ public class CharacterFunctions
             return V($"{t.Name} ({Settlements.Tier(t).Name.ToLowerInvariant()}) {Settlements.People(t, race)}/{Settlements.ComfortableSize(t, race)}", over > 1f ? "red" : over > 0.8f ? "orange" : "lime");
         }
         Town crowded = towns.OrderByDescending(t => race.TownCrowding.GetValueOrDefault(t)).First();
+        Town capital = race.buildingManager.StartingTown;
+        var hungry = towns.Where(t => t.FoodState.UnfedFraction > 0).ToList();
+        // Days the settlement's store would feed its people (settlements with people only).
+        float DaysOfFood(Town t) => t.Store.Food / (float)System.Math.Max(1, t.FoodState.People * race.raceProperties.FoodConsumption);
+        Town leanest = towns.Where(t => t.FoodState.People > 0).DefaultIfEmpty(capital).OrderBy(DaysOfFood).First();
         Town newest = towns.OrderByDescending(t => t.FoundedYear).First();
         ExplorationManager exploration = race.explorationManager;
         var parties = exploration.expeditionManager.expeditions;
@@ -352,6 +357,10 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Being Built", V(string.Join(", ", HousingPlanner.Sites(race).Where(s => !s.building.Definition.IsHouse)
                                                                   .GroupBy(s => s.building.Definition.Name).Take(3).Select(g => g.Count() == 1 ? g.Key : $"{g.Key} x{g.Count()}")) is { Length: > 0 } b ? b : "-", "#FFFFFF")),
             new CounterStat("Settlements", "Food Lost", V($"{1f - race.crowdingFoodFactor:P0} to crowding", race.crowdingFoodFactor < 0.99f ? "red" : "lime")),
+            // Each settlement keeps its own store and goes hungry on its own.
+            new CounterStat("Settlements", "Hungry", hungry.Count == 0 ? V("none", "lime") : V(string.Join(", ", hungry.Take(3).Select(t => t.Name)) + (hungry.Count > 3 ? $" +{hungry.Count - 3}" : ""), "red")),
+            new CounterStat("Settlements", "Least Food", V($"{leanest.Name}: {DaysOfFood(leanest):0} days", DaysOfFood(leanest) < 30 ? "red" : DaysOfFood(leanest) < 180 ? "orange" : "lime")),
+            new CounterStat("Settlements", "Capital Store", V($"food {capital.Store.Food:N0}, wood {BuildingMaterial.Stock(capital.Store, BuildingMaterial.Wood):N0}, ore {BuildingMaterial.Stock(capital.Store, BuildingMaterial.Ore):N0}", "#FFFFFF")),
             new CounterStat("Settlements", "Scouts", scouts),
             new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),
             new CounterStat("Settlements", "Known Land", V($"{exploration.accessibleBlocks.ExploredBlocks.Count} tiles", "#FFFFFF")),

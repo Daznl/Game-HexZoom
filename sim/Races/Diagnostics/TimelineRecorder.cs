@@ -58,6 +58,7 @@ public class TimelineRecorder
         new Metric("foodProd",  MetricKind.MonthlyMean,     r => r.resourceManager.Totals.FoodProductionRate),
         new Metric("foodUse",   MetricKind.MonthlyMean,     r => r.resourceManager.Totals.FoodConsumptionRate),
         new Metric("unfed%",    MetricKind.MonthlyMax, r => r.resourceManager.UnfedFraction * 100f),
+        new Metric("hungryTowns", MetricKind.MonthlyMax, r => r.buildingManager.AllTowns.Count(t => t.FoodState.UnfedFraction > 0)),
         new Metric("outlook%",  MetricKind.MonthlyMean, r => r.resourceManager.FoodOutlook * 100f),
         new Metric("birthMod%", MetricKind.MonthlyMean, r => r.birthModifier * 100f),
         new Metric("workBirth%", MetricKind.MonthlyMean, r => r.workBirthModifier * 100f),
@@ -124,6 +125,9 @@ public class TimelineRecorder
         internal HashSet<string> Trades = new HashSet<string>();
         internal string Disaster;
         internal int OutbreaksSeen;
+        // Settlements that went hungry this year and last (each feeds itself from its own store).
+        internal HashSet<string> HungryTowns = new HashSet<string>();
+        internal HashSet<string> HungryLastYear = new HashSet<string>();
         internal int ExplorationEventsSeen;
     }
 
@@ -175,6 +179,10 @@ public class TimelineRecorder
             if (!t.Race.hasSpawnedInitialCharacters || t.ExtinctYear != null) continue;
             if (t.MonthExtremes == null) t.MonthExtremes = NewExtremes();
             t.Months++;
+            foreach (Town town in t.Race.buildingManager.AllTowns)
+            {
+                if (town.FoodState.UnfedFraction > 0) t.HungryTowns.Add(town.Name);
+            }
             for (int i = 0; i < Metrics.Count; i++)
             {
                 var m = Metrics[i];
@@ -246,6 +254,12 @@ public class TimelineRecorder
             bool hasCompanies = (r.housing?.Builders.Companies.Count ?? 0) > 0;
             if (hasCompanies && !t.HadCompanies) t.Events.Add(new Event(year, "building companies"));
             t.HadCompanies |= hasCompanies;
+
+            // A settlement going hungry while its sisters eat (only a race with more than one).
+            var newlyHungry = t.HungryTowns.Where(n => !t.HungryLastYear.Contains(n)).ToList();
+            if (newlyHungry.Count > 0 && towns > 1 && t.HungryTowns.Count < towns) t.Events.Add(new Event(year, "HUNGER " + string.Join(",", newlyHungry)));
+            (t.HungryLastYear, t.HungryTowns) = (t.HungryTowns, t.HungryLastYear);
+            t.HungryTowns.Clear();
 
             string disaster = r.resourceManager.Disaster;
             if (disaster != null && disaster != t.Disaster) t.Events.Add(new Event(year, disaster.ToUpper()));

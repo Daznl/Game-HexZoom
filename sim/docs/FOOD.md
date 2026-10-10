@@ -5,11 +5,15 @@ technology (and new land) lets it grow more; and a drought can turn into a famin
 population eats nearly everything it produces. Code: `Races/RaceResourceManager/ResourceManager.cs`
 (storage, spoilage, harvests, births per food), `JobManager` (births per work, farm workers).
 
+Each settlement keeps its own food and is fed from it (`Town.Store`, `TownFood`; see
+[SETTLEMENT_STORES.md](SETTLEMENT_STORES.md)): everything below is worked out settlement by
+settlement, except the season, the harvest and droughts, which are the race's weather.
+
 ## Food doesn't keep forever
 
 - Stored food rots 2 % a month. Pottery, smoking, granaries and their trades slow that, but by at
   most 75 % (`MinSpoilageMultiplier`): food always rots a little.
-- A race can only store so much (`StorageCapacity`): a winter's worth (0.25 years of need) to begin
+- A settlement can only store so much (`StorageCapacity`): a winter's worth (0.25 years of need) to begin
   with, plus the `storage` effect of Basket Weaving (+0.05), Smoking & Drying (+0.1), Pottery (+0.1)
   and Granaries (+0.2), so about 0.7 years at best. Food beyond that rots at half a month
   (`OverflowSpoilage`). A new village always keeps at least 5000 (`MinStorage`), its founding store.
@@ -26,7 +30,8 @@ Other work (wood, ore) keeps the full bonus.
 
 - **Food outlook** (last 12 months' production against need, plus up to 0.125 for food in store):
   births are almost nil at 10 % spare and normal at 35 % (`BirthModifierFor`). So a race grows until
-  it eats nearly all it grows.
+  it eats nearly all it grows. A settlement whose outlook falls under 1.25 sends households to a
+  sister settlement whose land feeds it well (`Settlements.Migrate`).
 - **Work**: births are unchanged up to 10 % of workers idle, then fall to almost none at 55 %
   (`JobManager.BirthModifierForIdle`). Couples with no living to make wait. Shown as `workBirth%` on
   the timeline and "Birth (work)" on the dashboard.
@@ -45,8 +50,8 @@ the dashboard's Harvest row names them.
 
 ## Who farms
 
-Each month enough people are put on food to bring in 1.25x need (1.6x while the store is under half
-full). With food more than 15 % over that target, the least productive food workers move to open
+Each month, in each settlement, enough of its people are put on its fields to bring in 1.25x its
+need (1.6x while its store is under half full). With food more than 15 % over that target, the least productive food workers move to open
 work that isn't food (healers, crafts, builders), only as many as there is work for. When food is
 short, workers are taken from the least important work first (a woodcutter before a healer).
 

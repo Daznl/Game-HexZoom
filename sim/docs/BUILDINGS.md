@@ -18,10 +18,11 @@ fitting technology. The owner chose:
   Blacksmith's Forge 6. Each month `TradeManager.Plan` works out how many workers each trade wants
   (as before), records that in `TownPlanner.Wanted`, and opens only as many jobs as its finished
   buildings hold (`TownPlanner.Room`). Materials go only to the workers who have room.
-- **Building by need.** When a trade wants more workers than its buildings (finished and being
-  built) hold, `TownPlanner.Update` starts the best workplace for it that the race knows and can get
-  materials for (the one holding most workers). It goes to the settlement with the most people for
-  the room that trade already has there. Nothing is built for a post that rounds to no worker.
+- **Building by need.** Each settlement runs its own trades (see
+  [SETTLEMENT_STORES.md](SETTLEMENT_STORES.md)). When a settlement's trade wants more workers than
+  its buildings there (finished and being built) hold, `TownPlanner.Update` starts there the best
+  workplace for it that the race knows and the settlement can get materials for (the one holding
+  most workers), biggest settlements first. Nothing is built for a post that rounds to no worker.
 - **Civic buildings.** One of each to a settlement of at least the building's tier (a Meeting Hall in
   every village), biggest settlements first, once the technology is known. A building that
   `replaces` another (Stone Walls replace the Palisade) stops the older one being built there and
@@ -29,8 +30,9 @@ fitting technology. The owner chose:
 - **Effects** add to the race's modifiers (`TechnologyManager.Modifier` = technologies + goods and
   services + buildings), in proportion to the share of the race's people living in settlements that
   have the building.
-- **Building them.** Paid and built like houses: materials as the work goes (`BuildingMaterial`; ore
-  stands for stone), labour from the builders (`BuilderWorkforce`). Building sites other than houses
+- **Building them.** Paid and built like houses: materials as the work goes, from the settlement's
+  own store (`BuildingMaterial`; ore stands for stone), labour from the builders
+  (`BuilderWorkforce`), who build in any of the race's settlements. Building sites other than houses
   are limited to 1 + one per 12 builder jobs (`TownPlanner.BuildersPerSite`), and houses are staffed
   first, so families aren't left homeless while a temple goes up. Building a Smithy is building
   practice at Copper Working's era, as for houses (`TechnologyManager.BuilderEras`).

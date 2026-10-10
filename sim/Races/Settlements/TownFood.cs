@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 
 // One settlement's food: who it feeds, what its fields brought in, how well fed it is and what
-// that does to its people (see ResourceManager and docs/SETTLEMENT_STORES_PLAN.md). The food
+// that does to its people (see ResourceManager and docs/SETTLEMENT_STORES.md). The food
 // itself is in the settlement's store (Town.Store).
 public class TownFood
 {

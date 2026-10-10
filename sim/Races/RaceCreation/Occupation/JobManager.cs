@@ -22,6 +22,15 @@ public class Job
     // The building, for builder jobs (builders practise its technologies, see TechnologyManager).
     public BuildingDefinition Building;
 
+    // The holder's level on this job, asked for every working day (see ProfessionManager.LevelOn);
+    // kept until the month, the holder, their experience or the work changes.
+    internal ProfessionLevel CachedLevel;
+    internal Character CachedLevelHolder;
+    internal int CachedLevelMonth = int.MinValue;
+    internal int CachedLevelVersion;
+    internal GameResource CachedLevelResource;
+    internal TradeDefinition CachedLevelTrade;
+
     // Adjusted constructor
     public Job(/*int jobId,*/ string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)
     {
@@ -359,6 +368,23 @@ public class JobManager
         // Update character status
         raceManager.aliveCharacters.UnEmployed.Remove(character);
         raceManager.aliveCharacters.Employed.Add(character);
+    }
+
+    // The day's dead free their jobs here; they leave activeJobs in one pass at the end of the day's
+    // death rolls (see CharacterFunctions.HandleCharacterDeath), not one search per death. The
+    // character lists (Employed and the rest) are cleared there too.
+    public void FreeJobOfDead(Character character, Job job, HashSet<Job> freed)
+    {
+        character.Data.job = null;
+        job.AssignedCharacter = null;
+        freed.Add(job);
+        availableJobs.Add(job);
+    }
+
+    public void RemoveFreedJobs(HashSet<Job> freed)
+    {
+        if (freed.Count > 8) activeJobs.RemoveAll(freed.Contains);
+        else foreach (Job job in freed) activeJobs.Remove(job);
     }
 
     public void UnassignJob(RaceManager raceManager, Character character, Job jobToUnassign)

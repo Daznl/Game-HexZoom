@@ -233,6 +233,8 @@ public class ResourceManager
     // farmer feeds two or three people rather than ten.
     public static float FoodBonus(float bonus) => bonus > 0f ? bonus / (1f + bonus) : bonus;
 
+    private static readonly int ResourceKinds = Enum.GetValues(typeof(GameResource)).Length;
+
     public void CalculateResourceProductionRate(JobManager jobManager, TechnologyManager tech = null)
     {
         int totalFoodProduction = 0;
@@ -245,7 +247,7 @@ public class ResourceManager
         int totalLuxuryResourceProduction = 0;
 
         // The bonuses are the same for every job of a kind, so look them up once a day.
-        var bonuses = new float?[Enum.GetValues(typeof(GameResource)).Length];
+        var bonuses = new float?[ResourceKinds];
         foreach (Job job in jobManager.activeJobs)
         {
             int gathered = job.ResourcesGathered;

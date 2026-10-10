@@ -61,7 +61,20 @@ public class ProfessionManager
     private ProfessionLevel LevelOn(Job job)
     {
         Character worker = job.AssignedCharacter;
-        return worker == null ? null : Catalogue.Levels[worker.Profession.CurrentLevel(WorkKind.Of(job), Month, Catalogue)];
+        if (worker == null) return null;
+        int month = Month;
+        int version = Profession.Changes;
+        if (job.CachedLevelHolder != worker || job.CachedLevelMonth != month || job.CachedLevelVersion != version
+            || job.CachedLevelResource != job.ResourceType || job.CachedLevelTrade != job.Trade)
+        {
+            job.CachedLevel = Catalogue.Levels[worker.Profession.CurrentLevel(WorkKind.Of(job), month, Catalogue)];
+            job.CachedLevelHolder = worker;
+            job.CachedLevelMonth = month;
+            job.CachedLevelVersion = version;
+            job.CachedLevelResource = job.ResourceType;
+            job.CachedLevelTrade = job.Trade;
+        }
+        return job.CachedLevel;
     }
 
     // What the worker on the job gathers, makes, serves or builds against the old balance: their

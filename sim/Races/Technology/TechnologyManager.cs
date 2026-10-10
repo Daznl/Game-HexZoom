@@ -61,11 +61,17 @@ public class TechnologyManager
 
     // Lifetime activity totals, and today's (being counted) activity.
     public Dictionary<TechActivity, float> ActivityTotals { get; } = Enum.GetValues(typeof(TechActivity)).Cast<TechActivity>().ToDictionary(a => a, a => 0f);
-    private readonly Dictionary<TechActivity, float> today = Enum.GetValues(typeof(TechActivity)).Cast<TechActivity>().ToDictionary(a => a, a => 0f);
+    // Indexed by activity: these are added to for every worker every day, so arrays, not dictionaries.
+    private static readonly TechActivity[] Activities = (TechActivity[])Enum.GetValues(typeof(TechActivity));
+    private readonly float[] today = new float[Activities.Length];
     // Today's activity by the era it was done at: todayAt[activity][era].
-    private readonly Dictionary<TechActivity, float[]> todayAt = new Dictionary<TechActivity, float[]>();
+    private readonly float[][] todayAt = new float[Activities.Length][];
     // Per activity, a bit per era of the known technologies it teaches (see LineEras).
-    private readonly Dictionary<TechActivity, int> lineEras = new Dictionary<TechActivity, int>();
+    private readonly int[] lineEras = new int[Activities.Length];
+    // The eras of each trade and house being worked (see TradeEras, BuilderEras). They only change
+    // when a technology is learned, so they are kept until then.
+    private readonly Dictionary<TradeDefinition, int> tradeEras = new Dictionary<TradeDefinition, int>();
+    private readonly Dictionary<BuildingDefinition, int> builderEras = new Dictionary<BuildingDefinition, int>();
 
     // Races this race has met: its scouts reached their settlements or met their scouts (see
     // ExpeditionManager).
@@ -80,7 +86,7 @@ public class TechnologyManager
     {
         Race = race;
         Tree = tree ?? TechnologyTree.Standard;
-        foreach (TechActivity a in today.Keys) todayAt[a] = new float[Tree.Eras.Count];
+        for (int a = 0; a < Activities.Length; a++) todayAt[a] = new float[Tree.Eras.Count];
     }
 
     public bool Knows(string id) => known.Contains(id);
@@ -114,7 +120,7 @@ public class TechnologyManager
     }
 
     public int Population => Race?.aliveCharacters?.Characters.Count ?? 0;
-    public int Towns => Race?.buildingManager?.AllTowns.Count() ?? 0;
+    public int Towns => Race?.buildingManager?.TownCount ?? 0;
 
     // --- Activity recording ---
 
@@ -124,8 +130,8 @@ public class TechnologyManager
     // Work done at the given eras (a bit per era).
     public void AddActivity(TechActivity activity, float amount, int eras)
     {
-        today[activity] += amount;
-        float[] at = todayAt[activity];
+        today[(int)activity] += amount;
+        float[] at = todayAt[(int)activity];
         for (int era = 0; era < at.Length; era++)
         {
             if ((eras & (1 << era)) != 0) at[era] += amount;
@@ -140,7 +146,7 @@ public class TechnologyManager
     {
         if (activity is TechActivity.Community or TechActivity.Faith) return HeadcountEras;
         if (activity == TechActivity.Build) return 1;
-        return 1 | lineEras.GetValueOrDefault(activity);
+        return 1 | lineEras[(int)activity];
     }
 
     public int ErasOf(IEnumerable<string> techIds)
@@ -154,15 +160,24 @@ public class TechnologyManager
     }
 
     // A builder works at Primal and at the eras of the technologies their house needs.
-    public int BuilderEras(BuildingDefinition building) => 1 | (building == null ? 0 : ErasOf(building.Requires));
+    public int BuilderEras(BuildingDefinition building)
+    {
+        if (building == null) return 1;
+        if (!builderEras.TryGetValue(building, out int eras)) builderEras[building] = eras = 1 | ErasOf(building.Requires);
+        return eras;
+    }
 
     // A craftsperson or servant works at the eras of their trade's technologies they know
     // (Priest: Priesthood, Physician: Medicine).
-    public int TradeEras(TradeDefinition trade) =>
-        ErasOf(trade.Requires.Concat(trade.RequiresAny).Concat(trade.Titles.Where(t => t.Tech != null).Select(t => t.Tech)));
+    public int TradeEras(TradeDefinition trade)
+    {
+        if (!tradeEras.TryGetValue(trade, out int eras))
+            tradeEras[trade] = eras = ErasOf(trade.Requires.Concat(trade.RequiresAny).Concat(trade.Titles.Where(t => t.Tech != null).Select(t => t.Tech)));
+        return eras;
+    }
 
     // Work done today at an era (for tests).
-    public float TodayAt(TechActivity activity, int era) => todayAt[activity][era];
+    public float TodayAt(TechActivity activity, int era) => todayAt[(int)activity][era];
 
     public void RecordDeath() => AddActivity(TechActivity.Faith, FaithPerDeath);
 
@@ -232,12 +247,12 @@ public class TechnologyManager
             bool practised = tech.Era == 0;
             foreach (var (activity, weight) in tech.LearnedBy)
             {
-                float work = tech.Era == 0 ? today[activity] : todayAt[activity][tech.Era - 1];
+                float work = tech.Era == 0 ? today[(int)activity] : todayAt[(int)activity][tech.Era - 1];
                 gain += work * weight;
                 practised |= work > 0;
             }
             // Everyday life teaches a little of the simple things.
-            if (tech.Insight && tech.Era <= MaxInsightEra) gain += today[TechActivity.Community] * InsightShare;
+            if (tech.Insight && tech.Era <= MaxInsightEra) gain += today[(int)TechActivity.Community] * InsightShare;
             gain *= research;
 
             // A race picks its own government; it isn't taught by its neighbours. Others can only
@@ -256,11 +271,11 @@ public class TechnologyManager
             if (value >= tech.Cost) (completed ??= new List<TechnologyDefinition>()).Add(tech);
         }
 
-        foreach (TechActivity activity in today.Keys.ToList())
+        foreach (TechActivity activity in Activities)
         {
-            ActivityTotals[activity] += today[activity];
-            today[activity] = 0f;
-            Array.Clear(todayAt[activity]);
+            ActivityTotals[activity] += today[(int)activity];
+            today[(int)activity] = 0f;
+            Array.Clear(todayAt[(int)activity]);
         }
 
         if (completed == null) return;
@@ -282,7 +297,9 @@ public class TechnologyManager
         TechnologyDefinition tech = Tree.Get(id) ?? throw new ArgumentException($"Unknown technology '{id}'");
         if (!known.Add(id)) return;
         progress[id] = tech.Cost;
-        foreach (TechActivity activity in tech.LearnedBy.Keys) lineEras[activity] = lineEras.GetValueOrDefault(activity) | 1 << tech.Era;
+        foreach (TechActivity activity in tech.LearnedBy.Keys) lineEras[(int)activity] |= 1 << tech.Era;
+        tradeEras.Clear();
+        builderEras.Clear();
         if (tech.ExclusiveGroup != null) closedGroups.Add(tech.ExclusiveGroup);
         foreach (var (effect, value) in tech.Effects)
         {

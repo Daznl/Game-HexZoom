@@ -12,6 +12,8 @@ public class BuildingManager
 
     // The starting town and every expansion town (a snapshot, safe to iterate while towns are added).
     public List<Town> AllTowns => new List<Town> { StartingTown }.Concat(Expansion).ToList();
+    // How many there are, without the snapshot.
+    public int TownCount => 1 + Expansion.Count;
 
     public RaceManager raceManager;
 

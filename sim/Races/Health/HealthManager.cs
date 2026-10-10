@@ -276,10 +276,12 @@ public class HealthManager
     }
 
     // Rolls one person's chance of dying of disease today. True if they died.
-    public bool Roll(Character character)
+    public bool Roll(Character character) => Roll(character, Settlements.HomeOf(character, race));
+
+    // The same, for the town they live in (the daily death rolls have already looked it up).
+    public bool Roll(Character character, Town town)
     {
         var data = character.Data;
-        Town town = data.LivingGroup?.CurrentHome?.Town ?? race.buildingManager.StartingTown;
         if (!towns.TryGetValue(town, out var t)) t = HealthOf(race.buildingManager.StartingTown);
         int stage = Stage(data.age, race.raceProperties.BirthingAge, data.lifeSpan);
 

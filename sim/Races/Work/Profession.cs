@@ -34,7 +34,13 @@ public class Profession
         skill.LastMonth = month;
         skill.BestLevel = Math.Max(skill.BestLevel, catalogue.LevelFor(def, skill.Years));
         cachedMonth = int.MinValue;
+        Changes++;
     }
+
+    // Goes up whenever anyone's experience changes, so levels kept on jobs (see
+    // ProfessionManager.LevelOn) are looked up again; one counter for everyone, so checking it
+    // doesn't touch the worker.
+    public static int Changes { get; private set; }
 
     // Own experience in the kind today, after any fading.
     public float Years(string kind, int month, ProfessionCatalogue catalogue)

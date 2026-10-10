@@ -208,21 +208,88 @@ public class CharacterFunctions
     }
 
 
+    // The day's dead, while the death rolls run: they leave the alive lists in one pass at the end
+    // (each List.Remove searched the whole list, which was a fifth of a big race's time).
+    private class DeathBatch
+    {
+        public readonly HashSet<Character> Dead = new HashSet<Character>();
+        public readonly List<Character> InOrder = new List<Character>();
+        public readonly HashSet<Job> FreedJobs = new HashSet<Job>();
+    }
+    private DeathBatch deathBatch;
+
     public void HandleCharacterDeath(RaceManager raceManager)
     {
-        List<Character> charactersCopy = new List<Character>(raceManager.aliveCharacters.Characters);
         float accidentChance = raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents);
-        foreach (Character character in charactersCopy)
+        deathBatch = new DeathBatch();
+        try
         {
-            // Each check only runs if the character survived the previous one. Overcrowded
-            // settlements have more accidents and fires.
-            float crowding = CrowdingAtHome(raceManager, character);
-            if (ProcessRandomDeath(raceManager, character, crowding > 1f ? accidentChance * Settlements.AccidentFactor(crowding) : accidentChance)) continue;
-            if (ProcessNaturalDeath(raceManager, character)) continue;
-            if (ProcessHungerDeath(raceManager, character)) continue;
-            // Everyday illness and epidemics (HealthManager.Day worked out today's chances).
-            if (raceManager.health != null && raceManager.health.Roll(character)) ProcessDeath(raceManager, character, DeathCause.Disease);
+            // No copy needed: the dead stay in the list until the rolls are done.
+            foreach (Character character in raceManager.aliveCharacters.Characters)
+            {
+                // Each check only runs if the character survived the previous one. Overcrowded
+                // settlements have more accidents and fires.
+                Town home = Settlements.HomeOf(character, raceManager);
+                float crowding = raceManager.TownCrowding.GetValueOrDefault(home);
+                if (ProcessRandomDeath(raceManager, character, crowding > 1f ? accidentChance * Settlements.AccidentFactor(crowding) : accidentChance)) continue;
+                if (ProcessNaturalDeath(raceManager, character)) continue;
+                if (ProcessHungerDeath(raceManager, character)) continue;
+                // Everyday illness and epidemics (HealthManager.Day worked out today's chances).
+                if (raceManager.health != null && raceManager.health.Roll(character, home)) ProcessDeath(raceManager, character, DeathCause.Disease);
+            }
         }
+        finally
+        {
+            DeathBatch batch = deathBatch;
+            deathBatch = null;
+            if (batch.InOrder.Count > 0) RemoveDead(raceManager, batch);
+        }
+    }
+
+    // A day with more deaths than this (an epidemic) clears the lists in one pass each; fewer are
+    // removed one by one, which stops at the first match.
+    private const int BatchRemovalDeaths = 8;
+
+    // Takes the day's dead off the alive lists, keeping everyone else in order, as removing them one
+    // at a time did.
+    private static void RemoveDead(RaceManager raceManager, DeathBatch batch)
+    {
+        var alive = raceManager.aliveCharacters;
+        if (batch.InOrder.Count <= BatchRemovalDeaths)
+        {
+            foreach (Character character in batch.InOrder)
+            {
+                alive.Characters.Remove(character);
+                if (alive.Adults.Remove(character)) raceManager.deadCharacters.Adults.Add(character);
+                else if (alive.Children.Remove(character)) raceManager.deadCharacters.Children.Add(character);
+                else Debug.LogError("Character was not part adult or child list");
+                if (alive.Workers.Remove(character))
+                {
+                    if (!alive.Employed.Remove(character)) alive.UnEmployed.Remove(character);
+                }
+                else alive.NotWorkers.Remove(character);
+            }
+            raceManager.jobManager.RemoveFreedJobs(batch.FreedJobs);
+            return;
+        }
+        HashSet<Character> dead = batch.Dead;
+        alive.Characters.RemoveAll(dead.Contains);
+        var wereAdults = new HashSet<Character>();
+        var wereChildren = new HashSet<Character>();
+        alive.Adults.RemoveAll(c => dead.Contains(c) && wereAdults.Add(c));
+        alive.Children.RemoveAll(c => dead.Contains(c) && wereChildren.Add(c));
+        foreach (Character character in batch.InOrder)
+        {
+            if (wereAdults.Contains(character) && wereChildren.Contains(character)) Debug.LogError("SHiettt");
+            else if (wereAdults.Contains(character)) raceManager.deadCharacters.Adults.Add(character);
+            else if (wereChildren.Contains(character)) raceManager.deadCharacters.Children.Add(character);
+            else Debug.LogError("Character was not part adult or child list");
+        }
+        alive.Workers.RemoveAll(dead.Contains);
+        alive.Employed.RemoveAll(dead.Contains);
+        alive.UnEmployed.RemoveAll(dead.Contains);
+        alive.NotWorkers.RemoveAll(dead.Contains);
+        raceManager.jobManager.RemoveFreedJobs(batch.FreedJobs);
     }
 
     // Hunger: when the food stock can't cover today's need, people may starve.
@@ -382,7 +449,8 @@ public class CharacterFunctions
 
     private void UpdateAliveAndDeadLists(RaceManager raceManager, Character character)
     {
-        raceManager.aliveCharacters.Characters.Remove(character);
+        if (deathBatch != null && deathBatch.Dead.Add(character)) deathBatch.InOrder.Add(character);
+        else raceManager.aliveCharacters.Characters.Remove(character);
         raceManager.deadCharacters.Characters.Add(character);
     }
     private void RecordDeathDate(Character character)
@@ -407,6 +475,7 @@ public class CharacterFunctions
 
     private void MoveAdultsOrChildrenToDead(RaceManager raceManager, Character character)
     {
+        if (deathBatch != null) return; // done by RemoveDead
         // Remove the character from the appropriate list based on their adult status
         if (raceManager.aliveCharacters.Adults.Contains(character)
             && raceManager.aliveCharacters.Children.Contains(character))
@@ -431,6 +500,12 @@ public class CharacterFunctions
 
     private void UpdateWorkRelatedGroups(RaceManager raceManager, Character character)
     {
+        if (deathBatch != null)
+        {
+            // The lists are cleared by RemoveDead.
+            if (character.Data.job != null) raceManager.jobManager.FreeJobOfDead(character, character.Data.job, deathBatch.FreedJobs);
+            return;
+        }
         // Directly handle the job associated with the character, if any.
         if (character.Data.job != null)
         {

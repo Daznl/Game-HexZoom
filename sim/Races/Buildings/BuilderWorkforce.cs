@@ -177,7 +177,7 @@ public class BuilderWorkforce
     {
         while (site.jobs.Count < want)
         {
-            var job = new Job("Build " + site.building.Definition.Name, GameResource.Builder, 0, priority, null) { Building = site.building.Definition };
+            var job = new Job("Build " + site.building.Definition.Name, GameResource.Builder, 0, priority, null) { Building = site.building.Definition, Town = site.town };
             site.jobs.Add(job);
             race.jobManager.AddJob(job);
         }

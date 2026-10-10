@@ -141,14 +141,16 @@ public class RaceManager
         resourceManager = new ResourceManager();
         resourceManager.Initialise();
 
+        // The first settlement exists before its land is opened for work.
+        buildingManager = new BuildingManager();
+        buildingManager.Initialise(this);
+        resourceManager.MoveInto(buildingManager.StartingTown);
+
         jobManager = new JobManager();
         jobManager.Initialise(this);
 
         livingTogetherManager = new LivingTogetherManager();
         livingTogetherManager.Initilise();
-
-        buildingManager = new BuildingManager();
-        buildingManager.Initialise(this);
 
         explorationManager = new ExplorationManager();
         explorationManager.Initialise(this,gameManager);

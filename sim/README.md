@@ -95,7 +95,7 @@ hundred lines. Every yearly number is also written to CSV for grepping specifics
 
 | Folder | What | May reference |
 |---|---|---|
-| `Core/` | World format (`MapData`), world loading (`Json`), `BlockArrayCreator`, `GameManager` (loaded world + building overlay), river sprite rules, `Compat/` (stand-ins for Unity's `Vector2Int`, `Random`, `Debug`, `Mathf`) | Newtonsoft.Json only |
+| `Core/` | World format (`MapData`), world loading (`Json`), `BlockArrayCreator`, `GameManager` (loaded world, building and road overlays), river sprite rules, `Compat/` (stand-ins for Unity's `Vector2Int`, `Random`, `Debug`, `Mathf`) | Newtonsoft.Json only |
 | `Races/` | The race simulation, ported file for file from Unity `Scripts/Races`, plus `RaceSystem`, which wires the objects together | Core |
 | `Game/` | Godot project: `MapRenderer` (TileMapLayer), `MapCamera`, `MiniMapNavigation`, UI (`Main.tscn`, `Main.cs`, `RaceDashboard`, `GameTextDisplay`, `RaceInfoPanel`) | Core, Races, Godot |
 | `Tests/` | xUnit tests (headless, no Godot) | Core, Races |

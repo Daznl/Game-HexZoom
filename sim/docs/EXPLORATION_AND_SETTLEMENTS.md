@@ -139,8 +139,13 @@ count as living in the capital.
 
 ## On screen
 
-Settlements on the map by tier (bigger and redder as they rise, gold border for the capital;
-clicking the tile names it). A **Settlements** section in the Races tab (counts by tier, capital,
+Settlements on the map by tier (camp, village, palisaded town, walled city, great city with
+towers; the capital traced in gold; clicking the tile names it). Once a race knows Trails & Paths
+each settlement gets a dirt road to the nearest of its settlements already on the road
+(`Races/Settlements/Roads.cs`, tests `RoadTests`): the easiest way over land, round water and peaks,
+along existing road where it can, over rivers only when it must. One with no way over land to
+its nearest three stays off the road. Road pieces (`RoadSprites/`) have the same shapes as the
+river pieces, so the river rules pick them. A **Settlements** section in the Races tab (counts by tier, capital,
 most crowded, newest and why, food lost to crowding, scouts, expeditions, known land, latest
 news). Timeline rows `villages+ towns+ cities over% foodCrowd% known scouts expeds lost` and
 the shortages; events for founding (and why), rising, shrinking, finds and lost parties.

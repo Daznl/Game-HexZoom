@@ -22,7 +22,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | Technology | Branch | Needs | Learned by | Effects | Brings |
 |---|---|---|---|---|---|
 | **Basket Weaving** | Food | Foraging Lore | gathering food | -25% carrying loads home, -10% spoilage, +0.05 years of food storage | Baskets |
-| **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | -15% walking out to work, -15% carrying loads home | Paths between gathering grounds |
+| **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | -15% walking out to work, -15% carrying loads home | Paths between gathering grounds; roads between settlements on the map |
 | **Smoking & Drying** | Food | Fire | gathering food, hunting | -25% spoilage, +10% winter food, +0.1 years of food storage | Smoked meat, Dried fruit |
 | **Herbal Medicine** | Society | Foraging Lore | gathering food, faith & hardship | -20% disease | Healing herbs, Poultices |
 | **Plant Lore** | Food | Basket Weaving | gathering food | +3% food | Seeds, Knowing where plants grow back |

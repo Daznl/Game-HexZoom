@@ -129,7 +129,7 @@ public class ExpeditionManager
                 ?? race.jobManager.TakeWorkerFrom(race, j => !JobManager.IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
                 ?? race.jobManager.TakeWorkerFrom(race, j => JobManager.IsFood(j.ResourceType));
             if (scout == null) break;
-            var job = new Job("Scout", GameResource.Explorer, 0, 0, null);
+            var job = new Job("Scout", GameResource.Explorer, 0, 0, null) { Town = home };
             race.jobManager.AddJob(job);
             race.jobManager.AssignJob(race, scout, job);
             race.aliveCharacters.OnExpedition.Add(scout);

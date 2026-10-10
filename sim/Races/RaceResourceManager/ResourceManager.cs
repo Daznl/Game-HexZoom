@@ -6,7 +6,18 @@ using static BuildingManager;
 
 public class ResourceManager
 {
-    public ResourceStruct resourceStruct;
+    // The capital's store once the race has one (see MoveInto); until then (and in tests without a
+    // race) the manager's own.
+    private ResourceStruct ownStore;
+    private Town capital;
+    public ref ResourceStruct resourceStruct => ref (capital != null ? ref capital.Store : ref ownStore);
+
+    // Hands the store to the race's first settlement.
+    public void MoveInto(Town town)
+    {
+        town.Store = ownStore;
+        capital = town;
+    }
 
     // Village food cycle: seasons, a yearly harvest roll, spoilage and hunger.
     public enum Season { Spring, Summer, Autumn, Winter }

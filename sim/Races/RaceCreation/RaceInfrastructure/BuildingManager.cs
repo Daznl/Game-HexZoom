@@ -59,7 +59,7 @@ public class BuildingManager
         for (int i = 0; i < numberOfJobs; i++)
         {
             Debug.Log($"Created New Building Job priority {jobPriority} ");
-            Job job = new Job("Build Town", GameResource.Builder, 0, jobPriority, null);
+            Job job = new Job("Build Town", GameResource.Builder, 0, jobPriority, null) { Town = StartingTown };
             newConstruction.jobs.Add(job);
             raceManager.jobManager.AddJob(job);
             Debug.Log($"Creating {job.JobName} Job");
@@ -191,7 +191,7 @@ public class BuildingManager
         raceManager.explorationManager.TownFounded(townConstruction.town);
 
         // The new town opens up the land around it for gathering.
-        raceManager.jobManager.CreateJobsAround(raceManager, townConstruction.town.Location.x, townConstruction.town.Location.y);
+        raceManager.jobManager.CreateJobsAround(raceManager, townConstruction.town.Location.x, townConstruction.town.Location.y, townConstruction.town);
 
         // Remove associated jobs
         foreach (Job job in townConstruction.jobs)

@@ -21,6 +21,10 @@ public class Job
     public TradeDefinition Trade;
     // The building, for builder jobs (builders practise its technologies, see TechnologyManager).
     public BuildingDefinition Building;
+    // The settlement the job works for: a gathering job's tile belongs to the nearest one, a
+    // builder works on its site's town, a scout for the settlement it set out from. Null for
+    // work any settlement's people may take.
+    public Town Town;
 
     // The holder's level on this job, asked for every working day (see ProfessionManager.LevelOn);
     // kept until the month, the holder, their experience or the work changes.
@@ -160,11 +164,13 @@ public class JobManager
         public readonly List<Job> Jobs = new List<Job>();
     }
 
-    // A tile some settlement works: its walk from the nearest settlement, and the work on it.
+    // A tile some settlement works: the nearest settlement (the older one on a tie), its walk from
+    // there, and the work on it.
     private class WorkedTile
     {
         public int X, Y;
         public int Distance;
+        public Town Town;
         public readonly List<TileWork> Work = new List<TileWork>();
     }
 
@@ -172,6 +178,10 @@ public class JobManager
     private readonly Dictionary<(int x, int y), WorkedTile> workedTiles = new Dictionary<(int x, int y), WorkedTile>();
     // Every settlement whose land is worked, so new reach can be opened around each of them.
     private readonly List<(int x, int y)> centres = new List<(int x, int y)>();
+    private readonly List<Town> centreTowns = new List<Town>();
+
+    // The settlement a worked tile belongs to (null if it isn't worked, or in tests without towns).
+    public Town TownOfTile(int x, int y) => workedTiles.TryGetValue((x, y), out WorkedTile tile) ? tile.Town : null;
     // The TileCost the jobs' yields were worked out with.
     private float tileCost = -1f;
 
@@ -236,16 +246,17 @@ public class JobManager
 
     public void CreateJobsAroundSpawn(RaceManager raceManager)
     {
-        CreateJobsAround(raceManager, raceManager.spawnPoint.x, raceManager.spawnPoint.y);
+        CreateJobsAround(raceManager, raceManager.spawnPoint.x, raceManager.spawnPoint.y, raceManager.buildingManager?.StartingTown);
     }
 
     // Creates gathering jobs on the unworked tiles within walking range of a settlement.
     // Called for the spawn point and for every completed expansion town.
-    public void CreateJobsAround(RaceManager raceManager, int centreX, int centreY)
+    public void CreateJobsAround(RaceManager raceManager, int centreX, int centreY, Town town = null)
     {
         if (tileCost < 0f) tileCost = TileCost(raceManager);
         centres.Add((centreX, centreY));
-        OpenLandAround(raceManager, centreX, centreY);
+        centreTowns.Add(town);
+        OpenLandAround(raceManager, centreX, centreY, town);
     }
 
     // Called when the race learns a technology that changes walking: every worked tile's jobs get
@@ -257,12 +268,13 @@ public class JobManager
         if (Math.Abs(cost - tileCost) < 1e-4f) return;
         tileCost = cost;
         foreach (WorkedTile tile in workedTiles.Values) Refresh(raceManager, tile);
-        foreach (var (x, y) in centres) OpenLandAround(raceManager, x, y);
+        for (int i = 0; i < centres.Count; i++) OpenLandAround(raceManager, centres[i].x, centres[i].y, centreTowns[i]);
     }
 
     // Works every tile within reach of (centreX, centreY): new explored tiles get jobs, and tiles
-    // already worked from further away are now walked from here, so they yield more.
-    private void OpenLandAround(RaceManager raceManager, int centreX, int centreY)
+    // already worked from further away are now walked from here, so they yield more and belong to
+    // this settlement.
+    private void OpenLandAround(RaceManager raceManager, int centreX, int centreY, Town town)
     {
         int reach = Reach(raceManager);
         // People who walk the land every day know it.
@@ -282,6 +294,7 @@ public class JobManager
                     if (distance < worked.Distance)
                     {
                         worked.Distance = distance;
+                        worked.Town = town;
                         Refresh(raceManager, worked);
                     }
                     continue;
@@ -291,7 +304,7 @@ public class JobManager
                 // another race already works.
                 if (raceManager.explorationManager?.IsExplored(tileX, tileY) == false) continue;
                 if (ClaimedByOther(raceManager, tileX, tileY)) continue;
-                WorkedTile tile = new WorkedTile { X = tileX, Y = tileY, Distance = distance };
+                WorkedTile tile = new WorkedTile { X = tileX, Y = tileY, Distance = distance, Town = town };
                 DescribeWork(raceManager, tile);
                 workedTiles.Add((tileX, tileY), tile);
                 Refresh(raceManager, tile);
@@ -351,6 +364,7 @@ public class JobManager
                 if (slot < work.Jobs.Count)
                 {
                     Job job = work.Jobs[slot];
+                    job.Town = tile.Town;
                     job.ResourcesGathered = Math.Max(1, amount);
                     job.JobName = GatheringName(job.ResourcesGathered, tag, tile.X, tile.Y);
                     continue;
@@ -358,6 +372,7 @@ public class JobManager
                 if (amount == 0) break;
                 Job created = new Job(GatheringName(amount, tag, tile.X, tile.Y), work.Resource, amount, 0, null);
                 created.RequiresTech = work.Slots?[slot].tech;
+                created.Town = tile.Town;
                 AddJob(created);
                 work.Jobs.Add(created);
             }

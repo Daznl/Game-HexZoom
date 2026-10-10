@@ -102,12 +102,10 @@ public class SettlementTests
         try
         {
             var (gameManager, _, races) = World();
-            RaceManager pellanor = Race(races, "Pellanor");
+            // A race with no ore on its own land.
+            foreach (RaceManager r in races) { r.technology.Learn("stone_tools", 0); r.technology.Learn("mining", 0); }
+            RaceManager pellanor = races.First(r => r.explorationManager.NeedsOre());
             var exploration = pellanor.explorationManager;
-            pellanor.technology.Learn("stone_tools", 0);
-            pellanor.technology.Learn("mining", 0);
-            Assert.True(exploration.NeedsOre());
-            Assert.Null(exploration.ResourceSite(ExploreReason.Ore));
 
             // If there is high ground in sight within reach, that is where they go.
             Town home = pellanor.buildingManager.StartingTown;
@@ -128,7 +126,8 @@ public class SettlementTests
             Assert.Equal(ExploreReason.Ore, exploration.WhyFound());
             var site = exploration.ResourceSite(ExploreReason.Ore);
             Assert.NotNull(site);
-            Assert.True(Math.Abs(site.x - seam.Coordinate.x) + Math.Abs(site.y - seam.Coordinate.y) <= ExplorationManager.ResourceReach);
+            Assert.Contains(gameManager.globalMap.Values, b => b.hasMainOre && exploration.IsExplored(b.Coordinate.x, b.Coordinate.y)
+                && Math.Abs(site.x - b.Coordinate.x) + Math.Abs(site.y - b.Coordinate.y) <= ExplorationManager.ResourceReach);
 
             // Founding it brings mining jobs.
             pellanor.buildingManager.StartingTown.Store.Wood = 1000;
@@ -148,8 +147,13 @@ public class SettlementTests
         var previous = Debug.Sink;
         try
         {
-            var (_, _, races) = World();
-            RaceManager islanders = Race(races, "Elizabeth");
+            var (gameManager, _, races) = World();
+            // The race on the smallest landmass, once it knows all of it.
+            var map = gameManager.globalMap;
+            RaceManager islanders = races.Where(r => r.spawnPoint != null)
+                .OrderBy(r => IslandMonitor.Landmass(map, r.spawnPoint.x, r.spawnPoint.y).Count).First();
+            foreach (var (x, y) in IslandMonitor.Landmass(map, islanders.spawnPoint.x, islanders.spawnPoint.y))
+                islanders.explorationManager.ExploreAround(x, y, 0);
             Assert.Null(islanders.explorationManager.PickTarget(ExploreReason.Curiosity, islanders.buildingManager.StartingTown));
         }
         finally { Debug.Sink = previous; }

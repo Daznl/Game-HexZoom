@@ -52,11 +52,12 @@ public class ResourceNeedsTests
         try
         {
             var races = World();
-            RaceManager race = races.First(r => r.raceProperties.RaceName == "Pellanor");
+            // A race with no ore on its own land (on the mainland, so another seam is in reach).
+            foreach (RaceManager r in races) { r.technology.Learn("stone_tools", 0); r.technology.Learn("mining", 0); }
+            RaceManager race = races.Where(r => r.explorationManager.NeedsOre())
+                .OrderByDescending(r => IslandMonitor.Landmass(r.gameManager.globalMap, r.spawnPoint.x, r.spawnPoint.y).Count).First();
             var exploration = race.explorationManager;
             var map = race.gameManager.globalMap;
-            race.technology.Learn("stone_tools", 0);
-            race.technology.Learn("mining", 0);
             race.buildingManager.StartingTown.Store.Wood = 1000;
 
             // First, no ore at all: it founds a mining camp by the nearest seam (as before).

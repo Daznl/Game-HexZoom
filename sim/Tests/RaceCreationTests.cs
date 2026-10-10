@@ -19,15 +19,15 @@ public class RaceCreationTests
     {
         var races = CreateRacesOnBundledWorld(1);
 
-        Assert.Equal(5, races.RaceDataHolder.raceManagersList.Count);
-        Assert.Equal(5, races.RaceDataHolder.RaceDictionary.Count);
-        Assert.Equal(5, races.RaceDataHolder.RacePropertyTexts.Count);
+        Assert.Equal(6, races.RaceDataHolder.raceManagersList.Count);
+        Assert.Equal(6, races.RaceDataHolder.RaceDictionary.Count);
+        Assert.Equal(6, races.RaceDataHolder.RacePropertyTexts.Count);
         Assert.All(races.RaceDataHolder.raceManagersList, rm => Assert.EndsWith(" RaceManager", rm.name));
     }
 
     // With more territories than the six land preferences, races sharing a preference used to go
     // without (one territory per preference); the rest now settle the normal biome. The bundled
-    // world has only five territories (some without land), so the bigger ones are split in three.
+    // world has only six territories, so the bigger ones are split in three.
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

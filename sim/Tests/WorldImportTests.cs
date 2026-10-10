@@ -18,11 +18,11 @@ public class WorldImportTests
 
         Assert.NotNull(gameManager.LoadedWorld);
         Assert.Equal(100, gameManager.mapSize);
-        Assert.Equal(5, gameManager.numberOfTerritories);
+        Assert.Equal(6, gameManager.numberOfTerritories);
         Assert.Equal(100, gameManager.LoadedWorld.worldBlockTypesArray.GetLength(0));
         Assert.Equal(100, gameManager.LoadedWorld.riverBlockDataArray.GetLength(1));
         Assert.Contains("World size: 100x100", info);
-        Assert.Contains("Number of Territories: 5", info);
+        Assert.Contains("Number of Territories: 6", info);
     }
 
     [Fact]

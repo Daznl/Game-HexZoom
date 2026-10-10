@@ -161,6 +161,7 @@ public class TechnologyTests
         Assert.Equal(100, ResourceManager.JobYield(farm, null));
     }
 
+    [Trait("Category", "Simulation")]
     [Fact]
     public void Races_progress_through_the_eras_in_a_simulation()
     {

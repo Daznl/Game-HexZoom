@@ -133,6 +133,7 @@ public class SimulationTests
 
     // Runs the whole simulation for 100 years with several seeds: births, linking, jobs, housing,
     // construction, exploration and deaths, to catch exceptions in the ported code.
+    [Trait("Category", "Simulation")]
     [Theory]
     [InlineData(1)]
     [InlineData(7)]

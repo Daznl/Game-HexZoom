@@ -12,7 +12,6 @@ public class CreateRaces
 {
     public GameManager gameManager;
     public RaceRelatedFunctions raceRelatedFunctions;
-    //public RaceManagerFunctions raceManagerFunctions;
     public FindSpawnPoints findSpawnPoints;
     public AssignSpawnPointsToRaces assignSpawnPointsToRaces;
     public TerritoryAllocate territoryAllocate;

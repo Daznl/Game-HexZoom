@@ -32,9 +32,8 @@ public class Job
     internal TradeDefinition CachedLevelTrade;
 
     // Adjusted constructor
-    public Job(/*int jobId,*/ string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)
+    public Job(string jobName, GameResource resourceType, int resourcesGathered, int priority, Character assignedCharacter)
     {
-        //JobId = jobId; // ID is now passed as a parameter
         JobName = jobName;
         ResourceType = resourceType;
         ResourcesGathered = resourcesGathered;
@@ -235,7 +234,7 @@ public class JobManager
         return value;
     }
 
-    public void CreateJobsAroundSpawn(/*RaceProperties raceProperties, */RaceManager raceManager)
+    public void CreateJobsAroundSpawn(RaceManager raceManager)
     {
         CreateJobsAround(raceManager, raceManager.spawnPoint.x, raceManager.spawnPoint.y);
     }

@@ -10,6 +10,7 @@ using Xunit.Abstractions;
 // Settings (environment variables, all optional):
 //   TIMELINE_SEED=1  TIMELINE_YEARS=100  TIMELINE_FROM / TIMELINE_TO (zoom the report)
 //   TIMELINE_WIDTH=60  TIMELINE_TECHS=0 (era changes only)  TIMELINE_RACES=Elves,Dwarves
+[Trait("Category", "Diagnostic")]
 public class TimelineMonitor
 {
     private const double Frame = 1.0 / 60;

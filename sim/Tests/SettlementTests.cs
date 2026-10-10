@@ -205,6 +205,7 @@ public class SettlementTests
 
     // Over a few generations: races found settlements only on land they explored, settlements
     // rise with population and technology, and races meet only through their scouts.
+    [Trait("Category", "Simulation")]
     [Fact]
     public void Over_a_century_races_explore_found_settlements_and_meet()
     {

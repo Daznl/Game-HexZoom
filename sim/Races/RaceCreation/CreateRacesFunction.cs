@@ -26,7 +26,6 @@ public struct RaceProperties
     public string Description;
     // New fields for land and resource preferences
     public RacePreference.RaceLandPreference LandPreference;
-    //public RacePreference.RaceResourcePreference ResourcePreference;
 
     //Stats
     public int Stamina;
@@ -37,12 +36,10 @@ public struct RaceProperties
 
 public class CreateRacesFunction
 {
-    //public RaceRelatedFunctions raceRelatedFunctions;
     public RacePreference racePreference;
     public RacePreferenceManager racePreferenceManager;
     public RaceProperties CreateRace()
     {
-        //Debug.Log("Create Races Script");
         RaceProperties properties = new RaceProperties();
 
         properties.BirthStaticChance = 5000;
@@ -63,7 +60,6 @@ public class CreateRacesFunction
         properties.RaceStart = Math.Clamp(calculatedStart + jitter, 2, 50);
 
         properties.BirthingAge = (int)(0.2f * (properties.LifeSpan + 5));
-        //Debug.Log("LifeSpan = " + properties.LifeSpan + "BirthingAge = " + properties.BirthingAge);
 
         // Children start working a little before adulthood, scaled to lifespan
         // (was a flat 20, which short-lived races barely reached).
@@ -81,10 +77,8 @@ public class CreateRacesFunction
         properties.TimeBeforeCanGiveBirth = (int)(0.01f * (properties.LifeSpan));
 
         properties.BirthChance = (int)(-0.03f * (properties.LifeSpan + 20) + 26);
-        //Debug.Log("Birthchance = " + properties.BirthChance);
 
         properties.LinkingChance = (int)(-0.09f * ((properties.LifeSpan) - 500) + 10);
-        //Debug.Log("LifeSpan = " + properties.LifeSpan + "RandomLinkingChance = " + properties.LinkingChance);
 
         properties.DeLinkingChance = (int)(0.05*(-0.09f * ((properties.LifeSpan) - 500)));
 
@@ -93,12 +87,10 @@ public class CreateRacesFunction
         // illness before reaching its lifespan (35 at lifespan 20, 7 at lifespan 100). It was
         // nearly flat (37-43), so long-lived races lost most people before old age.
         properties.RandomDeathChance = (int)(700f / properties.LifeSpan);
-        //Debug.Log("LifeSpan = " + properties.LifeSpan + "RandomDeathchance = " + properties.RandomDeathChance);
 
         RaceLandPreference landPref = racePreferenceManager.GetRandomLandPreference();
 
         properties.LandPreference = landPref;
-        /*properties.ResourcePreference = resourcePref;*/
 
         //Stats
         properties.Stamina = 7;

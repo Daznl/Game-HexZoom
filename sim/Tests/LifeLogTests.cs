@@ -5,6 +5,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 // Life stories (LifeLog): every person's dated events from birth to death, for the People tab.
+[Trait("Category", "Simulation")]
 public class LifeLogTests
 {
     private const double Frame = 1.0 / 60;

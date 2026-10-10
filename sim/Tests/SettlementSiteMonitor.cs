@@ -14,6 +14,7 @@ using static MapData;
 // race-progression/diagnostics/settlement-sites-seed<N>.txt.
 // Run with: dotnet test Tests -c Release --filter SettlementSiteMonitor --logger "console;verbosity=detailed"
 // Settings (environment variables, optional): SITES_YEARS=150
+[Trait("Category", "Diagnostic")]
 public class SettlementSiteMonitor
 {
     private const double Frame = 1.0 / 60;

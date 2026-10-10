@@ -42,7 +42,6 @@ public class CharacterFunctions
             Building newHome = new Building(BuildingCatalogue.Standard.Get("mud_hut"));
             initialTown.AddUnoccupiedHouse(newHome);
         }
-        //Debug.Log($"Created 5 unoccupied homes in {initialTown.Name}");
     }
 
     public void SpawnCharacters(RaceManager raceManager, TimeCounter timeCounter, int numCharacters, Character parent1, Character parent2, Gender? specifiedGender = null)
@@ -64,7 +63,6 @@ public class CharacterFunctions
         {
             if (character.LinkManager.IsLinked)
             {
-                //ProcessDeLinking(character, raceManager.raceProperties);
                 ProcessBirth(character, raceManager);
             }
             else
@@ -78,7 +76,6 @@ public class CharacterFunctions
     {
         if (CanGiveBirth(raceManager, character))
         {
-            /*int numChildren = Rng.Range(1, raceManager.raceProperties.MaximumChildAmount + 1);*/
             character.LastBirthDay = raceManager.timeCounter.totalDays;
             SpawnCharacters(raceManager, raceManager.timeCounter, 1, character, character.LinkManager.LinkedCharacter, null);
         }
@@ -86,26 +83,16 @@ public class CharacterFunctions
 
     public void ProcessLinking(Character character, RaceManager raceManager)
     {
-        // Use Rng.Range (Unity's Random.Range) to check for a 10% chance
-        if (Rng.Range(0, 1000) < 2) // 10% chance
+        // A 0.2% chance a day of looking for a partner.
+        if (Rng.Range(0, 1000) < 2)
         {
             Character closestCharacter = FindAcceptableCharacter(raceManager, character);
             if (closestCharacter != null)
             {
                 character.LinkManager.Link(raceManager, character, closestCharacter);
-               // Debug.Log(character.Data.race + " Linked");
             }
         }
     }
-
-    /*private void ProcessDeLinking(Character character, RaceProperties raceProperties)
-    {
-        if (Rng.Range(1, raceProperties.LinkStaticChance) <= raceProperties.DeLinkingChance)
-        {
-            //Debug.Log(character.race + " DeLinked");
-            character.LinkManager.Delink(character);
-        }
-    } */
 
     public Character FindAcceptableCharacter(RaceManager raceManager, Character currentCharacter)
     {
@@ -396,7 +383,6 @@ public class CharacterFunctions
         if (deathRoll <= accidentChance)
         {
             ProcessDeath(raceManager, character, DeathCause.Accident); // Assuming this method handles the consequences of death
-            //Debug.Log($"{character.Data.name} Randomly Died");
             return true;
         }
         return false;
@@ -411,7 +397,6 @@ public class CharacterFunctions
         if (yearsOver >= 0 && Rng.Range(0f, 1f) <= 0.0005f * (1 + yearsOver))
         {
             ProcessDeath(raceManager, character, DeathCause.OldAge);
-            //Debug.Log($"{character.Data.name} Died Naturally");
             return true;
         }
         return false;

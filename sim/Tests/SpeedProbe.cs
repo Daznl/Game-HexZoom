@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 
 // Diagnostic: wall time, towns, population, jobs and houses every 10 years (PROBE_YEARS, default 140).
 // Run with: dotnet test Tests --filter SpeedProbe --logger "console;verbosity=detailed"
+[Trait("Category", "Diagnostic")]
 public class SpeedProbe
 {
     private const double Frame = 1.0 / 60;

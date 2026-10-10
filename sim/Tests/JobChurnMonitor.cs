@@ -11,6 +11,7 @@ using Xunit.Abstractions;
 // Run with: dotnet test Tests --filter JobChurnMonitor --logger "console;verbosity=detailed"
 // Settings (environment variables, all optional): CHURN_FROM=100 CHURN_TO=130 (years watched),
 //   CHURN_RACES=Pellanor,Dwarves
+[Trait("Category", "Diagnostic")]
 public class JobChurnMonitor
 {
     private const double Frame = 1.0 / 60;

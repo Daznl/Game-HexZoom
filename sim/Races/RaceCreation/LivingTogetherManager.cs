@@ -59,7 +59,6 @@ public class LivingTogetherManager
     public void MoveCharacterBetweenGroups(Character character, LivingGroup newGroup)
     {
         // Find the character's current living group
-        //var currentGroup = LivingGroups.FirstOrDefault(g => g.Members.Contains(character));
         LivingGroup currentGroup = character.Data.LivingGroup;
         // Remove the character from their current group, if it exists and is different from the new group
         if (currentGroup != null && currentGroup != newGroup)

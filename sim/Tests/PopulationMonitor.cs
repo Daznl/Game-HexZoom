@@ -6,6 +6,7 @@ using Xunit.Abstractions;
 
 // Diagnostic: runs a normal simulation and prints a yearly population breakdown per race.
 // Run with: dotnet test Tests --filter PopulationMonitor --logger "console;verbosity=detailed"
+[Trait("Category", "Diagnostic")]
 public class PopulationMonitor
 {
     private const double Frame = 1.0 / 60;

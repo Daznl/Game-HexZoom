@@ -156,26 +156,23 @@ public class LivingGroupMovement
 
     public void UpdateHouseOccupancyStatus(RaceManager raceManager, Town town)
     {
-/*        foreach (var town in raceManager.buildingManager.Towns)
-        {*/
-            foreach (var building in town.OccupiedHouse.ToList())
+        foreach (var building in town.OccupiedHouse.ToList())
+        {
+            if (building.OccupantGroup == null || building.OccupantGroup.Members.Count == 0)
             {
-                if (building.OccupantGroup == null || building.OccupantGroup.Members.Count == 0)
-                {
-                    // The building is now unoccupied, so move it to the unoccupied list
-                    town.UnoccupiedHouse.Add(building);
-                    town.OccupiedHouse.Remove(building);
+                // The building is now unoccupied, so move it to the unoccupied list
+                town.UnoccupiedHouse.Add(building);
+                town.OccupiedHouse.Remove(building);
 
-                    // If the building was previously associated with a living group, update that group's status
-                    if (building.OccupantGroup != null)
-                    {
-                        building.OccupantGroup.IsHoused = false;
-                        building.OccupantGroup.CurrentHome = null;
-                        building.ClearOccupantGroup(); // Clear the association
-                    }
+                // If the building was previously associated with a living group, update that group's status
+                if (building.OccupantGroup != null)
+                {
+                    building.OccupantGroup.IsHoused = false;
+                    building.OccupantGroup.CurrentHome = null;
+                    building.ClearOccupantGroup(); // Clear the association
                 }
             }
-
+        }
     }
 
 }

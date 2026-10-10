@@ -5,6 +5,7 @@ using Xunit.Abstractions;
 
 // Diagnostic: runs a normal simulation and prints each race's technology progress, for tuning costs.
 // Run with: dotnet test Tests --filter TechnologyMonitor --logger "console;verbosity=detailed"
+[Trait("Category", "Diagnostic")]
 public class TechnologyMonitor
 {
     private const double Frame = 1.0 / 60;

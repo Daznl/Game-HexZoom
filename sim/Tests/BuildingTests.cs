@@ -43,6 +43,7 @@ public class BuildingTests
         Assert.Throws<InvalidDataException>(() => BuildingCatalogue.Parse(Wrap("{ \"id\": \"x\", \"category\": \"Workplace\", \"trade\": \"smith\", \"workers\": 2, \"labour\": 10 }"), tree, trades));
     }
 
+    [Trait("Category", "Simulation")]
     [Fact]
     public void Over_a_century_trades_work_only_in_their_buildings_and_settlements_raise_civic_ones()
     {

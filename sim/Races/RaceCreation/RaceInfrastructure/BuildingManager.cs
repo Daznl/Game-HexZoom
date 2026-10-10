@@ -22,7 +22,6 @@ public class BuildingManager
     // Initialize with the initial spawn point town
     public void Initialise(RaceManager raceManager)
     {
-        //constructionsInProgress = new List<Construction>();
         Vector2Int initialSpawnPoint = new Vector2Int(raceManager.spawnPoint.x, raceManager.spawnPoint.y);
         StartingTown = new Town(Settlements.Name(raceManager, 0), initialSpawnPoint, 1);
 

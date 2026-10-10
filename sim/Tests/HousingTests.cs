@@ -64,6 +64,7 @@ public class HousingTests
     }
 
     // Runs the bundled world and checks housing every month.
+    [Trait("Category", "Simulation")]
     [Fact]
     public void Houses_follow_need_and_companies_come_with_Master_Builders()
     {

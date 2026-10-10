@@ -50,7 +50,6 @@ public class FindSpawnPoints
     // General placeholder for preference-based spawn point finding
     public List<CoordinateWithAmount> FindSpawnPointsForPreference(RaceLandPreference preference, HashSet<GenericCoordinate> territory)
     {
-        //PrintTerritoryList();
         
 
         switch (preference)

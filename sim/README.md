@@ -1,6 +1,6 @@
 # Race Progression (Godot 4.6 .NET)
 
-Godot port of the **race progression** module from `../RaceProgressionUnity`. Map generation is
+Godot port of the **race progression** module from `../legacy/RaceProgressionUnity`. Map generation is
 not part of this port (it is a separate module). Races are built on an imported world file
 (`world1.json`), the same way the Unity build works.
 
@@ -28,9 +28,9 @@ When launched by an AI agent or automated terminal, processes often run in an is
 **Usage:**
 - **From repository root:**
   ```powershell
-  powershell -ExecutionPolicy Bypass -File .\godot-race-progression\tools\launch_desktop.ps1 -ProjectPath .\godot-race-progression\Game
+  powershell -ExecutionPolicy Bypass -File .\race-progression\tools\launch_desktop.ps1 -ProjectPath .\race-progression\Game
   ```
-- **From `godot-race-progression/` folder:**
+- **From `race-progression/` folder:**
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\tools\launch_desktop.ps1 -ProjectPath Game
   ```
@@ -61,8 +61,12 @@ bundled `Game/Data/world1.json` is used.
 ## Test it
 
 ```
-dotnet test Tests
+dotnet test Tests -c Release                                                      # every test but the monitors, ~2 min
+dotnet test Tests -c Release --filter "Category!=Simulation&Category!=Diagnostic" # fast, ~15 s
 ```
+
+With no `--filter`, `Tests/default.runsettings` leaves out the `Diagnostic` monitors (long runs
+that write reports); name one, e.g. `--filter TimelineMonitor`, to run it.
 
 The tests load the bundled world, create races, check the clock (every day, month and year fires),
 check that races start at their designated lifespan-based start years, and run the simulation for 100 years with several seeds.

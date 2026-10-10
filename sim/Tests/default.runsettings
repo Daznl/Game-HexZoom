@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain `dotnet test` skips the Diagnostic monitors (long headless runs that write reports).
+     Any filter, such as TimelineMonitor, replaces this one (see RaceProgression.Tests.csproj). -->
+<RunSettings>
+  <RunConfiguration>
+    <TestCaseFilter>Category!=Diagnostic</TestCaseFilter>
+  </RunConfiguration>
+</RunSettings>

@@ -1,0 +1,32 @@
+using System.Collections.Generic;
+
+// One settlement's food: who it feeds, what its fields brought in, how well fed it is and what
+// that does to its people (see ResourceManager and docs/SETTLEMENT_STORES_PLAN.md). The food
+// itself is in the settlement's store (Town.Store).
+public class TownFood
+{
+    // People it fed today (the homeless count where they last lived).
+    public int People;
+    // Share of today's food need that couldn't be met (0 = everyone fed, 1 = nobody fed).
+    public float UnfedFraction;
+    // Food from its fields today, before season and harvest scaling.
+    public int BaseFoodProductionRate;
+    // The parts of it from fields and from herds (the harvest hits these; fish and game it doesn't).
+    public int CropFood, HerdFood;
+
+    // The last twelve months brought in against a year's need, plus a little for food in store.
+    public float FoodOutlook = 2f;
+    public float StorageCapacity = ResourceManager.MinStorage;
+
+    // What the food does to its people, set monthly: births by the outlook, rations and deaths by
+    // the days of food in store, births by the share of idle hands.
+    public float BirthModifier = 1f;
+    public float DeathModifier = 1f;
+    public float ConsumptionModifier = 1f;
+    public float WorkBirthModifier = 1f;
+    // Food lost to overcrowding (1 = none).
+    public float CrowdingFoodFactor = 1f;
+
+    internal readonly Queue<(long produced, long needed)> Months = new Queue<(long, long)>();
+    internal long MonthProduced, MonthNeeded;
+}

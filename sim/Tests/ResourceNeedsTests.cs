@@ -19,12 +19,12 @@ public class ResourceNeedsTests
             RaceManager race = World().First();
             ResourceNeeds needs = race.explorationManager.Needs;
             // Wanting nothing: no shortage.
-            race.trades.Shortfall.Clear();
+            race.trades.ShortfallOf(race.buildingManager.StartingTown).Clear();
             needs.Month();
             Assert.True(needs.Shortage(ExploreReason.Luxury) < 0.01f);
 
             // Wanting far more rare stones than come in: the shortage climbs month by month.
-            race.trades.Shortfall[TradeMaterial.Luxury] = 500f;
+            race.trades.ShortfallOf(race.buildingManager.StartingTown)[TradeMaterial.Luxury] = 500f;
             float last = 0f;
             for (int month = 0; month < 12; month++)
             {
@@ -37,7 +37,7 @@ public class ResourceNeedsTests
             Assert.True(needs.Wants(ExploreReason.Luxury));
 
             // And it falls back once the want is met.
-            race.trades.Shortfall.Clear();
+            race.trades.ShortfallOf(race.buildingManager.StartingTown).Clear();
             for (int month = 0; month < 12; month++) needs.Month();
             Assert.True(needs.Shortage(ExploreReason.Luxury) < 0.1f);
             Assert.False(needs.Wants(ExploreReason.Luxury));
@@ -57,7 +57,7 @@ public class ResourceNeedsTests
             var map = race.gameManager.globalMap;
             race.technology.Learn("stone_tools", 0);
             race.technology.Learn("mining", 0);
-            race.resourceManager.resourceStruct.Wood = 1000;
+            race.buildingManager.StartingTown.Store.Wood = 1000;
 
             // First, no ore at all: it founds a mining camp by the nearest seam (as before).
             var seams = map.Values.Where(b => b.hasMainOre)
@@ -80,7 +80,7 @@ public class ResourceNeedsTests
             exploration.ExploreAround(other.Coordinate.x, other.Coordinate.y, 4);
             for (int month = 0; month < 12; month++)
             {
-                race.trades.Shortfall[TradeMaterial.Ore] = 500f;
+                foreach (Town town in race.buildingManager.AllTowns) race.trades.ShortfallOf(town)[TradeMaterial.Ore] = 500f; // the smiths in every settlement
                 exploration.Needs.Month();
             }
             Assert.True(exploration.Needs.Shortage(ExploreReason.Ore) > 0.9f);
@@ -93,7 +93,7 @@ public class ResourceNeedsTests
             // With every mine worked, it settles by the other seam.
             var miner = new Character(race, null, null, race.timeCounter);
             foreach (Job job in oreJobs) job.AssignedCharacter = miner;
-            race.trades.Shortfall[TradeMaterial.Ore] = 500f;
+            foreach (Town town in race.buildingManager.AllTowns) race.trades.ShortfallOf(town)[TradeMaterial.Ore] = 500f; // the smiths in every settlement
             exploration.Needs.Month();
             Assert.True(exploration.Needs.Wants(ExploreReason.Ore));
             camp.FoundedYear = -10; // long enough ago

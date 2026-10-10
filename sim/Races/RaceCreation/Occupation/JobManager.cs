@@ -22,8 +22,8 @@ public class Job
     // The building, for builder jobs (builders practise its technologies, see TechnologyManager).
     public BuildingDefinition Building;
     // The settlement the job works for: a gathering job's tile belongs to the nearest one, a
-    // builder works on its site's town, a scout for the settlement it set out from. Null for
-    // work any settlement's people may take.
+    // trade works in its settlement's workshops, a scout for the settlement it set out from. Null
+    // for work any settlement's people may take (builders, who build wherever the race needs).
     public Town Town;
 
     // The holder's level on this job, asked for every working day (see ProfessionManager.LevelOn);
@@ -471,79 +471,117 @@ public class JobManager
         
     }
 
-    public void CalculateJobPriority(ResourceManager resourceManager)
-    {
-        StringBuilder logBuilder = new StringBuilder("Job Priorities Calculated:\n");
+    // ---- Each settlement's own work (see docs/SETTLEMENT_STORES_PLAN.md) ----
+    // People take only the jobs of the settlement they live in: its land, its building sites, its
+    // workshops. A job with no settlement (Town null) is open to anyone.
 
+    public static bool Fits(Job job, Town town) => job.Town == null || job.Town == town;
+
+    // The settlement whose store a job fills (the capital for work any settlement may take).
+    public static Town TownOf(Job job, RaceManager race) => job.Town ?? race.buildingManager.StartingTown;
+
+    // People who moved settlement leave the work of the old one (scouts away keep theirs).
+    public void LeaveOtherSettlementsWork(RaceManager raceManager)
+    {
+        foreach (Job job in activeJobs.ToList())
+        {
+            Character worker = job.AssignedCharacter;
+            if (worker == null || job.Town == null || job.ResourceType == GameResource.Explorer) continue;
+            if (Settlements.HomeOf(worker, raceManager) != job.Town) UnassignJob(raceManager, worker, job);
+        }
+    }
+
+    public void CalculateJobPriority(RaceManager raceManager)
+    {
+        Town capital = raceManager.buildingManager.StartingTown;
         // All jobs, not only vacant ones, so priorities of jobs people hold stay current (bug #4).
+        // Each settlement's store sets what its own people are keenest to gather.
         foreach (var job in Jobs)
         {
-            // Calculate priority based on the type of resource this job gathers
+            ref ResourceStruct store = ref (job.Town ?? capital).Store;
             switch (job.ResourceType)
             {
                 case GameResource.MainFood:
                 case GameResource.Fish:
                 case GameResource.Herd:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.FoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.FoodPriority);
                     break;
                 case GameResource.MainWood:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.WoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.WoodPriority);
                     break;
                 case GameResource.MainOre:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.OrePriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.OrePriority);
                     break;
                 case GameResource.BonusFood:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.BonusFoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.BonusFoodPriority);
                     break;
                 case GameResource.BonusWood:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.BonusWoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.BonusWoodPriority);
                     break;
                 case GameResource.BonusOre:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.BonusOrePriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.BonusOrePriority);
                     break;
                 case GameResource.LuxuryResource:
-                    job.Priority = (int)(job.ResourcesGathered * resourceManager.resourceStruct.LuxuryResourcePriority);
+                    job.Priority = (int)(job.ResourcesGathered * store.LuxuryResourcePriority);
                     break;
-                    // Add any additional resource types here
             }
-            // Append job priority update to logBuilder
-            logBuilder.AppendLine($"Job '{job.JobName}' updated to {job.Priority}.");
         }
 
         // Sort the list of jobs by priority, highest first
         availableJobs.Sort((job1, job2) => job2.Priority.CompareTo(job1.Priority));
-
-        // Output the final sorted job list priorities
-        //Debug.Log(logBuilder.ToString());
     }
+
+    // The race's working people by settlement (scouts away excluded).
+    private static Dictionary<Town, List<Character>> ByTown(RaceManager raceManager, IEnumerable<Character> people)
+    {
+        var byTown = new Dictionary<Town, List<Character>>();
+        var away = raceManager.aliveCharacters.OnExpedition;
+        foreach (Character c in people)
+        {
+            if (away.Contains(c)) continue;
+            Town town = Settlements.HomeOf(c, raceManager);
+            if (!byTown.TryGetValue(town, out var list)) byTown[town] = list = new List<Character>();
+            list.Add(c);
+        }
+        return byTown;
+    }
+
+    // The settlement of each worker on a job, for the jobs that match.
+    private IEnumerable<Job> HeldIn(RaceManager raceManager, Town town, Func<Job, bool> match) =>
+        activeJobs.Where(j => j.AssignedCharacter != null && match(j) && Settlements.HomeOf(j.AssignedCharacter, raceManager) == town);
 
     public void ReassignJobsBasedOnPriority(RaceManager raceManager)
     {
         // Bug #4 fix: move the worker on the *lowest*-priority job (was .Last(), the highest).
         // Farmers are left alone; BalanceFoodWorkers decides how many the village needs.
         // Up to one worker in 50 changes job a month, so new trades fill even when nobody is idle.
-        var movable = activeJobs.Where(j => j.ResourceType != GameResource.MainFood && j.ResourceType != GameResource.Fish
-                                            && j.ResourceType != GameResource.Herd && j.ResourceType != GameResource.Explorer
-                                            && j.AssignedCharacter != null)
-                                .OrderBy(j => j.Priority).ToList();
+        // Each settlement on its own: its workers move to its own open work.
         var open = availableJobs.Where(j => IsOpen(j, raceManager)).OrderByDescending(j => j.Priority).ToList();
-        int moves = System.Math.Min(System.Math.Max(1, activeJobs.Count / 50), System.Math.Min(movable.Count, open.Count));
-        for (int i = 0; i < moves; i++)
+        foreach (Town town in raceManager.buildingManager.AllTowns)
         {
-            Job leastImportant = movable[i];
-            Job bestOpen = open[i];
-            if (bestOpen.Priority <= leastImportant.Priority) break;
+            var held = HeldIn(raceManager, town, j => true).ToList();
+            var movable = held.Where(j => j.ResourceType != GameResource.MainFood && j.ResourceType != GameResource.Fish
+                                          && j.ResourceType != GameResource.Herd && j.ResourceType != GameResource.Explorer)
+                              .OrderBy(j => j.Priority).ToList();
+            var openHere = open.Where(j => j.AssignedCharacter == null && Fits(j, town)).ToList();
+            int moves = Math.Min(Math.Max(1, held.Count / 50), Math.Min(movable.Count, openHere.Count));
+            for (int i = 0; i < moves; i++)
+            {
+                Job leastImportant = movable[i];
+                Job bestOpen = openHere[i];
+                if (bestOpen.Priority <= leastImportant.Priority) break;
 
-            Character characterToReassign = leastImportant.AssignedCharacter;
-            UnassignJob(raceManager, characterToReassign, leastImportant);
-            AssignJob(raceManager, characterToReassign, bestOpen);
+                Character characterToReassign = leastImportant.AssignedCharacter;
+                UnassignJob(raceManager, characterToReassign, leastImportant);
+                AssignJob(raceManager, characterToReassign, bestOpen);
+            }
         }
     }
 
     // Food first: like a real village, make sure enough people farm to feed everyone plus a
     // surplus to store for winter (more while the store is below a year's need). Workers are
     // taken from the unemployed first, then from other gathering, then from building.
-    // Explorers are away and are never pulled back.
+    // Explorers are away and are never pulled back. Each settlement feeds itself.
     public const float FoodSurplusTarget = 1.25f;       // winter (x0.2 for three months) needs a reserve
     public const float FoodSurplusTargetWhenLow = 1.6f;
     // With the store nearly full, extra food only rots: enough for today is enough, and the
@@ -552,32 +590,37 @@ public class JobManager
 
     public void BalanceFoodWorkers(RaceManager raceManager)
     {
-        ResourceManager resources = raceManager.resourceManager;
-        int dailyNeed = raceManager.aliveCharacters.Characters.Count * raceManager.raceProperties.FoodConsumption;
-        // Low: under half of what the race can store (food beyond storage only rots).
-        bool storeLow = resources.resourceStruct.Food < 0.5f * resources.StorageCapacity;
-        bool storeFull = resources.resourceStruct.Food >= FullStoreShare * resources.StorageCapacity;
+        var idle = ByTown(raceManager, raceManager.aliveCharacters.UnEmployed);
+        foreach (Town town in raceManager.buildingManager.AllTowns) BalanceFoodWorkers(raceManager, town, idle.GetValueOrDefault(town));
+    }
+
+    private void BalanceFoodWorkers(RaceManager raceManager, Town town, List<Character> idle)
+    {
+        TownFood food = town.FoodState;
+        int dailyNeed = Settlements.People(town, raceManager) * raceManager.raceProperties.FoodConsumption;
+        // Low: under half of what the settlement can store (food beyond storage only rots).
+        bool storeLow = town.Store.Food < 0.5f * food.StorageCapacity;
+        bool storeFull = town.Store.Food >= FullStoreShare * food.StorageCapacity;
         float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : storeFull ? 1f : FoodSurplusTarget);
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
-        int farmed = activeJobs.Where(j => IsFood(j.ResourceType))
-                               .Sum(j => ResourceManager.JobYield(j, raceManager.technology));
-        if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, farmed - target * FoodReleaseMargin);
+        int farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
+        if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
         if (farmed >= target) return;
 
         // Fields, fishing and herds, best first.
         var fields = new Queue<Job>(availableJobs.Where(j => (j.ResourceType == GameResource.MainFood || j.ResourceType == GameResource.Fish || j.ResourceType == GameResource.Herd)
-                                                             && IsOpen(j, raceManager))
+                                                             && Fits(j, town) && IsOpen(j, raceManager))
                                                  .OrderByDescending(j => j.ResourcesGathered));
         while (farmed < target && fields.Count > 0)
         {
             Job field = fields.Dequeue();
 
-            Character worker = raceManager.aliveCharacters.UnEmployed.FirstOrDefault(c => !raceManager.aliveCharacters.OnExpedition.Contains(c))
-                ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer)
+            Character worker = TakeIdle(idle)
+                ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer, town)
                 // Builders leave their sites only when food is running short: otherwise no
                 // house or settlement would ever be finished while the fields want more hands.
-                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder) : null);
+                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder, town) : null);
             if (worker == null) return; // nobody left to farm
 
             AssignJob(raceManager, worker, field);
@@ -585,24 +628,44 @@ public class JobManager
         }
     }
 
-    // Some always dig: while the race has ore to work, a few people mine even when nothing needs
-    // ore yet, so it learns to work metal (see TechnologyManager, "Practice"). They come from the
-    // idle or from other work that isn't food, never from the fields.
+    // The first of a settlement's idle people still without work.
+    private static Character TakeIdle(List<Character> idle)
+    {
+        if (idle == null) return null;
+        while (idle.Count > 0)
+        {
+            Character c = idle[0];
+            idle.RemoveAt(0);
+            if (c.Data.job == null) return c;
+        }
+        return null;
+    }
+
+    // Some always dig: while a settlement has ore to work, a few of its people mine even when
+    // nothing needs ore yet, so the race learns to work metal (see TechnologyManager, "Practice").
+    // They come from the idle or from other work that isn't food, never from the fields.
     public const float MinerShare = 0.02f;
 
     public void KeepMiners(RaceManager raceManager)
     {
         bool IsMining(Job j) => j.ResourceType is GameResource.MainOre or GameResource.BonusOre;
-        int want = System.Math.Max(1, (int)(raceManager.aliveCharacters.Workers.Count * MinerShare));
-        int have = activeJobs.Count(j => IsMining(j) && j.AssignedCharacter != null);
-        var mines = new Queue<Job>(availableJobs.Where(j => IsMining(j) && IsOpen(j, raceManager)).OrderByDescending(j => j.ResourcesGathered));
-        while (have < want && mines.Count > 0)
+        var workers = ByTown(raceManager, raceManager.aliveCharacters.Workers);
+        var idle = ByTown(raceManager, raceManager.aliveCharacters.UnEmployed);
+        foreach (Town town in raceManager.buildingManager.AllTowns)
         {
-            Character worker = raceManager.aliveCharacters.UnEmployed.FirstOrDefault(c => !raceManager.aliveCharacters.OnExpedition.Contains(c))
-                ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && !IsMining(j) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer);
-            if (worker == null) return;
-            AssignJob(raceManager, worker, mines.Dequeue());
-            have++;
+            var mines = new Queue<Job>(availableJobs.Where(j => IsMining(j) && Fits(j, town) && IsOpen(j, raceManager)).OrderByDescending(j => j.ResourcesGathered));
+            if (mines.Count == 0) continue;
+            int want = Math.Max(1, (int)(workers.GetValueOrDefault(town)?.Count * MinerShare ?? 0));
+            int have = HeldIn(raceManager, town, IsMining).Count();
+            List<Character> idleHere = idle.GetValueOrDefault(town);
+            while (have < want && mines.Count > 0)
+            {
+                Character worker = TakeIdle(idleHere)
+                    ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && !IsMining(j) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer, town);
+                if (worker == null) break;
+                AssignJob(raceManager, worker, mines.Dequeue());
+                have++;
+            }
         }
     }
 
@@ -611,12 +674,11 @@ public class JobManager
     // otherwise people would never leave the fields once there.
     public const float FoodReleaseMargin = 1.15f;
 
-    private void ReleaseSurplusFarmers(RaceManager raceManager, float surplus)
+    private void ReleaseSurplusFarmers(RaceManager raceManager, Town town, float surplus)
     {
-        var openWork = new Queue<Job>(availableJobs.Where(j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Explorer && IsOpen(j, raceManager))
+        var openWork = new Queue<Job>(availableJobs.Where(j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Explorer && Fits(j, town) && IsOpen(j, raceManager))
                                                    .OrderByDescending(j => j.Priority));
-        foreach (Job food in activeJobs.Where(j => IsFood(j.ResourceType) && j.AssignedCharacter != null)
-                                       .OrderBy(j => j.ResourcesGathered).ToList())
+        foreach (Job food in HeldIn(raceManager, town, j => IsFood(j.ResourceType)).OrderBy(j => j.ResourcesGathered).ToList())
         {
             if (openWork.Count == 0) return;
             int yield = ResourceManager.JobYield(food, raceManager.technology);
@@ -628,28 +690,54 @@ public class JobManager
         }
     }
 
-    // Frees the worker on the least productive matching job, or returns null.
-    public Character TakeWorkerFrom(RaceManager raceManager, Func<Job, bool> match)
+    // Frees the worker on the least productive matching job, or returns null. With a settlement,
+    // only its own people are taken.
+    public Character TakeWorkerFrom(RaceManager raceManager, Func<Job, bool> match, Town town = null)
     {
         // The least important work goes first (a woodcutter before a healer), then the least productive.
-        Job job = activeJobs.Where(j => match(j) && j.AssignedCharacter != null)
-                            .OrderBy(j => j.Priority).ThenBy(j => j.ResourcesGathered).FirstOrDefault();
+        var held = town == null ? activeJobs.Where(j => match(j) && j.AssignedCharacter != null) : HeldIn(raceManager, town, match);
+        Job job = held.OrderBy(j => j.Priority).ThenBy(j => j.ResourcesGathered).FirstOrDefault();
         if (job == null) return null;
         Character worker = job.AssignedCharacter;
         UnassignJob(raceManager, worker, job);
         return worker;
     }
 
+    // Everyone idle takes the most important open job of their own settlement.
     public void AssignJobsToUnemployed(RaceManager raceManager)
     {
-        foreach (Character unemployed in raceManager.aliveCharacters.UnEmployed.ToList()) // Use ToList() to safely modify during iteration
+        // Open jobs in priority order, split by settlement (jobs any settlement may take in a shared list).
+        var bySettlement = new Dictionary<Town, Queue<Job>>();
+        var anyone = new Queue<Job>();
+        foreach (Job job in availableJobs)
         {
-            Job jobToAssign = availableJobs.FirstOrDefault(j => IsOpen(j, raceManager)); // the most important open job
-            if (jobToAssign != null)
-            {
-                raceManager.jobManager.AssignJob(raceManager, unemployed, jobToAssign);
-            }
+            if (!IsOpen(job, raceManager)) continue;
+            if (job.Town == null) { anyone.Enqueue(job); continue; }
+            if (!bySettlement.TryGetValue(job.Town, out var queue)) bySettlement[job.Town] = queue = new Queue<Job>();
+            queue.Enqueue(job);
+        }
+        foreach (Character unemployed in raceManager.aliveCharacters.UnEmployed.ToList())
+        {
+            if (raceManager.aliveCharacters.OnExpedition.Contains(unemployed)) continue;
+            Queue<Job> own = bySettlement.GetValueOrDefault(Settlements.HomeOf(unemployed, raceManager));
+            // Whichever comes first in the priority order.
+            Job jobToAssign = own != null && own.Count > 0 && (anyone.Count == 0 || own.Peek().Priority >= anyone.Peek().Priority)
+                ? own.Dequeue()
+                : anyone.Count > 0 ? anyone.Dequeue() : null;
+            if (jobToAssign != null) AssignJob(raceManager, unemployed, jobToAssign);
         }
     }
 
+    // Births by the share of each settlement's workers with no job (see BirthModifierForIdle).
+    public void SetWorkBirthModifiers(RaceManager raceManager)
+    {
+        var workers = ByTown(raceManager, raceManager.aliveCharacters.Workers);
+        var idle = ByTown(raceManager, raceManager.aliveCharacters.UnEmployed);
+        foreach (Town town in raceManager.buildingManager.AllTowns)
+        {
+            int all = workers.GetValueOrDefault(town)?.Count ?? 0;
+            float share = all == 0 ? 0f : (idle.GetValueOrDefault(town)?.Count ?? 0) / (float)all;
+            town.FoodState.WorkBirthModifier = BirthModifierForIdle(share);
+        }
+    }
 }

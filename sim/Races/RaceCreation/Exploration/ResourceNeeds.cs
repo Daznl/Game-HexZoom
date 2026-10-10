@@ -4,10 +4,12 @@ using System.Linq;
 using static MapData;
 
 // How short a race is of wood, ore and rare stones, worked out monthly (see
-// docs/EXPLORATION_AND_SETTLEMENTS.md, "Settling for what is short"). What is wanted and not had:
-// the trades' shortfall at their last plan (TradeManager.Shortfall) plus what stalled building
-// sites still owe beyond the store, spread over a few months. Against what comes in each month:
-//   shortage = wanted-and-not-had / (wanted-and-not-had + income + 1), smoothed over months.
+// docs/EXPLORATION_AND_SETTLEMENTS.md, "Settling for what is short"). Each settlement keeps its
+// own store, so each is measured on its own. What it wants and doesn't have: its trades' shortfall
+// at their last plan (TradeManager.ShortfallIn) plus what its stalled building sites still owe
+// beyond its store, spread over a few months. Against what comes in each month:
+//   shortage = wanted-and-not-had / (wanted-and-not-had + income + 1),
+// averaged over the settlements by their people and smoothed over months.
 // A material the race uses but has no source of at all counts as fully short at once.
 // A shortage only sends settlers when the race's own seams or forests are all worked: if they
 // stand idle, the race is short of hands, not land.
@@ -65,22 +67,29 @@ public class ResourceNeeds
 
     public void Month()
     {
-        var sites = HousingPlanner.Sites(race);
-        ResourceStruct store = race.resourceManager.resourceStruct;
         ExplorationManager exploration = race.explorationManager;
+        var towns = race.buildingManager.AllTowns;
+        var census = Settlements.Census(race);
+        // Each settlement by its people (plus one, so a race not yet counted still measures).
+        int people = census.Values.Sum() + towns.Count;
         foreach (ExploreReason material in Materials)
         {
             string id = TradeMaterialOf(material);
-            float wanted = race.trades?.Shortfall.GetValueOrDefault(id) ?? 0f;
-            if (material != ExploreReason.Luxury)
+            float now = 0f;
+            foreach (Town town in towns)
             {
-                string building = material == ExploreReason.Ore ? BuildingMaterial.Ore : BuildingMaterial.Wood;
-                float owed = sites.Where(s => s.waitingForMaterials)
-                                  .Sum(s => s.building.Definition.Cost.GetValueOrDefault(building) - s.paid.GetValueOrDefault(building));
-                wanted += Math.Max(0f, owed - BuildingMaterial.Stock(store, building)) / BuildMonths;
+                float wanted = race.trades?.ShortfallIn(town, id) ?? 0f;
+                if (material != ExploreReason.Luxury)
+                {
+                    string building = material == ExploreReason.Ore ? BuildingMaterial.Ore : BuildingMaterial.Wood;
+                    float owed = town.constructionsInProgress.Where(s => s.waitingForMaterials)
+                                     .Sum(s => s.building.Definition.Cost.GetValueOrDefault(building) - s.paid.GetValueOrDefault(building));
+                    wanted += Math.Max(0f, owed - BuildingMaterial.Stock(town.Store, building)) / BuildMonths;
+                }
+                float income = race.trades?.Income(town, id) ?? 0f;
+                now += (census.GetValueOrDefault(town) + 1) * wanted / (wanted + income + 1f);
             }
-            float income = race.trades?.Income(id) ?? 0f;
-            float now = wanted / (wanted + income + 1f);
+            now /= people;
 
             int jobs = 0, vacant = 0;
             foreach (Job job in race.jobManager.Jobs)

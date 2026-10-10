@@ -128,6 +128,21 @@ public struct ResourceStruct
         return updated;
     }
 
+    // Two stores added up (amounts and today's rates; priorities are this one's).
+    public ResourceStruct Plus(ResourceStruct other)
+    {
+        ResourceStruct sum = this;
+        sum.Food += other.Food; sum.Wood += other.Wood; sum.Ore += other.Ore;
+        sum.BonusFood += other.BonusFood; sum.BonusWood += other.BonusWood; sum.BonusOre += other.BonusOre;
+        sum.LuxuryResource += other.LuxuryResource;
+        sum.FoodProductionRate += other.FoodProductionRate; sum.WoodProductionRate += other.WoodProductionRate;
+        sum.OreProductionRate += other.OreProductionRate; sum.BonusFoodProductionRate += other.BonusFoodProductionRate;
+        sum.BonusWoodProductionRate += other.BonusWoodProductionRate; sum.BonusOreProductionRate += other.BonusOreProductionRate;
+        sum.LuxuryResourceProductionRate += other.LuxuryResourceProductionRate;
+        sum.FoodConsumptionRate += other.FoodConsumptionRate; sum.WoodConsumptionRate += other.WoodConsumptionRate;
+        return sum;
+    }
+
     public void AddResource()
     {
         this.Food += this.FoodProductionRate;

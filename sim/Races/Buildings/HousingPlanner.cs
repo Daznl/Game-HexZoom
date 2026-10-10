@@ -33,8 +33,8 @@ public class HousingPlanner
         SplitCrowdedHouseholds(race, adults);
         MoveIntoFreeHouses(race, adults);
 
-        BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race);
-        bool plentifulWood = PlentifulWood(race, best);
+        BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race, race.buildingManager.StartingTown);
+        bool plentifulWood = race.buildingManager.AllTowns.Any(t => PlentifulWood(race, t, best));
         StartNeededHouses(race, best, plentifulWood);
         // Workplaces and civic buildings (see TownPlanner).
         race.works?.Update(race);
@@ -42,7 +42,8 @@ public class HousingPlanner
         // Houses are staffed first, so families aren't left homeless for a temple.
         List<Construction> sites = Sites(race).OrderBy(s => s.building.Definition.IsHouse ? 0 : 1).ToList();
         Builders.Update(race, sites, BuilderPriority());
-        SetMaterialPriorities(race, sites, plentifulWood);
+        foreach (Town town in race.buildingManager.AllTowns)
+            SetMaterialPriorities(town, sites.Where(s => s.town == town).ToList(), PlentifulWood(race, town, best));
 
         var groups = race.livingTogetherManager.LivingGroups;
         HomelessPeople = groups.Where(g => !g.IsHoused).Sum(g => g.Members.Count);
@@ -113,7 +114,8 @@ public class HousingPlanner
     // Takes people out of their household into a new one, housed in `home` or homeless.
     private static LivingGroup MoveToNewHousehold(RaceManager race, List<Character> movers, Building home, Town town)
     {
-        var group = new LivingGroup(new List<Character>(), false);
+        // Until housed, they stay in the settlement they lived in.
+        var group = new LivingGroup(new List<Character>(), false) { Town = movers.Count > 0 ? Settlements.HomeOf(movers[0], race) : null };
         race.livingTogetherManager.LivingGroups.Add(group);
         foreach (Character c in movers) race.livingTogetherManager.MoveCharacterBetweenGroups(c, group);
         race.CoupleLookingForHome.RemoveAll(couple => couple.characters.All(movers.Contains));
@@ -131,11 +133,16 @@ public class HousingPlanner
     {
         var free = race.buildingManager.AllTowns.SelectMany(t => t.UnoccupiedHouse.Select(h => (town: t, home: h))).ToList();
 
+        // The homeless take a house in the settlement they live in.
+        Town capital = race.buildingManager.StartingTown;
         foreach (LivingGroup group in race.livingTogetherManager.LivingGroups.Where(g => !g.IsHoused && g.Members.Count > 0)
                                          .OrderByDescending(g => g.Members.Count).ToList())
         {
-            if (free.Count == 0) break;
-            var (town, home) = TakeBestFit(free, group.Members.Count);
+            Town own = group.Town ?? capital;
+            var here = free.Where(f => f.town == own).ToList();
+            if (here.Count == 0) continue;
+            var (town, home) = TakeBestFit(here, group.Members.Count);
+            free.Remove((town, home));
             home.SetOccupantGroup(group);
             town.OccupyHouse(home);
         }
@@ -186,10 +193,24 @@ public class HousingPlanner
         HomelessHouseholds = homeless.Count;
         CouplesWaiting = race.CoupleLookingForHome.Count;
 
-        int wanted = HomelessHouseholds + (plentifulWood ? CouplesWaiting : 0);
         List<Construction> sites = Sites(race).Where(s => s.building.Definition.IsHouse).ToList();
-        int freeHouses = race.buildingManager.AllTowns.Sum(t => t.UnoccupiedHouse.Count);
         int maxSites = Math.Max(1, BuilderWorkforce.Capacity(race) / best.Builders);
+
+        // A house for each homeless household, in the settlement it lives in.
+        Town capital = race.buildingManager.StartingTown;
+        foreach (var group in homeless.GroupBy(g => g.Town ?? capital))
+        {
+            Town town = group.Key;
+            int missing = group.Count() - town.UnoccupiedHouse.Count - town.constructionsInProgress.Count(c => c.building.Definition.IsHouse);
+            for (int i = 0; i < missing && sites.Count < maxSites; i++)
+            {
+                sites.Add(race.buildingManager.StartHouse(town, BuildingCatalogue.Standard.BestHouse(race, town)));
+            }
+        }
+
+        // Couples who want a home of their own, while wood is plentiful.
+        int wanted = HomelessHouseholds + (plentifulWood ? CouplesWaiting : 0);
+        int freeHouses = race.buildingManager.AllTowns.Sum(t => t.UnoccupiedHouse.Count);
         int toStart = Math.Min(wanted - sites.Count - freeHouses, maxSites - sites.Count);
 
         for (int i = 0; i < toStart; i++)
@@ -199,7 +220,7 @@ public class HousingPlanner
             // and people don't pile into an overcrowded one while another has room.
             Town town = race.buildingManager.AllTowns
                 .OrderBy(t => (t.Beds + t.constructionsInProgress.Sum(c => c.building.Capacity)) / (float)Settlements.ComfortableSize(t, race)).First();
-            race.buildingManager.StartHouse(town, best);
+            race.buildingManager.StartHouse(town, BuildingCatalogue.Standard.BestHouse(race, town));
         }
     }
 
@@ -207,16 +228,18 @@ public class HousingPlanner
     private static bool IsLoneFounder(LivingGroup group) =>
         group.Members.Count == 1 && group.Members[0].FamilyRelations.Parents.Count == 0 && !group.Members[0].LinkManager.IsLinked;
 
-    private static bool PlentifulWood(RaceManager race, BuildingDefinition best)
+    // A settlement with wood in store beyond what its own sites still need.
+    private static bool PlentifulWood(RaceManager race, Town town, BuildingDefinition best)
     {
-        int owed = Sites(race).Sum(s => s.building.Definition.Cost.GetValueOrDefault(BuildingMaterial.Wood) - s.paid.GetValueOrDefault(BuildingMaterial.Wood));
+        int owed = town.constructionsInProgress.Sum(s => s.building.Definition.Cost.GetValueOrDefault(BuildingMaterial.Wood) - s.paid.GetValueOrDefault(BuildingMaterial.Wood));
         int houseWood = Math.Max(1, best.Cost.GetValueOrDefault(BuildingMaterial.Wood));
-        return race.resourceManager.resourceStruct.Wood >= owed + SpareWoodHouses * houseWood;
+        return town.Store.Wood >= owed + SpareWoodHouses * houseWood;
     }
 
     // ---- 4. Materials ----
 
-    private static void SetMaterialPriorities(RaceManager race, List<Construction> sites, bool plentifulWood)
+    // A settlement whose sites wait for wood or ore gathers more of it.
+    private static void SetMaterialPriorities(Town town, List<Construction> sites, bool plentifulWood)
     {
         foreach (string material in BuildingMaterial.All)
         {
@@ -228,8 +251,8 @@ public class HousingPlanner
                 null; // ore keeps what the food state gave it
             if (priority == null) continue;
             GameResource main = BuildingMaterial.Resource(material);
-            race.resourceManager.resourceStruct.AdjustResourcePriority(main, priority.Value);
-            race.resourceManager.resourceStruct.AdjustResourcePriority(main == GameResource.MainOre ? GameResource.BonusOre : GameResource.BonusWood, priority.Value);
+            town.Store.AdjustResourcePriority(main, priority.Value);
+            town.Store.AdjustResourcePriority(main == GameResource.MainOre ? GameResource.BonusOre : GameResource.BonusWood, priority.Value);
         }
     }
 }

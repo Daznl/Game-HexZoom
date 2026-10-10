@@ -10,18 +10,17 @@ public class FoodTests
     [Fact]
     public void Stored_food_always_rots_a_little_and_food_beyond_storage_rots_fast()
     {
-        var village = new ResourceManager();
-        village.Initialise();
+        var store = new ResourceStruct(0, 0, 0, 0, 0, 0, 0);
 
         // However good the storage technology, some food spoils.
-        village.resourceStruct.Food = 10000;
-        village.ApplySpoilage(spoilageMultiplier: 0f, storageCapacity: 20000);
-        Assert.Equal(10000 - (int)(10000 * ResourceManager.MonthlySpoilage * ResourceManager.MinSpoilageMultiplier), village.resourceStruct.Food);
+        store.Food = 10000;
+        ResourceManager.ApplySpoilage(ref store, spoilageMultiplier: 0f, storageCapacity: 20000);
+        Assert.Equal(10000 - (int)(10000 * ResourceManager.MonthlySpoilage * ResourceManager.MinSpoilageMultiplier), store.Food);
 
-        // Beyond what the race can store, half rots each month.
-        village.resourceStruct.Food = 30000;
-        village.ApplySpoilage(1f, storageCapacity: 10000);
-        Assert.Equal(30000 - (int)(10000 * ResourceManager.MonthlySpoilage + 20000 * ResourceManager.OverflowSpoilage), village.resourceStruct.Food);
+        // Beyond what the settlement can store, half rots each month.
+        store.Food = 30000;
+        ResourceManager.ApplySpoilage(ref store, 1f, storageCapacity: 10000);
+        Assert.Equal(30000 - (int)(10000 * ResourceManager.MonthlySpoilage + 20000 * ResourceManager.OverflowSpoilage), store.Food);
     }
 
     [Fact]

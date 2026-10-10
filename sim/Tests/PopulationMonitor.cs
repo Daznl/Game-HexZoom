@@ -48,7 +48,7 @@ public class PopulationMonitor
             clock.OnMonthIncremented += () =>
             {
                 foreach (var rm in rms.Where(r => r.hasSpawnedInitialCharacters))
-                    lowestFood[rm] = System.Math.Min(lowestFood[rm], rm.resourceManager.resourceStruct.Food);
+                    lowestFood[rm] = System.Math.Min(lowestFood[rm], rm.resourceManager.Totals.Food);
             };
 
             clock.OnYearIncremented += () =>
@@ -67,7 +67,7 @@ public class PopulationMonitor
                     output.WriteLine($"Y{clock.currentYear,3} {rm.raceProperties.RaceName,-12} alive={a.Characters.Count,4} kids={a.Children.Count,3} linkedF={linkedF,3} | " +
                                      $"births+{born - prevBorn[rm],3} deaths+{newDead.Count,3} (old={Died(DeathCause.OldAge)} acc={Died(DeathCause.Accident)} " +
                                      $"HUNGER={Died(DeathCause.Hunger)} DISEASE={Died(DeathCause.Disease)} exp={Died(DeathCause.Expedition)}) | " +
-                                     $"poorHarvests={poorHarvests[rm]} lowestFood={lowestFood[rm]} food={rm.resourceManager.resourceStruct.Food} wood={rm.resourceManager.resourceStruct.Wood} | " +
+                                     $"poorHarvests={poorHarvests[rm]} lowestFood={lowestFood[rm]} food={rm.resourceManager.Totals.Food} wood={rm.resourceManager.Totals.Wood} | " +
                                      $"houses={rm.buildingManager.StartingTown.Houses.Count + rm.buildingManager.Expansion.Sum(t => t.Houses.Count)} " +
                                      $"perHouse={CharacterFunctions.PeoplePerHouse(rm):0.0} towns={rm.buildingManager.Expansion.Count} " +
                                      $"foodJobs={rm.jobManager.Jobs.Count(j => j.ResourceType == GameResource.MainFood)}");

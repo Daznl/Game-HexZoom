@@ -48,16 +48,31 @@ public static class Settlements
         return (int)size;
     }
 
-    // People living in the settlement; the homeless camp by the capital.
+    // People living in the settlement, housed or homeless (a homeless household stays where it
+    // last lived; the first homeless, before any houses, are the capital's).
     public static int People(Town town, RaceManager race)
     {
         int people = town.Residents;
-        if (IsCapital(town, race))
+        foreach (LivingGroup group in race.livingTogetherManager.LivingGroups)
         {
-            int housed = race.buildingManager.AllTowns.Sum(t => t.Residents);
-            people += Math.Max(0, race.aliveCharacters.Characters.Count - housed);
+            if (!group.IsHoused && (group.Town ?? race.buildingManager.StartingTown) == town) people += group.Members.Count;
         }
         return people;
+    }
+
+    // Everyone's settlement at once: people per settlement (every settlement listed).
+    public static Dictionary<Town, int> Census(RaceManager race)
+    {
+        var census = new Dictionary<Town, int>();
+        foreach (Town town in race.buildingManager.AllTowns) census[town] = town.Residents;
+        Town capital = race.buildingManager.StartingTown;
+        foreach (LivingGroup group in race.livingTogetherManager.LivingGroups)
+        {
+            if (group.IsHoused) continue;
+            Town town = group.Town ?? capital;
+            census[town] = census.GetValueOrDefault(town) + group.Members.Count;
+        }
+        return census;
     }
 
     // Residents over the comfortable size (1 = just full; 2 = twice as many).
@@ -80,9 +95,118 @@ public static class Settlements
         return b + (c - b) * (over - 2f);
     }
 
-    // The settlement a person lives in (the capital if they have no house).
-    public static Town HomeOf(Character character, RaceManager race) =>
-        character.Data.LivingGroup?.CurrentHome?.Town ?? race.buildingManager.StartingTown;
+    // The settlement a person lives in (a homeless household's last one; else the capital).
+    public static Town HomeOf(Character character, RaceManager race)
+    {
+        LivingGroup group = character.Data.LivingGroup;
+        return group?.CurrentHome?.Town ?? group?.Town ?? race.buildingManager.StartingTown;
+    }
+
+    // ---- Moving (monthly) ----
+
+    // Households move to the sister settlement with the most work going spare, and live there
+    // (homeless until a house is built, see HousingPlanner) and work its land, when
+    //   - they have no work, and their settlement has none for them: idle people beyond this
+    //     share of a settlement's workers (at least MinIdle) are more than people between jobs;
+    //   - or their settlement's land barely feeds it (food outlook under PoorOutlook) while the
+    //     other's feeds it well (over GoodOutlook): a few households a month (HungryShare).
+    public const float IdleShareBeforeMoving = 0.05f;
+    public const int MinIdle = 2;
+    public const float PoorOutlook = 1.25f;
+    public const float GoodOutlook = 1.5f;
+    public const float HungryShare = 0.02f;
+
+    public static int Migrate(RaceManager race)
+    {
+        var towns = race.buildingManager.AllTowns;
+        if (towns.Count < 2) return 0;
+        var away = race.aliveCharacters.OnExpedition;
+        var idle = new Dictionary<Town, int>();
+        var workers = new Dictionary<Town, int>();
+        foreach (Character c in race.aliveCharacters.Workers)
+        {
+            if (away.Contains(c)) continue;
+            Town home = HomeOf(c, race);
+            workers[home] = workers.GetValueOrDefault(home) + 1;
+            if (c.Data.job == null) idle[home] = idle.GetValueOrDefault(home) + 1;
+        }
+        // Work going spare in each settlement: its own open jobs beyond its own idle people.
+        var open = new Dictionary<Town, int>();
+        foreach (Job job in race.jobManager.availableJobs)
+        {
+            if (job.Town != null && JobManager.IsOpen(job, race)) open[job.Town] = open.GetValueOrDefault(job.Town) + 1;
+        }
+        int Spare(Town t) => open.GetValueOrDefault(t) - idle.GetValueOrDefault(t);
+
+        var census = Census(race);
+        int moved = 0;
+        foreach (Town from in towns)
+        {
+            int excess = Spare(from) >= 0 ? 0 : idle.GetValueOrDefault(from) - Math.Max(MinIdle, (int)(workers.GetValueOrDefault(from) * IdleShareBeforeMoving));
+            bool hungry = excess <= 0 && from.FoodState.FoodOutlook < PoorOutlook;
+            if (hungry) excess = Math.Max(1, (int)(census.GetValueOrDefault(from) * HungryShare));
+            if (excess <= 0) continue;
+            // Households whose workers are mostly idle, the most idle first; for land that can't
+            // feed them, any household with workers, the smallest first.
+            var households = race.livingTogetherManager.LivingGroups
+                .Where(g => g.Members.Count > 0 && (g.CurrentHome?.Town ?? g.Town ?? race.buildingManager.StartingTown) == from)
+                .Select(g => (group: g, idle: g.Members.Count(m => m.Data.job == null && race.aliveCharacters.Workers.Contains(m)),
+                              working: g.Members.Count(m => m.Data.job != null)))
+                .Where(h => (hungry ? h.idle + h.working > 0 : h.idle > 0 && h.idle >= h.working) && !h.group.Members.Any(away.Contains))
+                .OrderByDescending(h => h.idle).ThenBy(h => h.group.Members.Count).ToList();
+            foreach (var (group, idleHere, workingHere) in households)
+            {
+                if (excess <= 0) break;
+                Town to = towns.Where(t => t != from && (!hungry || t.FoodState.FoodOutlook > GoodOutlook)).OrderByDescending(Spare).FirstOrDefault();
+                int hands = idleHere + (hungry ? workingHere : 0);
+                if (to == null || Spare(to) < hands) break;
+                if (group.CurrentHome != null)
+                {
+                    Building house = group.CurrentHome;
+                    house.ClearOccupantGroup();
+                    from.OccupiedHouse.Remove(house);
+                    if (!from.UnoccupiedHouse.Contains(house)) from.UnoccupiedHouse.Add(house);
+                }
+                group.Town = to;
+                idle[from] = idle.GetValueOrDefault(from) - idleHere;
+                idle[to] = idle.GetValueOrDefault(to) + hands;
+                excess -= hungry ? group.Members.Count : idleHere;
+                moved += group.Members.Count;
+            }
+        }
+        return moved;
+    }
+
+    // People who moved to another settlement since last month take their share of their old
+    // settlement's food, at most a year's eating each. New settlers arrive with something to eat,
+    // and those left behind keep what is theirs. In stage 1 this is the only way food moves
+    // between a race's settlements.
+    public const float CarriedYears = 1f;
+
+    public static void CarryFood(RaceManager race)
+    {
+        var census = Census(race);
+        var moves = new Dictionary<(Town from, Town to), int>();
+        foreach (Character character in race.aliveCharacters.Characters)
+        {
+            Town now = HomeOf(character, race);
+            Town was = character.FedBy;
+            character.FedBy = now;
+            if (was == null || was == now) continue;
+            moves[(was, now)] = moves.GetValueOrDefault((was, now)) + 1;
+        }
+        int yearEach = (int)(race.raceProperties.FoodConsumption * race.timeCounter.daysInYear * CarriedYears);
+        foreach (var ((from, to), movers) in moves)
+        {
+            // Their share of the store as it was, counting them among its people.
+            int before = census.GetValueOrDefault(from) + movers;
+            int share = (int)((long)from.Store.Food * movers / Math.Max(1, before));
+            int carried = Math.Min(share, movers * yearEach);
+            if (carried <= 0) continue;
+            from.Store.Food -= carried;
+            to.Store.Food += carried;
+        }
+    }
 
     // ---- Rising and dropping (monthly) ----
 

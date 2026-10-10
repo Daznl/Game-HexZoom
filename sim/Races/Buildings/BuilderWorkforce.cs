@@ -17,7 +17,9 @@ public class BuilderCompany
 
 // Decides each month how many builder jobs every building site gets. The total grows with the
 // race's population; jobs are added and removed as sites start and finish, so builders return to
-// other work when nothing needs building.
+// other work when nothing needs building. Builders work for the whole race: they build in any of
+// its settlements, as settlers do (a new camp has nobody to raise its first houses); the
+// materials come from the site's own settlement.
 public class BuilderWorkforce
 {
     public const string CompaniesTechnology = "master_builders";
@@ -177,7 +179,7 @@ public class BuilderWorkforce
     {
         while (site.jobs.Count < want)
         {
-            var job = new Job("Build " + site.building.Definition.Name, GameResource.Builder, 0, priority, null) { Building = site.building.Definition, Town = site.town };
+            var job = new Job("Build " + site.building.Definition.Name, GameResource.Builder, 0, priority, null) { Building = site.building.Definition };
             site.jobs.Add(job);
             race.jobManager.AddJob(job);
         }

@@ -17,6 +17,8 @@ public class Character
     public TimeCounter timeCounter;
     // TimeCounter.totalDays of this character's most recent birth given; enforces BirthSpacingDays.
     public int LastBirthDay = int.MinValue / 2;
+    // The settlement whose store fed them last month (see Settlements.CarryFood).
+    public Town FedBy;
 
     public Character(RaceManager raceManager, Character parent1, Character parent2, TimeCounter timeCounterInstance, Gender? specifiedGender = null)
     {

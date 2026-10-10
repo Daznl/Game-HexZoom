@@ -131,7 +131,7 @@ public class WorkTests
                     // Goods and coverage stay sane.
                     Assert.All(rm.trades.Coverage.Values, c => Assert.InRange(c, 0f, 1f));
                     Assert.All(Catalogue.Goods, g => Assert.True(rm.trades.GoodStock(g.Id) >= 0));
-                    Assert.True(rm.resourceManager.resourceStruct.Wood >= 0 && rm.resourceManager.resourceStruct.Ore >= 0);
+                    Assert.True(rm.resourceManager.Totals.Wood >= 0 && rm.resourceManager.Totals.Ore >= 0);
                 }
             };
 

@@ -162,7 +162,7 @@ public class SimulationTests
                                  $"alive={rm.aliveCharacters.Characters.Count} dead={rm.deadCharacters.Characters.Count} " +
                                  $"adults={rm.aliveCharacters.Adults.Count} employed={rm.aliveCharacters.Employed.Count} " +
                                  $"houses={rm.buildingManager.StartingTown.Houses.Count} towns={rm.buildingManager.Expansion.Count} " +
-                                 $"food={rm.resourceManager.resourceStruct.Food} wood={rm.resourceManager.resourceStruct.Wood}");
+                                 $"food={rm.resourceManager.Totals.Food} wood={rm.resourceManager.Totals.Wood}");
 
                 // Everyone ever born is either alive or dead, never both.
                 Assert.Empty(rm.aliveCharacters.Characters.Intersect(rm.deadCharacters.Characters));

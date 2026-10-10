@@ -35,6 +35,7 @@ public class Building
         {
             group.IsHoused = true;
             group.CurrentHome = this;
+            if (Town != null) group.Town = Town;
         }
     }
 

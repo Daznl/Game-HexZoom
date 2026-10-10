@@ -74,33 +74,34 @@ public static class BuildingMaterial
 
     public static GameResource Resource(string material) => material == Ore ? GameResource.MainOre : GameResource.MainWood;
 
-    // Whether any of the race's jobs gathers this material, i.e. it can come in over time.
-    public static bool Gathered(JobManager jobs, string material) => material switch
+    // Whether any of the settlement's jobs gathers this material, i.e. it can come in over time.
+    public static bool Gathered(JobManager jobs, string material, Town town) => material switch
     {
-        Wood => jobs.Jobs.Any(j => j.ResourceType == GameResource.MainWood || j.ResourceType == GameResource.BonusWood),
-        Ore => jobs.Jobs.Any(j => j.ResourceType == GameResource.MainOre || j.ResourceType == GameResource.BonusOre),
+        Wood => jobs.Jobs.Any(j => (j.ResourceType == GameResource.MainWood || j.ResourceType == GameResource.BonusWood) && JobManager.Fits(j, town)),
+        Ore => jobs.Jobs.Any(j => (j.ResourceType == GameResource.MainOre || j.ResourceType == GameResource.BonusOre) && JobManager.Fits(j, town)),
         _ => false,
     };
 }
 
-// Whether a race can get the materials for a building: a material counts if the store covers it on
-// top of what open sites still owe, or if the race gathers it and no site is already stalled
-// waiting for it (so slow materials such as ore don't pile up half-built sites). Worked out once
-// for many buildings; Reserve adds a newly started site's cost to what is owed.
+// Whether a settlement can get the materials for a building: a material counts if its store covers
+// it on top of what its open sites still owe, or if its people gather it and no site of its own is
+// already stalled waiting for it (so slow materials such as ore don't pile up half-built sites).
+// Worked out once for many buildings; Reserve adds a newly started site's cost to what is owed.
 public class MaterialCheck
 {
     private readonly ResourceStruct store;
     private readonly Dictionary<string, int> owed = new Dictionary<string, int>();
     private readonly HashSet<string> comingIn = new HashSet<string>();
 
-    public MaterialCheck(RaceManager race, List<Construction> sites)
+    public MaterialCheck(RaceManager race, Town town)
     {
-        store = race.resourceManager.resourceStruct;
+        store = town.Store;
+        var sites = town.constructionsInProgress;
         foreach (string material in BuildingMaterial.All)
         {
             owed[material] = sites.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
             bool stalled = sites.Any(s => s.waitingForMaterials && s.building.Definition.Cost.ContainsKey(material));
-            if (!stalled && BuildingMaterial.Gathered(race.jobManager, material)) comingIn.Add(material);
+            if (!stalled && BuildingMaterial.Gathered(race.jobManager, material, town)) comingIn.Add(material);
         }
     }
 
@@ -196,17 +197,13 @@ public class BuildingCatalogue
     public bool Unlocked(BuildingDefinition b, TechnologyManager tech) =>
         b.Requires.All(id => tech != null && tech.Knows(id)) && (b.RequiresAny.Count == 0 || b.RequiresAny.Any(id => tech != null && tech.Knows(id)));
 
-    // Whether the race can get the materials for the building (see MaterialCheck).
-    public static bool Obtainable(RaceManager race, BuildingDefinition building, List<Construction> sites) =>
-        new MaterialCheck(race, sites).CanGet(building);
-
-    // The roomiest house the race knows how to build and can get the materials for (see
-    // Obtainable). The mud hut always qualifies.
-    public BuildingDefinition BestHouse(RaceManager race)
+    // The roomiest house the race knows how to build and the settlement can get the materials for
+    // (see MaterialCheck). The mud hut always qualifies.
+    public BuildingDefinition BestHouse(RaceManager race, Town town)
     {
-        var sites = HousingPlanner.Sites(race);
+        var materials = new MaterialCheck(race, town);
         return Houses.Where(h => Unlocked(h, race.technology))
-                     .Where(h => Obtainable(race, h, sites))
+                     .Where(materials.CanGet)
                      .OrderByDescending(h => h.Capacity)
                      .First();
     }

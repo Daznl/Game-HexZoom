@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 
 // Monthly, for one race: the buildings that aren't homes (see docs/BUILDINGS.md).
-//   Workplaces - a trade works only in its buildings (a Smithy holds 3 smiths). When a trade wants
-//                more workers than its buildings hold (TradeManager.Plan records what it wanted),
-//                more are started, the best kind the race can build, in the settlement with the
-//                most people for the room the trade already has there.
+//   Workplaces - a trade works only in its buildings (a Smithy holds 3 smiths), and each
+//                settlement runs its own trades. When a settlement's trade wants more workers than
+//                its buildings there hold (TradeManager.Plan records what it wanted), more are
+//                started there, the best kind the settlement can get the materials for.
 //   Civic      - one of each to a settlement of at least the building's tier (a Meeting Hall in
 //                every village), biggest settlements first.
 // Both are paid and built like houses. Their effects add to the race's modifiers, in proportion to
@@ -27,12 +27,17 @@ public class TownPlanner
     private readonly Dictionary<Town, HashSet<string>> raising = new Dictionary<Town, HashSet<string>>();
     private readonly Dictionary<Town, int> people = new Dictionary<Town, int>();
 
-    // Workers each trade wanted at its last plan, before its buildings' room capped it.
-    public Dictionary<string, int> Wanted { get; } = new Dictionary<string, int>();
+    // Workers each settlement's trades wanted at their last plan, before its buildings' room capped them.
+    private readonly Dictionary<(Town town, string trade), int> wanted = new Dictionary<(Town, string), int>();
+
+    public void SetWanted(Town town, string tradeId, int workers) => wanted[(town, tradeId)] = workers;
+    public int Wanted(Town town, string tradeId) => wanted.GetValueOrDefault((town, tradeId));
 
     public float Modifier(string effect) => modifiers.GetValueOrDefault(effect);
-    // Workers a trade's finished buildings hold.
+    // Workers a trade's finished buildings hold: all the race's, or one settlement's.
     public int Room(string tradeId) => room.GetValueOrDefault(tradeId);
+    public int Room(Town town, string tradeId) =>
+        town.Works.Where(b => b.Definition.Trade == tradeId).Sum(b => b.Definition.Workers);
 
     public static int MaxSites(RaceManager race) => 1 + BuilderWorkforce.Capacity(race) / BuildersPerSite;
 
@@ -45,35 +50,34 @@ public class TownPlanner
         if (free <= 0) return;
 
         var towns = race.buildingManager.AllTowns;
-        var materials = new MaterialCheck(race, sites);
+        // Each settlement pays for its own buildings.
+        var materials = towns.ToDictionary(t => t, t => new MaterialCheck(race, t));
         BuildingCatalogue catalogue = BuildingCatalogue.Standard;
         void Start(Town town, BuildingDefinition kind)
         {
             race.buildingManager.StartHouse(town, kind);
             raising[town].Add(kind.Id);
-            materials.Reserve(kind);
+            materials[town].Reserve(kind);
             free--;
         }
 
-        // Workplaces, for the trades that matter most first.
+        // Workplaces, for the trades that matter most first, in the biggest settlements first.
         foreach (TradeDefinition trade in race.trades.Catalogue.Trades.Where(t => t.Unlocked(race.technology)).OrderByDescending(t => t.Priority))
         {
-            int wanted = Wanted.GetValueOrDefault(trade.Id);
-            if (wanted <= Room(trade.Id)) continue;
-            var roomIn = towns.ToDictionary(t => t, t => RoomIn(t, trade.Id));
-            int missing = wanted - roomIn.Values.Sum(); // room built and being built
-            while (missing > 0 && free > 0)
+            foreach (Town town in towns.OrderByDescending(t => people[t]))
             {
-                BuildingDefinition kind = catalogue.WorkplacesOf(trade.Id)
-                    .Where(b => catalogue.Unlocked(b, race.technology) && materials.CanGet(b))
-                    .OrderByDescending(b => b.Workers).FirstOrDefault();
-                if (kind == null) break;
-                Town town = towns.OrderByDescending(t => people[t] / (1f + roomIn[t])).First();
-                Start(town, kind);
-                roomIn[town] += kind.Workers;
-                missing -= kind.Workers;
+                int missing = Wanted(town, trade.Id) - RoomIn(town, trade.Id); // room built and being built
+                while (missing > 0 && free > 0)
+                {
+                    BuildingDefinition kind = catalogue.WorkplacesOf(trade.Id)
+                        .Where(b => catalogue.Unlocked(b, race.technology) && materials[town].CanGet(b))
+                        .OrderByDescending(b => b.Workers).FirstOrDefault();
+                    if (kind == null) break;
+                    Start(town, kind);
+                    missing -= kind.Workers;
+                }
+                if (free <= 0) return;
             }
-            if (free <= 0) return;
         }
 
         // Civic buildings, biggest settlements first.
@@ -82,7 +86,7 @@ public class TownPlanner
             foreach (Town town in towns.Where(t => t.TownLevel >= kind.MinTier).OrderByDescending(t => people[t]))
             {
                 if (built[town].Contains(kind.Id) || raising[town].Contains(kind.Id) || Replaced(town, kind.Id)) continue;
-                if (!materials.CanGet(kind)) break;
+                if (!materials[town].CanGet(kind)) continue;
                 Start(town, kind);
                 if (free <= 0) return;
             }

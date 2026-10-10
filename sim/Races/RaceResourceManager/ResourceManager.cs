@@ -4,19 +4,36 @@ using System.Collections.Generic;
 using System.Linq;
 using static BuildingManager;
 
+// A race's food and materials. Each settlement keeps its own store (Town.Store) and is fed from
+// it (Town.FoodState): its workers bring in what its land gives, its people eat from it, and it
+// goes hungry on its own (see docs/SETTLEMENT_STORES_PLAN.md). The season, the yearly harvest and
+// droughts are the race's, as is the weather. The race-wide figures here (Totals, UnfedFraction,
+// FoodOutlook...) add up or average its settlements, for the screens and the monitors.
 public class ResourceManager
 {
-    // The capital's store once the race has one (see MoveInto); until then (and in tests without a
-    // race) the manager's own.
+    private RaceManager race;
+    // Until the race has its first settlement (and in tests without a race), the manager's own store.
     private ResourceStruct ownStore;
-    private Town capital;
-    public ref ResourceStruct resourceStruct => ref (capital != null ? ref capital.Store : ref ownStore);
 
-    // Hands the store to the race's first settlement.
-    public void MoveInto(Town town)
+    // Hands the starting store to the race's first settlement.
+    public void Attach(RaceManager race)
     {
-        town.Store = ownStore;
-        capital = town;
+        this.race = race;
+        race.buildingManager.StartingTown.Store = ownStore;
+    }
+
+    private IEnumerable<Town> Towns => race?.buildingManager?.AllTowns ?? Enumerable.Empty<Town>();
+
+    // Everything the race's settlements hold and bring in a day, added up (priorities: the capital's).
+    public ResourceStruct Totals
+    {
+        get
+        {
+            if (race == null) return ownStore;
+            ResourceStruct total = race.buildingManager.StartingTown.Store;
+            foreach (Town town in race.buildingManager.Expansion) total = total.Plus(town.Store);
+            return total;
+        }
     }
 
     // Village food cycle: seasons, a yearly harvest roll, spoilage and hunger.
@@ -25,47 +42,38 @@ public class ResourceManager
     // This year's harvest quality: usually 0.8-1.2, sometimes a poor year at 0.5.
     public float HarvestFactor { get; private set; } = 1f;
     public bool IsPoorHarvest => HarvestFactor < 0.75f;
-    // Share of today's food need that couldn't be met (0 = everyone fed, 1 = nobody fed).
+    // Share of today's food need that couldn't be met, over all the race's people.
     public float UnfedFraction { get; private set; }
     // Food production from the fields worked today, before season and harvest scaling.
     public int BaseFoodProductionRate { get; private set; }
-    // The parts of it from fields and from herds (the harvest hits these; fish and game it doesn't).
-    private int cropFood, herdFood;
 
     // Food outlook: what the last twelve months brought in against a year's need (1 = just
     // enough), plus a little for food in store (half a year's store adds 0.25, no more: a store
     // buys time, it doesn't feed a bigger village for good). People have fewer children as the
     // outlook tightens, so a village levels off with enough spare to carry it through winter
-    // instead of growing until a famine.
+    // instead of growing until a famine. Worked out per settlement; this is the race's average.
     public float FoodOutlook { get; private set; } = 2f;
     public const float OutlookStoreWeight = 0.5f;
     public const float OutlookStoreCap = 0.25f; // in years of need: a full store adds 0.125
-    private readonly Queue<(long produced, long needed)> foodMonths = new Queue<(long, long)>();
-    private long monthProduced, monthNeeded;
 
     // Births per outlook: almost none at 10 % spare, about normal at 35 %, up to 1.8x with plenty.
     // So a race grows until it eats nearly all it grows, and a bad year bites.
     public static float BirthModifierFor(float outlook) => Math.Clamp((outlook - 1.1f) * 4f, 0.02f, 1.8f);
 
-    public void RecordFoodDay(int produced, int needed)
+    // Rolls a settlement's twelve-month window and updates its outlook.
+    private static void CloseFoodMonth(Town town)
     {
-        monthProduced += produced;
-        monthNeeded += needed;
-    }
+        TownFood food = town.FoodState;
+        if (food.MonthNeeded <= 0) return;
+        food.Months.Enqueue((food.MonthProduced, food.MonthNeeded));
+        if (food.Months.Count > 12) food.Months.Dequeue();
+        food.MonthProduced = food.MonthNeeded = 0;
 
-    // Called monthly: rolls the twelve-month window and updates FoodOutlook.
-    public void CloseFoodMonth()
-    {
-        if (monthNeeded <= 0) return;
-        foodMonths.Enqueue((monthProduced, monthNeeded));
-        if (foodMonths.Count > 12) foodMonths.Dequeue();
-        monthProduced = monthNeeded = 0;
-
-        float scale = 12f / foodMonths.Count; // a young race has fewer than 12 months of history
-        float yearProduced = foodMonths.Sum(m => m.produced) * scale;
-        float yearNeeded = foodMonths.Sum(m => m.needed) * scale;
+        float scale = 12f / food.Months.Count; // a young settlement has fewer than 12 months of history
+        float yearProduced = food.Months.Sum(m => m.produced) * scale;
+        float yearNeeded = food.Months.Sum(m => m.needed) * scale;
         yearNeeded = Math.Max(1f, yearNeeded);
-        FoodOutlook = yearProduced / yearNeeded + OutlookStoreWeight * Math.Min(resourceStruct.Food / yearNeeded, OutlookStoreCap);
+        food.FoodOutlook = yearProduced / yearNeeded + OutlookStoreWeight * Math.Min(town.Store.Food / yearNeeded, OutlookStoreCap);
     }
 
     public const float PoorHarvestChance = 0.1f;
@@ -80,6 +88,7 @@ public class ResourceManager
     public const float BaseStorageYears = 0.25f;
     public const float OverflowSpoilage = 0.5f; // share of the food beyond storage lost each month
     public const int MinStorage = 5000;         // a newly founded village keeps its founding store
+    // What the race's settlements can store between them.
     public float StorageCapacity { get; private set; } = MinStorage;
 
     public static float StorageCapacityFor(int people, int foodPerPersonDay, float storageYears, int daysInYear) =>
@@ -96,7 +105,7 @@ public class ResourceManager
 
     public void Initialise()
     {
-        resourceStruct = new ResourceStruct(20000, 0, 0, 0, 0, 0, 0);
+        ownStore = new ResourceStruct(20000, 0, 0, 0, 0, 0, 0);
     }
 
     public static float SeasonFoodMultiplier(Season season) => season switch
@@ -146,72 +155,94 @@ public class ResourceManager
         HarvestFactor = Rng.Range(0f, 1f) < PoorHarvestChance * poorHarvestMultiplier ? PoorHarvestFactor : Rng.Range(0.8f, 1.2f);
     }
 
-    // Called once a month: stored food slowly rots, so villages can't live off one big stockpile,
-    // and food beyond what the race can store rots fast.
-    public void ApplySpoilage(float spoilageMultiplier = 1f, float storageCapacity = float.MaxValue)
+    // Called once a month for each store: stored food slowly rots, so villages can't live off one
+    // big stockpile, and food beyond what the settlement can store rots fast.
+    public static void ApplySpoilage(ref ResourceStruct store, float spoilageMultiplier = 1f, float storageCapacity = float.MaxValue)
     {
-        StorageCapacity = storageCapacity;
-        float food = resourceStruct.Food;
+        float food = store.Food;
         float overflow = Math.Max(0f, food - storageCapacity);
         float rate = MonthlySpoilage * Math.Max(MinSpoilageMultiplier, spoilageMultiplier);
-        resourceStruct.Food -= (int)((food - overflow) * rate + overflow * OverflowSpoilage);
+        store.Food -= (int)((food - overflow) * rate + overflow * OverflowSpoilage);
     }
 
-    public void CalculateProductionAndConsumption(JobManager jobManager, RaceManager raceManager, Town town)
+    // ---- Daily ----
+
+    // What each settlement's workers bring in today, by kind of work (a row per settlement).
+    private readonly Dictionary<Town, int[]> todaysWork = new Dictionary<Town, int[]>();
+    private static readonly int ResourceKinds = Enum.GetValues(typeof(GameResource)).Length;
+
+    // Each settlement's workers fill its store, and its people eat from it.
+    public void Day(RaceManager raceManager)
     {
         TechnologyManager tech = raceManager.technology;
-        CalculateResourceProductionRate(jobManager, tech);
-        // Hunted game feeds people the same as gathered food.
-        BaseFoodProductionRate = resourceStruct.FoodProductionRate + resourceStruct.BonusFoodProductionRate;
+        Town capital = raceManager.buildingManager.StartingTown;
+        var towns = raceManager.buildingManager.AllTowns;
+        var census = Settlements.Census(raceManager);
+        todaysWork.Clear();
+        foreach (Town town in towns) todaysWork[town] = new int[ResourceKinds];
+
+        // The bonuses are the same for every job of a kind, so look them up once a day.
+        var bonuses = new float?[ResourceKinds];
+        foreach (Job job in raceManager.jobManager.activeJobs)
+        {
+            int kind = (int)job.ResourceType;
+            int gathered = job.ResourcesGathered;
+            if (gathered == 0) continue;
+            if (tech != null)
+            {
+                bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
+                gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
+            }
+            Town town = job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital;
+            todaysWork[town][kind] += gathered;
+        }
+
         float season = SeasonFoodMultiplier(CurrentSeason);
         if (CurrentSeason == Season.Winter && tech != null) season += tech.Modifier(TechEffect.WinterFood);
         // The harvest (and drought or blight) is about the fields; herds lose half as much as the
         // grass dries; fish and game don't care.
         float herdFactor = 0.5f + 0.5f * HarvestFactor;
-        float other = BaseFoodProductionRate - cropFood - herdFood;
-        // Overcrowded settlements walk further to their fields and bring in less (see Settlements).
-        resourceStruct.FoodProductionRate = (int)Math.Round((cropFood * HarvestFactor + herdFood * herdFactor + other) * season * raceManager.crowdingFoodFactor);
-        resourceStruct.BonusFoodProductionRate = 0;
-        resourceStruct.AddResource();
-        CalculateResourceConsumptionRate(raceManager, town);
-
-        // Rationing (foodConsumptionModifier below 1) stretches the store, but people on short
-        // rations are still going hungry: the shortfall is measured against a full day's food.
-        int need = resourceStruct.FoodConsumptionRate;
-        int fullNeed = raceManager.aliveCharacters.Characters.Count * raceManager.raceProperties.FoodConsumption;
-        RecordFoodDay(resourceStruct.FoodProductionRate, fullNeed);
-        int eaten = Math.Min(resourceStruct.Food, need);
-        UnfedFraction = fullNeed > 0 ? Math.Max(0f, 1f - eaten / (float)fullNeed) : 0f;
-
-        resourceStruct.ConsumeResource();
-    }
-
-    public void CalculateResourceConsumptionRate(RaceManager raceManager, Town town)
-    {
-        CalculateFoodConsumptionRate(raceManager);
-        CalculateWoodConsumptionRate(raceManager, town);
-
-    }
-    public void CalculateFoodConsumptionRate(RaceManager raceManager)
-    {
-        int aliveCharactersCount = 0;
-
-        foreach (var character in raceManager.aliveCharacters.Characters)
+        int foodPerPerson = raceManager.raceProperties.FoodConsumption;
+        long people = 0, unfed = 0;
+        int baseFood = 0;
+        foreach (Town town in towns)
         {
-            aliveCharactersCount++;
+            int[] work = todaysWork[town];
+            TownFood food = town.FoodState;
+            food.People = census.GetValueOrDefault(town);
+            food.CropFood = work[(int)GameResource.MainFood];
+            food.HerdFood = work[(int)GameResource.Herd];
+            // Hunted game feeds people the same as gathered food.
+            int fishAndGame = work[(int)GameResource.Fish] + work[(int)GameResource.BonusFood];
+            food.BaseFoodProductionRate = food.CropFood + food.HerdFood + fishAndGame;
+            baseFood += food.BaseFoodProductionRate;
+
+            ref ResourceStruct store = ref town.Store;
+            // Overcrowded settlements walk further to their fields and bring in less (see Settlements).
+            int grown = (int)Math.Round((food.CropFood * HarvestFactor + food.HerdFood * herdFactor + fishAndGame) * season * food.CrowdingFoodFactor);
+            store = store.SetAllResourceProductionRates(grown, work[(int)GameResource.MainWood], work[(int)GameResource.MainOre], 0,
+                work[(int)GameResource.BonusWood], work[(int)GameResource.BonusOre], work[(int)GameResource.LuxuryResource]);
+            store.AddResource();
+
+            // Rationing (ConsumptionModifier below 1) stretches the store, but people on short
+            // rations are still going hungry: the shortfall is measured against a full day's food.
+            // Building sites pay for their wood (and ore) as they progress (BuildingManager.PayForWork).
+            int fullNeed = food.People * foodPerPerson;
+            store.FoodConsumptionRate = (int)(fullNeed * food.ConsumptionModifier);
+            store.WoodConsumptionRate = 0;
+            food.MonthProduced += grown;
+            food.MonthNeeded += fullNeed;
+            int eaten = Math.Min(store.Food, store.FoodConsumptionRate);
+            food.UnfedFraction = fullNeed > 0 ? Math.Max(0f, 1f - eaten / (float)fullNeed) : 0f;
+            store.ConsumeResource();
+
+            people += food.People;
+            unfed += (long)Math.Round(food.UnfedFraction * food.People * 1000f);
         }
-
-        // Assuming each alive character consumes 1 unit of food per time period
-        // Adjust the consumption rate per character as necessary
-        resourceStruct.FoodConsumptionRate = (int)(aliveCharactersCount * raceManager.raceProperties.FoodConsumption * raceManager.foodConsumptionModifier);
+        BaseFoodProductionRate = baseFood;
+        UnfedFraction = people > 0 ? unfed / 1000f / people : 0f;
     }
 
-    public void CalculateWoodConsumptionRate(RaceManager raceManager, Town town)
-    {
-        // Building sites pay for their wood (and ore) as they progress (BuildingManager.PayForWork),
-        // so nothing is drained here.
-        resourceStruct.WoodConsumptionRate = 0;
-    }
     // Output of one job after technology bonuses and its worker's skill.
     public static int JobYield(Job job, TechnologyManager tech)
     {
@@ -244,132 +275,84 @@ public class ResourceManager
     // farmer feeds two or three people rather than ten.
     public static float FoodBonus(float bonus) => bonus > 0f ? bonus / (1f + bonus) : bonus;
 
-    private static readonly int ResourceKinds = Enum.GetValues(typeof(GameResource)).Length;
+    // ---- Monthly ----
 
-    public void CalculateResourceProductionRate(JobManager jobManager, TechnologyManager tech = null)
+    // Each settlement's food rots, and how well fed it is sets its people's births, rations and
+    // deaths and how keen they are to farm.
+    public void Month(RaceManager raceManager)
     {
-        int totalFoodProduction = 0;
-        cropFood = herdFood = 0;
-        int totalWoodProduction = 0;
-        int totalOreProduction = 0;
-        int totalBonusFoodProduction = 0;
-        int totalBonusWoodProduction = 0;
-        int totalBonusOreProduction = 0;
-        int totalLuxuryResourceProduction = 0;
-
-        // The bonuses are the same for every job of a kind, so look them up once a day.
-        var bonuses = new float?[ResourceKinds];
-        foreach (Job job in jobManager.activeJobs)
+        UpdateSeason(raceManager.timeCounter);
+        TechnologyManager tech = raceManager.technology;
+        float storageYears = BaseStorageYears + tech.Modifier(TechEffect.Storage);
+        float spoilage = tech.Multiplier(TechEffect.Spoilage);
+        var census = Settlements.Census(raceManager);
+        float capacity = 0f, outlook = 0f, births = 0f, deaths = 0f, rations = 0f;
+        int people = 0;
+        foreach (Town town in raceManager.buildingManager.AllTowns)
         {
-            int gathered = job.ResourcesGathered;
-            if (tech != null)
-            {
-                int kind = (int)job.ResourceType;
-                bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
-                gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
-            }
-            switch (job.ResourceType)
-            {
-                case GameResource.MainFood:
-                    cropFood += gathered;
-                    totalFoodProduction += gathered;
-                    break;
-                case GameResource.Herd:
-                    herdFood += gathered;
-                    totalFoodProduction += gathered;
-                    break;
-                case GameResource.Fish:
-                    totalFoodProduction += gathered;
-                    break;
-                case GameResource.MainWood:
-                    totalWoodProduction += gathered;
-                    break;
-                case GameResource.MainOre:
-                    totalOreProduction += gathered;
-                    break;
-                case GameResource.BonusFood:
-                    totalBonusFoodProduction += gathered;
-                    break;
-                case GameResource.BonusWood:
-                    totalBonusWoodProduction += gathered;
-                    break;
-                case GameResource.BonusOre:
-                    totalBonusOreProduction += gathered;
-                    break;
-                case GameResource.LuxuryResource:
-                    totalLuxuryResourceProduction += gathered;
-                    break;
-                default:
-                    // Handle any cases that might have been missed
-                    break;
-            }
-        }
+            TownFood food = town.FoodState;
+            int here = census.GetValueOrDefault(town);
+            food.StorageCapacity = StorageCapacityFor(here, raceManager.raceProperties.FoodConsumption, storageYears, raceManager.timeCounter.daysInYear);
+            ApplySpoilage(ref town.Store, spoilage, food.StorageCapacity);
+            DetermineFoodState(raceManager, town, here);
 
-        // Update the resourceStruct with the calculated production rates
-        resourceStruct = resourceStruct.SetAllResourceProductionRates(totalFoodProduction,
-            totalWoodProduction, totalOreProduction, totalBonusFoodProduction, totalBonusWoodProduction,
-            totalBonusOreProduction, totalLuxuryResourceProduction);
+            capacity += food.StorageCapacity;
+            people += here;
+            outlook += food.FoodOutlook * here;
+            births += food.BirthModifier * here;
+            deaths += food.DeathModifier * here;
+            rations += food.ConsumptionModifier * here;
+        }
+        StorageCapacity = capacity;
+        if (people <= 0) return;
+        FoodOutlook = outlook / people;
+        raceManager.birthModifier = births / people;
+        raceManager.deathModifier = deaths / people;
+        raceManager.foodConsumptionModifier = rations / people;
     }
 
-    public void DetermineFoodState(RaceManager raceManager)
+    private static void DetermineFoodState(RaceManager raceManager, Town town, int people)
     {
-        float half = 0.5f;
-        float low = 0.75f;
-        float standard = 1.0f;
-        float veryHigh = 1.5f;
+        const float half = 0.5f;
+        const float low = 0.75f;
+        const float standard = 1.0f;
+        const float veryHigh = 1.5f;
+        TownFood food = town.FoodState;
+        ref ResourceStruct store = ref town.Store;
 
         // Births follow the year's food outlook rather than this month's store.
-        CloseFoodMonth();
-        raceManager.birthModifier = BirthModifierFor(FoodOutlook);
-
+        CloseFoodMonth(town);
+        food.BirthModifier = BirthModifierFor(food.FoodOutlook);
 
         // Food state is judged per person: how many days the stock would feed everyone at the
-        // normal rate. (Fixed thresholds meant a big race counted as well fed on the same stock
-        // that fed a small one.)
-        int alive = raceManager.aliveCharacters.Characters.Count;
-        float dailyNeed = System.Math.Max(1, alive * raceManager.raceProperties.FoodConsumption);
-        float daysOfFood = resourceStruct.Food / dailyNeed;
+        // normal rate. (Fixed thresholds meant a big settlement counted as well fed on the same
+        // stock that fed a small one.)
+        float dailyNeed = Math.Max(1, people * raceManager.raceProperties.FoodConsumption);
+        float daysOfFood = store.Food / dailyNeed;
 
         if (daysOfFood < 30)
         {
-            raceManager.deathModifier = veryHigh;
-            raceManager.foodConsumptionModifier = half;
-            resourceStruct = resourceStruct.SetAllResourcePriorities(2, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f);
+            food.DeathModifier = veryHigh;
+            food.ConsumptionModifier = half;
+            store = store.SetAllResourcePriorities(2, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f);
         }
         else if (daysOfFood < 180)
         {
-            raceManager.deathModifier = standard;
-            raceManager.foodConsumptionModifier = standard;
-            resourceStruct = resourceStruct.SetAllResourcePriorities(1, 1, 1, 1, 1, 1, 1);
+            food.DeathModifier = standard;
+            food.ConsumptionModifier = standard;
+            store = store.SetAllResourcePriorities(1, 1, 1, 1, 1, 1, 1);
         }
         else if (daysOfFood < 720)
         {
-            raceManager.deathModifier = low;
-            raceManager.foodConsumptionModifier = standard; // well-fed villages save the surplus for winter
-            resourceStruct = resourceStruct.SetAllResourcePriorities(0.75f, 1, 1, 1, 1, 1, 1);
+            food.DeathModifier = low;
+            food.ConsumptionModifier = standard; // well-fed villages save the surplus for winter
+            store = store.SetAllResourcePriorities(0.75f, 1, 1, 1, 1, 1, 1);
         }
         else
         {
-            raceManager.deathModifier = half;
-            raceManager.foodConsumptionModifier = 1.1f;
-            resourceStruct = resourceStruct.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f);
+            food.DeathModifier = half;
+            food.ConsumptionModifier = 1.1f;
+            store = store.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f);
         }
-    }
-
-    public int DetermineMaxFoodOutput(RaceManager raceManager)
-    {
-        int maxFoodOutput = 0;
-        foreach (Job job in raceManager.jobManager.Jobs)
-        {
-            if (job.ResourceType == GameResource.MainFood && JobManager.IsOpen(job, raceManager))
-            {
-                maxFoodOutput += job.ResourcesGathered;
-            }
-        }
-
-        return maxFoodOutput;
     }
 }
-
-//logic such that food does not drop past 0
-

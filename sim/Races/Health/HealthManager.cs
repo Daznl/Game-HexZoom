@@ -185,11 +185,11 @@ public class HealthManager
             t.ImmuneUntilYear = Year + ImmunityYears;
         }
 
-        float hunger = race.resourceManager.UnfedFraction > 0 ? HungerFactor : 1f;
         float size = 1f + race.aliveCharacters.Characters.Count / RacePopulationForTwice;
         foreach (var t in order)
         {
             if (t.Residents < MinOutbreakTown || !CanCatch(t)) continue;
+            float hunger = Hunger(t.Town);
             float chance = OutbreaksPerYearPer1000 * t.Residents / 1000f / 12f * size * t.Crowding * hunger * Contagion;
             if (Rng.value < chance) Begin(t, null);
         }
@@ -261,19 +261,21 @@ public class HealthManager
         raceMultiplier = DiseaseMultiplier();
         EndemicFactor = Endemic(race.aliveCharacters.Characters.Count);
         float[] yearly = YearlyIllness(race.raceProperties.BirthingAge, race.raceProperties.LifeSpan, race.raceProperties.MaximumChildAmount);
-        float hunger = race.resourceManager.UnfedFraction > 0 ? HungerFactor : 1f;
-        for (int s = 0; s < 4; s++) everydayDaily[s] = Daily(yearly[s], race.timeCounter.daysInYear) * raceMultiplier * EndemicFactor * hunger;
+        for (int s = 0; s < 4; s++) everydayDaily[s] = Daily(yearly[s], race.timeCounter.daysInYear) * raceMultiplier * EndemicFactor;
 
         if (order.Count == 0) HealthOf(race.buildingManager.StartingTown);
         foreach (var t in order)
         {
             for (int s = 0; s < 4; s++)
             {
-                t.Everyday[s] = everydayDaily[s] * t.Crowding;
+                t.Everyday[s] = everydayDaily[s] * t.Crowding * Hunger(t.Town);
                 t.Daily[s] = t.Everyday[s] + (t.Outbreak != null ? t.Outbreak.DailyChance * OutbreakVulnerability[s] : 0f);
             }
         }
     }
+
+    // A hungry settlement falls ill more (each settlement eats from its own store).
+    private static float Hunger(Town town) => town.FoodState.UnfedFraction > 0 ? HungerFactor : 1f;
 
     // Rolls one person's chance of dying of disease today. True if they died.
     public bool Roll(Character character) => Roll(character, Settlements.HomeOf(character, race));

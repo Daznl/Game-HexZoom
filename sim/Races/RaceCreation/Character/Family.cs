@@ -24,6 +24,8 @@ public class LivingGroup
     public List<Character> Members { get; set; }
     public bool IsHoused { get; set; }
     public Building CurrentHome { get; set; } // This could be null for homeless groups
+    // The settlement the household lives in, or last lived in while homeless (null: the capital).
+    public Town Town { get; set; }
 
     public LivingGroup(List<Character> members, bool isHoused, Building currentHome = null)
     {

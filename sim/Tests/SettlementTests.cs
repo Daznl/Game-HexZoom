@@ -131,7 +131,7 @@ public class SettlementTests
             Assert.True(Math.Abs(site.x - seam.Coordinate.x) + Math.Abs(site.y - seam.Coordinate.y) <= ExplorationManager.ResourceReach);
 
             // Founding it brings mining jobs.
-            pellanor.resourceManager.resourceStruct.Wood = 1000;
+            pellanor.buildingManager.StartingTown.Store.Wood = 1000;
             exploration.HandleExpansion(pellanor);
             var founding = pellanor.buildingManager.StartingTown.townConstructionInProgress.Single();
             Assert.Equal("ore", founding.town.FoundedFor);

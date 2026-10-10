@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 
 // A race's trades: crafters who turn materials into goods, and services such as healers and guards.
+// Each settlement runs its own (see docs/SETTLEMENT_STORES_PLAN.md): its workshops' jobs go to its
+// own people, its crafters work the materials in its store, and its goods serve its own people.
 //
-// Monthly, each trade is given as many jobs as it can use (see Plan):
+// Monthly, in each settlement, each trade is given as many jobs as it can use (see Plan):
 //   craft   - limited by its materials and by the demand for its good. Materials count what came
 //             in last month plus a share of any stockpile (StockDrawdownMonths), so a big pile of
 //             ore sets off a boom of smiths that shrinks to what the mines bring in once the pile
@@ -16,7 +18,8 @@ using System.Linq;
 //
 // Daily, everyone in a trade works if their materials are in store (see Day), and hunters and
 // herders bring in hides and wool. The goods in use and the filled service posts give effects
-// (Modifier), which add to the race's technology modifiers.
+// (Modifier): each settlement's, averaged over the race's people, add to the race's technology
+// modifiers.
 public class TradeManager
 {
     public const float StockDrawdownMonths = 24f;
@@ -32,25 +35,53 @@ public class TradeManager
     public TradeCatalogue Catalogue { get; }
     private readonly RaceManager race;
 
-    private readonly Dictionary<string, float> goods = new Dictionary<string, float>();
-    // Hides and wool (the other materials live in the race's resource store).
-    private readonly Dictionary<string, float> materials = new Dictionary<string, float>();
-    // Material income: this month so far, and last month's.
-    private readonly Dictionary<string, float> monthIncome = new Dictionary<string, float>();
-    private readonly Dictionary<string, float> lastIncome = new Dictionary<string, float>();
-    private readonly Dictionary<TradeDefinition, List<Job>> jobs = new Dictionary<TradeDefinition, List<Job>>();
-    // Worker-days actually worked this month (materials permitting), per trade.
-    private readonly Dictionary<TradeDefinition, float> workedDays = new Dictionary<TradeDefinition, float>();
+    // One settlement's trades: its workshops' jobs, the goods and materials in its store, and what
+    // they do for its people.
+    private class TownTrades
+    {
+        public Town Town;
+        public readonly Dictionary<string, float> Goods = new Dictionary<string, float>();
+        // Hides and wool (the other materials live in the settlement's resource store).
+        public readonly Dictionary<string, float> Materials = new Dictionary<string, float>();
+        // Material income: this month so far, and last month's.
+        public readonly Dictionary<string, float> MonthIncome = new Dictionary<string, float>();
+        public readonly Dictionary<string, float> LastIncome = new Dictionary<string, float>();
+        public readonly Dictionary<TradeDefinition, List<Job>> Jobs = new Dictionary<TradeDefinition, List<Job>>();
+        // Worker-days actually worked this month (materials permitting), per trade.
+        public readonly Dictionary<TradeDefinition, float> WorkedDays = new Dictionary<TradeDefinition, float>();
+        public readonly Dictionary<string, float> Modifiers = new Dictionary<string, float>();
+        public readonly Dictionary<string, float> Coverage = new Dictionary<string, float>();
+        // Goods wanted last month that its own crafters couldn't make.
+        public readonly Dictionary<string, float> Unmet = new Dictionary<string, float>();
+        public readonly Dictionary<string, float> Shortfall = new Dictionary<string, float>();
+        public readonly Dictionary<string, int> Targets = new Dictionary<string, int>();
+        // Its users, counted monthly.
+        public int People, Workers, Households;
+
+        public int Count(TradeDefinition trade) => Jobs.TryGetValue(trade, out var list) ? list.Count(j => j.AssignedCharacter != null) : 0;
+    }
+
+    private readonly Dictionary<Town, TownTrades> settlements = new Dictionary<Town, TownTrades>();
     private readonly Dictionary<string, float> modifiers = new Dictionary<string, float>();
     private int daysThisMonth;
+
+    private TownTrades Of(Town town)
+    {
+        if (!settlements.TryGetValue(town, out TownTrades trades)) settlements[town] = trades = new TownTrades { Town = town };
+        return trades;
+    }
+
+    // The race's settlements' trades, in settlement order (so a run plays out the same every time).
+    private List<TownTrades> All => race.buildingManager.AllTowns.Select(Of).ToList();
 
     // Most workers each trade has had, and the target each trade was last given (for diagnostics).
     public Dictionary<string, int> PeakWorkers { get; } = new Dictionary<string, int>();
     public Dictionary<string, int> Targets { get; } = new Dictionary<string, int>();
-    // Share of each good's users who have one, and of each service's posts filled (0-1).
+    // Share of each good's users who have one, and of each service's posts filled (0-1), over the
+    // whole race.
     public Dictionary<string, float> Coverage { get; } = new Dictionary<string, float>();
-    // Wood, ore and rare stones the trades wanted at the last plan and couldn't have, per month
-    // (see ResourceNeeds).
+    // Wood, ore and rare stones the trades wanted at the last plan and couldn't have, per month,
+    // all settlements together (see ResourceNeeds).
     public Dictionary<string, float> Shortfall { get; } = new Dictionary<string, float>();
 
     public TradeManager(RaceManager race, TradeCatalogue catalogue = null)
@@ -60,109 +91,143 @@ public class TradeManager
     }
 
     public float Modifier(string effect) => modifiers.GetValueOrDefault(effect);
-    public float GoodStock(string id) => goods.GetValueOrDefault(id);
-    public float MaterialStock(string id) => materials.GetValueOrDefault(id);
-    // What came in of a material last month.
-    public float Income(string material) => lastIncome.GetValueOrDefault(material);
-    public int Workers(TradeDefinition trade) => jobs.TryGetValue(trade, out var list) ? list.Count(j => j.AssignedCharacter != null) : 0;
+    public float GoodStock(string id) => All.Sum(t => t.Goods.GetValueOrDefault(id));
+    public float GoodStock(Town town, string id) => Of(town).Goods.GetValueOrDefault(id);
+    public float MaterialStock(string id) => All.Sum(t => t.Materials.GetValueOrDefault(id));
+    // What came in of a material last month (all settlements, or one).
+    public float Income(string material) => All.Sum(t => t.LastIncome.GetValueOrDefault(material));
+    public float Income(Town town, string material) => Of(town).LastIncome.GetValueOrDefault(material);
+    // What one settlement's trades wanted and couldn't have, per month.
+    public float ShortfallIn(Town town, string material) => Of(town).Shortfall.GetValueOrDefault(material);
+    public Dictionary<string, float> ShortfallOf(Town town) => Of(town).Shortfall;
+    public float CoverageIn(Town town, string id) => Of(town).Coverage.GetValueOrDefault(id);
+    public int Workers(TradeDefinition trade) => All.Sum(t => t.Count(trade));
     public int Workers(string tradeId) => Catalogue.Trade(tradeId) is TradeDefinition t ? Workers(t) : 0;
-    public int CraftWorkers => jobs.Where(kv => kv.Key.IsCraft).Sum(kv => kv.Value.Count(j => j.AssignedCharacter != null));
-    public int ServiceWorkers => jobs.Where(kv => kv.Key.IsService).Sum(kv => kv.Value.Count(j => j.AssignedCharacter != null));
-    public int OpenJobs(TradeDefinition trade) => jobs.TryGetValue(trade, out var list) ? list.Count : 0;
+    public int Workers(Town town, TradeDefinition trade) => Of(town).Count(trade);
+    public int CraftWorkers => All.Sum(t => t.Jobs.Where(kv => kv.Key.IsCraft).Sum(kv => kv.Value.Count(j => j.AssignedCharacter != null)));
+    public int ServiceWorkers => All.Sum(t => t.Jobs.Where(kv => kv.Key.IsService).Sum(kv => kv.Value.Count(j => j.AssignedCharacter != null)));
+    public int OpenJobs(TradeDefinition trade) => All.Sum(t => t.Jobs.TryGetValue(trade, out var list) ? list.Count : 0);
 
     // ---- Daily ----
 
     public void Day()
     {
         daysThisMonth++;
-        ResourceStruct store = race.resourceManager.resourceStruct;
-        AddIncome(TradeMaterial.Wood, store.WoodProductionRate + store.BonusWoodProductionRate);
-        AddIncome(TradeMaterial.Ore, store.OreProductionRate + store.BonusOreProductionRate);
-        AddIncome(TradeMaterial.Luxury, store.LuxuryResourceProductionRate);
-
-        int hunters = 0, herders = 0;
+        var all = All;
+        Town capital = race.buildingManager.StartingTown;
+        var hunters = new Dictionary<Town, int>();
+        var herders = new Dictionary<Town, int>();
         foreach (Job job in race.jobManager.activeJobs)
         {
-            if (job.ResourceType == GameResource.BonusFood) hunters++;
-            else if (job.ResourceType == GameResource.Herd) herders++;
+            if (job.ResourceType == GameResource.BonusFood) hunters[job.Town ?? capital] = hunters.GetValueOrDefault(job.Town ?? capital) + 1;
+            else if (job.ResourceType == GameResource.Herd) herders[job.Town ?? capital] = herders.GetValueOrDefault(job.Town ?? capital) + 1;
         }
-        AddMaterial(TradeMaterial.Hides, hunters * HidesPerHunter + herders * HidesPerHerder);
-        AddMaterial(TradeMaterial.Wool, herders * WoolPerHerder);
 
-        foreach (var (trade, list) in jobs)
+        foreach (TownTrades t in all)
         {
-            // Each worker counts by their skill: a Master makes (or serves) 1.3 times a Journeyman's
-            // share, from 1.3 times the materials; a Novice 0.8 (see ProfessionManager.Skill).
-            float workers = 0f;
-            foreach (Job job in list)
+            ResourceStruct store = t.Town.Store;
+            AddIncome(t, TradeMaterial.Wood, store.WoodProductionRate + store.BonusWoodProductionRate);
+            AddIncome(t, TradeMaterial.Ore, store.OreProductionRate + store.BonusOreProductionRate);
+            AddIncome(t, TradeMaterial.Luxury, store.LuxuryResourceProductionRate);
+            int hunting = hunters.GetValueOrDefault(t.Town), herding = herders.GetValueOrDefault(t.Town);
+            AddMaterial(t, TradeMaterial.Hides, hunting * HidesPerHunter + herding * HidesPerHerder);
+            AddMaterial(t, TradeMaterial.Wool, herding * WoolPerHerder);
+
+            foreach (var (trade, list) in t.Jobs)
             {
-                if (job.AssignedCharacter != null) workers += ProfessionManager.SkillOf(race, job);
+                // Each worker counts by their skill: a Master makes (or serves) 1.3 times a Journeyman's
+                // share, from 1.3 times the materials; a Novice 0.8 (see ProfessionManager.Skill).
+                float workers = 0f;
+                foreach (Job job in list)
+                {
+                    if (job.AssignedCharacter != null) workers += ProfessionManager.SkillOf(race, job);
+                }
+                if (workers <= 0) continue;
+                // As many as the materials in store allow get to work today.
+                float working = workers;
+                foreach (var (material, amount) in trade.Inputs) working = Math.Min(working, (float)Math.Floor(Available(t, material) / amount));
+                if (working <= 0) continue;
+                foreach (var (material, amount) in trade.Inputs) Take(t, material, working * amount);
+                if (trade.IsCraft) t.Goods[trade.Makes] = t.Goods.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
+                t.WorkedDays[trade] = t.WorkedDays.GetValueOrDefault(trade) + working;
             }
-            if (workers <= 0) continue;
-            // As many as the materials in store allow get to work today.
-            float working = workers;
-            foreach (var (material, amount) in trade.Inputs) working = Math.Min(working, (float)Math.Floor(Available(material) / amount));
-            if (working <= 0) continue;
-            foreach (var (material, amount) in trade.Inputs) Take(material, working * amount);
-            if (trade.IsCraft) goods[trade.Makes] = goods.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
-            workedDays[trade] = workedDays.GetValueOrDefault(trade) + working;
         }
     }
 
-    private void AddIncome(string material, float amount) => monthIncome[material] = monthIncome.GetValueOrDefault(material) + amount;
+    private static void AddIncome(TownTrades t, string material, float amount) => t.MonthIncome[material] = t.MonthIncome.GetValueOrDefault(material) + amount;
 
-    private void AddMaterial(string material, float amount)
+    private static void AddMaterial(TownTrades t, string material, float amount)
     {
         if (amount <= 0) return;
-        materials[material] = materials.GetValueOrDefault(material) + amount;
-        AddIncome(material, amount);
+        t.Materials[material] = t.Materials.GetValueOrDefault(material) + amount;
+        AddIncome(t, material, amount);
     }
 
-    // What is in store to work with today.
-    private float Available(string material)
+    // What is in the settlement's store to work with today.
+    private float Available(TownTrades t, string material)
     {
-        ResourceStruct store = race.resourceManager.resourceStruct;
+        ResourceStruct store = t.Town.Store;
         return material switch
         {
-            TradeMaterial.Food => Math.Max(0f, store.Food - FoodReserve()),
+            TradeMaterial.Food => Math.Max(0f, store.Food - FoodReserve(t.Town.FoodState.People)),
             TradeMaterial.Wood => BuildingMaterial.Stock(store, BuildingMaterial.Wood),
             TradeMaterial.Ore => BuildingMaterial.Stock(store, BuildingMaterial.Ore),
             TradeMaterial.Luxury => store.LuxuryResource,
-            _ => materials.GetValueOrDefault(material),
+            _ => t.Materials.GetValueOrDefault(material),
         };
     }
 
-    private void Take(string material, float amount)
+    private static void Take(TownTrades t, string material, float amount)
     {
-        ResourceManager resources = race.resourceManager;
+        ref ResourceStruct store = ref t.Town.Store;
         int whole = (int)Math.Ceiling(amount);
         switch (material)
         {
-            case TradeMaterial.Food: resources.resourceStruct.Food -= whole; break;
-            case TradeMaterial.Wood: BuildingMaterial.Take(ref resources.resourceStruct, BuildingMaterial.Wood, whole); break;
-            case TradeMaterial.Ore: BuildingMaterial.Take(ref resources.resourceStruct, BuildingMaterial.Ore, whole); break;
-            case TradeMaterial.Luxury: resources.resourceStruct.LuxuryResource -= whole; break;
-            default: materials[material] = Math.Max(0f, materials.GetValueOrDefault(material) - amount); break;
+            case TradeMaterial.Food: store.Food -= whole; break;
+            case TradeMaterial.Wood: BuildingMaterial.Take(ref store, BuildingMaterial.Wood, whole); break;
+            case TradeMaterial.Ore: BuildingMaterial.Take(ref store, BuildingMaterial.Ore, whole); break;
+            case TradeMaterial.Luxury: store.LuxuryResource -= whole; break;
+            default: t.Materials[material] = Math.Max(0f, t.Materials.GetValueOrDefault(material) - amount); break;
         }
     }
 
     // Food crafts (brewing) may only use what is stored beyond a year's need.
-    private float FoodReserve() => race.aliveCharacters.Characters.Count * race.raceProperties.FoodConsumption * (float)race.timeCounter.daysInYear;
+    private float FoodReserve(int people) => people * race.raceProperties.FoodConsumption * (float)race.timeCounter.daysInYear;
 
     // ---- Monthly ----
 
     public void Month()
     {
-        foreach (var (trade, list) in jobs)
+        var all = All;
+        CountUsers(all);
+        foreach (TradeDefinition trade in Catalogue.Trades)
         {
-            int workers = list.Count(j => j.AssignedCharacter != null);
+            int workers = all.Sum(t => t.Count(trade));
             if (workers > PeakWorkers.GetValueOrDefault(trade.Id)) PeakWorkers[trade.Id] = workers;
         }
-        WearGoods();
-        UpdateCoverageAndModifiers();
-        SellToContacts();
-        Plan();
-        RollIncome();
+        foreach (TownTrades t in all) WearGoods(t);
+        UpdateCoverageAndModifiers(all);
+        SellToContacts(all);
+        Plan(all);
+        RollIncome(all);
+    }
+
+    // Each settlement's people, workers and households.
+    private void CountUsers(List<TownTrades> all)
+    {
+        var census = Settlements.Census(race);
+        Town capital = race.buildingManager.StartingTown;
+        foreach (TownTrades t in all)
+        {
+            t.People = census.GetValueOrDefault(t.Town);
+            t.Workers = 0;
+            t.Households = 0;
+        }
+        foreach (Character worker in race.aliveCharacters.Employed) Of(Settlements.HomeOf(worker, race)).Workers++;
+        foreach (LivingGroup group in race.livingTogetherManager.LivingGroups)
+        {
+            if (group.Members.Count > 0) Of(group.CurrentHome?.Town ?? group.Town ?? capital).Households++;
+        }
     }
 
     // ---- Trade with other races ----
@@ -174,7 +239,7 @@ public class TradeManager
         ("barter", 0.3f), ("currency", 0.6f), ("trade_routes", 1f),
     };
 
-    // Goods wanted last month that the race's own crafters couldn't make: what traders can sell it.
+    // Goods wanted last month that the race's own crafters couldn't make (all settlements).
     public Dictionary<string, float> Unmet { get; } = new Dictionary<string, float>();
     // Running totals of goods sold to and bought from other races.
     public float Exported { get; private set; }
@@ -197,141 +262,196 @@ public class TradeManager
             .OrderBy(r => r.InstanceId)
             .Select(r => r.trades);
 
-    private float ExportDemand(GoodDefinition good)
+    // What traders could sell of a good, shared out over the settlements by their people.
+    private float ExportDemand(GoodDefinition good, TownTrades t, int racePeople)
     {
         float reach = TradeReach();
-        return reach <= 0f || !good.Traded ? 0f : reach * Partners().Sum(p => p.Unmet.GetValueOrDefault(good.Id));
+        if (reach <= 0f || !good.Traded || racePeople <= 0) return 0f;
+        return reach * Partners().Sum(p => p.Unmet.GetValueOrDefault(good.Id)) * t.People / racePeople;
     }
 
-    // Spare goods go to races in contact that are short of them, the shortest first.
-    private void SellToContacts()
+    // Spare goods go from each settlement to the settlements of races in contact that are short of
+    // them, the nearest first.
+    private void SellToContacts(List<TownTrades> all)
     {
         float reach = TradeReach();
         if (reach <= 0f) return;
-        foreach (GoodDefinition good in Catalogue.Goods.Where(g => g.Traded))
+        var buyers = Partners().SelectMany(p => p.All.Select(t => (partner: p, town: t))).ToList();
+        if (buyers.Count == 0) return;
+        foreach (TownTrades seller in all)
         {
-            float spare = goods.GetValueOrDefault(good.Id) - Need(good) * (1f + SpareShare);
-            foreach (TradeManager partner in Partners().OrderByDescending(p => p.Unmet.GetValueOrDefault(good.Id)))
+            var nearest = buyers.OrderBy(b => Distance(seller.Town, b.town.Town)).ToList();
+            foreach (GoodDefinition good in Catalogue.Goods.Where(g => g.Traded))
             {
-                if (spare <= 0f) break;
-                float amount = Math.Min(spare, partner.Unmet.GetValueOrDefault(good.Id) * reach);
-                if (amount <= 0f) continue;
-                spare -= amount;
-                goods[good.Id] -= amount;
-                partner.goods[good.Id] = partner.goods.GetValueOrDefault(good.Id) + amount;
-                partner.Unmet[good.Id] -= amount;
-                Exported += amount;
-                partner.Imported += amount;
+                float spare = seller.Goods.GetValueOrDefault(good.Id) - Need(seller, good) * (1f + SpareShare);
+                foreach (var (partner, buyer) in nearest)
+                {
+                    if (spare <= 0f) break;
+                    float amount = Math.Min(spare, buyer.Unmet.GetValueOrDefault(good.Id) * reach);
+                    if (amount <= 0f) continue;
+                    spare -= amount;
+                    seller.Goods[good.Id] -= amount;
+                    buyer.Goods[good.Id] = buyer.Goods.GetValueOrDefault(good.Id) + amount;
+                    buyer.Unmet[good.Id] -= amount;
+                    partner.Unmet[good.Id] = Math.Max(0f, partner.Unmet.GetValueOrDefault(good.Id) - amount);
+                    Exported += amount;
+                    partner.Imported += amount;
+                }
             }
         }
     }
 
-    private void RollIncome()
+    private static int Distance(Town a, Town b) => Math.Abs(a.Location.x - b.Location.x) + Math.Abs(a.Location.y - b.Location.y);
+
+    private static void RollIncome(List<TownTrades> all, float scale)
+    {
+        foreach (TownTrades t in all)
+        {
+            t.LastIncome.Clear();
+            foreach (var (material, amount) in t.MonthIncome) t.LastIncome[material] = amount * scale;
+            t.MonthIncome.Clear();
+            t.WorkedDays.Clear();
+        }
+    }
+
+    private void RollIncome(List<TownTrades> all)
     {
         // Scale a part month (the race's first) up to a whole one.
-        float scale = daysThisMonth > 0 ? race.timeCounter.daysInMonth / (float)daysThisMonth : 1f;
-        lastIncome.Clear();
-        foreach (var (material, amount) in monthIncome) lastIncome[material] = amount * scale;
-        monthIncome.Clear();
-        workedDays.Clear();
+        RollIncome(all, daysThisMonth > 0 ? race.timeCounter.daysInMonth / (float)daysThisMonth : 1f);
         daysThisMonth = 0;
     }
 
     // Goods in use wear out; spares on the shelf keep.
-    private void WearGoods()
+    private void WearGoods(TownTrades t)
     {
         foreach (GoodDefinition good in Catalogue.Goods)
         {
-            float stock = goods.GetValueOrDefault(good.Id);
+            float stock = t.Goods.GetValueOrDefault(good.Id);
             if (stock <= 0) continue;
-            float inUse = Math.Min(stock, Need(good));
-            goods[good.Id] = Math.Max(0f, stock - inUse / good.LifeMonths);
+            float inUse = Math.Min(stock, Need(t, good));
+            t.Goods[good.Id] = Math.Max(0f, stock - inUse / good.LifeMonths);
         }
     }
 
-    public int UserCount(string users) => users switch
+    private int UserCount(TownTrades t, string users) => users switch
     {
-        "people" => race.aliveCharacters.Characters.Count,
-        "workers" => race.aliveCharacters.Employed.Count,
-        "households" => race.livingTogetherManager.LivingGroups.Count(g => g.Members.Count > 0),
-        "guards" => Workers("guard"),
+        "people" => t.People,
+        "workers" => t.Workers,
+        "households" => t.Households,
+        "guards" => Catalogue.Trade("guard") is TradeDefinition guard ? t.Count(guard) : 0,
         _ => 0,
     };
 
-    // Goods the users want in use, before and after taking out those served by a better good.
-    private float BaseNeed(GoodDefinition good) => UserCount(good.UsedBy) * good.PerUser;
+    // Goods a settlement's users want in use, before and after taking out those served by a better good.
+    private float BaseNeed(TownTrades t, GoodDefinition good) => UserCount(t, good.UsedBy) * good.PerUser;
 
-    private float Need(GoodDefinition good)
+    private float Need(TownTrades t, GoodDefinition good)
     {
-        float need = BaseNeed(good);
+        float need = BaseNeed(t, good);
         GoodDefinition better = Catalogue.Good(good.ReplacedBy);
-        if (better != null) need -= Math.Min(goods.GetValueOrDefault(better.Id), Need(better)) / better.PerUser * good.PerUser;
+        if (better != null) need -= Math.Min(t.Goods.GetValueOrDefault(better.Id), Need(t, better)) / better.PerUser * good.PerUser;
         return Math.Max(0f, need);
     }
 
-    // The ideal number of posts for a service (unrounded).
-    private float ServicePosts(TradeDefinition trade)
-    {
-        float basis = trade.Basis == "towns" ? race.buildingManager.AllTowns.Count : race.aliveCharacters.Characters.Count;
-        return basis / trade.Ratio;
-    }
+    // The ideal number of posts for a service in a settlement (unrounded).
+    private static float ServicePosts(TownTrades t, TradeDefinition trade) => (trade.Basis == "towns" ? 1f : t.People) / trade.Ratio;
 
-    private void UpdateCoverageAndModifiers()
+    // Each settlement's coverage and effects, and the race's: goods weighted by their users,
+    // services by their posts, effects by people.
+    private void UpdateCoverageAndModifiers(List<TownTrades> all)
     {
         modifiers.Clear();
         Coverage.Clear();
-        foreach (GoodDefinition good in Catalogue.Goods)
+        int people = all.Sum(t => t.People);
+        // Users (or posts) of each good and service over the race, the weights of the average.
+        var weights = new Dictionary<string, float>();
+        void Cover(TownTrades t, string id, float share, float weight, IReadOnlyDictionary<string, float> effects)
         {
-            float baseNeed = BaseNeed(good);
-            float stock = goods.GetValueOrDefault(good.Id);
-            if (baseNeed <= 0 || stock <= 0) continue;
-            float share = Math.Min(1f, Math.Min(stock, Need(good)) / baseNeed);
-            Coverage[good.Id] = share;
-            foreach (var (effect, value) in good.Effects) modifiers[effect] = modifiers.GetValueOrDefault(effect) + value * share;
+            weights[id] = weights.GetValueOrDefault(id) + weight;
+            if (share <= 0f) return;
+            t.Coverage[id] = share;
+            Coverage[id] = Coverage.GetValueOrDefault(id) + share * weight;
+            foreach (var (effect, value) in effects) t.Modifiers[effect] = t.Modifiers.GetValueOrDefault(effect) + value * share;
         }
-        foreach (TradeDefinition trade in Catalogue.Trades.Where(t => t.IsService))
+        foreach (TownTrades t in all)
         {
-            float posts = ServicePosts(trade);
-            float worked = workedDays.GetValueOrDefault(trade) / Math.Max(1, daysThisMonth);
-            if (posts <= 0 || worked <= 0) continue;
-            float share = Math.Min(1f, worked / posts);
-            Coverage[trade.Id] = share;
-            foreach (var (effect, value) in trade.Effects) modifiers[effect] = modifiers.GetValueOrDefault(effect) + value * share;
+            t.Modifiers.Clear();
+            t.Coverage.Clear();
+            foreach (GoodDefinition good in Catalogue.Goods)
+            {
+                float baseNeed = BaseNeed(t, good);
+                if (baseNeed <= 0) continue;
+                float stock = t.Goods.GetValueOrDefault(good.Id);
+                Cover(t, good.Id, stock <= 0 ? 0f : Math.Min(1f, Math.Min(stock, Need(t, good)) / baseNeed), baseNeed, good.Effects);
+            }
+            foreach (TradeDefinition trade in Catalogue.Trades.Where(tr => tr.IsService))
+            {
+                float posts = ServicePosts(t, trade);
+                if (posts <= 0) continue;
+                float worked = t.WorkedDays.GetValueOrDefault(trade) / Math.Max(1, daysThisMonth);
+                Cover(t, trade.Id, Math.Min(1f, worked / posts), posts, trade.Effects);
+            }
+            if (people <= 0) continue;
+            foreach (var (effect, value) in t.Modifiers) modifiers[effect] = modifiers.GetValueOrDefault(effect) + value * t.People / people;
+        }
+        foreach (string id in Coverage.Keys.ToList()) Coverage[id] /= weights[id];
+    }
+
+    // Sets each settlement's trades' number of jobs for the coming month.
+    public void Plan() => Plan(All);
+
+    private void Plan(List<TownTrades> all)
+    {
+        Shortfall.Clear();
+        Unmet.Clear();
+        Targets.Clear();
+        int racePeople = all.Sum(t => t.People);
+        foreach (TownTrades t in all)
+        {
+            Plan(t, racePeople);
+            foreach (var (material, amount) in t.Shortfall) Shortfall[material] = Shortfall.GetValueOrDefault(material) + amount;
+            foreach (var (good, amount) in t.Unmet) Unmet[good] = Unmet.GetValueOrDefault(good) + amount;
+            foreach (var (trade, target) in t.Targets) Targets[trade] = Targets.GetValueOrDefault(trade) + target;
+        }
+        foreach (TradeDefinition trade in Catalogue.Trades)
+        {
+            int workers = all.Sum(t => t.Count(trade));
+            if (workers > PeakWorkers.GetValueOrDefault(trade.Id)) PeakWorkers[trade.Id] = workers;
         }
     }
 
-    // Sets each trade's number of jobs for the coming month.
-    public void Plan()
+    private void Plan(TownTrades t, int racePeople)
     {
         TechnologyManager tech = race.technology;
-        var pool = MaterialPool();
+        int days = race.timeCounter.daysInMonth;
+        var pool = MaterialPool(t);
         float WorkersFor(TradeDefinition trade)
         {
             float workers = float.MaxValue;
             foreach (var (material, amount) in trade.Inputs)
             {
-                workers = Math.Min(workers, pool.GetValueOrDefault(material) / (amount * race.timeCounter.daysInMonth));
+                workers = Math.Min(workers, pool.GetValueOrDefault(material) / (amount * days));
             }
             return workers;
         }
         // Records the wood, ore and rare stones a trade would need for the workers it wants beyond
         // what the pool holds.
-        Shortfall.Clear();
+        t.Shortfall.Clear();
         void Lack(TradeDefinition trade, float desired)
         {
             foreach (var (material, amount) in trade.Inputs)
             {
                 if (material is not (TradeMaterial.Wood or TradeMaterial.Ore or TradeMaterial.Luxury)) continue;
-                float need = desired * amount * race.timeCounter.daysInMonth;
+                float need = desired * amount * days;
                 float have = pool.GetValueOrDefault(material);
-                if (need > have) Shortfall[material] = Shortfall.GetValueOrDefault(material) + need - have;
+                if (need > have) t.Shortfall[material] = t.Shortfall.GetValueOrDefault(material) + need - have;
             }
         }
         void Use(TradeDefinition trade, float workers)
         {
             foreach (var (material, amount) in trade.Inputs)
             {
-                pool[material] = Math.Max(0f, pool.GetValueOrDefault(material) - workers * amount * race.timeCounter.daysInMonth);
+                pool[material] = Math.Max(0f, pool.GetValueOrDefault(material) - workers * amount * days);
             }
         }
 
@@ -342,32 +462,32 @@ public class TradeManager
         {
             if (race.works == null) return workers;
             // Rounded as the target is, so nothing is built for a post nobody would fill.
-            race.works.Wanted[trade.Id] = (int)Math.Floor(workers + 0.5f);
-            return Math.Min(workers, race.works.Room(trade.Id));
+            race.works.SetWanted(t.Town, trade.Id, (int)Math.Floor(workers + 0.5f));
+            return Math.Min(workers, race.works.Room(t.Town, trade.Id));
         }
         // Higher-priority trades get first call on shared materials.
-        var open = Catalogue.Trades.Where(t => t.Unlocked(tech)).OrderByDescending(t => t.Priority).ToList();
+        var open = Catalogue.Trades.Where(tr => tr.Unlocked(tech)).OrderByDescending(tr => tr.Priority).ToList();
 
-        foreach (TradeDefinition trade in open.Where(t => t.IsService))
+        foreach (TradeDefinition trade in open.Where(tr => tr.IsService))
         {
-            Lack(trade, ServicePosts(trade));
-            float workers = Housed(trade, Math.Min(ServicePosts(trade), WorkersFor(trade)));
+            Lack(trade, ServicePosts(t, trade));
+            float workers = Housed(trade, Math.Min(ServicePosts(t, trade), WorkersFor(trade)));
             targets[trade] = workers;
             Use(trade, workers);
         }
 
         foreach (GoodDefinition good in Catalogue.Goods)
         {
-            float need = Need(good), stock = goods.GetValueOrDefault(good.Id);
+            float need = Need(t, good), stock = t.Goods.GetValueOrDefault(good.Id);
             float local = WantedPerMonth(need, stock, good.LifeMonths);
             // Traders can sell what races they know can't make for themselves, less what is
             // already spare on the shelves.
             float spare = Math.Max(0f, stock - need * (1f + SpareShare));
-            float export = Math.Max(0f, ExportDemand(good) - spare / RefillMonths);
+            float export = Math.Max(0f, ExportDemand(good, t, racePeople) - spare / RefillMonths);
             float wanted = local + export, made = 0f;
             foreach (TradeDefinition maker in Catalogue.MakersOf(good).Where(open.Contains))
             {
-                float perWorker = maker.PerDay * race.timeCounter.daysInMonth;
+                float perWorker = maker.PerDay * days;
                 Lack(maker, Math.Max(0f, wanted / perWorker));
                 float workers = Housed(maker, Math.Max(0f, Math.Min(wanted / perWorker, WorkersFor(maker))));
                 targets[maker] = workers;
@@ -375,35 +495,34 @@ public class TradeManager
                 wanted -= workers * perWorker;
                 made += workers * perWorker;
             }
-            Unmet[good.Id] = Math.Max(0f, local - made);
+            t.Unmet[good.Id] = Math.Max(0f, local - made);
         }
 
         foreach (TradeDefinition trade in Catalogue.Trades)
         {
             int target = (int)Math.Floor(targets.GetValueOrDefault(trade) + 0.5f);
-            Targets[trade.Id] = target;
-            SetJobs(trade, target, trade.Title(tech));
-            int workers = Workers(trade);
-            if (workers > PeakWorkers.GetValueOrDefault(trade.Id)) PeakWorkers[trade.Id] = workers;
+            t.Targets[trade.Id] = target;
+            SetJobs(t, trade, target, trade.Title(tech));
         }
     }
 
-    // Material available to the trades over the next month: last month's income plus a share of
-    // the stockpile. Wood and ore keep back what building sites still owe and two houses' worth.
-    private Dictionary<string, float> MaterialPool()
+    // Material available to a settlement's trades over the next month: last month's income plus a
+    // share of the stockpile. Wood and ore keep back what its building sites still owe and two
+    // houses' worth.
+    private Dictionary<string, float> MaterialPool(TownTrades t)
     {
-        ResourceStruct store = race.resourceManager.resourceStruct;
+        ResourceStruct store = t.Town.Store;
         var pool = new Dictionary<string, float>();
         foreach (string material in TradeMaterial.All)
         {
-            float income = lastIncome.GetValueOrDefault(material);
+            float income = t.LastIncome.GetValueOrDefault(material);
             float stock = material switch
             {
-                TradeMaterial.Food => Math.Max(0f, store.Food - FoodReserve()),
-                TradeMaterial.Wood => Math.Max(0f, BuildingMaterial.Stock(store, BuildingMaterial.Wood) - BuildingReserve(BuildingMaterial.Wood)),
-                TradeMaterial.Ore => Math.Max(0f, BuildingMaterial.Stock(store, BuildingMaterial.Ore) - BuildingReserve(BuildingMaterial.Ore)),
+                TradeMaterial.Food => Math.Max(0f, store.Food - FoodReserve(t.People)),
+                TradeMaterial.Wood => Math.Max(0f, BuildingMaterial.Stock(store, BuildingMaterial.Wood) - BuildingReserve(t.Town, BuildingMaterial.Wood)),
+                TradeMaterial.Ore => Math.Max(0f, BuildingMaterial.Stock(store, BuildingMaterial.Ore) - BuildingReserve(t.Town, BuildingMaterial.Ore)),
                 TradeMaterial.Luxury => store.LuxuryResource,
-                _ => materials.GetValueOrDefault(material),
+                _ => t.Materials.GetValueOrDefault(material),
             };
             bool shared = material == TradeMaterial.Wood || material == TradeMaterial.Ore || material == TradeMaterial.Luxury;
             pool[material] = MonthlySupply(shared ? income * IncomeShare : material == TradeMaterial.Food ? 0f : income, stock);
@@ -424,30 +543,29 @@ public class TradeManager
         target > count ? Math.Min(target, count + 2 + (int)(count * GrowthPerMonth))
                        : Math.Max(target, count - Math.Max(1, (int)Math.Ceiling(count * ShrinkPerMonth)));
 
-    private float BuildingReserve(string material)
+    private float BuildingReserve(Town town, string material)
     {
-        var sites = HousingPlanner.Sites(race);
-        int owed = sites.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
+        int owed = town.constructionsInProgress.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
         BuildingDefinition best = BuildingCatalogue.Standard.Houses.Where(h => BuildingCatalogue.Standard.Unlocked(h, race.technology))
                                                                     .OrderByDescending(h => h.Capacity).FirstOrDefault();
         return owed + 2 * (best?.Cost.GetValueOrDefault(material) ?? 0);
     }
 
-    // Moves the trade's number of jobs towards the target: up by half (+2), down by a quarter
-    // (at least 1). Vacant jobs go first; then workers are let go.
-    private void SetJobs(TradeDefinition trade, int target, string title)
+    // Moves the trade's number of jobs in the settlement towards the target: up by half (+2), down
+    // by a quarter (at least 1). Vacant jobs go first; then workers are let go.
+    private void SetJobs(TownTrades t, TradeDefinition trade, int target, string title)
     {
-        if (!jobs.TryGetValue(trade, out var list))
+        if (!t.Jobs.TryGetValue(trade, out var list))
         {
             if (target <= 0) return;
-            list = jobs[trade] = new List<Job>();
+            list = t.Jobs[trade] = new List<Job>();
         }
         int goal = StepTowards(list.Count, target);
 
         foreach (Job job in list) job.JobName = title;
         while (list.Count < goal)
         {
-            var job = new Job(title, trade.IsCraft ? GameResource.Craft : GameResource.Service, 0, trade.Priority, null) { Trade = trade };
+            var job = new Job(title, trade.IsCraft ? GameResource.Craft : GameResource.Service, 0, trade.Priority, null) { Trade = trade, Town = t.Town };
             list.Add(job);
             race.jobManager.AddJob(job);
         }

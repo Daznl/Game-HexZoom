@@ -333,7 +333,8 @@ public class ExplorationManager
 
         // The settlers take wood for their first shelters, as much as can be spared (they don't
         // wait for it: a race short of wood is often the one that most needs a new settlement).
-        race.resourceManager.resourceStruct.Wood -= Math.Min(FoundingWood, Math.Max(0, race.resourceManager.resourceStruct.Wood));
+        ref ResourceStruct store = ref race.buildingManager.StartingTown.Store;
+        store.Wood -= Math.Min(FoundingWood, Math.Max(0, store.Wood));
         race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value));
         constructingNewTown = true;
     }

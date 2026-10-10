@@ -59,7 +59,7 @@ public class BuildingManager
         for (int i = 0; i < numberOfJobs; i++)
         {
             Debug.Log($"Created New Building Job priority {jobPriority} ");
-            Job job = new Job("Build Town", GameResource.Builder, 0, jobPriority, null) { Town = StartingTown };
+            Job job = new Job("Build Town", GameResource.Builder, 0, jobPriority, null);
             newConstruction.jobs.Add(job);
             raceManager.jobManager.AddJob(job);
             Debug.Log($"Creating {job.JobName} Job");
@@ -81,7 +81,7 @@ public class BuildingManager
             }
             int work = (int)System.Math.Round(builders * raceManager.raceProperties.Stamina
                                               * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
-            int done = PayForWork(ref raceManager.resourceManager.resourceStruct, construction, work);
+            int done = PayForWork(ref town.Store, construction, work);
             construction.waitingForMaterials = done < work;
             construction.progress += done;
 

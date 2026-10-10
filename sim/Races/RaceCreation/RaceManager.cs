@@ -64,10 +64,13 @@ public class RaceManager
     // Running totals of deaths by cause, for the dashboard.
     public Dictionary<DeathCause, int> DeathsByCause { get; } = new Dictionary<DeathCause, int>();
 
+    // Each settlement's food sets its own people's deaths, births and rations (Town.FoodState);
+    // these are the race's averages, for the screens.
     public float deathModifier = 1.0f;
     public float birthModifier = 1.0f;
     // Births also follow work: couples with no living to be had marry later and have fewer
-    // children (see JobManager.BirthModifierForIdle). Set monthly.
+    // children (see JobManager.BirthModifierForIdle). Set monthly, for the race and for each
+    // settlement (TownFood.WorkBirthModifier).
     public float workBirthModifier = 1.0f;
     // A band this small keeps having children whatever the work, so illness can't end it.
     public const int SmallBand = 40;
@@ -144,7 +147,7 @@ public class RaceManager
         // The first settlement exists before its land is opened for work.
         buildingManager = new BuildingManager();
         buildingManager.Initialise(this);
-        resourceManager.MoveInto(buildingManager.StartingTown);
+        resourceManager.Attach(this);
 
         jobManager = new JobManager();
         jobManager.Initialise(this);
@@ -185,13 +188,14 @@ public class RaceManager
     private void OnMonthIncremented()
     {
         if (!hasSpawnedInitialCharacters) return;
-        resourceManager.UpdateSeason(timeCounter);
-        float storageYears = ResourceManager.BaseStorageYears + technology.Modifier(TechEffect.Storage);
-        resourceManager.ApplySpoilage(technology.Multiplier(TechEffect.Spoilage),
-            ResourceManager.StorageCapacityFor(aliveCharacters.Characters.Count, raceProperties.FoodConsumption, storageYears, timeCounter.daysInYear));
-        resourceManager.DetermineFoodState(this);
+        // Each settlement's food rots, and its stock sets its people's rations and births.
+        resourceManager.Month(this);
+        // People with no work where they live move to a sister settlement that has some.
+        Settlements.Migrate(this);
         // Houses are built when households need them (see HousingPlanner).
         housing.Update(this);
+        // People who moved settlement take their share of food with them.
+        Settlements.CarryFood(this);
 
         // Settlements rise or drop a tier; overcrowded ones suffer (see Settlements).
         foreach (var (town, rose) in Settlements.UpdateTiers(this, timeCounter.currentYear))
@@ -201,6 +205,7 @@ public class RaceManager
         TownCrowding.Clear();
         foreach (Town town in buildingManager.AllTowns) TownCrowding[town] = Settlements.Overcrowding(town, this);
         crowdingFoodFactor = Settlements.RaceFoodFactor(this);
+        foreach (var (town, over) in TownCrowding) town.FoodState.CrowdingFoodFactor = 1f - Settlements.FoodLoss(over);
         UpdateSettlementMarkers();
         if (Roads.Month(this)) gameManager.UpdateBuildingOverlay();
         // Scouts go out, and new settlements are founded where they found good land. Races meet
@@ -213,14 +218,17 @@ public class RaceManager
 
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
-        jobManager.CalculateJobPriority(resourceManager);
+        jobManager.CalculateJobPriority(this);
 
+        // People work for the settlement they live in (see docs/SETTLEMENT_STORES_PLAN.md).
+        jobManager.LeaveOtherSettlementsWork(this);
         jobManager.AssignJobsToUnemployed(this);
 
         jobManager.ReassignJobsBasedOnPriority(this);
         jobManager.BalanceFoodWorkers(this);
         jobManager.KeepMiners(this);
         workBirthModifier = aliveCharacters.Characters.Count < SmallBand ? 1f : JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
+        jobManager.SetWorkBirthModifiers(this);
         // Moves and changes of work for everyone's life story, once jobs have settled.
         LifeRecorder.Month(this);
         characterFunctions.UpdateCounterText(this);
@@ -251,7 +259,7 @@ public class RaceManager
         DayIncrementedForCharacters?.Invoke();
         explorationManager.expeditionManager.UpdateExpeditions(this);
 
-        resourceManager.CalculateProductionAndConsumption(jobManager, this, buildingManager.StartingTown);
+        resourceManager.Day(this);
         trades.Day();
         technology.RecordDay();
         technology.AdvanceDay(timeCounter.currentYear);

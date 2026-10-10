@@ -39,8 +39,8 @@ public class SettlementStoreTests
         var race = Quietly(FarmingRace);
         Town capital = race.buildingManager.StartingTown;
         Assert.True(capital.Store.Food > 0);
-        race.resourceManager.resourceStruct.Wood = 123;
-        Assert.Equal(123, capital.Store.Wood);
+        capital.Store.Wood = 123;
+        Assert.Equal(123, race.resourceManager.Totals.Wood);
     }
 
     [Fact]

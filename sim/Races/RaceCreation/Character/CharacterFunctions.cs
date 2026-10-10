@@ -122,6 +122,15 @@ public class CharacterFunctions
         return closestCharacter;
     }
 
+    // Births by the food and work of the mother's settlement (a band too small to lose keeps
+    // having children whatever the work).
+    private static float BirthModifiers(RaceManager raceManager, Character character)
+    {
+        TownFood food = Settlements.HomeOf(character, raceManager).FoodState;
+        float work = raceManager.aliveCharacters.Characters.Count < RaceManager.SmallBand ? 1f : food.WorkBirthModifier;
+        return food.BirthModifier * work;
+    }
+
     public bool CanGiveBirth(RaceManager raceManager, Character character)
     {
         RaceProperties props = raceManager.raceProperties;
@@ -132,7 +141,7 @@ public class CharacterFunctions
             && character.LinkManager.LinkTime >= props.TimeBeforeCanGiveBirth
             && raceManager.timeCounter.totalDays - character.LastBirthDay >= props.BirthSpacingDays
             && character.FamilyRelations.Children.Count < props.MaximumChildAmount
-            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * raceManager.birthModifier * raceManager.workBirthModifier * TechMultiplier(raceManager, TechEffect.BirthRate)
+            && Rng.Range(1, props.BirthStaticChance) <= props.BirthChance * BirthModifiers(raceManager, character) * TechMultiplier(raceManager, TechEffect.BirthRate)
                                                           * (1f - Settlements.BirthLoss(CrowdingAtHome(raceManager, character))))
         {
             return true;
@@ -208,7 +217,8 @@ public class CharacterFunctions
 
     public void HandleCharacterDeath(RaceManager raceManager)
     {
-        float accidentChance = raceManager.raceProperties.RandomDeathChance * raceManager.deathModifier * TechMultiplier(raceManager, TechEffect.Accidents);
+        // Well-fed settlements have fewer accidents, starving ones more (TownFood.DeathModifier).
+        float accidentChance = raceManager.raceProperties.RandomDeathChance * TechMultiplier(raceManager, TechEffect.Accidents);
         deathBatch = new DeathBatch();
         try
         {
@@ -219,9 +229,10 @@ public class CharacterFunctions
                 // settlements have more accidents and fires.
                 Town home = Settlements.HomeOf(character, raceManager);
                 float crowding = raceManager.TownCrowding.GetValueOrDefault(home);
-                if (ProcessRandomDeath(raceManager, character, crowding > 1f ? accidentChance * Settlements.AccidentFactor(crowding) : accidentChance)) continue;
+                float accident = accidentChance * home.FoodState.DeathModifier;
+                if (ProcessRandomDeath(raceManager, character, crowding > 1f ? accident * Settlements.AccidentFactor(crowding) : accident)) continue;
                 if (ProcessNaturalDeath(raceManager, character)) continue;
-                if (ProcessHungerDeath(raceManager, character)) continue;
+                if (ProcessHungerDeath(raceManager, character, home)) continue;
                 // Everyday illness and epidemics (HealthManager.Day worked out today's chances).
                 if (raceManager.health != null && raceManager.health.Roll(character, home)) ProcessDeath(raceManager, character, DeathCause.Disease);
             }
@@ -286,9 +297,9 @@ public class CharacterFunctions
     public const float HungerDeathChancePerDay = 0.0015f;
     public const float HungerVulnerability = 2.5f;
 
-    private bool ProcessHungerDeath(RaceManager raceManager, Character character)
+    private bool ProcessHungerDeath(RaceManager raceManager, Character character, Town home)
     {
-        float unfed = raceManager.resourceManager.UnfedFraction;
+        float unfed = home.FoodState.UnfedFraction;
         if (unfed <= 0) return false;
 
         // Children by age (searching the children list for every person was slow in big races).
@@ -609,40 +620,41 @@ public class CharacterFunctions
         float birthModifier = raceManager.birthModifier;
         float foodConsumptionModifier = raceManager.foodConsumptionModifier;
 
-        // Food resources
-        float food = raceManager.resourceManager.resourceStruct.Food;
-        float foodProductionRate = raceManager.resourceManager.resourceStruct.FoodProductionRate;
-        float foodConsumptionRate = raceManager.resourceManager.resourceStruct.FoodConsumptionRate;
+        // Food resources, all settlements together
+        ResourceStruct store = raceManager.resourceManager.Totals;
+        float food = store.Food;
+        float foodProductionRate = store.FoodProductionRate;
+        float foodConsumptionRate = store.FoodConsumptionRate;
 
         // Wood resources
-        float wood = raceManager.resourceManager.resourceStruct.Wood;
-        float woodProductionRate = raceManager.resourceManager.resourceStruct.WoodProductionRate;
-        float woodConsumptionRate = raceManager.resourceManager.resourceStruct.WoodConsumptionRate;
+        float wood = store.Wood;
+        float woodProductionRate = store.WoodProductionRate;
+        float woodConsumptionRate = store.WoodConsumptionRate;
 
         // Ore resources
-        float ore = raceManager.resourceManager.resourceStruct.Ore;
-        float oreProductionRate = raceManager.resourceManager.resourceStruct.OreProductionRate;
-        float oreConsumptionRate = raceManager.resourceManager.resourceStruct.OreConsumptionRate;
+        float ore = store.Ore;
+        float oreProductionRate = store.OreProductionRate;
+        float oreConsumptionRate = store.OreConsumptionRate;
 
         // Bonus Food resources
-        float bonusFood = raceManager.resourceManager.resourceStruct.BonusFood;
-        float bonusFoodProductionRate = raceManager.resourceManager.resourceStruct.BonusFoodProductionRate;
-        float bonusFoodConsumptionRate = raceManager.resourceManager.resourceStruct.BonusFoodConsumptionRate;
+        float bonusFood = store.BonusFood;
+        float bonusFoodProductionRate = store.BonusFoodProductionRate;
+        float bonusFoodConsumptionRate = store.BonusFoodConsumptionRate;
 
         // Bonus Wood resources
-        float bonusWood = raceManager.resourceManager.resourceStruct.BonusWood;
-        float bonusWoodProductionRate = raceManager.resourceManager.resourceStruct.BonusWoodProductionRate;
-        float bonusWoodConsumptionRate = raceManager.resourceManager.resourceStruct.BonusWoodConsumptionRate;
+        float bonusWood = store.BonusWood;
+        float bonusWoodProductionRate = store.BonusWoodProductionRate;
+        float bonusWoodConsumptionRate = store.BonusWoodConsumptionRate;
 
         // Bonus Ore resources
-        float bonusOre = raceManager.resourceManager.resourceStruct.BonusOre;
-        float bonusOreProductionRate = raceManager.resourceManager.resourceStruct.BonusOreProductionRate;
-        float bonusOreConsumptionRate = raceManager.resourceManager.resourceStruct.BonusOreConsumptionRate;
+        float bonusOre = store.BonusOre;
+        float bonusOreProductionRate = store.BonusOreProductionRate;
+        float bonusOreConsumptionRate = store.BonusOreConsumptionRate;
 
         // Luxury Resource
-        float luxuryResource = raceManager.resourceManager.resourceStruct.LuxuryResource;
-        float luxuryResourceProductionRate = raceManager.resourceManager.resourceStruct.LuxuryResourceProductionRate;
-        float luxuryResourceConsumptionRate = raceManager.resourceManager.resourceStruct.LuxuryResourceConsumptionRate;
+        float luxuryResource = store.LuxuryResource;
+        float luxuryResourceProductionRate = store.LuxuryResourceProductionRate;
+        float luxuryResourceConsumptionRate = store.LuxuryResourceConsumptionRate;
 
         int totalUnoccupiedHomes = raceManager.buildingManager.StartingTown.UnoccupiedHouse.Count;
         int totalOccupiedHomes = raceManager.buildingManager.StartingTown.OccupiedHouse.Count;

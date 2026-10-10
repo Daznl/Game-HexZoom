@@ -98,8 +98,10 @@ public class TravelTests
         int side = Math.Sign(At(field).x - spawn.x);
         Quietly(() => { jobs.CreateJobsAround(race, spawn.x + 2 * side, spawn.y); return 0; });
 
-        // One tile from the new settlement: the walk costs 2 instead of 6.
-        Assert.Equal((int)Math.Round(JobManager.Gathered(race, 1) * JobManager.FoodSlots[0].yield), field.ResourcesGathered);
+        // One tile from the new settlement: the walk costs 2 instead of 6 (and the land gives what its terrain allows).
+        race.gameManager.globalMap.TryGetValue(new GenericCoordinate(At(field).x, At(field).y), out var block);
+        float fertility = Terrain.Fertility(race, block);
+        Assert.Equal((int)Math.Round(JobManager.Gathered(race, 1) * JobManager.FoodSlots[0].yield * fertility), field.ResourcesGathered);
         Assert.True(field.ResourcesGathered > before);
         var (fx, fy) = At(field);
         Assert.Single(jobs.Jobs, j => j.JobName.EndsWith($" food at ({fx}, {fy})"));

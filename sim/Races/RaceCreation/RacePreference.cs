@@ -60,7 +60,8 @@ public class RacePreference
             RaceLandPreference.Swamp,
             new Dictionary<MapData.Blocktype, int>
             {
-                { MapData.Blocktype.Swamp, 20 }
+                { MapData.Blocktype.Swamp, 20 },
+                { MapData.Blocktype.Swamplowland, 20 }
             }
         },
     };

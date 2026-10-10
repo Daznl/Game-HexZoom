@@ -156,6 +156,8 @@ public class JobManager
         public GameResource Resource;
         public string Tag;
         public IReadOnlyList<(float yield, string tech)> Slots;
+        // Food from the land: the share of a flat tile's harvest it gives this race (see Terrain).
+        public float Fertility = 1f;
         public readonly List<Job> Jobs = new List<Job>();
     }
 
@@ -208,6 +210,29 @@ public class JobManager
             }
         }
         return count;
+    }
+
+    // What a settlement here would open up, in flat-land tiles: each free tile in walking range
+    // counts its fertility for this race (see Terrain), water a little for fishing.
+    public float SiteValue(RaceManager raceManager, int centreX, int centreY)
+    {
+        int reach = Reach(raceManager);
+        var map = raceManager.gameManager?.globalMap;
+        float value = 0f;
+        for (int x = -reach; x <= reach; x++)
+        {
+            int span = reach - Math.Abs(x);
+            for (int y = -span; y <= span; y++)
+            {
+                if (x == 0 && y == 0) continue;
+                if (!IsFree(raceManager, centreX + x, centreY + y)) continue;
+                Block block = null;
+                map?.TryGetValue(new GenericCoordinate(centreX + x, centreY + y), out block);
+                if (block == null && map != null && map.Count > 0) continue; // off the map
+                value += IsWater(block) ? Terrain.WaterSiteValue : Terrain.Fertility(raceManager, block);
+            }
+        }
+        return value;
     }
 
     public void CreateJobsAroundSpawn(/*RaceProperties raceProperties, */RaceManager raceManager)
@@ -285,17 +310,17 @@ public class JobManager
         // race's home territory works what is there too (without a map, the territory's lists).
         var territory = raceManager.allocatedTerritory.TerritoryResources;
         bool On(List<CoordinateWithAmount> list) => list.Any(r => r.x == tile.X && r.y == tile.Y);
-        void Add(bool present, GameResource resource, string tag, IReadOnlyList<(float yield, string tech)> slots = null)
+        void Add(bool present, GameResource resource, string tag, IReadOnlyList<(float yield, string tech)> slots = null, float fertility = 1f)
         {
-            if (present) tile.Work.Add(new TileWork { Resource = resource, Tag = tag, Slots = slots });
+            if (present) tile.Work.Add(new TileWork { Resource = resource, Tag = tag, Slots = slots, Fertility = fertility });
         }
 
         bool water = IsWater(block);
 
-        // Food grows on all land, and a tile can be worked harder: each extra worker on
-        // it brings in less (see FoodSlots), and the later slots need farming technology.
-        // Water is fished instead. (Without a map, every tile is land.)
-        Add(!water, GameResource.MainFood, "food", FoodSlots);
+        // Food grows on all land, best on flat land (see Terrain), and a tile can be worked
+        // harder: each extra worker on it brings in less (see FoodSlots), and the later slots
+        // need farming technology. Water is fished instead. (Without a map, every tile is land.)
+        Add(!water, GameResource.MainFood, "food", FoodSlots, Terrain.Fertility(raceManager, block));
         Add(water, GameResource.Fish, "fish", WaterFishSlots);
         Add(!water && block != null && (block.isRiver || block.isCoast), GameResource.Fish, "fish", ShoreFishSlots);
         if (IsPasture(block)) Add(true, GameResource.Herd, "herd", IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots);
@@ -321,7 +346,7 @@ public class JobManager
             {
                 // One job per slot, each bringing in its share of what the tile gives. A slot that
                 // would bring in nothing isn't offered (the first food slot always brings in at least 1).
-                int amount = (int)Math.Round(gathered * (work.Slots?[slot].yield ?? 1f));
+                int amount = (int)Math.Round(gathered * (work.Slots?[slot].yield ?? 1f) * work.Fertility);
                 if (slot == 0 && (work.Slots == null || work.Resource == GameResource.MainFood)) amount = Math.Max(1, amount);
                 string tag = slot == 0 ? work.Tag : $"{work.Tag} (worker {slot + 1})";
                 if (slot < work.Jobs.Count)

@@ -119,8 +119,8 @@ public class FoodTests
                 // Only land the race has explored.
                 Assert.True(rm.explorationManager.IsExplored(site.x, site.y), name + " picked a site it hasn't explored");
 
-                int newTiles = rm.jobManager.UnworkedTilesAround(rm, site.x, site.y);
-                Assert.True(newTiles >= ExplorationManager.MinNewTilesForTown, $"{name}'s site adds only {newTiles} tiles");
+                float newLand = rm.jobManager.SiteValue(rm, site.x, site.y);
+                Assert.True(newLand >= ExplorationManager.MinNewTilesForTown, $"{name}'s site adds only {newLand} tiles' worth");
 
                 // Founding the town explores its surroundings and works that land: jobs appear and
                 // the tiles count as worked.
@@ -129,6 +129,7 @@ public class FoodTests
                 rm.jobManager.CreateJobsAround(rm, site.x, site.y);
                 Assert.True(rm.jobManager.Jobs.Count > jobsBefore, name + "'s new town brought no jobs");
                 Assert.Equal(0, rm.jobManager.UnworkedTilesAround(rm, site.x, site.y));
+                Assert.Equal(0f, rm.jobManager.SiteValue(rm, site.x, site.y));
             }
             Assert.True(sitesFound > 0, "no race found a site for a new town");
         }

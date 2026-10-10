@@ -149,7 +149,8 @@ public class WorkTests
                 // A race that knows herbs takes up herbalists, and its workers have tools.
                 if (rm.technology.Knows("herbalism")) Assert.True(rm.trades.PeakWorkers.GetValueOrDefault("healer") > 0, name + " never had healers");
                 if (rm.technology.Knows("stone_tools")) Assert.True(bestTools.GetValueOrDefault(rm) > 0.5f, name + " lacks tools");
-                Assert.True(rm.trades.CraftWorkers + rm.trades.ServiceWorkers > 0, name + " has no trades");
+                // Has taken up trades (a newly founded farming camp can draw everyone to the fields for a while).
+                Assert.True(rm.trades.PeakWorkers.Values.Sum() > 0, name + " never had trades");
             }
             Assert.True(checkedRaces > 0, "every grown race is busy producing food");
             // Somebody herds or fishes.

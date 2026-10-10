@@ -380,18 +380,14 @@ public class ExplorationManager
     private List<Town> OtherRacesTowns() =>
         raceManager.AllRaces.Where(r => r != raceManager && r.buildingManager != null).SelectMany(r => r.buildingManager.AllTowns).ToList();
 
-    private static readonly RacePreference Preferences = new RacePreference();
-
-    // How good a site is: the new land it opens up, water close by, the race's favourite terrain,
-    // less the further it is from the race's other settlements.
-    private float SiteScore(GenericCoordinate c, Block block, int gain, int nearest)
+    // How good a site is: what the new land it opens up would grow for this race (SiteValue, in
+    // flat-land tiles), water close by, the race's favourite terrain underfoot, less the further
+    // it is from the race's other settlements.
+    private float SiteScore(GenericCoordinate c, Block block, float value, int nearest)
     {
-        float score = gain;
+        float score = value;
         if (Near(c.x, c.y, 1, b => b.isRiver || b.isCoast || b.isLake)) score += 5f;
-        if (Preferences.LandPreferences.TryGetValue(raceManager.raceProperties.LandPreference, out var liked))
-        {
-            score += liked.GetValueOrDefault(block.blockType) / 5f;
-        }
+        score += Terrain.Liking(raceManager.raceProperties.LandPreference, block.blockType) / 5f;
         score -= Math.Max(0, nearest - NearLimit());
         return score;
     }
@@ -410,7 +406,8 @@ public class ExplorationManager
         return false;
     }
 
-    // The best explored site for farmland: it must open up at least MinNewTilesForTown unworked tiles.
+    // The best explored site for farmland: what it opens up must grow at least as much as
+    // MinNewTilesForTown tiles of flat land.
     public CoordinateWithAmount PickExpansionLocation()
     {
         if (!HasMap) return null;
@@ -422,10 +419,10 @@ public class ExplorationManager
         {
             Block block = BlockAt(c.x, c.y);
             if (!CanSettle(c, block, towns, others, out int nearest)) continue;
-            int gain = raceManager.jobManager.UnworkedTilesAround(raceManager, c.x, c.y);
-            if (gain < MinNewTilesForTown) continue;
-            float score = SiteScore(c, block, gain, nearest);
-            if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, gain); }
+            float value = raceManager.jobManager.SiteValue(raceManager, c.x, c.y);
+            if (value < MinNewTilesForTown) continue;
+            float score = SiteScore(c, block, value, nearest);
+            if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, (int)value); }
         }
         return best;
     }
@@ -462,10 +459,10 @@ public class ExplorationManager
         {
             Block block = BlockAt(c.x, c.y);
             if (!CanSettle(c, block, towns, others, out int nearest)) continue;
-            int gain = raceManager.jobManager.UnworkedTilesAround(raceManager, c.x, c.y);
+            float value = raceManager.jobManager.SiteValue(raceManager, c.x, c.y);
             int found = deposits.Count(d => Math.Abs(d.x - c.x) + Math.Abs(d.y - c.y) <= ResourceReach);
-            float score = SiteScore(c, block, gain, nearest) + 10f * found;
-            if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, gain); }
+            float score = SiteScore(c, block, value, nearest) + 10f * found;
+            if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, (int)value); }
         }
         return best;
     }

@@ -168,6 +168,9 @@ The old explorer walked tile by tile in one direction and rarely made it back. T
 
 ### 4. Choosing where to settle
 
+> **Changed 2026-10-10 (stage `settlement-sites`):** see "Terrain and farming" at the end of this
+> file. Food now depends on terrain, and sites are scored by what their land would grow.
+
 A **site** is an explored land tile at least 4 tiles from any settlement. Its score:
 
 - **Food:** unworked food tiles within the new settlement's work radius (3 tiles for a Camp).
@@ -289,3 +292,31 @@ or mines).
      **gets home** with the news, or
    - an explorer **reaches a settlement** of another race (within 2 tiles of it); that town sees them.
 5. **Splitting away:** eventually, not in this stage.
+
+## Terrain and farming (stage `settlement-sites`, 2026-10-10)
+
+Owner's brief: settlements should appear near flat land unless the race prefers mountains.
+
+**Before:** every land tile grew the same food, and a site scored +1 for every free tile in reach
+(water and mountains included), +5 for water beside it, + the race's liking for the centre tile
+/ 5, less distance. Measured over seeds 1-3 (`SettlementSiteMonitor`), the land around a race's
+settlements had the same terrain mix as the land it had explored: no choosing at all.
+
+**Now** (`Races/RaceCreation/Occupation/Terrain.cs`):
+- **Fertility:** a food tile gives its harvest times its terrain's fertility. Lowland and Land 1,
+  Hill and lowland swamp 0.7, Highland 0.55, Dry land 0.5, Swamp 0.4, Sand 0.35, Mountain 0.25,
+  Peak 0.1. River land +0.15. Fish and herds are unchanged (herds already depend on terrain).
+- **A race farms its own land:** the race's liking for a terrain (`RacePreference`) lifts it to at
+  least 1 (liking 20+, its home terrain), 0.85 (10+) or 0.6 (5+). Mountain folk farm mountains as
+  well as plains; desert races farm dry land and sand; swamp races both kinds of swamp (lowland
+  swamp added to their likings).
+- **Site score:** `JobManager.SiteValue`, the sum of the fertility of every free tile in reach
+  (water 0.5 for fishing; off-map tiles no longer count), replaces the tile count. A farmland site
+  must be worth 10 flat tiles. Water beside it, the liking for the centre tile and the distance
+  penalty are as before.
+
+**Measured** (seeds 1-3, year 150; `diagnostics/settlement-sites-seed*.txt`, before in
+`diagnostics/before-sites/`): races now lean to flat land where they have a choice (seed 3 Land
+race: 81% flat in reach vs 48% of its explored land; seed 1 Highland race 62% vs 47%). The test
+world has little mountain land and every Mountain-liking race starts on plains, so mountain
+settling isn't seen there yet. Populations: see the handoff.

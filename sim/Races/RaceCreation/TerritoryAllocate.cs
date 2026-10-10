@@ -19,11 +19,11 @@ public class TerritoryAllocate
         // 1. Calculate scores for each territory for each race
         foreach (var raceManager in sortedRaceManagers)
         {
-            foreach (var territory in world.territory.Where(t => !RaceTerritoryState.For(t).isAllocated))
+            foreach (var territory in world.territory.Where(t => !RaceTerritoryState.For(t).isAllocated && t.blocks.Count > 0))
             {
                 //Debug.Log($"Evaluating territories for race: {raceManager.raceProperties.RaceName}");
 
-                int score = CalculateTerritoryScore(territory, raceManager.raceProperties);
+                int score = CalculateTerritoryScore(territory, raceManager.raceProperties.LandPreference);
                 var preference = raceManager.raceProperties.LandPreference;
 
                 if (!territoryScoresByPreference.ContainsKey(preference))
@@ -54,12 +54,25 @@ public class TerritoryAllocate
                 }
             }
         }
+
+        // 3. The races left over (one per land preference got a territory above) settle the normal
+        // biome: in RaceStart order, each takes the free territory with the best Land and spawns
+        // where a Land race would. They keep their own preference for everything else.
+        foreach (var raceManager in sortedRaceManagers.Where(r => r.allocatedTerritory == null))
+        {
+            var territory = world.territory.Where(t => !RaceTerritoryState.For(t).isAllocated && t.blocks.Count > 0)
+                .OrderByDescending(t => CalculateTerritoryScore(t, RaceLandPreference.Land))
+                .FirstOrDefault();
+            if (territory == null) break;
+            AssignTerritoryToRace(raceManager, territory);
+            RaceTerritoryState.For(territory).spawnBiome = RaceLandPreference.Land;
+            Debug.Log($"Allocated {territory.name} to {raceManager.raceProperties.RaceName} on the normal biome");
+        }
         Debug.Log("Territory allocation completed.");
     }
 
-    private int CalculateTerritoryScore(Territory territory, RaceProperties raceProperties)
+    private int CalculateTerritoryScore(Territory territory, RaceLandPreference preference)
     {
-        //Debug.Log($"Calculating score for territory: {territory.name} for race: {raceProperties.RaceName}");
         int score = 0;
 
         // Iterate over each block in the territory
@@ -69,19 +82,19 @@ public class TerritoryAllocate
             var blockType = gameManager.LoadedWorld.worldBlockTypesArray[blockCoord.x, blockCoord.y];
 
             // Use CalculateScoreForBlockType to get the score for each block based on land preference
-            score += CalculateScoreForBlockType(blockType, raceProperties);
+            score += CalculateScoreForBlockType(blockType, preference);
 
         }
 
         return score;
     }
 
-    private int CalculateScoreForBlockType(MapData.Blocktype blockType, RaceProperties raceProperties)
+    private int CalculateScoreForBlockType(MapData.Blocktype blockType, RaceLandPreference preference)
     {
         int score = 0;
 
         // Assuming raceProperties includes a direct or indirect reference to the RaceLandPreference
-        var landPreferences = racePreference.LandPreferences[raceProperties.LandPreference];
+        var landPreferences = racePreference.LandPreferences[preference];
         if (landPreferences.ContainsKey(blockType))
         {
             score += landPreferences[blockType];

@@ -12,6 +12,8 @@ public class RaceTerritoryState
 
     public bool isAllocated;
     public string occupantRaceName { get; set; }
+    // The biome the occupant spawns on, when not its own land preference (see TerritoryAllocate).
+    public RaceLandPreference? spawnBiome;
     public Dictionary<RaceLandPreference, List<CoordinateWithAmount>> spawnPointsByPreference = new Dictionary<RaceLandPreference, List<CoordinateWithAmount>>();
 
     public static RaceTerritoryState For(Territory territory)

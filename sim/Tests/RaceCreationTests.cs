@@ -25,6 +25,47 @@ public class RaceCreationTests
         Assert.All(races.RaceDataHolder.raceManagersList, rm => Assert.EndsWith(" RaceManager", rm.name));
     }
 
+    // With more territories than the six land preferences, races sharing a preference used to go
+    // without (one territory per preference); the rest now settle the normal biome. The bundled
+    // world has only five territories (some without land), so the bigger ones are split in three.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void CreateRaces_EveryTerritoryWithLandGetsARace(int seed)
+    {
+        Rng.InitState(seed);
+        var gameManager = TestWorld.LoadedGameManager();
+        var world = gameManager.LoadedWorld;
+        foreach (Territory territory in world.territory.Where(t => t.blocks.Count >= 30).ToList())
+        {
+            var blocks = territory.blocks.OrderBy(b => b.x).ThenBy(b => b.y).ToList();
+            int third = blocks.Count / 3;
+            territory.blocks = blocks.Take(third).ToList();
+            for (int part = 1; part < 3; part++)
+            {
+                var piece = blocks.Skip(third * part).Take(part == 2 ? blocks.Count : third).ToList();
+                world.territory.Add(new Territory(piece[piece.Count / 2], territory.id + 1000 * part, territory.name + " " + part, territory.biome)
+                {
+                    blocks = piece,
+                    TerritoryResources = territory.TerritoryResources,
+                });
+            }
+        }
+        var races = new RaceSystem(gameManager, new TimeCounter());
+        races.CreateRaces.CreateRacesStart();
+
+        var placed = races.RaceDataHolder.raceManagersList.Where(rm => rm.allocatedTerritory != null).ToList();
+        int withLand = world.territory.Count(t => t.blocks.Count > 0);
+        Assert.True(withLand > 6);
+        Assert.Equal(withLand, placed.Count);
+        Assert.All(placed, rm =>
+        {
+            Assert.NotNull(rm.spawnPoint);
+            Assert.Contains(rm.spawnPoint, rm.allocatedTerritory.blocks);
+        });
+    }
+
     [Fact]
     public void CreateRaces_EachAllocatedRaceSpawnsInsideItsTerritory()
     {

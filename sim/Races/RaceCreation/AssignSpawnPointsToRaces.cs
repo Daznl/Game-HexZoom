@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using static MapData;
+using static RacePreference;
 
 public class AssignSpawnPointsToRaces
 {
@@ -13,29 +14,34 @@ public class AssignSpawnPointsToRaces
         foreach (var raceManager in raceManagers)
         {
             var raceName = raceManager.raceProperties.RaceName;
-            var territory = gameManager.LoadedWorld.territory.FirstOrDefault(t => RaceTerritoryState.For(t).occupantRaceName == raceName);
+            // The territory the race was given (two races can share a random name).
+            var territory = raceManager.allocatedTerritory
+                ?? gameManager.LoadedWorld.territory.FirstOrDefault(t => RaceTerritoryState.For(t).occupantRaceName == raceName);
 
             if (territory != null)
             {
-                if (RaceTerritoryState.For(territory).spawnPointsByPreference.ContainsKey(raceManager.raceProperties.LandPreference))
+                var state = RaceTerritoryState.For(territory);
+                // Its own biome (or the one it was given), else the normal biome, else any with a spot.
+                var biome = state.spawnBiome ?? raceManager.raceProperties.LandPreference;
+                var biomes = new[] { biome, RaceLandPreference.Land }.Concat(state.spawnPointsByPreference.Keys);
+                List<CoordinateWithAmount> spawnPoints = biomes
+                    .Select(b => state.spawnPointsByPreference.TryGetValue(b, out var points) ? points : null)
+                    .FirstOrDefault(points => points != null && points.Count > 0);
+
+                if (spawnPoints != null)
                 {
-                    List<CoordinateWithAmount> spawnPoints = RaceTerritoryState.For(territory).spawnPointsByPreference[raceManager.raceProperties.LandPreference];
+                    var topChoices = spawnPoints.Take(Math.Min(10, spawnPoints.Count)).ToList();
+                    int selectedIndex = Rng.Range(0, topChoices.Count);
+                    var selectedSpawnPoint = topChoices[selectedIndex];
 
-                    if (spawnPoints.Count > 0)
-                    {
-                        var topChoices = spawnPoints.Take(Math.Min(10, spawnPoints.Count)).ToList();
-                        int selectedIndex = Rng.Range(0, topChoices.Count);
-                        var selectedSpawnPoint = topChoices[selectedIndex];
+                    // Assign the selected spawn point to the RaceManager
+                    raceManager.spawnPoint = new GenericCoordinate(selectedSpawnPoint.x, selectedSpawnPoint.y);
 
-                        // Assign the selected spawn point to the RaceManager
-                        raceManager.spawnPoint = new GenericCoordinate(selectedSpawnPoint.x, selectedSpawnPoint.y);
-
-                        Debug.Log($"Assigned spawn point for {raceName} in territory '{territory.name}' at location ({selectedSpawnPoint.x}, {selectedSpawnPoint.y}).");
-                    }
+                    Debug.Log($"Assigned spawn point for {raceName} in territory '{territory.name}' at location ({selectedSpawnPoint.x}, {selectedSpawnPoint.y}).");
                 }
                 else
                 {
-                    Debug.LogError($"Land preference '{raceManager.raceProperties.LandPreference}' not found for race '{raceName}'.");
+                    Debug.LogError($"No spawn point in territory '{territory.name}' for race '{raceName}'.");
                 }
             }
         }

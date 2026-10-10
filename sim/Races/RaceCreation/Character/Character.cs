@@ -10,6 +10,10 @@ public class Character
     public LinkManager LinkManager;
     // Experience in each kind of work and the calling it gives (see Profession).
     public Profession Profession = new Profession();
+    // What has happened in their life (see LifeLog).
+    public readonly LifeLog Life = new LifeLog();
+    // Unique within the race, in order of birth (names repeat).
+    public readonly int Id;
     public TimeCounter timeCounter;
     // TimeCounter.totalDays of this character's most recent birth given; enforces BirthSpacingDays.
     public int LastBirthDay = int.MinValue / 2;
@@ -18,6 +22,7 @@ public class Character
     {
         string race = raceManager.raceProperties.RaceName;
         this.timeCounter = timeCounterInstance;
+        Id = ++raceManager.CharactersEverBorn;
 
         // Initialize CharacterData first
         this.Data = new CharacterData(
@@ -54,6 +59,12 @@ public class Character
             //if there are parents add the character to those parents
             parent1?.FamilyRelations.Children.Add(this);
             parent2?.FamilyRelations.Children.Add(this);
+
+            int day = timeCounter.totalDays;
+            Town town = raceManager.buildingManager == null ? null : Settlements.HomeOf(this, raceManager);
+            Life.Add(day, LifeEventKind.Birth, town == null ? "Born to {0} and {1}" : $"Born to {{0}} and {{1}} in {town.Name}", parent1, parent2);
+            parent1.Life.Add(day, LifeEventKind.Child, Data.gender == Gender.Male ? "A son, {0}, was born" : "A daughter, {0}, was born", this);
+            parent2.Life.Add(day, LifeEventKind.Child, Data.gender == Gender.Male ? "A son, {0}, was born" : "A daughter, {0}, was born", this);
         }
         //is a starting character
         else
@@ -64,6 +75,7 @@ public class Character
             raceManager.livingTogetherManager.AddLivingGroup(newGroup);
             // Since it's a new group, directly assign the character's LivingGroup to this new group
             this.Data.LivingGroup = newGroup;
+            Life.Add(timeCounter.totalDays, LifeEventKind.Birth, initialTown == null ? $"One of the first {race}" : $"One of the first {race}, at {initialTown.Name}");
         }  
     }
 

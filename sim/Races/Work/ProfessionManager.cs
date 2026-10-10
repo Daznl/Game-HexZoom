@@ -42,7 +42,9 @@ public class ProfessionManager
             Job job = worker.Data.job;
             if (job == null) continue;
             string kind = WorkKind.Of(job);
-            worker.Profession.Work(kind, month, Catalogue);
+            int reached = worker.Profession.Work(kind, month, Catalogue);
+            if (reached > 0)
+                worker.Life.Add(race.timeCounter.totalDays, LifeEventKind.Level, $"Became {Profession.Title(kind, reached, Catalogue, race.technology)}");
             int level = worker.Profession.Level(kind, month, Catalogue);
             if (!byKind.TryGetValue(kind, out var summary)) byKind[kind] = summary = new KindSummary { Kind = kind };
             summary.Workers++;

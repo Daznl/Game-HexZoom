@@ -137,6 +137,9 @@ public class ExpeditionManager
             expedition.Jobs.Add(job);
         }
         if (expedition.Members.Count == 0) return null;
+        string party = expedition.Members.Count == 1 ? "Set out alone" : $"Set out with {expedition.Members.Count - 1} other scouts";
+        foreach (Character member in expedition.Members)
+            member.Life.Add(race.timeCounter.totalDays, LifeEventKind.Expedition, $"{party} from {home.Name}, looking for {Describe(goal)}");
         expedition.Visited.Add((expedition.X, expedition.Y));
         expeditions.Add(expedition);
         return expedition;
@@ -324,6 +327,11 @@ public class ExpeditionManager
     {
         foreach (Job job in e.Jobs) race.jobManager.RemoveJob(race, job);
         foreach (Character c in e.Members) race.aliveCharacters.OnExpedition.Remove(c);
+        if (home)
+        {
+            foreach (Character c in e.Members)
+                c.Life.Add(race.timeCounter.totalDays, LifeEventKind.Expedition, $"Came back from scouting after {e.Days} days");
+        }
         expeditions.Remove(e);
         race.explorationManager.ExpeditionsSent++;
         if (!home) race.explorationManager.ExpeditionsLost++;

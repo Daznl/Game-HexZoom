@@ -20,6 +20,9 @@ public class LinkManager
             Date currentDate = thisCharacter.GetCurrentDate();
             LinkDates.Add(currentDate);
             other.LinkManager.LinkDates.Add(currentDate);
+            int day = thisCharacter.timeCounter.totalDays;
+            thisCharacter.Life.Add(day, LifeEventKind.Partner, "Became partners with {0}", other);
+            other.Life.Add(day, LifeEventKind.Partner, "Became partners with {0}", thisCharacter);
 
             MergeLivingSituations(raceManager, thisCharacter, other);
 

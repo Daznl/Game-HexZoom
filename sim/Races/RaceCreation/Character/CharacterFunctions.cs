@@ -176,6 +176,7 @@ public class CharacterFunctions
             raceManager.aliveCharacters.Children.Remove(adult); // Remove from the children list
             raceManager.aliveCharacters.Adults.Add(adult); // Add to the adults list
             raceManager.SingleLookingForHome.Add(adult);
+            adult.Life.Add(adult.timeCounter.totalDays, LifeEventKind.CameOfAge, "Came of age");
         }
     }
 
@@ -418,6 +419,7 @@ public class CharacterFunctions
     public void ProcessDeath(RaceManager raceManager, Character character, DeathCause cause = DeathCause.Accident)
     {
         character.Data.deathCause = cause;
+        character.Life.Add(character.timeCounter.totalDays, LifeEventKind.Death, LifeRecorder.DeathText(cause, character.Data.age));
         raceManager.technology?.RecordDeath();
         raceManager.DeathsByCause[cause] = raceManager.DeathsByCause.GetValueOrDefault(cause) + 1;
         UpdateAliveAndDeadLists(raceManager, character);
@@ -445,6 +447,7 @@ public class CharacterFunctions
         partner.LinkManager.LinkedCharacter = null;
         partner.LinkManager.LinkTime = 0;
         partner.LinkManager.DelinkDates.Add(character.Data.deathDate);
+        partner.Life.Add(character.timeCounter.totalDays, LifeEventKind.Widowed, "Widowed: {0} died", character);
     }
 
     private void UpdateAliveAndDeadLists(RaceManager raceManager, Character character)

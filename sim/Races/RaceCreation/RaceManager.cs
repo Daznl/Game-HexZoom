@@ -53,6 +53,8 @@ public class RaceManager
     public RaceProperties raceProperties;
     public CharacterFunctions characterFunctions;
     public bool hasSpawnedInitialCharacters = false;
+    // Everyone ever born into the race; also each character's Id.
+    public int CharactersEverBorn;
 
     public List<List<Character>> LivingTogether;
 
@@ -216,6 +218,8 @@ public class RaceManager
         jobManager.BalanceFoodWorkers(this);
         jobManager.KeepMiners(this);
         workBirthModifier = aliveCharacters.Characters.Count < SmallBand ? 1f : JobManager.BirthModifierForIdle(JobManager.IdleShare(this));
+        // Moves and changes of work for everyone's life story, once jobs have settled.
+        LifeRecorder.Month(this);
         characterFunctions.UpdateCounterText(this);
     }
     // Each settlement is drawn on the map by its tier; redrawn when it rises or drops.

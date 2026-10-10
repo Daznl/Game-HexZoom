@@ -19,22 +19,26 @@ public class Profession
 
     public bool HasExperience => skills != null && skills.Count > 0;
 
-    // A month's work in the kind.
-    public void Work(string kind, int month, ProfessionCatalogue catalogue)
+    // A month's work in the kind. Returns the level if it is the highest they have reached in the
+    // kind on their own experience (for their life story), otherwise -1.
+    public int Work(string kind, int month, ProfessionCatalogue catalogue)
     {
-        if (kind == null || kind == WorkKind.Idle) return;
+        if (kind == null || kind == WorkKind.Idle) return -1;
         skills ??= new Dictionary<string, Skill>();
         if (!skills.TryGetValue(kind, out Skill skill))
         {
             skills[kind] = skill = new Skill { LastMonth = month - 1 };
         }
-        if (skill.LastMonth >= month) return;
+        if (skill.LastMonth >= month) return -1;
         ProfessionKind def = catalogue.Kind(kind);
         skill.Years = Faded(skill, def, month - 1, catalogue) + 1f / 12f;
         skill.LastMonth = month;
-        skill.BestLevel = Math.Max(skill.BestLevel, catalogue.LevelFor(def, skill.Years));
+        int level = catalogue.LevelFor(def, skill.Years);
+        bool rose = level > skill.BestLevel;
+        skill.BestLevel = Math.Max(skill.BestLevel, level);
         cachedMonth = int.MinValue;
         Changes++;
+        return rose ? level : -1;
     }
 
     // Goes up whenever anyone's experience changes, so levels kept on jobs (see

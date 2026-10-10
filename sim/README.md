@@ -137,6 +137,14 @@ hundred lines. Every yearly number is also written to CSV for grepping specifics
   loading a world, and opening Race Information before any races exist.
 - **Staggered Race Emergence:** Instead of hardcoded Year 10 for all races, races dynamically calculate their start year (between Year 5 and Year 50) based on lifespan. Ancient races emerge earlier, shorter-lived races emerge later. Prior to emergence, characters and homes are not created, daily/monthly simulation loops are bypassed, and UI displays indicate when the race will spawn.
 - **Interactive Character Inspection:** The Characters tab includes a race selection dropdown, click-to-view character details (with clickable links for parents, partners, siblings, and housemates), and frame-buffered reactive updates that refresh ages and statuses in real time.
+- **People tab and life stories:** every character keeps a dated life story (`LifeLog`): birth,
+  coming of age, partners, children, widowhood, work taken up (once kept for 3 months), levels
+  reached, moves between settlements, expeditions, and death and its cause. The People tab (also
+  opened by Character List) lists a race's people, alive or dead, with filters for name, status,
+  age, gender, settlement, current work, calling, level (and a Masters only button), family and
+  cause of death, and sorting; the selected person's page shows their work, family and life story,
+  with links to the people named in it and a Back link. Logging never changes a run (seeds 1 and 2
+  checked byte-identical). `Tests/LifeLogTests.cs`; the smoke test saves `_people.png`.
 
 ## Known bugs (see ../docs/HANDOFF.md)
 

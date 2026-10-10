@@ -21,6 +21,8 @@ public class BuildingDefinition
     [JsonProperty("workers")] public int Workers;
     // Civic: the smallest settlement tier that raises one.
     [JsonProperty("minTier")] public int MinTier = 1;
+    // Built only in a settlement beside water (see Settlements.IsCoastal).
+    [JsonProperty("coastal")] public bool Coastal;
     // Effect key (see TechEffect) -> amount when the whole race lives in settlements that have one.
     [JsonProperty("effects")] public Dictionary<string, float> Effects = new Dictionary<string, float>();
     // A building whose effects this one takes over in a settlement that has both.

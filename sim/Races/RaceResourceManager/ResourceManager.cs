@@ -260,6 +260,7 @@ public class ResourceManager
         {
             GameResource.MainFood => tech.Modifier(TechEffect.FoodYield),
             GameResource.BonusFood or GameResource.Herd => tech.Modifier(TechEffect.HuntYield),
+            GameResource.Fish => tech.Modifier(TechEffect.FishYield),
             GameResource.MainWood or GameResource.BonusWood => tech.Modifier(TechEffect.WoodYield),
             GameResource.MainOre or GameResource.BonusOre => tech.Modifier(TechEffect.OreYield),
             _ => 0f,

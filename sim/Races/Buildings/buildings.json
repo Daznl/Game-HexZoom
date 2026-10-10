@@ -186,6 +186,15 @@
     { "id": "great_library", "name": "Great Library", "category": "Civic", "minTier": 4,
       "requires": ["scholasticism"], "cost": { "wood": 300, "ore": 1200 }, "labour": 3500, "builders": 5,
       "effects": { "research": 0.04 },
-      "description": "Shelves to the vaulted ceiling holding every scroll the race has written or bought." }
+      "description": "Shelves to the vaulted ceiling holding every scroll the race has written or bought." },
+    { "id": "landing", "name": "Landing", "category": "Civic", "minTier": 1, "coastal": true,
+      "requires": ["rafts"], "cost": {}, "labour": 300, "builders": 2,
+      "effects": { "fishYield": 0.1 },
+      "description": "A cleared beach and a jetty of stones and driftwood where canoes are drawn up. Voyages from it go further and lose fewer." },
+    { "id": "harbour", "name": "Harbour", "category": "Civic", "minTier": 2, "coastal": true,
+      "requires": ["sailing"], "cost": { "wood": 300, "ore": 100 }, "labour": 1500, "builders": 4,
+      "replaces": "landing",
+      "effects": { "fishYield": 0.2, "diffusion": 0.05 },
+      "description": "Quays, a slipway and boat sheds. Sailing boats put out from here to fish and to find new lands." }
   ]
 }

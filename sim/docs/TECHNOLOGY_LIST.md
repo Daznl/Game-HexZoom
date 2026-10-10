@@ -22,7 +22,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | Technology | Branch | Needs | Learned by | Effects | Brings |
 |---|---|---|---|---|---|
 | **Basket Weaving** | Food | Foraging Lore | gathering food | -25% carrying loads home, -10% spoilage, +0.05 years of food storage | Baskets |
-| **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | -15% walking out to work, -15% carrying loads home | Paths between gathering grounds; roads between settlements on the map |
+| **Trails & Paths** | Exploration | Foraging Lore | exploring, gathering food | -15% walking out to work, -15% carrying loads home | Paths between gathering grounds |
 | **Smoking & Drying** | Food | Fire | gathering food, hunting | -25% spoilage, +10% winter food, +0.1 years of food storage | Smoked meat, Dried fruit |
 | **Herbal Medicine** | Society | Foraging Lore | gathering food, faith & hardship | -20% disease | Healing herbs, Poultices |
 | **Plant Lore** | Food | Basket Weaving | gathering food | +3% food | Seeds, Knowing where plants grow back |
@@ -33,7 +33,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Animal Taming** | Animals | Tracking | hunting | +10% hunting | Hunting dogs |
 | **Bow & Arrow** | Warfare | Tracking | hunting | +15% hunting, -10% accidents | Bows, Archers |
 | **Woodworking** | Crafting | Stone Tools | cutting wood | +15% wood | Wooden tools, Handles, Timber houses (12 people) |
-| **Rafts & Canoes** | Exploration | Woodworking | exploring, cutting wood | - | Rafts, Dugout canoes |
+| **Rafts & Canoes** | Exploration | Woodworking | exploring, cutting wood, fishing | - | Rafts, Dugout canoes |
 | **Kinship & Clans** | Society | Oral Tradition, population 15 | living together | +5% births | Clans, Elders |
 | **Tribal Council** | Society | Kinship & Clans, population 25 | living together | +5% research | Council of elders |
 | **Palisades** | Building | Woodworking, Kinship & Clans | building, cutting wood | -15% accidents | Wooden walls |
@@ -60,7 +60,7 @@ How the system works: [TECHNOLOGY.md](TECHNOLOGY.md). Diagram: [technology-tree.
 | **Bronze Working** | Crafting | Copper Working | mining, meeting races | +10% ore, +5% all gathering | Bronze tools |
 | **Masonry** | Building | Mining, Huts & Shelters | building, mining | +15% building | Stone houses (16 people), Walls |
 | **Master Builders** | Building | Huts & Shelters, Chiefdom | building, living together | +5% building | Building companies (a master and up to 5 companions) |
-| **Sailing** | Exploration | Rafts & Canoes, Weaving & Textiles | exploring | +10% learning from others | Sailboats |
+| **Sailing** | Exploration | Rafts & Canoes, Fishing | exploring, fishing | +10% learning from others | Sailboats |
 | **Pictographs** | Society | Oral Tradition, Pottery | living together | +5% research | Marks on clay, Tallies |
 | **Calendar & Astronomy** | Society | Pictographs, Agriculture | gathering food, faith & hardship | +5% food, -20% poor harvests | Calendars, Planting seasons |
 | **Chiefdom** | Society | Tribal Council, population 40 | living together | +5% research, +5% building | Chiefs |

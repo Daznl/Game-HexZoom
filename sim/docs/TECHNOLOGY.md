@@ -29,6 +29,7 @@ Every simulated day the race's activity is counted:
 | `luxury` | each worker gathering luxury resources (rare stones) |
 | `build` | each builder |
 | `explore` | each explorer, 0.25 per fisher, 0.5 per merchant or carter |
+| `fish` | each fisher (out on the water: teaches Rafts & Canoes and Sailing) |
 | `community` | 0.25 per living person |
 | `faith` | 0.03 per person, plus 15 per death and more while people go hungry |
 | `contact` | 4 per race this race has met |

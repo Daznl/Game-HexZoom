@@ -32,6 +32,9 @@ public class Expedition
     // Races whose scouts this party met in the field (they meet when either party gets home).
     public readonly HashSet<RaceManager> Met = new HashSet<RaceManager>();
     public int Deaths;
+    // A voyage of discovery: sailing out towards the unknown with nothing in sight (see
+    // ExplorationManager.VoyageTarget).
+    public bool Voyage;
 }
 
 public class ExpeditionManager
@@ -45,6 +48,8 @@ public class ExpeditionManager
     public const float DeathChancePerDay = 0.0015f;
     // Races meet when their scouts come this close to each other, or to a settlement.
     public const int MeetDistance = 3;
+    // From a settlement with a landing or a harbour, boats go further and lose fewer at sea.
+    public const float DockRange = 1.5f, DockSafety = 0.5f;
 
     public List<Expedition> expeditions = new List<Expedition>();
     public GameManager gameManager;
@@ -60,6 +65,15 @@ public class ExpeditionManager
         if (tech?.Knows("sailing") == true) range = Math.Max(range, SailingRange);
         if (tech?.Knows("navigation") == true) range = Math.Max(range, NavigationRange);
         return (int)range;
+    }
+
+    // How far scouts setting out from this settlement can go: further from one with a dock, once
+    // the race has boats.
+    public static int Range(RaceManager race, Town home)
+    {
+        int range = Range(race.technology);
+        bool boats = race.technology?.Knows("rafts") == true;
+        return boats && home != null && Settlements.HasDock(home) ? (int)(range * DockRange) : range;
     }
 
     public static float DaysPerTile(TechnologyManager tech)
@@ -121,7 +135,7 @@ public class ExpeditionManager
         var expedition = new Expedition
         {
             Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
-            MaxSteps = Range(race.technology), StartYear = race.timeCounter.currentYear,
+            MaxSteps = Range(race, home), StartYear = race.timeCounter.currentYear,
         };
         for (int i = 0; i < size; i++)
         {
@@ -162,6 +176,7 @@ public class ExpeditionManager
         TechnologyManager tech = race.technology;
         Block here = BlockAt(e.X, e.Y);
         float danger = DeathChancePerDay * TerrainDanger(here) * DangerFactor(race);
+        if (IsWater(here) && e.Home != null && Settlements.HasDock(e.Home)) danger *= DockSafety;
         foreach (Character c in e.Members.ToList())
         {
             if (Rng.Range(0f, 1f) >= danger) continue;

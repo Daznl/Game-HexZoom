@@ -42,14 +42,28 @@ settlements, `diagnostics/settlement-sites-seed<N>.txt`).
   | Curiosity | otherwise, every 8 / (1 + how many of Trails, Rafts, Horseback Riding, Sailing, Navigation it knows) years | the far unknown |
 
 - A trip that finds nothing makes the race wait before trying again for that reason: 1, 2, 4, 8,
-  16 years (at most 4 for land and crowding). At least 6 months between trips. A race needs 15
-  workers to send scouts, sends at most a tenth of them (2-4), and one party at a time (two from
-  City level). No unexplored land in sight and reach (an islet without boats): no trip.
+  16 years (at most 4 for land and crowding; a fruitless voyage of discovery 1). At least 6 months
+  between trips. A race needs 15 workers to send scouts, sends at most a tenth of them (2-4), and
+  one party at a time (two from City level). No unexplored land in sight and no boats (an island
+  race before Rafts & Canoes): no trip.
+- **Voyages of discovery** (`ExplorationManager.VoyageTarget`): when no unexplored land is in sight
+  to aim for, a race with boats sails out into the unknown. Along each of 16 bearings from the
+  settlement it goes as far as its boats can (Rafts & Canoes: lakes and shallows; Sailing: open
+  sea) and its range allows; the bearing crossing the most tiles it has never explored wins (it
+  doesn't know what lies there). Land seen on the way is aimed for on the next trip. Without
+  boats, an island race with its island explored sends no one.
+- **Where scouts set out from:** the biggest settlement with a landing or a harbour, else the
+  capital (crowding: the crowded settlement).
 - **Range** (tiles out) and **days per tile:** 15 and 1 on foot; Trails 20 and 0.75; Horseback
   Riding 30 and 0.4; Roads x1.25 range, x0.75 days; Sailing 30, Navigation 60 over water (boats
-  0.3 days a tile; Rafts cross lakes and shallows). They look around the target for 6 days.
+  0.3 days a tile; Rafts cross lakes and shallows); x1.5 from a settlement with a landing or a
+  harbour, once the race has boats. They look around the target for 6 days.
 - **Danger:** 0.15 % per scout per day away; x0.75 with Trails, x0.75 with Horseback Riding, and
-  up to -30 % with weapons for all.
+  up to -30 % with weapons for all; at sea x0.5 for a party from a settlement with a landing or a
+  harbour.
+- **Docks** (`BUILDINGS.md`): a Landing (Rafts & Canoes, labour only) and a Harbour (Sailing,
+  replaces it) in any settlement beside water: more fish, and voyages from it go further and lose
+  fewer. They help; a race can sail without one.
 - **Meeting:** a party within 3 tiles of another race's settlement, or of another race's party,
   meets that race; the races are in contact once a party gets home.
 

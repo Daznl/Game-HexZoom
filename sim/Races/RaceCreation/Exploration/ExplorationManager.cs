@@ -52,6 +52,8 @@ public class ExplorationManager
     public const int YearsBetweenFoundings = 2;
     // Farmland and room are wanted urgently: the wait after fruitless trips is shorter.
     public const int MaxLandBackoffYears = 4;
+    // Years before a fruitless voyage of discovery sets out again.
+    public const int VoyageRetryYears = 1;
 
     // Founding.
     public const float LandFullShare = 0.85f;
@@ -241,21 +243,34 @@ public class ExplorationManager
             reason = ExploreReason.Curiosity;
         }
 
-        Town home = reason == ExploreReason.Crowding ? WorstCrowding().town : raceManager.buildingManager.StartingTown;
+        Town home = reason == ExploreReason.Crowding ? WorstCrowding().town : SetOutFrom();
         home ??= raceManager.buildingManager.StartingTown;
         var target = PickTarget(reason, home);
         if (target == null) return;
         int workers = raceManager.aliveCharacters.Workers.Count;
         int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
-        if (expeditionManager.Send(raceManager, reason, home, target.Value, size) != null) lastSentDay = today;
+        var party = expeditionManager.Send(raceManager, reason, home, target.Value, size);
+        if (party == null) return;
+        party.Voyage = LastPickWasVoyage;
+        lastSentDay = today;
     }
 
+    // Scouts set out from the biggest settlement with a landing or a harbour (boats go further
+    // from one), else from the capital.
+    private Town SetOutFrom() =>
+        raceManager.buildingManager.AllTowns.Where(Settlements.HasDock).OrderByDescending(t => Settlements.People(t, raceManager)).FirstOrDefault()
+        ?? raceManager.buildingManager.StartingTown;
+
+    // Whether the last PickTarget chose a voyage of discovery.
+    public bool LastPickWasVoyage { get; private set; }
+
     // Where scouts head: an unexplored tile the race can see from its land, scored by what they
-    // look for (hills for ore, forest for wood, open land for farms), nearer ones first. If
-    // nothing is in sight, a far point in a random direction.
+    // look for (hills for ore, forest for wood, open land for farms), nearer ones first. With no
+    // land in sight to aim for, a race with boats sails out into the unknown (VoyageTarget).
     public (int x, int y)? PickTarget(ExploreReason reason, Town home)
     {
-        int range = ExpeditionManager.Range(raceManager.technology);
+        LastPickWasVoyage = false;
+        int range = ExpeditionManager.Range(raceManager, home);
         var towns = raceManager.buildingManager.AllTowns;
         (int x, int y)? best = null;
         float bestScore = float.MinValue;
@@ -293,7 +308,63 @@ public class ExplorationManager
             }
             if (score > bestScore) { bestScore = score; best = (c.x, c.y); }
         }
-        // Nothing unexplored within reach (an islet without boats): no one goes.
+        // No land in sight to aim for (only water, or nothing at all): with boats, a voyage.
+        bool landInSight = best != null && !ExpeditionManager.IsWater(BlockAt(best.Value.x, best.Value.y));
+        if (!landInSight)
+        {
+            var voyage = VoyageTarget(home, range);
+            if (voyage != null)
+            {
+                LastPickWasVoyage = true;
+                return voyage;
+            }
+        }
+        // Nothing unexplored within reach (an island without boats): no one goes.
+        return best;
+    }
+
+    // Bearings a voyage of discovery may take (every 22.5 degrees).
+    public const int VoyageBearings = 16;
+    // A voyage sets out from a shore no further than this from the settlement.
+    public const int ShoreDistance = 3;
+
+    // A voyage of discovery: along each bearing from the settlement that reaches the water within
+    // ShoreDistance tiles, out over the water as far as the boats can go (Rafts & Canoes: lakes and
+    // shallows; Sailing: open sea) and the scouts' range allows, or to the first landfall; the
+    // bearing that crosses the most tiles the race has never explored wins (the race doesn't know
+    // what lies there). Null without boats or with nowhere new to sail.
+    public (int x, int y)? VoyageTarget(Town home, int range)
+    {
+        TechnologyManager tech = raceManager.technology;
+        if (tech?.Knows("rafts") != true || !HasMap) return null;
+        (int x, int y)? best = null;
+        float bestScore = 0f;
+        for (int i = 0; i < VoyageBearings; i++)
+        {
+            double angle = i * 2 * Math.PI / VoyageBearings;
+            (int x, int y)? end = null;
+            int unknown = 0;
+            bool afloat = false;
+            for (int t = 1; t <= range; t++)
+            {
+                int x = home.Location.x + (int)Math.Round(t * Math.Cos(angle));
+                int y = home.Location.y + (int)Math.Round(t * Math.Sin(angle));
+                if (!Map.TryGetValue(new GenericCoordinate(x, y), out Block block) || !ExpeditionManager.Passable(block, tech)) break;
+                bool water = ExpeditionManager.IsWater(block);
+                if (!afloat && !water && t >= ShoreDistance) break; // no shore this way
+                // Aimed at the furthest tile along it the race doesn't know.
+                if (!accessibleBlocks.ExploredBlocks.Contains(new GenericCoordinate(x, y)))
+                {
+                    unknown++;
+                    end = (x, y);
+                }
+                if (afloat && !water) break; // landfall
+                afloat |= water;
+            }
+            if (!afloat || end == null || unknown == 0) continue;
+            float score = unknown + Rng.Range(0f, 2f);
+            if (score > bestScore) { bestScore = score; best = end; }
+        }
         return best;
     }
 
@@ -305,6 +376,8 @@ public class ExplorationManager
         fruitless[goal] = success ? 0 : fruitless[goal] + 1;
         int cap = goal is ExploreReason.Land or ExploreReason.Crowding ? MaxLandBackoffYears : MaxBackoffYears;
         int years = success ? 0 : Math.Min(cap, 1 << Math.Min(4, fruitless[goal] - 1));
+        // A race that has to sail to find new land tries again the next year: there is more sea.
+        if (!success && expedition.Voyage) years = Math.Min(years, VoyageRetryYears);
         nextTripDay[goal] = raceManager.timeCounter.totalDays + years * raceManager.timeCounter.daysInYear;
         // New land may hold the site that was missing.
         if (success) noSite.Clear();

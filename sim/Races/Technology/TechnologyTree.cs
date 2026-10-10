@@ -18,6 +18,7 @@ public enum TechActivity
     Community,  // living together: grows with population
     Faith,      // deaths, hunger and the passing of time turn people to the spirits
     Contact,    // time spent in contact with other races
+    Fish,       // a worker-day fishing (out on the water in boats)
 }
 
 // One technology, as written in technologies.json.
@@ -61,6 +62,7 @@ public static class TechEffect
 {
     public const string FoodYield = "foodYield";     // food gathered/farmed
     public const string HuntYield = "huntYield";     // food from hunting
+    public const string FishYield = "fishYield";     // food from fishing (boats, landings, harbours)
     public const string WoodYield = "woodYield";
     public const string OreYield = "oreYield";       // ore and rare ore
     public const string AllYield = "allYield";       // every gathering job
@@ -81,7 +83,7 @@ public static class TechEffect
 
     public static readonly string[] All =
     {
-        FoodYield, HuntYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
+        FoodYield, HuntYield, FishYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
         Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion, Storage, Sanitation, Contagion,
         WalkOut, WalkHome,
     };
@@ -93,6 +95,7 @@ public static class TechEffect
         {
             FoodYield => $"{pct} food gathering",
             HuntYield => $"{pct} hunting",
+            FishYield => $"{pct} fishing",
             WoodYield => $"{pct} wood",
             OreYield => $"{pct} ore",
             AllYield => $"{pct} all gathering",
@@ -127,6 +130,7 @@ public static class TechEffect
         TechActivity.Community => "living together",
         TechActivity.Faith => "faith and hardship",
         TechActivity.Contact => "contact with other races",
+        TechActivity.Fish => "fishing",
         _ => activity.ToString(),
     };
 }

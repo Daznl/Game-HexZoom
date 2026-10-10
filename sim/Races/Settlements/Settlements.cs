@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static MapData;
 
 // One tier of settlement: a camp rises to a village, a town, a city.
 public class SettlementTier
@@ -94,6 +95,24 @@ public static class Settlements
         if (over <= 2f) return a + (b - a) * (over - 1.5f) / 0.5f;
         return b + (c - b) * (over - 2f);
     }
+
+    // A settlement beside water (sea, lake or river mouth): it can have a landing or a harbour.
+    public static bool IsCoastal(Town town, RaceManager race)
+    {
+        var map = race.gameManager?.globalMap;
+        if (map == null) return false;
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (map.TryGetValue(new GenericCoordinate(town.Location.x + dx, town.Location.y + dy), out Block b) && ExpeditionManager.IsWater(b)) return true;
+            }
+        }
+        return false;
+    }
+
+    // Whether boats put out from the settlement: it has a landing or a harbour.
+    public static bool HasDock(Town town) => town.Has("landing") || town.Has("harbour");
 
     // The settlement a person lives in (a homeless household's last one; else the capital).
     public static Town HomeOf(Character character, RaceManager race)

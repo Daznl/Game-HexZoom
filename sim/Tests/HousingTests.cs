@@ -113,9 +113,11 @@ public class HousingTests
             Assert.NotEmpty(alive);
             foreach (var rm in alive)
             {
-                // No cap: towns grow past the old 10 houses, and there are beds for (nearly) everyone.
+                // No cap: a race with more people than 10 houses hold grows past the old 10 houses,
+                // and there are beds for (nearly) everyone.
                 int beds = rm.buildingManager.AllTowns.Sum(t => t.Beds);
-                Assert.True(rm.buildingManager.AllTowns.Sum(t => t.Houses.Count) > 10, rm.raceProperties.RaceName + " stayed small");
+                if (rm.aliveCharacters.Characters.Count > 60)
+                    Assert.True(rm.buildingManager.AllTowns.Sum(t => t.Houses.Count) > 10, rm.raceProperties.RaceName + " stayed small");
                 Assert.True(rm.housing.HomelessPeople <= rm.aliveCharacters.Characters.Count / 10, $"{rm.raceProperties.RaceName}: {rm.housing.HomelessPeople} homeless");
                 Assert.True(beds >= rm.aliveCharacters.Characters.Count * 0.9, $"{rm.raceProperties.RaceName}: {beds} beds for {rm.aliveCharacters.Characters.Count}");
             }

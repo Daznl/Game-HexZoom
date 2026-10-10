@@ -23,7 +23,7 @@ fitting technology. The owner chose:
   its buildings there (finished and being built) hold, `TownPlanner.Update` starts there the best
   workplace for it that the race knows and the settlement can get materials for (the one holding
   most workers), biggest settlements first. Nothing is built for a post that rounds to no worker.
-- **Civic buildings.** One of each to a settlement of at least the building's tier (a Meeting Hall in
+- **Civic buildings.** One of each to a settlement of at least the building's tier (landings and harbours only beside water; a Meeting Hall in
   every village), biggest settlements first, once the technology is known. A building that
   `replaces` another (Stone Walls replace the Palisade) stops the older one being built there and
   takes over its effects.
@@ -95,6 +95,8 @@ Generated from `buildings.json`; costs and effects are starting points for tunin
 | Bathhouse | town | Sanitation | wood 200, ore 600 | 1500 | -8% disease, +10% healthy town size |
 | Warded Walls | town | Warding Magic, Fortifications | ore 800 | 2000 | -5% accidents, -10% contagion |
 | Great Library | city | Monasteries & Scholars | wood 300, ore 1200 | 3500 | +4% research |
+| Landing | camp, beside water | Rafts & Canoes | - | 300 | +10% fishing; voyages from it go x1.5 as far and lose half as many at sea |
+| Harbour | village, beside water | Sailing | wood 300, ore 100 | 1500 | +20% fishing, +5% learning from others; voyages as from a landing (replaces Landing) |
 
 The effects are on top of what the technologies already give (Granaries still give -30% spoilage
 and +0.2 years of storage on their own), so they are kept small.

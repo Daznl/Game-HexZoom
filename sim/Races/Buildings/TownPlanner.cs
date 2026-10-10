@@ -83,7 +83,7 @@ public class TownPlanner
         // Civic buildings, biggest settlements first.
         foreach (BuildingDefinition kind in catalogue.Civic.Where(b => catalogue.Unlocked(b, race.technology)))
         {
-            foreach (Town town in towns.Where(t => t.TownLevel >= kind.MinTier).OrderByDescending(t => people[t]))
+            foreach (Town town in towns.Where(t => t.TownLevel >= kind.MinTier && (!kind.Coastal || Settlements.IsCoastal(t, race))).OrderByDescending(t => people[t]))
             {
                 if (built[town].Contains(kind.Id) || raising[town].Contains(kind.Id) || Replaced(town, kind.Id)) continue;
                 if (!materials[town].CanGet(kind)) continue;

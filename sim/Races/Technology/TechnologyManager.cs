@@ -202,8 +202,12 @@ public class TechnologyManager
             else AddActivity(activity.Value, practice);
             // Rare ore is still ore: its miners learn about ore too.
             if (job.ResourceType == GameResource.BonusOre) AddActivity(TechActivity.Ore, practice);
-            // Fishers go out on the water.
-            if (job.ResourceType == GameResource.Fish) AddActivity(TechActivity.Explore, ExplorePerFisher);
+            // Fishers go out on the water: they learn about boats as well as food.
+            if (job.ResourceType == GameResource.Fish)
+            {
+                AddActivity(TechActivity.Explore, ExplorePerFisher);
+                AddActivity(TechActivity.Fish, practice);
+            }
         }
 
         int population = Population;

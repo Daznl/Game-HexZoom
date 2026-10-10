@@ -157,6 +157,92 @@ public class Json
         }
     }
 
+    // What the world list shows (name, size, seed, territory count), read by streaming through the
+    // file: a world is tens of megabytes, and parsing every one whole made the list (and each
+    // delete, which refreshed it) take seconds. A "godot-2d-map" file has these fields near the
+    // start, so reading stops after the territories; a legacy save is read to the end. Null if
+    // the file isn't a world.
+    public static SavedWorldInfo ReadWorldSummary(string file)
+    {
+        using var reader = new JsonTextReader(new StreamReader(file));
+        if (!reader.Read() || reader.TokenType != JsonToken.StartObject) return null;
+        string mapName = null;
+        int worldSize = 0, seed = 0, territoryCount = 0;
+        bool isWorld = false, haveTerritories = false;
+        while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
+        {
+            string property = (string)reader.Value;
+            reader.Read();
+            switch (property)
+            {
+                case "mapName":
+                    mapName = reader.Value?.ToString();
+                    break;
+                case "worldSize":
+                    worldSize = Convert.ToInt32(reader.Value);
+                    break;
+                case "seed":
+                    seed = Convert.ToInt32(reader.Value);
+                    break;
+                case "territories":
+                    if (reader.TokenType == JsonToken.StartArray) territoryCount = CountItems(reader);
+                    else reader.Skip();
+                    haveTerritories = true;
+                    break;
+                case "World":
+                    isWorld = true;
+                    if (reader.TokenType == JsonToken.StartObject && !haveTerritories) territoryCount = LegacyTerritoryCount(reader);
+                    else reader.Skip();
+                    break;
+                case "blockTypes":
+                    isWorld = true;
+                    reader.Skip();
+                    break;
+                default:
+                    reader.Skip();
+                    break;
+            }
+            if (haveTerritories && mapName != null && worldSize > 0) break;
+        }
+        if (worldSize <= 0 && !isWorld) return null;
+        return new SavedWorldInfo
+        {
+            Name = mapName ?? Path.GetFileNameWithoutExtension(file),
+            FilePath = file,
+            WorldSize = worldSize,
+            TerritoryCount = territoryCount,
+            Seed = seed,
+            LastModified = File.GetLastWriteTime(file),
+            IsBundled = false
+        };
+    }
+
+    // The number of items in the array the reader is at the start of; leaves it at the array's end.
+    private static int CountItems(JsonTextReader reader)
+    {
+        int count = 0;
+        while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+        {
+            count++;
+            reader.Skip();
+        }
+        return count;
+    }
+
+    // A legacy save's World.territory count; leaves the reader at the end of World.
+    private static int LegacyTerritoryCount(JsonTextReader reader)
+    {
+        int count = 0;
+        while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
+        {
+            string property = (string)reader.Value;
+            reader.Read();
+            if (property == "territory" && reader.TokenType == JsonToken.StartArray) count = CountItems(reader);
+            else reader.Skip();
+        }
+        return count;
+    }
+
     public List<SavedWorldInfo> ListSavedWorlds(string extraDirectory = null)
     {
         var result = new List<SavedWorldInfo>();
@@ -171,29 +257,8 @@ public class Json
                 seenPaths.Add(file);
                 try
                 {
-                    string text = File.ReadAllText(file);
-                    var token = JToken.Parse(text);
-                    if (token is JObject obj)
-                    {
-                        string mapName = obj["mapName"]?.ToString() ?? Path.GetFileNameWithoutExtension(file);
-                        int worldSize = obj["worldSize"]?.Value<int>() ?? 0;
-                        int seed = obj["seed"]?.Value<int>() ?? 0;
-                        int territoryCount = (obj["territories"] as JArray)?.Count ?? (obj["World"]?["territory"] as JArray)?.Count ?? 0;
-
-                        if (worldSize > 0 || obj["World"] != null || obj["blockTypes"] != null)
-                        {
-                            result.Add(new SavedWorldInfo
-                            {
-                                Name = mapName,
-                                FilePath = file,
-                                WorldSize = worldSize,
-                                TerritoryCount = territoryCount,
-                                Seed = seed,
-                                LastModified = File.GetLastWriteTime(file),
-                                IsBundled = false
-                            });
-                        }
-                    }
+                    SavedWorldInfo info = ReadWorldSummary(file);
+                    if (info != null) result.Add(info);
                 }
                 catch { }
             }

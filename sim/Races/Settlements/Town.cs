@@ -15,6 +15,8 @@ public class Town
     public int FoundedYear { get; set; }
     // The year it fell below half its tier's population (-1 when it hasn't).
     public int LowSinceYear { get; set; } = -1;
+    // Whether a road has been looked for to the race's other settlements (see Roads).
+    public bool OnRoad { get; set; }
 
     public List<Construction> constructionsInProgress = new List<Construction>();
     public List<TownConstruction> townConstructionInProgress = new List<TownConstruction>();

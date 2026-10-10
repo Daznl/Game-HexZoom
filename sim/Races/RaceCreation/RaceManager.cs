@@ -200,6 +200,7 @@ public class RaceManager
         foreach (Town town in buildingManager.AllTowns) TownCrowding[town] = Settlements.Overcrowding(town, this);
         crowdingFoodFactor = Settlements.RaceFoodFactor(this);
         UpdateSettlementMarkers();
+        if (Roads.Month(this)) gameManager.UpdateBuildingOverlay();
         // Scouts go out, and new settlements are founded where they found good land. Races meet
         // only when their scouts do.
         explorationManager.Month();

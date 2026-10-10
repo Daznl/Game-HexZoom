@@ -29,6 +29,10 @@ public class GameManager
     public Block[,] gameMapBlocks;
 
     public BuildingInfo[,] mapBuildings;
+    // The roads leaving each tile, one bit per MapData.Direction (see RoadBit); 0 is no road.
+    public byte[,] roadLinks;
+
+    public static byte RoadBit(MapData.Direction direction) => (byte)(1 << (int)direction);
 
     // Raised after LoadMap has built gameMapBlocks/globalMap (Unity: RenderMap + GenerateFullMapImage + GenerateMiniMap).
     public event Action MapLoaded;
@@ -70,6 +74,7 @@ public class GameManager
     public void InitialiseBuildingArray()
     {
         mapBuildings = new BuildingInfo[mapSize, mapSize];
+        roadLinks = new byte[mapSize, mapSize];
     }
 
     public void UpdateBuildingOverlay()

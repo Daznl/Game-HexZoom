@@ -1,6 +1,6 @@
 # Wealth and trade between towns (plan)
 
-**Status:** plan, not built. Stage branch `raw-material-trade`. Written 2026-10-07.
+**Status:** plan, not built. Written 2026-10-07. **Now stage 2, after settlement stores (`SETTLEMENT_STORES_PLAN.md`), and to be rewritten on top of it.** Owner's decisions of 2026-10-10 that change this plan: wealth stays per town from population; each settlement has its own store; settlements of the same race also buy and sell with wealth, and can always trade (less gets through with distance, more with Roads and merchants); trade with other races still needs Barter and merchants.
 
 ## Why
 

@@ -5,7 +5,7 @@ using RaceProgression.Compat;
 using static MapData;
 
 // Why a race sends scouts out (see ExplorationManager.Pressures).
-public enum ExploreReason { Land, Ore, Wood, Crowding, Curiosity }
+public enum ExploreReason { Land, Ore, Wood, Crowding, Curiosity, Luxury }
 
 // A party of scouts. It walks out towards a target a tile at a time, looks around there for a
 // few days, then walks back the way it came, so it always finds its way home. What it sees joins
@@ -290,6 +290,7 @@ public class ExpeditionManager
         var map = gameManager?.globalMap;
         int oreBefore = exploration.KnownTiles(b => b.hasMainOre);
         int woodBefore = exploration.KnownTiles(b => b.hasWood || b.hasBonusWood);
+        int luxuryBefore = exploration.KnownTiles(b => b.hasLuxuryResource);
         int tilesBefore = exploration.accessibleBlocks.ExploredBlocks.Count;
         exploration.accessibleBlocks.ExploredBlocks.UnionWith(e.Explored);
         exploration.accessibleBlocks.SeenBlocks.UnionWith(e.Seen);
@@ -299,9 +300,11 @@ public class ExpeditionManager
         var finds = new List<string>();
         int ore = exploration.KnownTiles(b => b.hasMainOre) - oreBefore;
         int wood = exploration.KnownTiles(b => b.hasWood || b.hasBonusWood) - woodBefore;
-        bool neededOre = exploration.NeedsOre();
+        int luxury = exploration.KnownTiles(b => b.hasLuxuryResource) - luxuryBefore;
+        bool neededOre = exploration.NeedsOre() || e.Goal == ExploreReason.Ore;
         if (ore > 0 && neededOre) finds.Add($"{ore} ore {(ore == 1 ? "seam" : "seams")}");
         if (wood > 0 && e.Goal == ExploreReason.Wood) finds.Add("forest");
+        if (luxury > 0 && e.Goal == ExploreReason.Luxury) finds.Add("rare stones");
         foreach (RaceManager other in e.Met)
         {
             if (race.technology.Contacts.Contains(other)) continue;
@@ -316,6 +319,7 @@ public class ExpeditionManager
         {
             ExploreReason.Ore => ore > 0,
             ExploreReason.Wood => wood > 0,
+            ExploreReason.Luxury => luxury > 0,
             ExploreReason.Land or ExploreReason.Crowding => exploration.PickExpansionLocation() != null,
             _ => true,
         };
@@ -344,6 +348,7 @@ public class ExpeditionManager
         ExploreReason.Ore => "ore",
         ExploreReason.Wood => "wood",
         ExploreReason.Crowding => "room to settle",
+        ExploreReason.Luxury => "rare stones",
         _ => "what lies beyond",
     };
 

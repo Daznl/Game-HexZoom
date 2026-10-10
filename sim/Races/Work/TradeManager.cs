@@ -49,6 +49,9 @@ public class TradeManager
     public Dictionary<string, int> Targets { get; } = new Dictionary<string, int>();
     // Share of each good's users who have one, and of each service's posts filled (0-1).
     public Dictionary<string, float> Coverage { get; } = new Dictionary<string, float>();
+    // Wood, ore and rare stones the trades wanted at the last plan and couldn't have, per month
+    // (see ResourceNeeds).
+    public Dictionary<string, float> Shortfall { get; } = new Dictionary<string, float>();
 
     public TradeManager(RaceManager race, TradeCatalogue catalogue = null)
     {
@@ -59,6 +62,8 @@ public class TradeManager
     public float Modifier(string effect) => modifiers.GetValueOrDefault(effect);
     public float GoodStock(string id) => goods.GetValueOrDefault(id);
     public float MaterialStock(string id) => materials.GetValueOrDefault(id);
+    // What came in of a material last month.
+    public float Income(string material) => lastIncome.GetValueOrDefault(material);
     public int Workers(TradeDefinition trade) => jobs.TryGetValue(trade, out var list) ? list.Count(j => j.AssignedCharacter != null) : 0;
     public int Workers(string tradeId) => Catalogue.Trade(tradeId) is TradeDefinition t ? Workers(t) : 0;
     public int CraftWorkers => jobs.Where(kv => kv.Key.IsCraft).Sum(kv => kv.Value.Count(j => j.AssignedCharacter != null));
@@ -309,6 +314,19 @@ public class TradeManager
             }
             return workers;
         }
+        // Records the wood, ore and rare stones a trade would need for the workers it wants beyond
+        // what the pool holds.
+        Shortfall.Clear();
+        void Lack(TradeDefinition trade, float desired)
+        {
+            foreach (var (material, amount) in trade.Inputs)
+            {
+                if (material is not (TradeMaterial.Wood or TradeMaterial.Ore or TradeMaterial.Luxury)) continue;
+                float need = desired * amount * race.timeCounter.daysInMonth;
+                float have = pool.GetValueOrDefault(material);
+                if (need > have) Shortfall[material] = Shortfall.GetValueOrDefault(material) + need - have;
+            }
+        }
         void Use(TradeDefinition trade, float workers)
         {
             foreach (var (material, amount) in trade.Inputs)
@@ -332,6 +350,7 @@ public class TradeManager
 
         foreach (TradeDefinition trade in open.Where(t => t.IsService))
         {
+            Lack(trade, ServicePosts(trade));
             float workers = Housed(trade, Math.Min(ServicePosts(trade), WorkersFor(trade)));
             targets[trade] = workers;
             Use(trade, workers);
@@ -349,6 +368,7 @@ public class TradeManager
             foreach (TradeDefinition maker in Catalogue.MakersOf(good).Where(open.Contains))
             {
                 float perWorker = maker.PerDay * race.timeCounter.daysInMonth;
+                Lack(maker, Math.Max(0f, wanted / perWorker));
                 float workers = Housed(maker, Math.Max(0f, Math.Min(wanted / perWorker, WorkersFor(maker))));
                 targets[maker] = workers;
                 Use(maker, workers);

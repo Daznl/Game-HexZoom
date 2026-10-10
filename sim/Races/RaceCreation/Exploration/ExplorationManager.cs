@@ -16,6 +16,8 @@ using static MapData;
 public class ExplorationManager
 {
     public ExpeditionManager expeditionManager;
+    // How short the race is of wood, ore and rare stones.
+    public ResourceNeeds Needs;
     public RaceManager raceManager;
     public GameManager gameManager;
 
@@ -61,8 +63,10 @@ public class ExplorationManager
     public const int FoundingLabour = 2000;
     public const int FoundingWood = 100;
     public const int ResourceReach = 3;
+    // Site score per free source of a material in walking reach, times how short the race is of it.
+    public const float NeedWeight = 8f;
 
-    public static readonly ExploreReason[] Reasons = { ExploreReason.Land, ExploreReason.Ore, ExploreReason.Wood, ExploreReason.Crowding, ExploreReason.Curiosity };
+    public static readonly ExploreReason[] Reasons = { ExploreReason.Land, ExploreReason.Ore, ExploreReason.Wood, ExploreReason.Luxury, ExploreReason.Crowding, ExploreReason.Curiosity };
     public Dictionary<ExploreReason, float> Pressures { get; } = Reasons.ToDictionary(r => r, r => 0f);
     // Reasons a new settlement was wanted but no good site was known (they push scouts out harder).
     private readonly HashSet<ExploreReason> noSite = new HashSet<ExploreReason>();
@@ -88,6 +92,7 @@ public class ExplorationManager
         accessibleBlocks = new AccessibleBlocks();
         expeditionManager = new ExpeditionManager { gameManager = inGameManager };
         expeditionManager.Initialise();
+        Needs = new ResourceNeeds(raceManager);
         ExploreAround(raceManager.spawnPoint.x, raceManager.spawnPoint.y, StartExplored);
     }
 
@@ -147,6 +152,7 @@ public class ExplorationManager
 
     public void Month()
     {
+        Needs.Month();
         UpdatePressures();
         HandleExpansion(raceManager);
         MaybeSendScouts();
@@ -205,10 +211,13 @@ public class ExplorationManager
         bool siteKnown = (landTaken >= 0.75f || over >= 1f) && PickExpansionLocation() != null;
         Pressures[ExploreReason.Land] = siteKnown ? 0f : noSite.Contains(ExploreReason.Land) ? 1f : Math.Clamp((landTaken - 0.75f) / 0.1f, 0f, 0.6f);
         Pressures[ExploreReason.Crowding] = siteKnown ? 0f : noSite.Contains(ExploreReason.Crowding) ? 1f : Math.Clamp((over - 1f) / 0.5f, 0f, 0.6f);
-        // A missing resource nobody has found yet pushes hardest; once a seam is known the race
-        // founds a settlement by it instead of exploring.
-        Pressures[ExploreReason.Ore] = NeedsOre() && ResourceSite(ExploreReason.Ore) == null ? 1f : 0f;
-        Pressures[ExploreReason.Wood] = NeedsWood() && ResourceSite(ExploreReason.Wood) == null ? 0.8f : 0f;
+        // A missing resource nobody has found yet pushes hardest, a short one as hard as it is
+        // short; once a source is known the race founds a settlement by it instead of exploring.
+        foreach (ExploreReason material in ResourceNeeds.Materials)
+        {
+            float push = !Needs.Wants(material) || ResourceSite(material) != null ? 0f : Needs.Shortage(material);
+            Pressures[material] = push * material switch { ExploreReason.Wood => 0.8f, ExploreReason.Luxury => 0.7f, _ => 1f };
+        }
         Pressures[ExploreReason.Curiosity] = CuriosityBase;
     }
 
@@ -263,6 +272,11 @@ public class ExplorationManager
             {
                 case ExploreReason.Ore:
                     if (ExpeditionManager.IsHigh(block)) score += 5f;
+                    if (block.hasMainOre) score += 3f;
+                    break;
+                case ExploreReason.Luxury:
+                    if (block.hasLuxuryResource) score += 5f;
+                    if (ExpeditionManager.IsHigh(block)) score += 2f;
                     break;
                 case ExploreReason.Wood:
                     if (block.hasWood || block.hasBonusWood) score += 5f;
@@ -298,16 +312,18 @@ public class ExplorationManager
 
     // ---- Founding settlements ----
 
-    // A race founds a new settlement when a settlement is overcrowded and can't rise yet, when its
-    // farmland is nearly all worked, or when it needs ore or wood and knows where some is. It
-    // needs a good site on land it has explored; without one it explores instead.
+    // A race founds a new settlement when it has no ore or wood at all and knows where some is,
+    // when a settlement is overcrowded and can't rise yet, when it is short of ore, wood or rare
+    // stones with its own sources all worked (ResourceNeeds) and knows of more, or when its
+    // farmland is nearly all worked. It needs a good site on land it has explored; without one it
+    // explores instead.
     public void HandleExpansion(RaceManager race)
     {
         if (constructingNewTown) return;
         ExploreReason? reason = WhyFound();
         if (reason == null) return;
 
-        CoordinateWithAmount site = reason is ExploreReason.Ore or ExploreReason.Wood ? ResourceSite(reason.Value) : PickExpansionLocation();
+        CoordinateWithAmount site = reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceSite(reason.Value) : PickExpansionLocation();
         if (site == null)
         {
             noSite.Add(reason.Value);
@@ -327,6 +343,7 @@ public class ExplorationManager
         ExploreReason.Ore => "ore",
         ExploreReason.Wood => "wood",
         ExploreReason.Crowding => "crowding",
+        ExploreReason.Luxury => "luxury",
         _ => "land",
     };
 
@@ -344,6 +361,12 @@ public class ExplorationManager
 
         var (crowded, over) = WorstCrowding();
         if (crowded != null && over >= CrowdedToFound) return ExploreReason.Crowding;
+
+        // Short of something, with its own sources all worked: the shortest first.
+        foreach (ExploreReason material in ResourceNeeds.Materials.Where(Needs.Wants).OrderByDescending(Needs.Shortage))
+        {
+            if (ResourceSite(material) != null) return material;
+        }
 
         // The land is nearly all worked.
         if (FoodLandTaken() >= LandFullShare)
@@ -381,15 +404,41 @@ public class ExplorationManager
         raceManager.AllRaces.Where(r => r != raceManager && r.buildingManager != null).SelectMany(r => r.buildingManager.AllTowns).ToList();
 
     // How good a site is: what the new land it opens up would grow for this race (SiteValue, in
-    // flat-land tiles), water close by, the race's favourite terrain underfoot, less the further
-    // it is from the race's other settlements.
+    // flat-land tiles), the free sources in reach of what the race is short of, water close by,
+    // the race's favourite terrain underfoot, less the further it is from the race's other
+    // settlements.
     private float SiteScore(GenericCoordinate c, Block block, float value, int nearest)
     {
-        float score = value;
+        float score = value + NeedBonus(c);
         if (Near(c.x, c.y, 1, b => b.isRiver || b.isCoast || b.isLake)) score += 5f;
         score += Terrain.Liking(raceManager.raceProperties.LandPreference, block.blockType) / 5f;
         score -= Math.Max(0, nearest - NearLimit());
         return score;
+    }
+
+    // NeedWeight for each free source in walking reach of a material the race is short of, times
+    // how short it is.
+    private float NeedBonus(GenericCoordinate c)
+    {
+        if (Needs == null) return 0f;
+        var wanted = ResourceNeeds.Materials.Where(m => Needs.Shortage(m) > 0.05f).ToList();
+        if (wanted.Count == 0) return 0f;
+        int reach = JobManager.Reach(raceManager);
+        float bonus = 0f;
+        for (int dx = -reach; dx <= reach; dx++)
+        {
+            int span = reach - Math.Abs(dx);
+            for (int dy = -span; dy <= span; dy++)
+            {
+                Block b = BlockAt(c.x + dx, c.y + dy);
+                if (b == null || !raceManager.jobManager.IsFree(raceManager, c.x + dx, c.y + dy)) continue;
+                foreach (ExploreReason m in wanted)
+                {
+                    if (ResourceNeeds.Has(m, b)) bonus += NeedWeight * Needs.Shortage(m);
+                }
+            }
+        }
+        return bonus;
     }
 
     private bool Near(int x, int y, int radius, Func<Block, bool> match)
@@ -427,11 +476,12 @@ public class ExplorationManager
         return best;
     }
 
-    // The best explored site within reach of a known, unworked seam of ore (or stand of wood).
+    // The best explored site within reach of a known, unworked seam of ore (or stand of wood, or
+    // rare stones).
     public CoordinateWithAmount ResourceSite(ExploreReason resource)
     {
         if (!HasMap) return null;
-        Func<Block, bool> has = resource == ExploreReason.Ore ? (b => b.hasMainOre) : (b => b.hasWood || b.hasBonusWood);
+        Func<Block, bool> has = b => ResourceNeeds.Has(resource, b);
         var deposits = accessibleBlocks.ExploredBlocks
             .Where(c => Map.TryGetValue(c, out Block b) && has(b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y))
             .ToList();
@@ -475,6 +525,7 @@ public class ExplorationManager
         {
             "ore" => "to mine ore",
             "wood" => "for wood",
+            "luxury" => "for rare stones",
             "crowding" => "for room",
             _ => "for farmland",
         };

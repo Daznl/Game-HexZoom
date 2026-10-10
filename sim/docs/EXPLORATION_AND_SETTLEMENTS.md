@@ -320,3 +320,39 @@ settlements had the same terrain mix as the land it had explored: no choosing at
 race: 81% flat in reach vs 48% of its explored land; seed 1 Highland race 62% vs 47%). The test
 world has little mountain land and every Mountain-liking race starts on plains, so mountain
 settling isn't seen there yet. Populations: see the handoff.
+
+## Settling for what is short (stage `settlement-sites`, 2026-10-10)
+
+Owner's brief: settlements should also go where the race can get the resources it lacks, not
+only food.
+
+**Before:** a race looked for ore only when it worked no ore seam at all (and knew Mining,
+Masonry or Copper Working), and for wood only with no wood job at all. A race with one small
+seam and smiths waiting for ore never looked further, and farmland sites ignored resources.
+
+**Now** (`Races/RaceCreation/Exploration/ResourceNeeds.cs`), monthly, for ore, wood and rare
+stones (luxury):
+- **Wanted and not had:** what the trades wanted at their last plan beyond what they could have
+  (`TradeManager.Shortfall`), plus what stalled building sites still owe beyond the store, spread
+  over 6 months.
+- **Shortage** = wanted-and-not-had / (wanted-and-not-had + last month's income + 1), smoothed
+  (a quarter of the way to this month's figure each month). A material the race uses but has no
+  source of at all is fully short at once (the old "needs ore / needs wood"; rare stones once a
+  trade that works them is known).
+- **Founding:** no ore or wood at all and a source known: at once, as before. Otherwise, after the
+  usual 2 years since the last founding and after crowding: a shortage of 40%+ **with the race's
+  own sources all worked** (fewer than 20% of their jobs empty; empty mines mean too few hands,
+  not too little land) sends settlers to the best site within 3 tiles of a known free source,
+  shortest material first. Then farmland.
+- **Every site** (farmland ones too) scores 8 x shortage for each free source of a short material
+  in walking reach, so a farming camp by a forest wins when wood is short.
+- **Scouts:** each material pushes as hard as it is short (wood x0.8, rare stones x0.7) while no
+  source is known; scouts for rare stones head for seen rare stones and high ground, scouts for
+  ore also for seen seams.
+- Timeline rows `woodShort%`, `oreShort%`, `gemShort%`; settlements founded "for rare stones".
+
+**Measured** (seeds 1-3, year 150, `diagnostics/needs-timeline-seed*-150y.txt`): 98 foundings,
+82 for farmland, 10 for ore, 5 for wood, 1 for rare stones. Populations and hunger deaths are
+close to before the terrain change (seed 1: 6.4k -> 5.1k, seed 2: 19.5k -> 16.7k, seed 3:
+10.6k -> 9.2k; hunger deaths 93 -> 103 in all). Three races (Elsie, Elara, Serendia) stay at
+one settlement short of wood and ore all game: they never find a site they can reach.

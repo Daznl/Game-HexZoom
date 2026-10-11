@@ -1,173 +1,212 @@
-# Wealth and trade between towns (plan)
+# Wealth and a paid market (plan)
 
-**Status:** plan, not built. Written 2026-10-07. **Now stage 2, after settlement stores (`SETTLEMENT_STORES.md`), and to be rewritten on top of it.** Owner's decisions of 2026-10-10 that change this plan: wealth stays per town from population; each settlement has its own store; settlements of the same race also buy and sell with wealth, and can always trade (less gets through with distance, more with Roads and merchants); trade with other races still needs Barter and merchants.
+**Status:** plan, not built. Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`).
+Rewritten 2026-10-11 on top of settlement stores (the first version, 2026-10-07, assumed one
+store per race). Branch `wealth`.
+
+## The owner's decisions
+
+- (2026-10-07) A **settlement earns wealth from its people**. It **chooses to buy** what it is
+  short of, and wealth goes from buyer to seller. **Essentials first**, then working goods, then
+  luxuries later.
+- (2026-10-07) Trade with **other races** needs a race already met, and how much gets through
+  depends on merchants (Barter, Currency, Trade Routes).
+- (2026-10-10) Wealth stays **per settlement**. Each settlement has **its own store** (built).
+- (2026-10-10) **Settlements of the same race buy and sell with wealth** too, and can **always**
+  trade with each other. **Distance cuts** how much gets through; **Roads and merchants** raise
+  it.
+- (2026-10-10) Wealth comes before professions phases 4-8.
 
 ## Why
 
-A race with no ore on its land (Pellanor, seed 1) learns Copper Working from its rare-ore miners and
-then stops: Bronze and Iron Working are learned only from ore work, the Plough needs Iron Working,
-and Crop Rotation and Mills need the Plough. Its fields stay full, so it keeps founding towns (93
-towns, 15k people by year 300). The owner's answer: keep the iron Plough, let trade bring in the
-ore (and later war, so a race can raid or conquer for it).
+Since settlement stores, nothing moves between settlements except what movers carry. Measured on
+seeds 1-3 at Y150, races came out about **40 % smaller** and about **20 technologies behind**:
+31 of the 37 workshops need wood, so a settlement with no forest builds none, and some capitals
+have no wood or ore all game. Settlements that are short today:
+- can't pay for their building sites (stone houses need ore, every workshop needs wood);
+- have crafters standing idle for want of ore or wood (`ShortfallIn`);
+- go hungry while a sister settlement has a year of food in store.
 
-Trade needs something to pay with, so this stage adds **wealth**.
+Between races, goods move today as **gifts** (`TradeManager.SellToContacts`): a seller's spare
+goods go to short settlements of races it has met, and nothing is paid. Ore, wood and food aren't
+traded at all.
 
-## The owner's brief
-
-- Eventually: wealth per person and a general wealth of each city.
-- For now: a **city generates wealth from its population**. The city as a whole **chooses to buy**
-  goods from other cities, and wealth moves from buyer to seller in return.
-- What gets bought first: **essentials it is short of**. Later general goods, and luxuries
-  after that.
-- Who trades: **only races already met**, and how much gets through depends on their merchants (as now).
-- Bronze gap: **a smith smelting ore also counts as Mining practice** (era 1), so imported ore that
-  smiths work teaches Bronze and Iron. Imported ore on its own is never counted as mining.
+This stage gives every settlement a purse, prices for what it trades, and a monthly market where
+short settlements buy from their sister settlements and, with merchants, from other races.
 
 ## How the game works today (what the plan builds on)
 
-- Every material and good sits in **one store per race** (`ResourceStruct`, `TradeManager.goods`).
-  A `Town` has only a name, a place and its houses. People belong to the race; they live in a
-  town's house (`Town.Residents`) or are unhoused.
-- Goods trade between races (`TradeManager.SellToContacts`) is a **gift**: each month a seller with
-  merchants hands spare goods to races in contact that lack them. Nothing is paid. Ore, stone,
-  wood and food aren't traded.
-- How far trade reaches: Barter 30 %, Currency 60 %, Trade Routes 100 % of the buyer's shortfall, times the
-  share of merchant posts filled (`TradeReach`).
-- "Ore" covers stone as well: stone houses cost wood plus ore (`buildings.json`), and smiths and
-  weaponsmiths use ore (`trades.json`).
+- **Store per settlement:** `Town.Store` (food, wood, ore, rare stones), plus each settlement's
+  goods and hides/wool in `TradeManager` (`TownTrades.Goods`, `.Materials`).
+- **What a settlement lacks** is already measured, per settlement:
+  - trades: wood, ore and rare stones wanted and not had (`TownTrades.Shortfall`), goods its own
+    crafters couldn't make (`TownTrades.Unmet`);
+  - building sites: what stalled sites still owe beyond the store (`ResourceNeeds`);
+  - food: its outlook, rations and hunger (`TownFood`).
+- **What a settlement can spare** is also already defined: wood and ore beyond its building
+  reserve (`BuildingReserve`: what its sites owe plus two of its best houses); food beyond a year
+  of eating (`FoodReserve`, the brewers' rule); goods beyond `Need x (1 + SpareShare)`.
+- **Reach between races:** Barter 30 %, Currency 60 %, Trade Routes 100 %, times the share of
+  merchant posts filled (`TradeReach`).
+- **Smiths already count as ore work** (`"activity": "ore"`), at Copper Working's era and then
+  Bronze's and Iron's, so imported ore that smiths work teaches Bronze and Iron. (The first plan
+  had a step for this; it is no longer needed.)
+- Roads join a race's settlements once it knows Trails (`Roads`); `GameManager.roadLinks` holds them.
 
 ## Design
 
-### 1. Wealth (a store in each town)
+### 1. Wealth
 
-- `Town.Wealth` (a float). A race's wealth is the sum of its towns; no separate race purse.
-- **Income, monthly:** `people x WealthPerPerson x (1 + wealth bonus)`, where `people` is the town's
-  residents. Unhoused people count towards the capital (the first town).
-  - Starting point: `WealthPerPerson = 0.1` a month (one unit buys about a day's ore; see prices).
-  - Technology bonus through a new effect `wealth` in `technologies.json`: Barter +0.25,
-    Currency +0.5, Trade Routes +0.25, Guilds +0.25 (tuned in step 6).
-- **Cap:** a town holds at most 5 years of its income. Without a cap, a race with nothing to buy
-  piles up wealth forever and later buys up every partner in one month. The cap can go once
-  wealth has other uses (wages, buildings, war).
-- A new town starts with nothing. If a town is ever removed, its wealth goes to the capital.
+- `Town.Wealth` (a float). A race's wealth is the sum of its settlements'; there is no race purse.
+- **Income, monthly:** `people x WealthPerPerson x (1 + wealth bonus)`, people counted as
+  `Settlements.Census` counts them (the homeless count where they stay).
+  - Starting point: `WealthPerPerson = 0.1` a month.
+  - A new technology effect `wealth`: Barter +0.25, Currency +0.5, Trade Routes +0.25,
+    Guilds +0.25 (tuned in step 7).
+- **Cap:** a settlement holds at most 5 years of its income, so a settlement with nothing to buy
+  can't pile up a fortune and buy out its partners in one month. The cap can go once wealth has
+  other uses.
+- **A new settlement** starts with a purse from the one that founded it (see question 1).
+  If a settlement is ever abandoned, its wealth goes to the capital.
 
 ### 2. Prices
 
-Fixed base prices, in a new `prices` block in `trades.json` (materials) plus a `value` on each
-good. No supply-and-demand pricing yet.
+Fixed prices: a `prices` block in `trades.json` for materials and a `value` on each good. No
+supply and demand yet.
 
-| Item | Value (wealth per unit) | Reason |
+| Item | Price (wealth per unit) | Why |
 |---|---|---|
-| Food | 0.05 | bulky and cheap; mostly bought in famine |
-| Wood | 0.1 | everywhere, heavy |
-| Ore (and stone) | 0.25 | the main trade of this stage |
-| Luxury (rare stones) | 1 | later tier |
-| Stone tools | 1 | |
-| Metal tools | 4 | ~2 ore, 2 wood and 8 days of a smith's work |
+| Food | 0.05 | bulky and cheap |
+| Wood | 0.1 | common, heavy |
+| Ore (and stone) | 0.25 | the main thing in short supply |
+| Rare stones | 1 | |
+| Hides, wool | 0.2 | |
+| Stone tools, clothing, baskets, pottery | 1 | |
+| Metal tools | 4 | about 2 ore, 2 wood and 8 days of a smith |
 | Weapons | 6 | |
-| Clothing, baskets, pottery | 1 | |
 | Furniture | 5 | |
 | Jewellery, potions, enchanted tools | 8-15 | later tier |
 
-As a check: a stone house needs 300 ore = 75 wealth, about 2 years of income from a town of 30.
+As a check: a stone house's 300 ore costs 75, about two years of income for a settlement of 30.
 
-### 3. The shopping list (what a race is short of)
+### 3. What a settlement wants to buy
 
-Each month, after its own trades are planned (`TradeManager.Plan`), a race lists what it is short
-of. Each item has an amount, a tier and the town that pays for it:
+Monthly, after the trades are planned, each settlement makes a list. Every line has an amount
+and a tier:
 
-| Tier | Item | Short when | Paid by |
+| Tier | Item | Wanted when | Amount |
 |---|---|---|---|
-| 1 Essential | Food | store below 3 months' eating (famine) | towns by residents |
-| 1 Essential | Ore / stone | building sites owe ore the store can't pay | the town of the site |
-| 1 Essential | Wood | building sites owe wood the store can't pay | the town of the site |
-| 2 Working | Ore for smiths | the smiths' share of `MaterialPool` is short of what demand for metal tools/weapons would use | towns by residents |
-| 2 Working | Tools, metal tools, clothing, pottery, baskets | `Unmet` (as now) | towns by residents |
-| 3 Comfort (later) | Furniture, jewellery, potions, luxury | `Unmet` | towns by residents |
+| 1 Essential | Food | its food lasts under 3 months, or it is on short rations | up to 6 months of eating |
+| 1 Essential | Wood, ore | building sites stalled for them (beyond its store) | what the sites owe, over `BuildMonths` |
+| 2 Working | Wood, ore, rare stones | its trades' shortfall (`Shortfall`) | one month's shortfall |
+| 2 Working | Goods (tools, metal tools, clothing, pottery, baskets, weapons) | `Unmet` | one month's unmet |
+| 3 Comfort | Furniture, jewellery, potions, rare stones for jewellers | `Unmet` | off until tiers 1-2 are tuned |
 
-Tier 3 is listed now but switched off by a flag until the first two tiers are tuned.
+A settlement buys only what it can pay for and keeps a little back (a month's income), so one bad
+month doesn't empty it.
 
-### 4. The market (buying from other races)
+### 4. The market
 
-Each month, buyers go in race order; this replaces the gift `SellToContacts`.
+Monthly, in a fixed order (races by `InstanceId`, settlements in founding order) so a run plays out
+the same every time. This replaces the gifts (`SellToContacts`).
 
-1. A buyer works through its list, **tier 1 first**, then by town (the poorest town buys first,
-   so one rich town can't take all the stock).
-2. For each item it looks for **sellers among races in contact** (fixed order by `InstanceId` for
-   repeatable runs; those with the most spare go first).
-   - **Spare** is what the seller doesn't need for itself: for ore and wood, the stock left after
-     its own building reserve, minus what its smiths and potters will use over the next 6 months.
-     For food, the stock above a year's eating (the same reserve brewers use). For goods, the stock
-     above `Need x (1 + SpareShare)`, as now.
-3. **Volume through the merchants:** at most `reach x amount wanted` gets through, where
-   `reach = max(buyer.TradeReach, seller.TradeReach)`: either side's merchants can carry the
-   goods. A pair with no merchants at all (neither knows Barter) doesn't trade.
-4. **Payment:** `amount x price` leaves the buying town and goes to the seller's towns, split by
-   residents. If the buying town can't afford the whole amount, it buys what it can afford.
-5. The goods go into the buyer's race-wide store (ore to `Ore`, wood to `Wood`, food to `Food`,
-   goods to `TradeManager.goods`). The amount bought is recorded as imports and exports per
-   item, per race.
+1. Buyers go **tier 1 first**: every settlement's tier-1 lines, then tier 2. Within a tier the
+   settlement with **least wealth per person** buys first, so a rich capital can't take all the
+   stock.
+2. **Sellers** for a line: the race's other settlements, and (with Barter) the settlements of races
+   it has met. Each seller offers its **spare** (above). Nearest first.
+3. **How much gets through** from seller to buyer:
+   `wanted x reach x distance factor`, where
+   - **reach**: between a race's own settlements `0.5 + 0.5 x carters filled`; with another race
+     `max(buyer's, seller's) TradeReach` (needs Barter and merchants);
+   - **distance factor** `= 1 / (1 + distance / range)`: half gets through at `range` tiles.
+     `range` is 15 tiles on foot, 30 when both settlements are on the race's roads (Trails), 45
+     with Roads. Distance is as the crow flies (tiles), across water too, so islands can trade
+     once a race has reached them.
+4. **Payment:** `amount x price` goes from the buyer's purse to the seller's. A buyer that can't pay
+   for all of it buys what it can afford.
+5. The goods go into the buyer's store (food, wood and ore into `Town.Store`, goods and hides into
+   its `TownTrades`). The amount is recorded per settlement and per race as bought and sold, and
+   split into "from our own settlements" and "from other races".
 
-Sellers selling ore earn wealth, so an ore-rich race that sells keeps its miners busy and in time
-can buy what *it* lacks. Selling is not yet limited by how many miners the seller has; spare is
-enough.
+**Crafters make for the market.** Today `ExportDemand` has crafters make goods that other races
+can't make (to give away). It becomes: what was **bought** from this settlement last month, by
+anyone, so crafters in a settlement with ore keep busy making metal tools for sister settlements
+and other races, and earn for it.
 
-### 5. Practice: smelting is Mining work
+**Building sites can buy materials on the way.** A stalled site is tier 1, so a settlement without
+ore that wants a stone house buys the ore from a sister settlement with mines, instead of falling
+back to timber forever.
 
-- Add `"practises": ["mining"]` to `smith` and `weaponsmith` in `trades.json`. `TradeEras` also
-  includes the eras of a trade's `practises`. A smith then works at era 1 (Mining) and era 2
-  (Copper/Bronze), so their work teaches Bronze Working (needs era-1 ore work) and Iron Working
-  (needs era-2).
-- `RecordDay` is unchanged: importing ore adds no activity. Only the people who work it do.
-- Masons building stone houses with imported ore already count at Masonry's era (`BuilderEras`),
-  which leads on to Mortar & Arches.
+### 5. Where it shows
 
-### 6. Where it shows
+- **Races tab, a Wealth section:** total wealth, the richest and poorest settlement, and this year's
+  trade: "Bought: 1,240 ore, 300 wood from own settlements; 30 metal tools from Dalia / Sold:
+  4,000 wood".
+- **Tile inspector:** a settlement's wealth and what it bought and sold this year.
+- **Timeline:** columns `wealth`, `bought`, `sold` (in wealth), `importOre`; event when a race
+  first buys from another race.
+- **`MarketMonitor`** (diagnostic): per settlement per year, wealth, income, what it wanted, what
+  it bought and from whom, and what went unbought because nobody had spare or it couldn't pay.
+  This answers "why is this settlement still short?".
 
-- **Game, Races tab:** a race's wealth (and its richest town), and this year's imports and exports,
-  e.g. "Imports: 1,240 ore, 30 metal tools / Exports: 4,000 wood".
-- **Timeline** (`TimelineMonitor`): sparklines of wealth, ore imported and ore exported per race;
-  an event when a race first imports ore.
-- **Technology monitor:** whether Bronze/Iron were learned by a race with no ore of its own.
+## Build order (one commit each; both test suites after each)
 
-## Build order (one commit each, on `raw-material-trade`)
-
-1. **Wealth ledger:** `Town.Wealth`, monthly income, cap, `wealth` technology effect; shown in the
-   Races tab and the timeline. No trading yet. Test: income grows with residents and technology;
-   the cap holds.
-2. **Prices:** price data in `trades.json`, loaded by `TradeCatalogue`.
-3. **Shopping list:** shortages per tier and per town. Test: a race with stone-house sites and no
-   ore lists ore, paid by the right town.
-4. **Market:** buyer-driven purchase from contacts, payment, merchant reach; remove the gift
-   `SellToContacts`. Tests: ore moves from an ore race to an ore-less one and wealth goes the
-   other way; no merchants means no trade; a poor town buys only what it can afford; tier 1
-   before tier 2.
-5. **Smelting is Mining practice:** `practises` in `trades.json`, `TradeEras`. Test (in
-   `PracticeTests`): a smith adds era-1 and era-2 ore work; imported ore adds none.
-6. **Tune on seed 1 (300 years):** Pellanor imports ore, has smiths, learns Bronze, Iron and the
-   Plough; its town count falls well below 93. Dalia and the Ephoreans still reach Feudal on
-   about the same timeline. Tune prices, `WealthPerPerson` and the cap.
-7. **Docs:** `WORK.md` (trade between races), `TECHNOLOGY.md` (practice), `HANDOFF.md`.
+0. **`MarketMonitor` first, no behaviour change** (runs byte-identical): per settlement, what it
+   would want (section 3) and what its sisters have spare. Tells us before building whether there
+   is anything to buy (the main risk below).
+1. **Wealth ledger:** `Town.Wealth`, income, cap, the `wealth` effect, founding purse; Races tab and
+   timeline. No trading yet (runs byte-identical apart from the new columns). Tests: income grows
+   with people and technology; the cap holds.
+2. **Prices** in `trades.json`, loaded by `TradeCatalogue`. Test: every traded good and material
+   has a price.
+3. **Market between a race's own settlements:** shopping lists, spare, distance and roads,
+   payment. Tests: ore goes from a mining settlement to one with a stalled stone house, wealth
+   goes back; a nearer seller sells first; a poor settlement buys only what it can pay for; tier 1
+   before tier 2; a hungry settlement buys food from a full one.
+4. **Market with other races**, replacing the gifts: Barter and merchants needed, merchant
+   reach. Tests: no Barter, no trade; a race with ore sells to one without; the old gift tests move
+   to the market.
+5. **Crafters make for the market** (`ExportDemand` from last month's sales).
+6. **Where it shows:** Races tab, tile inspector, timeline.
+7. **Measure and tune:** seeds 1-12 at Y150 with `ScoutingMonitor`'s population and technologies,
+   against `main`; seeds 1-3 also against the runs before settlement stores (`SETTLEMENT_STORES.md`,
+   "Measured"). Goal: most of the 40 % and the 20 technologies come back, and settlements without
+   wood build workshops. Tune `WealthPerPerson`, prices, range and the cap.
+8. **Docs:** `WEALTH.md` rewritten as current behaviour, `WORK.md` (trade), `SETTLEMENT_STORES.md`,
+   `HANDOFF.md`.
 
 ## Risks to watch
 
-- **No one has spare ore.** If Dalia and the Ephoreans use all their ore themselves, Pellanor
-  can't buy any. Check first in step 4: log monthly ore spare per race. If it's always zero, sellers may also sell some of
-  what their smiths would use (higher price), or miners get a demand signal from exports.
-- **Sprawl hides shortages.** Pellanor's 93 towns spread the purse thin. The poorest-first rule
-  may mean no town can afford a stone house's ore. If so, a race pools a share of all towns' wealth
-  for ore that smiths use.
-- **Speed.** Monthly, per race and item, over contacts: small. Towns are touched only to pay and
-  get paid.
-- **Flaky `WorkTests`** (shared state): the goods-trade test will change in step 4; worth fixing
-  the shared state at the same time.
+- **Nobody has spare.** Spare wood and ore are what's left after a settlement's own two-house
+  reserve; a settlement with a busy forge might never have any. Step 0 shows this before anything is
+  built. If so: sellers also sell part of their monthly income, at a higher price.
+- **New camps are broke.** A camp has no people to earn from and needs wood first. Hence the
+  founding purse (question 1).
+- **Food sloshing.** Hungry settlements buying food could keep a race's people where the land can't
+  feed them, instead of moving. Movers still go by outlook; watch `hungryTowns` and migrations.
+- **Every seed changes.** The market adds no random rolls, but different stock changes everything
+  after it. Compare 12 seeds, not one.
+- **Speed.** Monthly, settlements x settlements x items: a race of 90 settlements is about
+  8,000 pairs x 15 items a month, small next to the daily simulation. If it shows, keep only the
+  nearest 10 sellers per buyer.
 
 ## Later (not in this stage)
 
-- Wealth per person and per household (wages, savings, rich and poor).
-- Trade between towns of the same race. It means little while the store is race-wide; it matters
-  once towns keep their own stores.
-- Prices that move with supply and demand; distance and transport cost (Roads, Trade Routes, ships).
-- Luxuries (tier 3) and wealth from crafts and trade rather than just population.
-- War: raiding a neighbour's ore and wealth, or taking its mines.
-- Spending wealth on buildings, wages for builders and soldiers, taxes.
+- Wealth per household (wages, savings, rich and poor).
+- Prices that move with supply and demand.
+- Wealth spent on buildings, wages, soldiers and taxes; luxuries (tier 3) turned on.
+- War: raiding a neighbour's stores and wealth, or taking its mines.
+- Carts, pack animals and ships carrying more (the "Later" of `SETTLEMENT_STORES.md`).
+
+## Questions for the owner
+
+1. **A new settlement's purse:** should the founding settlement give it a starting purse (say a
+   year of the founder's income), or should the race's settlements share a pool for building
+   materials? Without one, a new camp can't buy the wood for its first houses.
+2. **Food between settlements:** should a hungry settlement buy food from its sisters (it will
+   cut hunger deaths, but may keep people where the land can't feed them), or should food still
+   move only with movers?
+3. **Prices:** fixed prices to start (recommended), or prices that rise when something is scarce?
+4. **Spare first or selling more:** should a settlement sell only what it doesn't need itself
+   (recommended), or also sell what its own crafters would use if the buyer pays more?

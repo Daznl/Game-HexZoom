@@ -81,6 +81,8 @@ public class SpawnPointFilterFunctions
             case Blocktype.Land: return scores.Land;
             case Blocktype.Hill: return scores.Hill;
             case Blocktype.Sand: return scores.Sand;
+            // Snow farms very poorly: a race likes starting on it as much as on a peak.
+            case Blocktype.Snow: return scores.Peak;
             default: return 0; // Default score for unspecified land types
         }
     }

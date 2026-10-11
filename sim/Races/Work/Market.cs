@@ -11,9 +11,9 @@ using System.Linq;
 // halfway between. Values are worked out again after every lot, so a seller keeps selling what it
 // needs only while the buyer offers more than its own rising value.
 //
-// Step 0: nothing here changes the game. Preview runs the matching on copies of the numbers and
-// reports the trades that would happen (MarketMonitor). There are no purses yet, so nobody is
-// limited by what they can pay.
+// Nothing here changes the game yet. Preview runs the matching on copies of the numbers (stores and
+// purses) and reports the trades that would happen (MarketMonitor). A buyer keeps back a month's
+// income and buys only what it can pay for; the seller is paid.
 public static class Market
 {
     public const float FoodTargetMonths = 6f;
@@ -169,8 +169,12 @@ public static class Market
     public sealed class Result
     {
         public List<Item> Items;
+        // The last month's trades and what buyers still lacked after it.
         public List<Deal> Deals = new List<Deal>();
         public List<Shortfall> Short = new List<Shortfall>();
+        // Each month of the run: wealth paid between a race's own settlements and between races,
+        // and how many buyers ran out of money.
+        public List<(float own, float between, int cantPay)> Months = new List<(float, float, int)>();
         // Each settlement's standing and value before the market.
         public Dictionary<(Town, Item), (Standing standing, float value)> Before = new Dictionary<(Town, Item), (Standing, float)>();
     }
@@ -180,15 +184,18 @@ public static class Market
         public RaceManager Race;
         public Town Town;
         public int Order, People;
-        public float Carters;
+        public float Carters, Purse, Keep;
         public Standing[] Standings;
         // Whether it has bought or sold each item this month: a settlement is on one side only, so
         // goods don't go back and forth.
         public bool[] Bought, Sold;
     }
 
-    // Runs one month's matching on copies of the numbers. The game is not touched.
-    public static Result Preview(IEnumerable<RaceManager> races, TradeCatalogue catalogue = null)
+    // Runs the matching on copies of the numbers, for one month or several. The game is not touched.
+    // Over several months the economy is frozen as it is now: each month every store gains its
+    // income and loses its use, and every purse its income from people (up to its cap); only the
+    // trades move things. It shows whether trade keeps going once the first rush is bought.
+    public static Result Preview(IEnumerable<RaceManager> races, int months = 1, TradeCatalogue catalogue = null)
     {
         var items = Items(catalogue ?? TradeCatalogue.Standard);
         var result = new Result { Items = items };
@@ -202,6 +209,7 @@ public static class Market
                 {
                     Race = race, Town = town, Order = parties.Count, People = census.GetValueOrDefault(town),
                     Carters = race.trades.CoverageIn(town, "carter"),
+                    Purse = town.Wealth, Keep = town.WealthIncome,
                     Standings = items.Select(i => StandingOf(race, town, i)).ToArray(),
                     Bought = new bool[items.Count], Sold = new bool[items.Count],
                 };
@@ -232,6 +240,40 @@ public static class Market
             sellersOf[buyer] = list;
         }
 
+        for (int month = 0; month < months; month++)
+        {
+            if (month > 0) NextMonth(parties, items);
+            result.Deals.Clear();
+            result.Short.Clear();
+            Match(parties, items, sellersOf, result);
+            result.Months.Add((result.Deals.Where(d => d.SameRace).Sum(d => d.Paid), result.Deals.Where(d => !d.SameRace).Sum(d => d.Paid),
+                               result.Short.Count(sh => sh.Reason == CantPay)));
+        }
+        return result;
+    }
+
+    public const string CantPay = "can't pay";
+
+    // A month of the frozen economy: stores gain income and lose use, purses gain income.
+    private static void NextMonth(List<Party> parties, List<Item> items)
+    {
+        foreach (Party p in parties)
+        {
+            p.Purse = Math.Max(p.Purse, Math.Min(p.Purse + p.Keep, p.Keep * 12f * Wealth.CapYears));
+            for (int i = 0; i < items.Count; i++)
+            {
+                ref Standing s = ref p.Standings[i];
+                s.Stock = Math.Max(0f, s.Stock + s.Income - s.Use);
+                s.Supply = s.Stock + items[i].Months * s.Income;
+                p.Bought[i] = p.Sold[i] = false;
+            }
+        }
+    }
+
+    // One month's matching.
+    private static void Match(List<Party> parties, List<Item> items,
+                              Dictionary<Party, List<(Party seller, float distance, float range, float reach)>> sellersOf, Result result)
+    {
         // Loads left to carry between each pair this month.
         var capacity = new Dictionary<(int, int), float>();
         float CapacityLeft(Party a, Party b, float reach)
@@ -289,12 +331,17 @@ public static class Market
                         stopped = !anyStock ? "nobody has any" : !anyCheapEnough ? "too dear or too far" : "no carrying capacity left";
                         break;
                     }
-                    float amount = (float)Math.Floor(Math.Min(Math.Min(lot, best.Standings[i].Stock), bestRoom));
-                    if (amount < 1f) { stopped = "no carrying capacity left"; break; }
                     float price = (want + bestDelivered) / 2f;
+                    float affordable = (float)Math.Floor(Math.Max(0f, buyer.Purse - buyer.Keep) / price);
+                    if (affordable < 1f) { stopped = CantPay; break; }
+                    float amount = (float)Math.Floor(Math.Min(Math.Min(Math.Min(lot, best.Standings[i].Stock), bestRoom), affordable));
+                    if (amount < 1f) { stopped = "no carrying capacity left"; break; }
+                    buyer.Purse -= amount * price;
+                    best.Purse += amount * price;
 
                     buyer.Bought[i] = best.Sold[i] = true;
                     buyer.Standings[i].Supply += amount;
+                    buyer.Standings[i].Stock += amount;
                     best.Standings[i].Supply -= amount;
                     best.Standings[i].Stock -= amount;
                     UseCapacity(buyer, best, amount * item.Bulk);
@@ -318,6 +365,5 @@ public static class Market
                 }
             }
         }
-        return result;
     }
 }

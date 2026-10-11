@@ -359,6 +359,8 @@ public class CharacterFunctions
             // Each settlement keeps its own store and goes hungry on its own.
             new CounterStat("Settlements", "Hungry", hungry.Count == 0 ? V("none", "lime") : V(string.Join(", ", hungry.Take(3).Select(t => t.Name)) + (hungry.Count > 3 ? $" +{hungry.Count - 3}" : ""), "red")),
             new CounterStat("Settlements", "Least Food", V($"{leanest.Name}: {DaysOfFood(leanest):0} days", DaysOfFood(leanest) < 30 ? "red" : DaysOfFood(leanest) < 180 ? "orange" : "lime")),
+            new CounterStat("Settlements", "Wealth", V($"{Wealth.Total(race):N0} (+{race.buildingManager.AllTowns.Sum(t => t.WealthIncome):N0} a month)", "gold")),
+            new CounterStat("Settlements", "Richest", V(RichestAndPoorest(race), "#FFFFFF")),
             new CounterStat("Settlements", "Capital Store", V($"food {capital.Store.Food:N0}, wood {BuildingMaterial.Stock(capital.Store, BuildingMaterial.Wood):N0}, ore {BuildingMaterial.Stock(capital.Store, BuildingMaterial.Ore):N0}", "#FFFFFF")),
             new CounterStat("Settlements", "Scouts", scouts),
             new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),
@@ -368,6 +370,17 @@ public class CharacterFunctions
     }
 
     // What the race's scouts have seen of other races: who, their settlements, how big and when.
+    // "Halenfell 2,400; poorest Linodale 35", by wealth per person (the richest and poorest purse
+    // for their size); a race with one settlement shows just its purse.
+    private static string RichestAndPoorest(RaceManager race)
+    {
+        var towns = race.buildingManager.AllTowns;
+        if (towns.Count == 1) return $"{towns[0].Name} {towns[0].Wealth:N0}";
+        var census = Settlements.Census(race);
+        var byPerson = towns.OrderByDescending(t => t.Wealth / System.Math.Max(1, census.GetValueOrDefault(t))).ToList();
+        return $"{byPerson[0].Name} {byPerson[0].Wealth:N0}; poorest {byPerson[^1].Name} {byPerson[^1].Wealth:N0}";
+    }
+
     private static IEnumerable<CounterStat> NeighbourRows(RaceManager race)
     {
         string V(object value, string color) => $"<color={color}>{value}</color>";

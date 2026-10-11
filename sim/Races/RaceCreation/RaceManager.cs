@@ -216,6 +216,8 @@ public class RaceManager
         // The month just worked counts towards everyone's experience, before jobs change hands.
         professions.MonthTick();
 
+        // Each settlement earns from its people (see Wealth).
+        Wealth.Month(this);
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
         jobManager.CalculateJobPriority(this);
@@ -248,6 +250,7 @@ public class RaceManager
             {
                 marker.Buildings = TownPlanner.Describe(town);
                 marker.Founded = town.FoundingStory;
+                marker.Wealth = $"{town.Wealth:N0} (+{town.WealthIncome:N0} a month)";
             }
             if (markedLevel.TryGetValue(town, out int level) && level == town.TownLevel) continue;
             markedLevel[town] = town.TownLevel;

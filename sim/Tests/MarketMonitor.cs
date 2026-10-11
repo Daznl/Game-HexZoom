@@ -11,17 +11,17 @@ using Xunit.Abstractions;
 // runs one month of the market as a dry run (Market.Preview, nothing changes) and writes, per race:
 // each settlement's people and the items it is short of (value 2x base or more) or has to spare
 // (stock it values at the floor); the trades that would happen (who buys what from whom, how much,
-// at what price); what buyers still lacked afterwards, and why; and what those trades would cost
-// against a month's income from people (Market wealth per person, to check the scale of prices).
+// at what price, paid from its purse); what buyers still lacked afterwards, and why; and its purses
+// and income from people (to check the scale of prices).
 // Writes race-progression/diagnostics/market-seed<N>.txt.
 // Run with: dotnet test Tests -c Release --filter MarketMonitor --logger "console;verbosity=detailed"
 // Settings (environment variables, optional): MARKET_SEED=1 MARKET_YEARS=100 MARKET_EVERY=25
+// MARKET_MONTHS=24 (months of the frozen economy each dry run covers; see Market.Preview)
+// MARKET_WEALTH=0.5 (income per person a month, to try other levels; see Wealth.PerPerson)
 [Trait("Category", "Diagnostic")]
 public class MarketMonitor
 {
     private const double Frame = 1.0 / 60;
-    // The plan's starting income from people, a month (docs/WEALTH.md, section 1).
-    private const float WealthPerPerson = 0.1f;
     private readonly ITestOutputHelper output;
 
     public MarketMonitor(ITestOutputHelper output) => this.output = output;
@@ -31,8 +31,13 @@ public class MarketMonitor
     [Fact]
     public void Monitor_Market()
     {
-        int seed = Env("MARKET_SEED", 1), years = Env("MARKET_YEARS", 100), every = Math.Max(1, Env("MARKET_EVERY", 25));
+        int seed = Env("MARKET_SEED", 1), years = Env("MARKET_YEARS", 100), every = Math.Max(1, Env("MARKET_EVERY", 25)), months = Math.Max(1, Env("MARKET_MONTHS", 24));
 
+        float wealthBefore = Wealth.PerPerson;
+        if (float.TryParse(Environment.GetEnvironmentVariable("MARKET_WEALTH"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float perPerson))
+        {
+            Wealth.PerPerson = perPerson;
+        }
         Rng.InitState(seed);
         var previousSink = Debug.Sink;
         Debug.Sink = (level, message) => { };
@@ -49,12 +54,23 @@ public class MarketMonitor
             {
                 while (clock.totalDays < year * clock.daysInYear) clock.Update(false, Frame);
                 var alive = races.RaceDataHolder.raceManagersList.Where(r => r.hasSpawnedInitialCharacters && r.aliveCharacters.Characters.Count > 0).ToList();
-                Market.Result result = Market.Preview(alive);
+                Market.Result result = Market.Preview(alive, months);
                 sb.Append($"\n=== Y{year} ===\n");
+                float income = alive.Sum(r => r.buildingManager.AllTowns.Sum(t => t.WealthIncome));
+                sb.Append($"Paid a month over {months} months (own settlements + between races; buyers out of money), against {income:0} income from people:\n");
+                for (int m = 0; m < result.Months.Count; m++)
+                {
+                    if (m < 3 || (m + 1) % 6 == 0 || m == result.Months.Count - 1)
+                    {
+                        var (own, between, cantPay) = result.Months[m];
+                        sb.Append($"  month {m + 1,2}: {own,8:0} + {between,8:0} = {(own + between) / Math.Max(1f, income),5:0.00}x income; {cantPay} out of money\n");
+                    }
+                }
+                sb.Append($"The trades below are month {months}'s.\n");
                 foreach (RaceManager race in alive) Write(sb, race, result);
             }
         }
-        finally { Debug.Sink = previousSink; }
+        finally { Debug.Sink = previousSink; Wealth.PerPerson = wealthBefore; }
 
         string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
         Directory.CreateDirectory(dir);
@@ -75,7 +91,15 @@ public class MarketMonitor
         sb.Append($"\n{Name(race)}: {people} people in {towns.Count} settlements. Would buy for {spent:0.0} " +
                   $"(own {bought.Where(d => d.SameRace).Sum(d => d.Paid):0.0}, other races {bought.Where(d => !d.SameRace).Sum(d => d.Paid):0.0}), " +
                   $"sell to other races for {sold.Where(d => !d.SameRace).Sum(d => d.Paid):0.0}; " +
-                  $"income from people would be {people * WealthPerPerson:0.0} a month\n");
+                  $"purses {Wealth.Total(race):0}, income from people {towns.Sum(t => t.WealthIncome):0.0} a month\n");
+        // What its settlements bring in and use a month, at base prices, per person (the size of its economy).
+        var standings = towns.SelectMany(t => result.Items.Where(i => result.Before.ContainsKey((t, i))).Select(i => (item: i, s: result.Before[(t, i)].standing))).ToList();
+        float made = standings.Sum(x => x.s.Income * x.item.Price), used = standings.Sum(x => x.s.Use * x.item.Price);
+        float madeFood = standings.Where(x => x.item.IsFood).Sum(x => x.s.Income * x.item.Price);
+        float madeGoods = standings.Where(x => x.item.Good != null).Sum(x => x.s.Income * x.item.Price);
+        int perPerson = Math.Max(1, people);
+        sb.Append($"  A month at base prices, per person: brings in {made / perPerson:0.00} (food {madeFood / perPerson:0.00}, goods {madeGoods / perPerson:0.00}), " +
+                  $"uses {used / perPerson:0.00}\n");
         var met = race.technology?.Contacts.Where(c => c.aliveCharacters?.Characters.Count > 0).OrderBy(c => c.InstanceId).ToList() ?? new List<RaceManager>();
         string trading = string.Join(", ", met.Where(c => Market.RaceReach(race, c) > 0f).Select(c => $"{Name(c)} {Market.RaceReach(race, c):0.00}"));
         sb.Append($"  Met: {(met.Count > 0 ? string.Join(", ", met.Select(Name)) : "nobody")}; own merchants' reach {race.trades.TradeReach():0.00}; " +
@@ -92,8 +116,8 @@ public class MarketMonitor
                 if (factor >= 2f) shortOf.Add($"{item.Id} {factor:0.0}x ({before.standing.Supply:0}/{before.standing.Demand:0})");
                 else if (before.value > 0f && factor <= Market.MinFactor + 0.001f && before.standing.Stock >= 1f) spare.Add($"{item.Id} {before.standing.Stock:0}");
             }
-            sb.Append($"  {town.Name,-14} {census.GetValueOrDefault(town),5} people | short: {(shortOf.Count > 0 ? string.Join(", ", shortOf) : "-")}\n");
-            sb.Append($"  {"",-14} {"",5}        | spare: {(spare.Count > 0 ? string.Join(", ", spare) : "-")}\n");
+            sb.Append($"  {town.Name,-14} {census.GetValueOrDefault(town),5} people, purse {town.Wealth,7:0} (+{town.WealthIncome:0}) | short: {(shortOf.Count > 0 ? string.Join(", ", shortOf) : "-")}\n");
+            sb.Append($"  {"",-14} {"",5}                             | spare: {(spare.Count > 0 ? string.Join(", ", spare) : "-")}\n");
         }
 
         if (bought.Count > 0)

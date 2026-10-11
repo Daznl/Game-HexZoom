@@ -49,10 +49,12 @@ public class MarketTests
             Town capital = race.buildingManager.StartingTown;
             capital.constructionsInProgress.Clear();
             capital.Store.Ore = 5000;
+            capital.Wealth = 0;
             capital.Store.BonusOre = 0;
             // A camp 8 tiles away with no ore and a stone house waiting for 300.
             var camp = new Town("Ashford", new Vector2Int(capital.Location.x + 8, capital.Location.y), 1);
             race.buildingManager.Expansion.Add(camp);
+            camp.Wealth = 1000;
             camp.constructionsInProgress.Add(new Construction(new Building(BuildingCatalogue.Standard.Get("stone_house")), camp) { waitingForMaterials = true });
 
             var result = Market.Preview(new[] { race });

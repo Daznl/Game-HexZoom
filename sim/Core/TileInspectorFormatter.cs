@@ -238,6 +238,7 @@ public static class TileInspectorFormatter
             if (building.Name != null) sb.AppendLine($"[b]Settlement:[/b] [color=#e5c07b]{building.Name}[/color]");
             if (building.Founded != null) sb.AppendLine($"[b]Founded:[/b] {building.Founded}");
             if (building.Buildings != null) sb.AppendLine($"[b]Buildings:[/b] {building.Buildings}");
+            if (building.Wealth != null) sb.AppendLine($"[b]Wealth:[/b] {building.Wealth}");
             sb.AppendLine($"[b]Controlling Civilization:[/b] {raceName} (Owner ID: #{building.OwnerID})");
             sb.AppendLine($"[b]Building Sprite:[/b] {building.BuildingSprite ?? "Default"}");
         }

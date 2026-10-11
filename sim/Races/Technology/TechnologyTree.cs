@@ -80,12 +80,13 @@ public static class TechEffect
     public const string Contagion = "contagion";     // chance of an epidemic starting or spreading
     public const string WalkOut = "walkOut";         // stamina a worker spends walking out to a tile
     public const string WalkHome = "walkHome";       // stamina spent carrying the load home
+    public const string Wealth = "wealth";           // each settlement's income from its people
 
     public static readonly string[] All =
     {
         FoodYield, HuntYield, FishYield, WoodYield, OreYield, AllYield, Spoilage, WinterFood, PoorHarvest,
         Disease, BuildSpeed, BirthRate, Accidents, Research, Diffusion, Storage, Sanitation, Contagion,
-        WalkOut, WalkHome,
+        WalkOut, WalkHome, Wealth,
     };
 
     public static string Describe(string key, float value)
@@ -112,6 +113,7 @@ public static class TechEffect
             Contagion => $"{pct} epidemics starting and spreading",
             WalkOut => $"{pct} effort walking out to work",
             WalkHome => $"{pct} effort carrying loads home",
+            Wealth => $"{pct} wealth",
             Storage => $"{(value >= 0 ? "+" : "")}{value:0.##} years of food storage",
             _ => $"{key} {value}",
         };

@@ -191,6 +191,8 @@ public class BuildingManager
         Debug.Log("Town Construction complete");
 
         Expansion.Add(townConstruction.town);
+        // The capital, which sent the settlers and their wood, hands it a purse.
+        Wealth.Found(StartingTown, townConstruction.town);
         townConstruction.town.FoundedYear = raceManager.timeCounter.currentYear;
         raceManager.explorationManager.TownFounded(townConstruction.town);
 

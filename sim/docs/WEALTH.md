@@ -1,6 +1,6 @@
 # Wealth and a paid market (plan)
 
-**Status:** step 0 built (prices, values, dry-run report); the market itself not yet. Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`).
+**Status:** steps 0-1 built (prices, values, dry-run report; a purse per settlement); the market itself not yet. Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`).
 Rewritten 2026-10-11 on top of settlement stores (the first version, 2026-10-07, assumed one
 store per race). Branch `wealth`.
 
@@ -66,7 +66,7 @@ traded at all.
 - `Town.Wealth` (a float). A race's wealth is the sum of its settlements'; there is no race purse.
 - **Income, monthly:** `people x WealthPerPerson x (1 + wealth bonus)`, people counted as
   `Settlements.Census` counts them (the homeless count where they stay). Plus whatever it sells.
-  - Starting point: `WealthPerPerson = 0.1` a month.
+  - `Wealth.PerPerson = 0.5` a month (measured in step 1, below).
   - A new technology effect `wealth`: Barter +0.25, Currency +0.5, Trade Routes +0.25,
     Guilds +0.25 (tuned in step 8).
 - **Cap:** a settlement holds at most 5 years of its income from people, so a settlement with
@@ -274,11 +274,32 @@ of 3 couldn't be sent its first wood).
   at Y150); seed 3's biggest race, Lachrymae, has met nobody.
 - **Why buyers stay short:** most often the 8-lot monthly limit (60-100 settlement-items a seed),
   then "too dear or too far" (60-80), rarely capacity.
-- **Prices against income are far apart.** A month's would-be purchases are 30-80 times what
-  people would earn at `WealthPerPerson` 0.1 (seed 1: Brantley would buy for 36,000 against an
-  income of 300). With purses, buying would be almost entirely limited by money. Step 1 should
-  start income nearer what a settlement wears out (about 0.3 a person a month at base prices) and
-  tune from there; sellers earn too, so money also goes round.
+- **Prices against income are far apart** at the plan's 0.1 wealth a person: a month's would-be
+  purchases are 30-80 times income. Settled in step 1 (below).
+
+## Step 1 measured (purses, seeds 1-3)
+
+Built: `Town.Wealth` and `WealthIncome`, `Wealth.Month` (income, 5-year cap), the `wealth`
+effect (Barter +25 %, Currency +50 %, Trade Routes +25 %, Guilds +25 %), the founding purse;
+**Wealth** and **Richest** rows in the Races tab (Settlements section), **Wealth** in the tile
+inspector, a `wealth` column in the timeline. Nothing is bought yet. Runs are byte-identical to
+step 0 apart from the new column (seed 1, 150 years).
+
+**Income per person.** At base prices a person brings in about 2.5-5 a month (1.5-2.5 of it
+food) and uses 2-3.5, so the plan's 0.1 was 3 % of their output. The dry run now goes on for 24
+months on a frozen economy (stores gain income and lose use, purses earn, trades move goods),
+which shows trade once the first rush is bought. At Y150, seeds 1 and 2, month 24:
+
+| Income a person a month | Paid a month | Settlements out of money |
+|---|---|---|
+| 0.3 | 9,000-12,000 (2.7-2.8x income) | 36-78: money throttles nearly everyone |
+| **0.5 (chosen)** | **13,500-14,000 (1.9-2.7x income)** | **about 10: those that buy a lot and sell little** |
+| 1.0 | 14,000-15,000 (1.0-1.3x income) | none: money stops mattering |
+
+At 0.5 (about 15 % of what a person produces) money starts to bite only for settlements that buy
+much and sell little, and they get poorer as their sellers get richer. Earlier in the game trade is
+small: 0.1-0.5x income at Y50-Y100. In the late game about a quarter to a third of what people
+make changes hands, mostly goods and ore between a race's own settlements.
 
 ## Risks to watch
 

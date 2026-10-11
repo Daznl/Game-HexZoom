@@ -56,6 +56,8 @@ public class GameManager
         public string Buildings;
         // Why the settlement was founded there (Town.FoundingStory); null for none.
         public string Founded;
+        // Its purse and income, e.g. "1,240 (+18 a month)"; null for none.
+        public string Wealth;
 
         public BuildingInfo(Vector2Int coordinates, string buildingSprite, int ownerID, BuildingType type)
         {

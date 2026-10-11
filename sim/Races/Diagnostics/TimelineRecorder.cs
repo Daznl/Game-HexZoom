@@ -90,6 +90,7 @@ public class TimelineRecorder
         new Metric("jobs",      MetricKind.Level,      r => r.jobManager.Jobs.Count),
         new Metric("techs",     MetricKind.Level,      r => r.technology.Known.Count),
         new Metric("contacts",  MetricKind.Level,      r => r.technology.Contacts.Count),
+        new Metric("wealth",    MetricKind.Level,      r => Wealth.Total(r)),
     };
 
     private static float Deaths(RaceManager r, DeathCause cause) => r.DeathsByCause.GetValueOrDefault(cause);

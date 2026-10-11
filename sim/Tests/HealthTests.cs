@@ -92,7 +92,8 @@ public class HealthTests
             Assert.True(spawned.Sum(r => r.health.ChildDeaths) > 0, "no child died of illness");
             Assert.All(spawned, r => Assert.InRange(r.health.ChildMortality(), 0.05f, 0.5f));
 
-            var race = spawned.OrderByDescending(r => r.aliveCharacters.Characters.Count).First();
+            // The race with the biggest capital: an epidemic needs a town of some size.
+            var race = spawned.OrderByDescending(r => r.buildingManager.StartingTown.Residents).First();
             Town capital = race.buildingManager.StartingTown;
             int before = capital.Residents;
             Assert.True(before >= 50, $"capital has only {before} residents");

@@ -144,6 +144,7 @@ settlements are all races together; founding years are the median years after sp
 | 1 useful targets | 10189, 10827, 9365, 7571, 18515, 4470 | 42, 44, 38, 34, 77, 23 | 59, 68, 64, 61, 57, 73 | 249-277 (87-98 %) | 28-45 |
 | 2 reports, forests from afar | 10258, 10998, 7487, 7571, 19875, 4470 | 46, 48, 41, 34, 82, 23 | 40, 68, 84, 61, 57, 73 | 249-277 (85-99 %) | 20-35 |
 | 3 survey before founding | 5395, 13361, 4920, 7534, 14371, 4821 | 22, 51, 31, 34, 55, 19 | 39, 73, 77, 62, 61, 91 | 212-331 (82-100 %), 8-46 surveys | 14-49 |
+| 4 supplies, ground, season | 8579, 12336, 6277, 5736, 16248, 4153 | 34, 53, 31, 30, 74, 23 | 55, 69, 73, 74, 64, 85 | 278-314 (69-98 %) | 28-40 |
 
 Phase 0 (the monitor) leaves runs byte-identical. It shows that **88 % of trips are curiosity**;
 need trips are only for ore (52), wood (69) and rare stones (67) over six seeds, and there are
@@ -167,3 +168,10 @@ survey takes 2-5 weeks, so the delay itself is small: what changes is that the r
 best site *after* seeing the land round it, and every random roll after the first survey differs.
 In seed 1 Brantley died out at one settlement (it made one trip and never founded or
 surveyed).
+
+Phase 4: against phase 3, seeds 1-12: +59, -8, +28, -24, +13, -14, -16, -29, +48, +75, +67, +36 %
+(all twelve together +14 %, median about +20 %; seeds 7-12 were 5078, 7916, 12263, 5983, 12196,
+9224). Trips are shorter (27 days against 35) and bring back fewer new tiles (17 against 23); about
+30 % turn back short of food (half did before parties packed the 20 % margin for the way home,
+which made every long trip turn back early), a fifth set out in winter, parties lose about 9 days
+a seed in the woods. Scout deaths are about the same (28-44 a seed).

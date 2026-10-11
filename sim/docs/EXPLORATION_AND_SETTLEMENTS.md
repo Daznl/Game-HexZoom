@@ -83,9 +83,22 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   0.3 days a tile; Rafts cross lakes and shallows); a voyage of discovery goes x1.5 as far from a
   settlement with a landing or a harbour (scouts on foot don't: a dock town's land trips would
   otherwise skip the land nearby and find no sites). They look around the target for 6 days.
+- **Supplies** (`ExpeditionManager.Pack`, `TripRange`): a party packs food for the trip it plans
+  (out and back at 1.3x the open-land pace, 6 days looking round, and a 20 % margin for the way
+  home), but no more than a fifth of its settlement's store, so a settlement short of food sends
+  shorter trips. The technology range is the most a party can manage; targets are picked within
+  the range it has now. Each scout eats a day's food a day, more on rough ground (forest x1.25,
+  hills and swamp x1.5, mountains x2), half that on land with food on it (foraging). A party
+  turns back as soon as its food would not see it home with 20 % to spare ("turned back short of
+  food" in its report). Packing doesn't empty the store: scouts away still eat from their
+  settlement in the food model, so the store only limits how far they can go.
+- **Winter** (owner: shorter and more dangerous): a party setting out in winter has 60 % of its
+  range, and every winter day away is twice as dangerous.
+- **Getting lost:** in forest, swamp and mountains a party without Trails & Paths loses a day
+  wandering with a 4 % chance a day, eating its food without getting anywhere.
 - **Danger:** 0.15 % per scout per day away; x0.75 with Trails, x0.75 with Horseback Riding, and
   up to -30 % with weapons for all; at sea x0.5 for a party from a settlement with a landing or a
-  harbour.
+  harbour; x2 in winter; x4 on a day without food.
 - **Docks** (`BUILDINGS.md`): a Landing (Rafts & Canoes, labour only) and a Harbour (Sailing,
   replaces it) in any settlement beside water: more fish, and voyages from it go further and lose
   fewer. They help; a race can sail without one.

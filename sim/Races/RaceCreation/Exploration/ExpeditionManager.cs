@@ -39,6 +39,12 @@ public class Expedition
     // walking reach of it (ExplorationManager.HandleExpansion).
     public bool Survey;
     public bool Surveyed;
+    // Food carried (days of food for one scout x scouts), days spent lost, and whether the party
+    // turned back for want of food or set out in winter.
+    public float Supplies;
+    public int LostDays;
+    public bool OutOfFood;
+    public bool Winter;
     // Filled in on the way home, for the trip record (ExplorationManager.Trips).
     public int NewTiles;
     public string Found;
@@ -53,7 +59,9 @@ public class ScoutTrip
     public string From;
     public int FromX, FromY, TargetX, TargetY;
     public int Scouts, Days, Deaths, NewTiles;
-    public bool Lost, Voyage, Survey, Success;
+    public bool Lost, Voyage, Survey, Success, OutOfFood, Winter;
+    public int LostDays;
+    public float Supplies;
     public string Found;
     public int Distance => Math.Abs(TargetX - FromX) + Math.Abs(TargetY - FromY);
 }
@@ -71,6 +79,18 @@ public class ExpeditionManager
     public const int MeetDistance = 3;
     // From a settlement with a landing or a harbour, boats go further and lose fewer at sea.
     public const float DockRange = 1.5f, DockSafety = 0.5f;
+    // Supplies: a party packs food for the trip it plans (out and back at this much slower than
+    // open land, plus the days looking around), but no more than this share of its settlement's
+    // store. Foraging on land with food on it feeds a scout half a day's need.
+    public const float PlanSlowness = 1.3f, MaxStoreShare = 0.2f, ForageShare = 0.5f;
+    // A party turns back while it still has food for the way home with this much to spare.
+    public const float HomeMargin = 1.2f;
+    // Without food, every day away is this much more dangerous.
+    public const float HungerDanger = 4f;
+    // Winter: trips set out with this share of the range and every winter day is more dangerous.
+    public const float WinterRange = 0.6f, WinterDanger = 2f;
+    // In forest, swamp and mountains a party without Trails & Paths may lose a day wandering.
+    public const float LostChance = 0.04f;
 
     public List<Expedition> expeditions = new List<Expedition>();
     public GameManager gameManager;
@@ -157,8 +177,8 @@ public class ExpeditionManager
         var expedition = new Expedition
         {
             Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
-            MaxSteps = voyage ? VoyageRange(race, home) : Range(race.technology), StartYear = race.timeCounter.currentYear,
-            Voyage = voyage, Survey = survey,
+            MaxSteps = TripRange(race, home, voyage, size), StartYear = race.timeCounter.currentYear,
+            Voyage = voyage, Survey = survey, Winter = IsWinter(race),
         };
         // A survey goes as far as the site, whatever its usual range.
         if (survey) expedition.MaxSteps = Math.Max(expedition.MaxSteps, distance + 2);
@@ -176,6 +196,7 @@ public class ExpeditionManager
             expedition.Jobs.Add(job);
         }
         if (expedition.Members.Count == 0) return null;
+        expedition.Supplies = Pack(race, home, expedition.MaxSteps, voyage, expedition.Members.Count);
         string party = expedition.Members.Count == 1 ? "Set out alone" : $"Set out with {expedition.Members.Count - 1} other scouts";
         string purpose = survey ? $"to survey a site for {Describe(goal)}" : $"looking for {Describe(goal)}";
         foreach (Character member in expedition.Members)
@@ -183,6 +204,43 @@ public class ExpeditionManager
         expedition.Visited.Add((expedition.X, expedition.Y));
         expeditions.Add(expedition);
         return expedition;
+    }
+
+    public static bool IsWinter(RaceManager race) => race.resourceManager?.CurrentSeason == ResourceManager.Season.Winter;
+
+    // Food the party packs, in scout-days: enough for the trip it plans, as far as its
+    // settlement's store allows (a settlement short of food sends a shorter trip).
+    public static float Pack(RaceManager race, Town home, int steps, bool voyage, int scouts)
+    {
+        float daysPerTile = voyage ? WaterDaysPerTile : DaysPerTile(race.technology) * PlanSlowness;
+        float wanted = ((1 + HomeMargin) * steps * daysPerTile + SearchDays) * scouts; // out, look round, home with a margin
+        int eat = Math.Max(1, race.raceProperties.FoodConsumption);
+        float spare = home == null ? wanted : Math.Max(0, home.Store.Food) * MaxStoreShare / eat;
+        return Math.Min(wanted, spare);
+    }
+
+    // How far a party of this size can go from home now: its range (voyages from a dock further),
+    // shorter in winter, and no further than the food it can pack allows.
+    public static int TripRange(RaceManager race, Town home, bool voyage, int scouts)
+    {
+        int steps = voyage ? VoyageRange(race, home) : Range(race.technology);
+        if (IsWinter(race)) steps = (int)(steps * WinterRange);
+        scouts = Math.Max(1, scouts);
+        float daysPerTile = voyage ? WaterDaysPerTile : DaysPerTile(race.technology) * PlanSlowness;
+        float packed = Pack(race, home, steps, voyage, scouts);
+        int bySupplies = (int)((packed / scouts - SearchDays) / ((1 + HomeMargin) * daysPerTile));
+        return Math.Max(0, Math.Min(steps, bySupplies));
+    }
+
+    // How much faster than on open land a party eats its supplies on this ground.
+    public static float GroundHunger(Block block) => 1f + 0.5f * (TerrainSlowness(block) - 1f);
+
+    // Whether a party can lose its way on this tile (forest, swamp, mountains) without trails.
+    public static bool CanGetLost(Block block, TechnologyManager tech)
+    {
+        if (block == null || tech?.Knows("trails") == true || IsWater(block)) return false;
+        return block.hasWood || block.hasBonusWood || block.blockType is Blocktype.Swamp or Blocktype.Swamplowland
+               or Blocktype.Mountain or Blocktype.Peak;
     }
 
     // ---- Daily ----
@@ -201,8 +259,17 @@ public class ExpeditionManager
 
         TechnologyManager tech = race.technology;
         Block here = BlockAt(e.X, e.Y);
+
+        // Eating: from the supplies, less what the land gives; rough ground eats them faster.
+        float need = e.Members.Count * GroundHunger(here);
+        if (here != null && !IsWater(here) && (here.hasFood || here.hasBonusFood)) need *= 1f - ForageShare;
+        bool fed = e.Supplies >= need;
+        e.Supplies = Math.Max(0f, e.Supplies - need);
+
         float danger = DeathChancePerDay * TerrainDanger(here) * DangerFactor(race);
         if (IsWater(here) && e.Home != null && Settlements.HasDock(e.Home)) danger *= DockSafety;
+        if (!fed) danger *= HungerDanger;
+        if (IsWinter(race)) danger *= WinterDanger;
         foreach (Character c in e.Members.ToList())
         {
             if (Rng.Range(0f, 1f) >= danger) continue;
@@ -221,6 +288,19 @@ public class ExpeditionManager
 
         if (!e.Returning && e.SearchDaysLeft == 0 && e.Path.Count > 0 && e.X == e.TargetX && e.Y == e.TargetY) e.SearchDaysLeft = SearchDays;
         if (e.Survey && !e.Surveyed && e.SearchDaysLeft > 0) LookOverSite(race, e);
+
+        // Food for the way home running low: turn back.
+        if (!e.Returning && e.Supplies < HomeMargin * DaysHome(race, e) * e.Members.Count)
+        {
+            e.Returning = true;
+            e.OutOfFood = true;
+        }
+        // Lost in the woods, swamps or mountains: a day wandering.
+        if (CanGetLost(here, tech) && Rng.Range(0f, 1f) < LostChance)
+        {
+            e.LostDays++;
+            return;
+        }
 
         // Walking: a day's progress, slower over rough ground; boats are quick.
         float daysPerTile = IsWater(here) ? WaterDaysPerTile : DaysPerTile(tech) * TerrainSlowness(here);
@@ -251,6 +331,10 @@ public class ExpeditionManager
         // A party that can never get home (it shouldn't happen) is called back after two years.
         if (e.Days > 720) e.Returning = true;
     }
+
+    // Days the walk home would take on the way the party came.
+    private static float DaysHome(RaceManager race, Expedition e) =>
+        e.Path.Count * (e.Voyage ? WaterDaysPerTile : DaysPerTile(race.technology) * PlanSlowness);
 
     // A survey party at the site (or as close as it can get) looks over the land in walking reach.
     private void LookOverSite(RaceManager race, Expedition e)
@@ -399,6 +483,7 @@ public class ExpeditionManager
         {
             Year = e.StartYear, Goal = e.Goal, From = e.Home?.Name, FromX = e.Home?.Location.x ?? e.X, FromY = e.Home?.Location.y ?? e.Y,
             TargetX = e.TargetX, TargetY = e.TargetY, Scouts = e.Members.Count + e.Deaths, Days = e.Days, Deaths = e.Deaths,
+            LostDays = e.LostDays, OutOfFood = e.OutOfFood, Winter = e.Winter, Supplies = e.Supplies,
             Lost = !home, Voyage = e.Voyage, Survey = e.Survey, Success = home && e.Success, NewTiles = e.NewTiles, Found = e.Found,
         });
     }

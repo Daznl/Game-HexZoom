@@ -106,6 +106,8 @@ public static class ScoutReports
         string none = $"no {(sought == ExploreReason.Land ? "good farmland" : ExpeditionManager.Describe(sought))}{(direction == "" ? "" : $" to the {direction}")}";
         if (missed) parts.Insert(0, none);
         report.Text = parts.Count == 0 ? $"nothing of note {(direction == "" ? "nearby" : $"to the {direction}")}" : string.Join(", ", parts);
+        if (e.OutOfFood) report.Text += "; turned back short of food";
+        if (e.LostDays > 0) report.Text += $"; lost their way for {e.LostDays} {(e.LostDays == 1 ? "day" : "days")}";
 
         if (e.Survey)
         {

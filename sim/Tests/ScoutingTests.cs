@@ -126,6 +126,95 @@ public class ScoutingTests
         finally { Debug.Sink = previous; }
     }
 
+    // ---- Supplies, ground, season (phase 4) ----
+
+    // A party packs food for the trip it plans, as far as its settlement's store allows; one
+    // from an empty store turns back far sooner than one from a full store.
+    [Fact]
+    public void Supplies_set_how_far_a_party_goes()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (_, clock, races) = World();
+            RaceManager race = races.First();
+            clock.Update(true, 1.0 / 60);
+            while (race.aliveCharacters.Workers.Count < 6) clock.Update(false, 1.0 / 60);
+            Town home = race.buildingManager.StartingTown;
+            int range = ExpeditionManager.Range(race.technology);
+
+            home.Store.Food = 100000;
+            float full = ExpeditionManager.Pack(race, home, range, false, 2);
+            Assert.True(full >= 2 * range * 2, $"a full store packs {full} scout-days for {range} tiles out");
+            home.Store.Food = 20;
+            Assert.True(ExpeditionManager.Pack(race, home, range, false, 2) <= 20 * ExpeditionManager.MaxStoreShare + 0.01f);
+
+            int Furthest(int food)
+            {
+                home.Store.Food = food;
+                var exploration = race.explorationManager;
+                var target = (home.Location.x + range, home.Location.y);
+                var party = exploration.expeditionManager.Send(race, ExploreReason.Curiosity, home, target, 2);
+                Assert.NotNull(party);
+                int furthest = 0;
+                for (int day = 0; exploration.expeditionManager.expeditions.Contains(party) && day < 1000; day++)
+                {
+                    exploration.expeditionManager.UpdateExpeditions(race);
+                    furthest = Math.Max(furthest, party.Path.Count);
+                }
+                return furthest;
+            }
+            int rich = Furthest(100000), poor = Furthest(10);
+            Assert.True(poor < rich, $"a hungry settlement's scouts went {poor} tiles, a fed one's {rich}");
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void Rough_ground_eats_supplies_and_scouts_get_lost_without_trails()
+    {
+        var mountain = new Block { blockType = Blocktype.Mountain };
+        var plain = new Block { blockType = Blocktype.Land };
+        Assert.True(ExpeditionManager.GroundHunger(mountain) > ExpeditionManager.GroundHunger(plain));
+        Assert.Equal(1f, ExpeditionManager.GroundHunger(plain));
+        Assert.True(ExpeditionManager.CanGetLost(mountain, null));
+        Assert.False(ExpeditionManager.CanGetLost(plain, null));
+        var previous = Debug.Sink;
+        try
+        {
+            var tech = World().Item3.First().technology;
+            tech.Learn("trails", 0);
+            Assert.False(ExpeditionManager.CanGetLost(mountain, tech));
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    // Winter trips set out with a shorter range.
+    [Fact]
+    public void Winter_trips_are_shorter()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (_, clock, races) = World();
+            RaceManager race = races.First();
+            clock.Update(true, 1.0 / 60);
+            while (race.aliveCharacters.Workers.Count < 4) clock.Update(false, 1.0 / 60);
+            Town home = race.buildingManager.StartingTown;
+            home.Store.Food = 100000;
+            // Run to winter, then to spring, sending a party in each.
+            while (!ExpeditionManager.IsWinter(race)) clock.Update(false, 1.0 / 60);
+            var em = race.explorationManager.expeditionManager;
+            var winter = em.Send(race, ExploreReason.Curiosity, home, (home.Location.x + 5, home.Location.y), 1);
+            while (ExpeditionManager.IsWinter(race)) clock.Update(false, 1.0 / 60);
+            var spring = em.Send(race, ExploreReason.Curiosity, home, (home.Location.x + 5, home.Location.y), 1);
+            Assert.True(winter.Winter);
+            Assert.False(spring.Winter);
+            Assert.True(winter.MaxSteps < spring.MaxSteps, $"winter {winter.MaxSteps} tiles, spring {spring.MaxSteps}");
+        }
+        finally { Debug.Sink = previous; }
+    }
+
     // ---- Reports (phase 2) ----
 
     [Fact]

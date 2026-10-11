@@ -47,7 +47,7 @@ public class ScoutingMonitor
             var body = new StringBuilder();
             var firsts = new List<int>();
             var seconds = new List<int>();
-            int people = 0, settlements = 0, trips = 0, found = 0, lost = 0, deaths = 0, surveys = 0;
+            int people = 0, settlements = 0, trips = 0, found = 0, lost = 0, deaths = 0, surveys = 0, hungry = 0, lostDays = 0, winter = 0;
             foreach (RaceManager race in spawned)
             {
                 var exploration = race.explorationManager;
@@ -65,6 +65,9 @@ public class ScoutingMonitor
                 lost += list.Count(t => t.Lost);
                 deaths += list.Sum(t => t.Deaths);
                 surveys += list.Count(t => t.Survey);
+                hungry += list.Count(t => t.OutOfFood);
+                lostDays += list.Sum(t => t.LostDays);
+                winter += list.Count(t => t.Winter);
 
                 body.Append($"\n{race.raceProperties.RaceName} (prefers {race.raceProperties.LandPreference}), {alive} alive, {towns.Count} settlements, " +
                             $"first founding {(founded.Count > 0 ? $"Y{founded[0].FoundedYear}" : "never")}, spawned Y{start}\n");
@@ -86,14 +89,14 @@ public class ScoutingMonitor
                                                                                          && town.FoundedYear >= t.Year && town.FoundedYear <= t.Year + FollowYears);
                     string outcome = t.Lost ? "LOST" : t.Success ? "found" : "nothing";
                     body.Append($"    Y{t.Year,-4} {ExpeditionManager.Describe(t.Goal),-18} {(t.Voyage ? "voyage " : "")}{(t.Survey ? "survey " : "")}from {t.From} to ({t.TargetX},{t.TargetY}) " +
-                                $"{t.Distance} tiles, {t.Days} days, {t.Scouts} scouts{(t.Deaths > 0 ? $", {t.Deaths} died" : "")}, {t.NewTiles} new tiles: {outcome}" +
+                                $"{t.Distance} tiles, {t.Days} days, {t.Scouts} scouts{(t.Deaths > 0 ? $", {t.Deaths} died" : "")}, {t.NewTiles} new tiles{(t.Winter ? ", winter" : "")}{(t.OutOfFood ? ", turned back for food" : "")}{(t.LostDays > 0 ? $", lost {t.LostDays} days" : "")}: {outcome}" +
                                 $"{(t.Found != null ? $" ({t.Found})" : "")}{(followed ? ", settlement followed" : "")}\n");
                 }
             }
 
             string summary = $"SUMMARY seed={seed} year={years} people={people} settlements={settlements} " +
                              $"firstFounding={Median(firsts)} secondFounding={Median(seconds)} racesNeverFounded={spawned.Count - firsts.Count} " +
-                             $"trips={trips} found={Share(found, trips)} lost={lost} scoutDeaths={deaths} surveys={surveys}";
+                             $"trips={trips} found={Share(found, trips)} lost={lost} scoutDeaths={deaths} surveys={surveys} shortOfFood={hungry} winterTrips={winter} daysLost={lostDays}";
             string report = $"Scouting, seed {seed}, year {years}\n{summary}\n(founding years are median years after the race spawned)\n" + body;
             string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
             Directory.CreateDirectory(dir);

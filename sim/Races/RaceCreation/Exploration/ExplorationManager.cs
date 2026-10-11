@@ -262,7 +262,9 @@ public class ExplorationManager
 
         Town home = reason == ExploreReason.Crowding ? WorstCrowding().town : SetOutFrom();
         home ??= raceManager.buildingManager.StartingTown;
-        var target = PickTarget(reason, home);
+        int workers = raceManager.aliveCharacters.Workers.Count;
+        int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
+        var target = PickTarget(reason, home, size);
         if (target == null)
         {
             // Nothing worth scouting for this need within reach: put it off for a year, so
@@ -270,8 +272,6 @@ public class ExplorationManager
             if (reason != ExploreReason.Curiosity) nextTripDay[reason] = today + raceManager.timeCounter.daysInYear;
             return;
         }
-        int workers = raceManager.aliveCharacters.Workers.Count;
-        int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
         if (expeditionManager.Send(raceManager, reason, home, target.Value, size, LastPickWasVoyage) != null) lastSentDay = today;
     }
 
@@ -293,10 +293,11 @@ public class ExplorationManager
     // at land the race could use: within MaxSettleDistance of one of its settlements (ResourceReach
     // further for a source), the nearer the better. Curiosity prefers the far unknown. With no
     // land in sight to aim for, a race with boats sails out into the unknown (VoyageTarget).
-    public (int x, int y)? PickTarget(ExploreReason reason, Town home)
+    public (int x, int y)? PickTarget(ExploreReason reason, Town home, int scouts = 2)
     {
         LastPickWasVoyage = false;
-        int range = ExpeditionManager.Range(raceManager.technology);
+        // As far as a party can go now (season, food in store).
+        int range = ExpeditionManager.TripRange(raceManager, home, false, scouts);
         var towns = raceManager.buildingManager.AllTowns;
         bool need = reason != ExploreReason.Curiosity;
         int usable = MaxSettleDistance + (reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceReach : 0);
@@ -341,7 +342,7 @@ public class ExplorationManager
         bool landInSight = best != null && !ExpeditionManager.IsWater(BlockAt(best.Value.x, best.Value.y));
         if (!landInSight)
         {
-            var voyage = VoyageTarget(home, ExpeditionManager.VoyageRange(raceManager, home));
+            var voyage = VoyageTarget(home, ExpeditionManager.TripRange(raceManager, home, true, scouts));
             if (voyage != null)
             {
                 LastPickWasVoyage = true;

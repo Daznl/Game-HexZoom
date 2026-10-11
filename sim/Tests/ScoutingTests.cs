@@ -76,4 +76,84 @@ public class ScoutingTests
         }
         finally { Debug.Sink = previous; }
     }
+
+    // ---- Reports (phase 2) ----
+
+    [Fact]
+    public void Reports_round_sizes_and_give_directions()
+    {
+        Assert.Equal("one", ScoutReports.Amount(1));
+        Assert.Equal("a few", ScoutReports.Amount(3));
+        Assert.Equal("about a dozen", ScoutReports.Amount(12));
+        Assert.Equal("a great many", ScoutReports.Amount(100));
+        Assert.Equal("east", ScoutReports.Direction(5, 0));
+        Assert.Equal("north", ScoutReports.Direction(0, -5)); // y grows southwards
+        Assert.Equal("south-west", ScoutReports.Direction(-4, 4));
+    }
+
+    // A forest shows from afar: a race that has only seen it (not walked it) knows where wood
+    // is and can found by it. Ore needs a scout on the spot.
+    [Fact]
+    public void A_forest_is_known_from_afar_but_ore_is_not()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (gameManager, _, races) = World();
+            RaceManager race = races.First();
+            var exploration = race.explorationManager;
+            Town home = race.buildingManager.StartingTown;
+            Block forest = gameManager.globalMap.Values
+                .Where(b => ResourceNeeds.Has(ExploreReason.Wood, b) && !exploration.accessibleBlocks.SeenBlocks.Contains(b.Coordinate))
+                .OrderBy(b => Distance(b.Coordinate.x, b.Coordinate.y, home.Location.x, home.Location.y)).First();
+            exploration.accessibleBlocks.SeenBlocks.Add(forest.Coordinate);
+            Assert.Contains(forest.Coordinate, exploration.KnownFor(ExploreReason.Wood));
+            Assert.DoesNotContain(forest.Coordinate, exploration.KnownFor(ExploreReason.Ore));
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    // Scouts come home with a report in words; the race keeps it, the event log has it, and a
+    // settlement founded on what they found cites it.
+    [Fact]
+    public void Scouts_file_a_report_and_a_founding_cites_it()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (gameManager, _, races) = World();
+            foreach (RaceManager r in races) { r.technology.Learn("stone_tools", 0); r.technology.Learn("mining", 0); }
+            RaceManager race = races.First(r => r.explorationManager.NeedsOre());
+            var exploration = race.explorationManager;
+            Town home = race.buildingManager.StartingTown;
+            Block seam = gameManager.globalMap.Values.Where(b => b.hasMainOre && !exploration.IsExplored(b.Coordinate.x, b.Coordinate.y))
+                .OrderBy(b => Distance(b.Coordinate.x, b.Coordinate.y, home.Location.x, home.Location.y)).First();
+
+            // A party that walked round the seam, just home.
+            var party = new Expedition { Goal = ExploreReason.Ore, Home = home, X = home.Location.x, Y = home.Location.y,
+                                         TargetX = seam.Coordinate.x, TargetY = seam.Coordinate.y, StartYear = 3 };
+            ExplorationManager.AddCircle(seam.Coordinate.x, seam.Coordinate.y, 4, party.Explored, gameManager.globalMap);
+            ExplorationManager.AddCircle(seam.Coordinate.x, seam.Coordinate.y, 6, party.Seen, gameManager.globalMap);
+            var newOre = party.Explored.Where(c => gameManager.globalMap[c].hasMainOre && !exploration.IsExplored(c.x, c.y)).ToList();
+            ScoutReport report = ScoutReports.Make(race, party, new List<GenericCoordinate>(), newOre, new List<GenericCoordinate>(), new List<GenericCoordinate>(), new List<string>());
+            Assert.StartsWith(newOre.Count == 1 ? "an ore seam" : $"{ScoutReports.Amount(newOre.Count)} ore seams", report.Text);
+            ScoutReport.Find find = report.Finds.Single();
+            Assert.Contains(newOre, c => c.x == find.X && c.y == find.Y);
+            Assert.Contains($"{Distance(find.X, find.Y, home.Location.x, home.Location.y)} tiles {ScoutReports.Direction(find.X - home.Location.x, find.Y - home.Location.y)} of {home.Name}", report.Text);
+            Assert.StartsWith("Y3 ore ", report.Short);
+
+            exploration.AddReport(report);
+            exploration.accessibleBlocks.ExploredBlocks.UnionWith(party.Explored);
+            Assert.Equal(ExploreReason.Ore, exploration.WhyFound());
+            string story = exploration.FoundingStory(ExploreReason.Ore, exploration.ResourceSite(ExploreReason.Ore));
+            Assert.Contains($"Scouts reported {report.Finds[0].Text} in Y3.", story);
+
+            // A trip that finds nothing says so.
+            var empty = ScoutReports.Make(race, new Expedition { Goal = ExploreReason.Wood, Home = home, TargetX = home.Location.x + 10, TargetY = home.Location.y },
+                new List<GenericCoordinate>(), new List<GenericCoordinate>(), new List<GenericCoordinate>(), new List<GenericCoordinate>(), new List<string>());
+            Assert.Equal("no wood to the east", empty.Text);
+            Assert.Contains("no wood", empty.Short);
+        }
+        finally { Debug.Sink = previous; }
+    }
 }

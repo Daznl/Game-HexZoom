@@ -89,6 +89,19 @@ public class ExplorationManager
     // knew no site for it (for the ScoutingMonitor).
     public List<ScoutTrip> Trips { get; } = new List<ScoutTrip>();
     public Dictionary<ExploreReason, HashSet<int>> NoSiteYears { get; } = Reasons.ToDictionary(r => r, r => new HashSet<int>());
+    // The latest scout reports, newest last (ScoutReports.Kept of them).
+    public List<ScoutReport> Reports { get; } = new List<ScoutReport>();
+
+    public void AddReport(ScoutReport report)
+    {
+        Reports.Add(report);
+        if (Reports.Count > ScoutReports.Kept) Reports.RemoveAt(0);
+    }
+
+    // Where the race knows of a source: forests show from afar (seen tiles); seams and rare
+    // stones only once a scout has been there (explored tiles).
+    public HashSet<GenericCoordinate> KnownFor(ExploreReason resource) =>
+        resource == ExploreReason.Wood ? accessibleBlocks.SeenBlocks : accessibleBlocks.ExploredBlocks;
 
     public void Initialise(RaceManager inRaceManager, GameManager inGameManager)
     {
@@ -456,7 +469,7 @@ public class ExplorationManager
                 {
                     int d = Math.Abs(dx) + Math.Abs(dy);
                     var c = new GenericCoordinate(site.x + dx, site.y + dy);
-                    if (d > ResourceReach || !accessibleBlocks.ExploredBlocks.Contains(c)) continue;
+                    if (d > ResourceReach || !KnownFor(reason).Contains(c)) continue;
                     Block b = BlockAt(c.x, c.y);
                     if (b != null && ResourceNeeds.Has(reason, b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y)) sources.Add(d);
                 }
@@ -475,7 +488,11 @@ public class ExplorationManager
             here.Add($"{Math.Abs(nearest.Location.x - site.x) + Math.Abs(nearest.Location.y - site.y)} tiles from {nearest.Name}");
 
         string because = char.ToUpperInvariant(need[0]) + need.Substring(1);
-        return $"For {what}, Y{raceManager.timeCounter.currentYear}. {because}. This site: {string.Join("; ", here)}.";
+        string story = $"For {what}, Y{raceManager.timeCounter.currentYear}. {because}. This site: {string.Join("; ", here)}.";
+        // The scout report it relied on, if scouts found what drew the race here.
+        ScoutReport.Find cited = ScoutReports.Cited(Reports, reason, site.x, site.y, out ScoutReport report);
+        if (cited != null) story += $" Scouts reported {cited.Text} in Y{report.Year}.";
+        return story;
     }
 
     public static string Reason(ExploreReason reason) => reason switch
@@ -622,7 +639,7 @@ public class ExplorationManager
     {
         if (!HasMap) return null;
         Func<Block, bool> has = b => ResourceNeeds.Has(resource, b);
-        var deposits = accessibleBlocks.ExploredBlocks
+        var deposits = KnownFor(resource)
             .Where(c => Map.TryGetValue(c, out Block b) && has(b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y))
             .ToList();
         if (deposits.Count == 0) return null;

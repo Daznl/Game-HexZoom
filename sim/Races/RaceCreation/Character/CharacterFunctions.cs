@@ -365,7 +365,23 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),
             new CounterStat("Settlements", "Known Land", V($"{exploration.accessibleBlocks.ExploredBlocks.Count} tiles", "#FFFFFF")),
             new CounterStat("Settlements", "Latest News", V(lastNews, "yellow")),
-        };
+        }.Concat(ReportRows(exploration)).ToList();
+    }
+
+    // The race's latest scout reports, newest first: a few words each, the whole report on hover.
+    private static readonly string[] ReportLabels = { "Latest", "Earlier", "Before That" };
+
+    private static IEnumerable<CounterStat> ReportRows(ExplorationManager exploration)
+    {
+        var reports = exploration.Reports;
+        for (int i = 0; i < ReportLabels.Length; i++)
+        {
+            ScoutReport r = reports.Count > i ? reports[reports.Count - 1 - i] : null;
+            yield return r == null
+                ? new CounterStat("Scout Reports", ReportLabels[i], "<color=#888888>-</color>")
+                : new CounterStat("Scout Reports", ReportLabels[i], $"<color=#FFFFFF>{r.Short}</color>",
+                                  $"Y{r.Year}, scouts from {r.Home} looking for {ExpeditionManager.Describe(r.Goal)}: {r.Text}.");
+        }
     }
 
     // How overcrowded the settlement a person lives in is (worked out monthly; 0 before then).

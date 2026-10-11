@@ -320,44 +320,43 @@ public class ExpeditionManager
     private void Arrive(RaceManager race, Expedition e)
     {
         ExplorationManager exploration = race.explorationManager;
-        var map = gameManager?.globalMap;
-        int oreBefore = exploration.KnownTiles(b => b.hasMainOre);
-        int woodBefore = exploration.KnownTiles(b => b.hasWood || b.hasBonusWood);
-        int luxuryBefore = exploration.KnownTiles(b => b.hasLuxuryResource);
-        int tilesBefore = exploration.accessibleBlocks.ExploredBlocks.Count;
-        exploration.accessibleBlocks.ExploredBlocks.UnionWith(e.Explored);
-        exploration.accessibleBlocks.SeenBlocks.UnionWith(e.Seen);
-        exploration.accessibleBlocks.SeenBlocks.UnionWith(e.Explored);
-        int newTiles = exploration.accessibleBlocks.ExploredBlocks.Count - tilesBefore;
+        var known = exploration.accessibleBlocks;
+        // What the race didn't know before: forests show from afar (seen tiles), seams, rare
+        // stones and farmland need a scout on the spot (explored tiles).
+        var newWood = e.Seen.Concat(e.Explored).Distinct()
+            .Where(c => !known.SeenBlocks.Contains(c) && BlockAt(c.x, c.y) is Block b && ResourceNeeds.Has(ExploreReason.Wood, b)).ToList();
+        var newlyExplored = e.Explored.Where(c => !known.ExploredBlocks.Contains(c)).ToList();
+        var newOre = newlyExplored.Where(c => BlockAt(c.x, c.y)?.hasMainOre == true).ToList();
+        var newGems = newlyExplored.Where(c => BlockAt(c.x, c.y)?.hasLuxuryResource == true).ToList();
+        var newFarmland = newlyExplored.Where(c => BlockAt(c.x, c.y) is Block b && !IsWater(b)
+                                                   && Terrain.Fertility(race, b) >= ScoutReports.GoodFarmland).ToList();
+        known.ExploredBlocks.UnionWith(e.Explored);
+        known.SeenBlocks.UnionWith(e.Seen);
+        known.SeenBlocks.UnionWith(e.Explored);
+        int newTiles = newlyExplored.Count;
 
-        var finds = new List<string>();
-        int ore = exploration.KnownTiles(b => b.hasMainOre) - oreBefore;
-        int wood = exploration.KnownTiles(b => b.hasWood || b.hasBonusWood) - woodBefore;
-        int luxury = exploration.KnownTiles(b => b.hasLuxuryResource) - luxuryBefore;
-        bool neededOre = exploration.NeedsOre() || e.Goal == ExploreReason.Ore;
-        if (ore > 0 && neededOre) finds.Add($"{ore} ore {(ore == 1 ? "seam" : "seams")}");
-        if (wood > 0 && e.Goal == ExploreReason.Wood) finds.Add("forest");
-        if (luxury > 0 && e.Goal == ExploreReason.Luxury) finds.Add("rare stones");
+        var met = new List<string>();
         foreach (RaceManager other in e.Met)
         {
             if (race.technology.Contacts.Contains(other)) continue;
             race.technology.MeetRace(other);
-            finds.Add($"the {other.raceProperties.RaceName}");
+            met.Add(other.raceProperties.RaceName);
             other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} were met in the wilds");
         }
+        ScoutReport report = ScoutReports.Make(race, e, newWood, newOre, newGems, newFarmland, met);
+        exploration.AddReport(report);
         string lost = e.Deaths > 0 ? $", {e.Deaths} lost" : "";
-        exploration.Log($"Scouts back from looking for {Describe(e.Goal)} after {e.Days} days{lost}: {newTiles} new tiles" +
-                        (finds.Count > 0 ? ", found " + string.Join(", ", finds) : ""));
+        exploration.Log($"Scouts back from looking for {Describe(e.Goal)} after {e.Days} days{lost}: {report.Text}");
         bool success = e.Goal switch
         {
-            ExploreReason.Ore => ore > 0,
-            ExploreReason.Wood => wood > 0,
-            ExploreReason.Luxury => luxury > 0,
+            ExploreReason.Ore => newOre.Count > 0,
+            ExploreReason.Wood => newWood.Count > 0,
+            ExploreReason.Luxury => newGems.Count > 0,
             ExploreReason.Land or ExploreReason.Crowding => exploration.PickExpansionLocation() != null,
             _ => true,
         };
         e.NewTiles = newTiles;
-        e.Found = finds.Count > 0 ? string.Join(", ", finds) : null;
+        e.Found = report.Text;
         e.Success = success;
         exploration.ExpeditionReturned(e, success);
         End(race, e, home: true);

@@ -77,6 +77,7 @@ public class ScoutingMonitor
                 }
                 foreach (var (reason, set) in exploration.NoSiteYears.Where(kv => kv.Value.Count > 0))
                     body.Append($"    wanted a settlement for {ExpeditionManager.Describe(reason)} but knew no site: {set.Count} years ({Span(set)})\n");
+                foreach (Town town in founded) body.Append($"    founded {town.Name}: {town.FoundingStory}\n");
                 foreach (string line in Reports(race)) body.Append($"    report: {line}\n");
                 foreach (ScoutTrip t in list)
                 {
@@ -105,8 +106,9 @@ public class ScoutingMonitor
         }
     }
 
-    // The race's scout reports, when it keeps them (none before reports exist).
-    private static IEnumerable<string> Reports(RaceManager race) => Enumerable.Empty<string>();
+    // The race's latest scout reports.
+    private static IEnumerable<string> Reports(RaceManager race) =>
+        race.explorationManager.Reports.Select(r => $"Y{r.Year} from {r.Home}, {ExpeditionManager.Describe(r.Goal)}: {r.Text}  [{r.Short}]");
 
     private static string Share(int part, int all) => all == 0 ? "-" : $"{100.0 * part / all:0}%";
 

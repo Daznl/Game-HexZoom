@@ -142,6 +142,7 @@ settlements are all races together; founding years are the median years after sp
 |---|---|---|---|---|---|
 | 0 baseline | 10189, 9202, 8125, 6371, 18400, 4781 | 42, 36, 47, 30, 72, 21 | 59, 81, 69, 57, 57, 101 | 266-274 a seed (78-98 %) | 27-40 |
 | 1 useful targets | 10189, 10827, 9365, 7571, 18515, 4470 | 42, 44, 38, 34, 77, 23 | 59, 68, 64, 61, 57, 73 | 249-277 (87-98 %) | 28-45 |
+| 2 reports, forests from afar | 10258, 10998, 7487, 7571, 19875, 4470 | 46, 48, 41, 34, 82, 23 | 40, 68, 84, 61, 57, 73 | 249-277 (85-99 %) | 20-35 |
 
 Phase 0 (the monitor) leaves runs byte-identical. It shows that **88 % of trips are curiosity**;
 need trips are only for ore (52), wood (69) and rare stones (67) over six seeds, and there are
@@ -152,3 +153,8 @@ Phase 1: seed 1 is unchanged (no race there made a need trip). Seeds 2-4 +18, +1
 +1 %, seed 6 -6 %. Need trips went from 188 to 105 over six seeds and from 37 to 24 tiles out on
 average; most still find nothing, because they look for ore or wood the land near home doesn't
 have.
+
+Phase 2: against phase 1, seeds 1, 2, 5 +1, +2, +7 %, seeds 4 and 6 unchanged (no race there
+needed wood it could only see), seed 3 -20 % (its first foundings came later; single runs swing
+about 20 %). Wood trips no longer "find" a forest the race could already see, so all 57 wood trips
+over six seeds came home empty-handed: the forests they would have found were known from afar.

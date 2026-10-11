@@ -7,11 +7,14 @@ public class CounterStat
     public string Section { get; }
     public string Label { get; }
     public string Value { get; }
+    // Shown on hover, for values cut short in the table (null for none).
+    public string Tooltip { get; }
 
-    public CounterStat(string section, string label, string value)
+    public CounterStat(string section, string label, string value, string tooltip = null)
     {
         Section = section;
         Label = label;
         Value = value;
+        Tooltip = tooltip;
     }
 }

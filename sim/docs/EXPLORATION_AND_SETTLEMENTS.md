@@ -29,6 +29,24 @@ settlements, `diagnostics/settlement-sites-seed<N>.txt`).
 - Every settlement keeps its surroundings explored: 5, 5, 6, 7, 8 tiles by tier.
 - Gatherers only work explored tiles, and settlements are only founded on explored tiles.
 - What scouts find joins the map only when someone gets home.
+- **Forests show from afar:** a race knows of wood on tiles it has only *seen*, so it can found a
+  settlement by a forest it has looked at but never walked into (the site itself must still be
+  explored land). Ore seams and rare stones need a scout on the spot (explored tiles).
+
+## Scout reports (`ScoutReports.cs`)
+
+Each party that gets home files a report in words, not exact counts: what it went for and what
+it found, roughly where ("a forest of about a dozen tiles 9 tiles east of Vorilstead", "a few ore
+seams 16 tiles south-west of Toramere", "good farmland (several fields) ...", "met the Dalia"),
+or what it didn't ("no wood to the east"). Sizes are rounded: one, a few, several, about a dozen,
+dozens, a great many. A report lists forests the race had never seen and seams, rare stones and
+good farmland (fertility 0.85+ for the race) it had never explored.
+
+- The race keeps its last 12 reports. The **Scout Reports** section of the Races tab shows the
+  latest three in a few words ("Y70 forest 9E"), the whole report on hover; the report is also the
+  event log line ("Scouts back from looking for wood after 30 days: ...").
+- A founding note cites the latest report of a find of the kind it was founded for within 8 tiles
+  of the site: "... Scouts reported a forest of several tiles 12 tiles north of Ashford in Y70."
 
 ## Scouts
 

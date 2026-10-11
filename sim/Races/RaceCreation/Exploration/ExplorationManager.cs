@@ -62,8 +62,6 @@ public class ExplorationManager
     public const int MinNewTilesForTown = 10;
     public const int MinTownSpacing = 4;
     public const int NearDistance = 12, NearDistanceWithRoads = 20, MaxSettleDistance = 30;
-    public const int FoundingLabour = 2000;
-    public const int FoundingWood = 100;
     public const int ResourceReach = 3;
     // Site score per free source of a material in walking reach, times how short the race is of it.
     public const float NeedWeight = 8f;
@@ -475,12 +473,10 @@ public class ExplorationManager
         bool surveyed = surveyDay != null && today - surveyDay.Value <= SurveyValidDays;
         if (!surveyed && !FullyExplored(site) && SendSurvey(reason.Value, site)) return;
 
-        // The settlers take wood for their first shelters, as much as can be spared (they don't
-        // wait for it: a race short of wood is often the one that most needs a new settlement).
+        // The site is built like a building: builders travel there and porters carry its wood and
+        // food from the nearest settlements (Founding).
         string story = FoundingStory(reason.Value, site) + Compared(site, shortlist, surveyed ? surveyYear : (int?)null);
         surveyDay = null;
-        ref ResourceStruct store = ref race.buildingManager.StartingTown.Store;
-        store.Wood -= Math.Min(FoundingWood, Math.Max(0, store.Wood));
         race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value), story);
         constructingNewTown = true;
     }
@@ -951,7 +947,7 @@ public class ExplorationManager
         return best;
     }
 
-    public void TownFounded(Town town)
+    public void TownFounded(Town town, TownConstruction site = null)
     {
         SettlementsFounded++;
         ExploreAround(town.Location.x, town.Location.y, Settlements.Tier(town).KnownRadius);
@@ -963,6 +959,7 @@ public class ExplorationManager
             "crowding" => "for room",
             _ => "for farmland",
         };
-        Log($"Founded {town.Name}, a camp, {why}");
+        string built = site?.StartDay == null ? "" : $", after {raceManager.timeCounter.totalDays - site.StartDay} days of building ({site.RunsSent} {(site.RunsSent == 1 ? "load" : "loads")} carried there)";
+        Log($"Founded {town.Name}, a camp, {why}{built}");
     }
 }

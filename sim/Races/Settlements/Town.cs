@@ -77,6 +77,7 @@ public class Town
     }
 }
 
+// A settlement being founded, built on its site like a building (see Founding).
 public class TownConstruction
 {
     public int totalToConstruct;
@@ -84,6 +85,18 @@ public class TownConstruction
     public List<Job> jobs;
     public Vector2Int location;
     public Town town;
+    // Wood and food carried to the site and not yet used; what the work has used; all delivered.
+    public ResourceStruct Stock;
+    public Dictionary<string, int> Paid = new Dictionary<string, int>();
+    public Dictionary<string, int> Delivered = new Dictionary<string, int>();
+    // The day each builder on the site's jobs gets there (they work from then on).
+    public Dictionary<Character, int> Arrivals = new Dictionary<Character, int>();
+    public int BuildersOnSite, BuildersOnTheWay, RunsSent;
+    public bool WaitingForMaterials;
+    public int? StartDay, LastWorkDay;
+    // Finished (the settlement stands), or given up.
+    public bool Built, Abandoned;
+
     public TownConstruction(int inTotalToConstruct, Vector2Int inLocation, Town inTown)
     {
         totalToConstruct = inTotalToConstruct;

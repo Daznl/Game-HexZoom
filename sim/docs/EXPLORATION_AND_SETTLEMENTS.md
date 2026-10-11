@@ -179,9 +179,9 @@ survey. The founding note ends with what was compared: "Chosen over 2 other site
 of Toramere; 6 tiles south of Toramere) after a survey in Y54." A lost survey party still counts:
 the race founds on what it knew.
 
-One settlement is built at a time. Founding costs 2,000 builder labour and up to 100 wood (the
-settlers take what can be spared and don't wait). New houses go to the settlement with most room
-for its tier.
+One settlement is built at a time. It is built on its site like a building (`FOUNDING.md`):
+2,000 builder labour, 100 wood and 300 food, and the builders and the goods all travel there.
+New houses go to the settlement with most room for its tier.
 
 ## Choosing where to settle
 

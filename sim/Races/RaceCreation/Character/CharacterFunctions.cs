@@ -355,6 +355,8 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Civic Buildings", V(towns.Sum(t => t.Works.Count(b => b.Function == Building.BuildingFunction.Civic)), "#FFFFFF")),
             new CounterStat("Settlements", "Being Built", V(string.Join(", ", HousingPlanner.Sites(race).Where(s => !s.building.Definition.IsHouse)
                                                                   .GroupBy(s => s.building.Definition.Name).Take(3).Select(g => g.Count() == 1 ? g.Key : $"{g.Key} x{g.Count()}")) is { Length: > 0 } b ? b : "-", "#FFFFFF")),
+            // A settlement being founded: how far along, what has arrived, who is there.
+            new CounterStat("Settlements", "Founding", V(race.buildingManager.StartingTown.townConstructionInProgress.FirstOrDefault() is TownConstruction site ? Founding.Describe(race, site) : "-", "#FFFFFF")),
             new CounterStat("Settlements", "Food Lost", V($"{1f - race.crowdingFoodFactor:P0} to crowding", race.crowdingFoodFactor < 0.99f ? "red" : "lime")),
             // Each settlement keeps its own store and goes hungry on its own.
             new CounterStat("Settlements", "Hungry", hungry.Count == 0 ? V("none", "lime") : V(string.Join(", ", hungry.Take(3).Select(t => t.Name)) + (hungry.Count > 3 ? $" +{hungry.Count - 3}" : ""), "red")),

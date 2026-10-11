@@ -9,6 +9,9 @@ public class BuildingManager
     public Town StartingTown;
 
     public List<Town> Expansion { get; set; } = new List<Town>();
+    // Porters on their way to (or back from) a settlement being founded.
+    public List<SupplyRun> SupplyRuns { get; } = new List<SupplyRun>();
+    public int FoundingsGivenUp { get; private set; }
 
     // The starting town and every expansion town (a snapshot, safe to iterate while towns are added).
     public List<Town> AllTowns => new List<Town> { StartingTown }.Concat(Expansion).ToList();
@@ -51,11 +54,11 @@ public class BuildingManager
             FoundingStory = story,
         };
 
-        TownConstruction newConstruction = new TownConstruction(ExplorationManager.FoundingLabour, townLocation, newTown);
+        TownConstruction newConstruction = new TownConstruction(Founding.Labour, townLocation, newTown) { StartDay = raceManager.timeCounter.totalDays };
         StartingTown.townConstructionInProgress.Add(newConstruction);
         Debug.Log($"Adding town construction: {newConstruction}");
 
-        CreateNewTownJob(newConstruction, raceManager, 10, 10);
+        CreateNewTownJob(newConstruction, raceManager, 10, Founding.BuilderPriority);
     }
 
     public void CreateNewTownJob(TownConstruction newConstruction, RaceManager raceManager, int numberOfJobs, int jobPriority)
@@ -101,44 +104,24 @@ public class BuildingManager
             CompleteConstruction(raceManager, completedConstruction, town);
         }
 
-        List<TownConstruction> completedTownConstruction = new List<TownConstruction>();
-
-        // Iterate through each construction in progress
-        foreach (TownConstruction construction in town.townConstructionInProgress)
+        // Settlements being founded: builders travel there and build with what porters bring.
+        foreach (TownConstruction construction in town.townConstructionInProgress.ToList())
         {
-            int todaysConstructionProgress = 0; // Reset progress for each construction
-
-            // Iterate through each job within the construction
-            foreach (Job job in construction.jobs)
-            {
-                //Debug.Log("foreach (Job job in construction.jobs)");
-                if (raceManager.jobManager.activeJobs.Contains(job))
-                {
-                    //Debug.Log("if (raceManager.jobManager.activeJobs.Contains(job))");
-                    int workerStamina = raceManager.raceProperties.Stamina; // Assuming this is a fixed value per worker per day
-                    todaysConstructionProgress += workerStamina; // Adjust as necessary for actual progress calculation
-                }
-                else
-                {
-                    //Debug.Log($"No job found for with ResourceType=Builder");
-                }
-            }
-
-            construction.progress += todaysConstructionProgress;
-
-            // Mark construction for completion if done
-            if (construction.progress >= construction.totalToConstruct)
-            {
-                completedTownConstruction.Add(construction);
-                Debug.Log($"Town Construction completed. Total progress={construction.progress}");
-            }
+            Founding.Day(raceManager, construction);
+            if (construction.progress >= construction.totalToConstruct) CompleteTownConstruction(raceManager, construction);
+            else if (Founding.GivenUp(raceManager, construction)) AbandonTownConstruction(raceManager, construction);
         }
+    }
 
-        // Process completed constructions
-        foreach (TownConstruction completedConstruction in completedTownConstruction)
-        {
-            CompleteTownConstruction(raceManager, completedConstruction);
-        }
+    // A founding nobody could work on for years is given up, so the race can choose another site.
+    public void AbandonTownConstruction(RaceManager raceManager, TownConstruction townConstruction)
+    {
+        townConstruction.Abandoned = true;
+        FoundingsGivenUp++;
+        foreach (Job job in townConstruction.jobs) raceManager.jobManager.RemoveJob(raceManager, job);
+        StartingTown.townConstructionInProgress.Remove(townConstruction);
+        raceManager.explorationManager.constructingNewTown = false;
+        raceManager.explorationManager.Log($"Gave up founding {townConstruction.town.Name}: no work done on it for {Founding.AbandonDays / 360} years");
     }
 
     // Materials are paid in step with the work: reaching progress p of a building costing C over
@@ -191,10 +174,15 @@ public class BuildingManager
         Debug.Log("Town Construction complete");
 
         Expansion.Add(townConstruction.town);
-        // The capital, which sent the settlers and their wood, hands it a purse.
+        townConstruction.Built = true;
+        // What the porters brought and the builders didn't use is the new settlement's first store.
+        townConstruction.town.Store.Wood += System.Math.Max(0, townConstruction.Stock.Wood);
+        townConstruction.town.Store.Food += System.Math.Max(0, townConstruction.Stock.Food);
+        townConstruction.Stock = default;
+        // The capital hands it a purse.
         Wealth.Found(StartingTown, townConstruction.town);
         townConstruction.town.FoundedYear = raceManager.timeCounter.currentYear;
-        raceManager.explorationManager.TownFounded(townConstruction.town);
+        raceManager.explorationManager.TownFounded(townConstruction.town, townConstruction);
 
         // The new town opens up the land around it for gathering.
         raceManager.jobManager.CreateJobsAround(raceManager, townConstruction.town.Location.x, townConstruction.town.Location.y, townConstruction.town);

@@ -280,6 +280,7 @@ public class RaceManager
         // The counters are refreshed monthly (12 times a second at normal speed); rebuilding
         // them every day was a quarter of the simulation's time in big races.
 
+        Founding.UpdateRuns(this);
         foreach (Town town in buildingManager.AllTowns) buildingManager.ProgressBuilding(this, town);
     }
 }

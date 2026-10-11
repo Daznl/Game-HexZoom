@@ -128,7 +128,7 @@ public class IslandMonitor
                 var ex = race.explorationManager;
                 sb.Append($"{race.raceProperties.RaceName} ({land.Count} tiles of home land, {census.Values.Sum()} people):\n  ");
                 sb.Append(string.Join(", ", race.buildingManager.AllTowns.Select(t =>
-                    $"{t.Name} Y{t.FoundedYear} {t.FoundedFor ?? "first"} {census.GetValueOrDefault(t)}")));
+                    $"{t.Name} Y{t.FoundedYear} {t.FoundedFor ?? "first"} {census.GetValueOrDefault(t)}{(land.Contains((t.Location.x, t.Location.y)) ? "" : ex.BesideWater(t.Location.x, t.Location.y) ? " (overseas, shore)" : " (overseas, inland)")}")));
                 var voyages = ex.Trips.Where(t => t.Voyage).ToList();
                 sb.Append($"\n  voyages {voyages.Count} ({voyages.Count(v => v.Success)} succeeded, {voyages.Count(v => v.OutOfFood)} turned back for food, {voyages.Count(v => v.Lost)} lost, furthest {(voyages.Count == 0 ? 0 : voyages.Max(v => v.Distance))} tiles)");
                 var noSite = ex.NoSiteYears.Where(kv => kv.Value.Count > 0).Select(kv => $"{kv.Key} {kv.Value.Count}y (from Y{kv.Value.Min()})");

@@ -38,7 +38,7 @@ sea. The voyages were the problem:
 - **Going back:** with no unexplored land in sight, the next voyage sails for the nearest landfall
   not yet landed on, packed for that distance + 5 tiles, whatever its usual range, if its
   settlement can spare the food.
-- **Settling:** once scouts set foot on it, the race may settle within 30 tiles of the landing.
+- **Settling:** once scouts set foot on it, the race may found a settlement **on the shore** (beside water) within 30 tiles of the landing, the nearer the shortest known crossing the better (-1 a tile beyond it); it spreads inland from that settlement later, as on its own land. The owner: settlers coming by boat set up a landing zone, they don't carry their goods 30 tiles inland.
   Across water from its own settlements only with Rafts & Canoes (before, a narrow strait didn't
   need boats). A race from an island (2,000 tiles or fewer) whose farmland is full, or that has no
   wood or ore, gives sites across the sea +10 instead of the distance penalty (Gemini's fix C).
@@ -65,7 +65,9 @@ sea. The voyages were the problem:
 
 Off the home island: 1 -> 37 settlements, 1 -> 9 of the 15 races. Island races' settlements all
 together: 161 -> 162 (they spread rather than grow). Mainland races now also land on islands they
-sight (seed 1: Pellanor landed on 4).
+sight (seed 1: Pellanor landed on 4). With the first settlement on new land kept to the shore
+(added after this table): 33 off the home island, 7 of 15 races; every race's first settlement
+across the sea is on the shore, and the later ones spread inland from it.
 
 Single runs swing a lot (seed 1 run twice during the work: Elizabeth 6 off, then 0, as every
 random roll after the first change differs). Not measured yet: population over 12 seeds.

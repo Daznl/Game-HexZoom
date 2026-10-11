@@ -754,10 +754,41 @@ public class ExplorationManager
                                   && Math.Abs(l.LandingX - c.x) + Math.Abs(l.LandingY - c.y) <= MaxSettleDistance);
     }
 
+    // Whether the race has a settlement on the landmass (x, y) is on.
+    public bool OnOurLand(int x, int y)
+    {
+        int id = LandmassAt(x, y);
+        return id >= 0 && raceManager.buildingManager.AllTowns.Any(t => LandmassAt(t.Location.x, t.Location.y) == id);
+    }
+
+    // A tile with water beside it (side or corner): settlers coming by boat land there, and a
+    // settlement there can have a landing (Settlements.IsCoastal).
+    public bool BesideWater(int x, int y)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if ((dx != 0 || dy != 0) && Map.TryGetValue(new GenericCoordinate(x + dx, y + dy), out Block b) && ExpeditionManager.IsWater(b)) return true;
+            }
+        }
+        return false;
+    }
+
+    // The shortest crossing the race knows to the landmass (x, y) is on: the nearest its scouts
+    // sighted it from a settlement (null: none sighted).
+    private int? Crossing(int x, int y)
+    {
+        int id = LandmassAt(x, y);
+        var known = Landfalls.Where(l => l.Landmass == id).ToList();
+        return known.Count == 0 ? null : known.Min(l => l.Distance);
+    }
+
     // Whether a tile is a legal place for a settlement: explored land, not too close to any
     // settlement (ours or another race's), within MaxSettleDistance of one of ours (across water
     // only once the race has boats), or of where the race's scouts landed on a landmass across
-    // the sea.
+    // the sea. On a landmass where the race has no settlement yet, the first one is a landing
+    // place on the shore: settlers come by boat and don't carry their goods far inland.
     public bool CanSettle(GenericCoordinate c, Block block, List<Town> towns, List<Town> others, out int nearest)
     {
         nearest = int.MaxValue;
@@ -773,7 +804,12 @@ public class ExplorationManager
             nearest = Math.Min(nearest, d);
             if (d <= MaxSettleDistance && (boats || !HasMap || SameLandmass(t, c.x, c.y))) inReach = true;
         }
-        if (!inReach && !(HasMap && NearLanding(c))) return false;
+        if (HasMap && !OnOurLand(c.x, c.y))
+        {
+            if (!BesideWater(c.x, c.y)) return false;
+            if (!inReach && !NearLanding(c)) return false;
+        }
+        else if (!inReach) return false;
         foreach (Town t in others)
         {
             if (Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y) < MinTownSpacing) return false;
@@ -795,12 +831,16 @@ public class ExplorationManager
         float score = value + NeedBonus(c);
         if (Near(c.x, c.y, 1, b => b.isRiver || b.isCoast || b.isLake)) score += 5f;
         score += Terrain.Liking(raceManager.raceProperties.LandPreference, block.blockType) / 5f;
-        // An island race with its island full (or no wood or ore on it) looks across the sea.
+        // An island race with its island full (or no wood or ore on it) looks across the sea; its
+        // first settlement there loses a point a tile beyond the shortest crossing it knows, so
+        // the settlers land where the sea is narrowest.
         bool overseasWelcome = IsOverseas(c.x, c.y)
                                && Landmasses.SizeOf(Map, raceManager.spawnPoint.x, raceManager.spawnPoint.y) <= IslandSize
                                && (FoodLandTaken() >= LandFullShare || NeedsWood() || NeedsOre());
+        int far = nearest - NearLimit();
+        if (overseasWelcome && !OnOurLand(c.x, c.y)) far = nearest - (Crossing(c.x, c.y) ?? nearest);
+        score -= Math.Max(0, far);
         if (overseasWelcome) score += OverseasBonus;
-        else score -= Math.Max(0, nearest - NearLimit());
         return score;
     }
 

@@ -149,26 +149,34 @@ public class SailingTests
         var towns = islanders.buildingManager.AllTowns;
         var others = new List<Town>();
 
-        // Land across the sea, out of settling range of the race's settlements.
-        Block land = Overseas(gameManager, exploration, home)
+        // A shore across the sea, out of settling range of the race's settlements.
+        bool Free(Block b) => !JobManager.ClaimedByOther(islanders, b.Coordinate.x, b.Coordinate.y);
+        Block shore = Overseas(gameManager, exploration, home)
             .First(b => towns.All(t => Distance(t, b.Coordinate.x, b.Coordinate.y) > ExplorationManager.MaxSettleDistance)
-                        && !JobManager.ClaimedByOther(islanders, b.Coordinate.x, b.Coordinate.y));
-        exploration.ExploreAround(land.Coordinate.x, land.Coordinate.y, 3);
-        Assert.False(exploration.CanSettle(land.Coordinate, land, towns, others, out _));
+                        && exploration.BesideWater(b.Coordinate.x, b.Coordinate.y) && Free(b));
+        exploration.ExploreAround(shore.Coordinate.x, shore.Coordinate.y, 6);
+        Assert.False(exploration.CanSettle(shore.Coordinate, shore, towns, others, out _));
 
         // Scouts land there.
         var voyage = new Expedition { Home = home, Voyage = true };
-        ExplorationManager.AddCircle(land.Coordinate.x, land.Coordinate.y, 3, voyage.Explored, gameManager.globalMap);
+        ExplorationManager.AddCircle(shore.Coordinate.x, shore.Coordinate.y, 6, voyage.Explored, gameManager.globalMap);
         exploration.NoteLandfalls(voyage);
         Assert.NotNull(Assert.Single(exploration.Landfalls).YearLanded);
-        Assert.True(exploration.CanSettle(land.Coordinate, land, towns, others, out _));
+        Assert.True(exploration.CanSettle(shore.Coordinate, shore, towns, others, out _));
+        // Not inland: the first settlement on new land is on the shore.
+        Block inland = exploration.accessibleBlocks.ExploredBlocks.Select(c => exploration.BlockAt(c.x, c.y))
+            .FirstOrDefault(b => b != null && !ExpeditionManager.IsWater(b) && b.blockType != Blocktype.Peak && Free(b)
+                                 && exploration.IsOverseas(b.Coordinate.x, b.Coordinate.y)
+                                 && !exploration.BesideWater(b.Coordinate.x, b.Coordinate.y));
+        if (inland != null) Assert.False(exploration.CanSettle(inland.Coordinate, inland, towns, others, out _));
 
-        // Once the island is full of farmers, the race settles across the sea.
+        // Once the island is full of farmers, the race settles across the sea, on the shore.
         foreach (Job j in islanders.jobManager.Jobs.Where(j => j.ResourceType == GameResource.MainFood))
             j.AssignedCharacter = new Character(islanders, null, null, islanders.timeCounter);
         Assert.True(exploration.FoodLandTaken() >= ExplorationManager.LandFullShare);
         var site = exploration.PickExpansionLocation();
         Assert.NotNull(site);
         Assert.True(exploration.IsOverseas(site.x, site.y));
+        Assert.True(exploration.BesideWater(site.x, site.y));
     }
 }

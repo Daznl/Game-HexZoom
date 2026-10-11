@@ -83,7 +83,7 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   the west"). With no unexplored land in sight, the next voyage sails straight back to the
   nearest landfall not yet landed on, packed for that distance and 5 tiles more to look round
   (`LandfallTarget`, `LandfallMargin`), whatever its usual range, if its settlement can spare the
-  food. Once scouts set foot on it, the race may settle within 30 tiles of where they landed.
+  food. Once scouts set foot on it, the race may found a landing settlement on its shore within 30 tiles of where they landed.
 - **Where need trips aim** (`PickTarget`): trips for a need (farmland, crowding, ore, wood, rare
   stones) only aim at land the race could use, within 30 tiles (`MaxSettleDistance`) of one of
   its settlements, 33 for a source; nearer targets score higher (-0.12 a tile from home), so the
@@ -188,7 +188,11 @@ for its tier.
 A **site** is an explored land tile (not a peak) that no other race works, at least 4 tiles from
 every settlement (any race's) and within reach (`CanSettle`): at most 30 tiles from one of the
 race's settlements on the same landmass (across water too once it has Rafts & Canoes), or at most
-30 from where its scouts landed on land across the sea (see "Land across the sea"). Its score:
+30 from where its scouts landed on land across the sea (see "Land across the sea"). The first
+settlement on a landmass where the race has none is a landing place: beside water (a tile with
+water at a side or corner), never inland; the race spreads inland from it later. An island race
+looking across the sea scores its landing places -1 a tile beyond the shortest crossing it knows
+(instead of beyond 12), so it lands where the sea is narrowest. Its score:
 
 - **Land:** `JobManager.SiteValue`, the fertility for this race of every free tile in walking
   reach (water 0.5 for fishing). A farmland site must be worth 10 flat tiles.

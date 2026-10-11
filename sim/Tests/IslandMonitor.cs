@@ -118,6 +118,22 @@ public class IslandMonitor
                 sb.Append($"{race.raceProperties.RaceName,-12} | {land.Count,9} | {WaterToOtherLand(map, land),19} ({WaterToOtherLand(map, land, true),3}) | {Year("rafts"),5} {Year("sailing"),7} {Year("navigation"),4} | " +
                           $"{race.buildingManager.AllTowns.Count,2} ({townsOff} off) | {ex.accessibleBlocks.ExploredBlocks.Count,5} | {ex.ExpeditionsSent,5} ({ex.ExpeditionsLost}) | {race.technology.Contacts.Count}\n");
             }
+
+            // Each race's settlements: when and why founded, and its people; its sea voyages; the
+            // years it wanted a settlement but knew no site, by reason.
+            sb.Append("\nSettlements (year founded, why, people now), voyages, years with no site:\n");
+            foreach (var (race, land) in homes)
+            {
+                var census = Settlements.Census(race);
+                var ex = race.explorationManager;
+                sb.Append($"{race.raceProperties.RaceName} ({land.Count} tiles of home land, {census.Values.Sum()} people):\n  ");
+                sb.Append(string.Join(", ", race.buildingManager.AllTowns.Select(t =>
+                    $"{t.Name} Y{t.FoundedYear} {t.FoundedFor ?? "first"} {census.GetValueOrDefault(t)}")));
+                var voyages = ex.Trips.Where(t => t.Voyage).ToList();
+                sb.Append($"\n  voyages {voyages.Count} ({voyages.Count(v => v.Success)} found land, {voyages.Count(v => v.Lost)} lost)");
+                var noSite = ex.NoSiteYears.Where(kv => kv.Value.Count > 0).Select(kv => $"{kv.Key} {kv.Value.Count}y (from Y{kv.Value.Min()})");
+                sb.Append($"; no site: {(noSite.Any() ? string.Join(", ", noSite) : "-")}\n");
+            }
         }
         finally { Debug.Sink = previousSink; }
 

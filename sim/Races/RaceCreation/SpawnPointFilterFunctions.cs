@@ -86,6 +86,8 @@ public class SpawnPointFilterFunctions
         Blocktype.DryLand => scores.DryLand,
         Blocktype.Swamp => scores.Swamp,
         Blocktype.Swamplowland => scores.Swamplowland,
+        // Snow farms very poorly: a race likes starting on it as much as on a peak.
+        Blocktype.Snow => scores.Peak,
         _ => 0,
     };
 

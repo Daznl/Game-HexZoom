@@ -137,7 +137,7 @@ public class ExpeditionManager
 
     public static bool IsHigh(Block block) =>
         block != null && (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland
-                          || block.blockType == Blocktype.Mountain || block.blockType == Blocktype.Peak);
+                          || block.blockType == Blocktype.Mountain || block.blockType == Blocktype.Peak || block.blockType == Blocktype.Snow);
 
     // How much slower than open land a tile is to cross.
     public static float TerrainSlowness(Block block)
@@ -145,7 +145,7 @@ public class ExpeditionManager
         if (block == null) return 1f;
         switch (block.blockType)
         {
-            case Blocktype.Mountain: case Blocktype.Peak: return 3f;
+            case Blocktype.Mountain: case Blocktype.Peak: case Blocktype.Snow: return 3f;
             case Blocktype.Hill: case Blocktype.Highland: case Blocktype.Swamp: case Blocktype.Swamplowland: return 2f;
         }
         return block.hasWood || block.hasBonusWood ? 1.5f : 1f;
@@ -157,7 +157,7 @@ public class ExpeditionManager
         if (block == null) return 1f;
         switch (block.blockType)
         {
-            case Blocktype.Mountain: case Blocktype.Peak: return 3f;
+            case Blocktype.Mountain: case Blocktype.Peak: case Blocktype.Snow: return 3f;
             case Blocktype.Swamp: case Blocktype.Swamplowland: case Blocktype.DryLand: case Blocktype.Sand: return 2f;
         }
         return IsWater(block) ? 1.5f : 1f;
@@ -271,7 +271,7 @@ public class ExpeditionManager
     {
         if (block == null || tech?.Knows("trails") == true || IsWater(block)) return false;
         return block.hasWood || block.hasBonusWood || block.blockType is Blocktype.Swamp or Blocktype.Swamplowland
-               or Blocktype.Mountain or Blocktype.Peak;
+               or Blocktype.Mountain or Blocktype.Peak or Blocktype.Snow;
     }
 
     // ---- Daily ----

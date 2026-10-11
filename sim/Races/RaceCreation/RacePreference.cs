@@ -36,7 +36,8 @@ public class RacePreference
                 { MapData.Blocktype.Highland, 20 },
                 { MapData.Blocktype.Hill, 10 },
                 { MapData.Blocktype.Mountain, 10 },
-                { MapData.Blocktype.Peak, 5 }
+                { MapData.Blocktype.Peak, 5 },
+                { MapData.Blocktype.Snow, 5 }
             }
         },
         {
@@ -45,7 +46,8 @@ public class RacePreference
             {
                 { MapData.Blocktype.Highland, 5 },
                 { MapData.Blocktype.Mountain, 20 },
-                { MapData.Blocktype.Peak, 30 }
+                { MapData.Blocktype.Peak, 30 },
+                { MapData.Blocktype.Snow, 20 }
             }
         },
         {

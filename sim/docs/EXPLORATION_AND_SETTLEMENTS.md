@@ -191,13 +191,17 @@ every settlement (any race's) and at most 30 from the race's nearest. Its score:
 A food tile gives its harvest times its fertility; fish and herds are unchanged (herds already
 depend on terrain).
 
-| Terrain | Lowland, Land | Hill, lowland swamp | Highland | Dry land | Swamp | Sand | Mountain | Peak |
+| Terrain | Lowland, Land | Hill, lowland swamp | Highland | Dry land | Swamp | Sand | Mountain | Peak, Snow |
 |---|---|---|---|---|---|---|---|---|
 | Fertility | 1 | 0.7 | 0.55 | 0.5 | 0.4 | 0.35 | 0.25 | 0.1 |
 
 River land +0.15. A race farms its own land: its liking for a terrain (`RacePreference`) lifts
 that terrain to at least 1 (liking 20+), 0.85 (10+) or 0.6 (5+). Mountain folk farm mountains as
 well as plains, desert races dry land and sand, swamp races both swamps.
+
+**Snow** (only round the peaks of Mountain-biome territories) is mountain everywhere else: slow and
+dangerous to cross (x3), high ground, a place to get lost without Trails, no pasture. Mountain folk
+like it as much as mountains (20, so they farm it at 1), highland folk as little as peaks (5).
 
 ## Settlement tiers
 

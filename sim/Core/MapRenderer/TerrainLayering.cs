@@ -13,7 +13,7 @@ public static class TerrainLayering
     public static readonly Blocktype[] Layers =
     {
         Blocktype.Sand, Blocktype.Swamplowland, Blocktype.Lowland, Blocktype.Swamp, Blocktype.DryLand,
-        Blocktype.Land, Blocktype.Hill, Blocktype.Highland, Blocktype.Mountain, Blocktype.Peak,
+        Blocktype.Land, Blocktype.Hill, Blocktype.Highland, Blocktype.Mountain, Blocktype.Snow, Blocktype.Peak,
     };
 
     // The terrain each one sits on. Sand sits on water and is under all land, so its edge is the coast.
@@ -27,7 +27,10 @@ public static class TerrainLayering
         { Blocktype.Hill, Blocktype.Land },
         { Blocktype.Highland, Blocktype.Hill },
         { Blocktype.Mountain, Blocktype.Highland },
-        { Blocktype.Peak, Blocktype.Mountain },
+        { Blocktype.Snow, Blocktype.Mountain },
+        // Peaks sit on snow, so a peak in a snowfield has no bare rock round it (elsewhere it gets a
+        // thin snowy fringe).
+        { Blocktype.Peak, Blocktype.Snow },
     };
 
     public static bool IsWater(Blocktype type) =>
@@ -49,6 +52,19 @@ public static class TerrainLayering
     // 0 means nothing to draw, 15 the layer's full tile.
     public static int CornerCode(Blocktype layer, Blocktype nw, Blocktype ne, Blocktype sw, Blocktype se) =>
         (OnChain(nw, layer) ? 8 : 0) + (OnChain(ne, layer) ? 4 : 0) + (OnChain(sw, layer) ? 2 : 0) + (OnChain(se, layer) ? 1 : 0);
+
+    // Ids of the territories with the Mountain biome; their mountains and highlands get snowy
+    // symbols on the map.
+    public static HashSet<int> MountainBiomeTerritories(World world)
+    {
+        var ids = new HashSet<int>();
+        if (world?.territory == null) return ids;
+        foreach (Territory t in world.territory)
+        {
+            if (t != null && t.biome == "Mountain") ids.Add(t.id);
+        }
+        return ids;
+    }
 
     // Water depth at a cell centre for the water shader: 0 deep, 1 water, 2 shallow, 3 land.
     public static float WaterDepth(Blocktype type)

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Xunit;
 using static MapData;
 
@@ -48,6 +49,44 @@ public class MapArtTests
         Assert.Equal(8 + 4 + 1, TerrainLayering.CornerCode(Blocktype.Land, nw, ne, sw, se));
         Assert.Equal(8, TerrainLayering.CornerCode(Blocktype.Hill, nw, ne, sw, se));
         Assert.Equal(0, TerrainLayering.CornerCode(Blocktype.Highland, nw, ne, sw, se));
+    }
+
+    [Fact]
+    public void SnowSitsOnMountainAndPeaksOnSnow()
+    {
+        Assert.True(TerrainLayering.OnChain(Blocktype.Snow, Blocktype.Mountain));
+        Assert.True(TerrainLayering.OnChain(Blocktype.Peak, Blocktype.Snow));
+        Assert.False(TerrainLayering.OnChain(Blocktype.Mountain, Blocktype.Snow));
+    }
+
+    [Fact]
+    public void OnlyMountainBiomeTerritoriesLookAlpine()
+    {
+        var world = new World(4)
+        {
+            territory = new System.Collections.Generic.List<Territory>
+            {
+                new Territory(new GenericCoordinate(), 0, "A", "Temperate"),
+                new Territory(new GenericCoordinate(), 1, "B", "Mountain"),
+                new Territory(new GenericCoordinate(), 2, "C", "Desert"),
+                new Territory(new GenericCoordinate(), 3, "D", "Mountain"),
+            },
+        };
+        Assert.Equal(new[] { 1, 3 }, TerrainLayering.MountainBiomeTerritories(world).OrderBy(i => i));
+        Assert.Empty(TerrainLayering.MountainBiomeTerritories(null));
+    }
+
+    // Block types are stored by number (godot-2d-map blockTypes), so the enum must keep the
+    // contract's order, Snow (version 3) last.
+    [Fact]
+    public void BlockTypeNumbersMatchTheContract()
+    {
+        string[] contract =
+        {
+            "Nothing", "Water", "Shallowwater", "Deepwater", "Land", "Mountain", "Highland",
+            "Hill", "Peak", "Sand", "Lowland", "DryLand", "Swamp", "Swamplowland", "Snow",
+        };
+        Assert.Equal(contract, Enum.GetNames(typeof(Blocktype)));
     }
 
     [Fact]

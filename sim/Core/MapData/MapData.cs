@@ -13,6 +13,7 @@ public static class MapData
     {
         Nothing, Water, Shallowwater, Deepwater, Land, Mountain, Highland,
         Hill, Peak, Sand, Lowland, DryLand, Swamp, Swamplowland,
+        Snow,  // contract version 3: high snow round Mountain-biome peaks
     }
 
     public class Block

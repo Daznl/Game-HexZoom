@@ -119,7 +119,7 @@ public class JobManager
         block != null && (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland || block.blockType == Blocktype.DryLand);
 
     private static bool IsPasture(Block block) =>
-        block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak
+        block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak && block.blockType != Blocktype.Snow
         && block.blockType != Blocktype.Swamp && block.blockType != Blocktype.Swamplowland;
 
     // Whether the race can take this job yet.

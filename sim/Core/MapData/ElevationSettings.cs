@@ -13,4 +13,5 @@ public class ElevationSettings
     public static int drylandElevation { get; private set; } = 1;
     public static int swampElevation { get; private set; } = 0;
     public static int swampLowlandElevation { get; private set; } = -1;
+    public static int snowElevation { get; private set; } = 3;
 }

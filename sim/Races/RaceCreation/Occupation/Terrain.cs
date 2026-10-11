@@ -15,7 +15,7 @@ public static class Terrain
         { Blocktype.Swamplowland, 0.7f }, { Blocktype.Hill, 0.7f },
         { Blocktype.Highland, 0.55f }, { Blocktype.DryLand, 0.5f },
         { Blocktype.Swamp, 0.4f }, { Blocktype.Sand, 0.35f },
-        { Blocktype.Mountain, 0.25f }, { Blocktype.Peak, 0.1f },
+        { Blocktype.Mountain, 0.25f }, { Blocktype.Peak, 0.1f }, { Blocktype.Snow, 0.1f },
     };
 
     // Land on a river is a little richer (flood plains).

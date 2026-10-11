@@ -29,9 +29,10 @@ are untouched (the generator's own viewer keeps its flat colours).
    "dual grid" of Townscaper and TileMapDual). Which terrain wins where several meet:
    `Core/MapRenderer/TerrainLayering.cs`, tested in `MapArtTests`:
    - Layers are drawn in a fixed order, lowest first: Sand, Swamplowland, Lowland, Swamp,
-     DryLand, Land, Hill, Highland, Mountain, Peak. A higher layer lays its edge over a lower one.
+     DryLand, Land, Hill, Highland, Mountain, Snow, Peak. A higher layer lays its edge over a lower one.
    - Each terrain sits on a parent (Land on Lowland on Sand; Hill on Land; Swamp on
-     Swamplowland on Sand; DryLand on Sand; ...). A layer is drawn on a cell when it is the cell's
+     Swamplowland on Sand; DryLand on Sand; Snow on Mountain; Peak on Snow, so a peak in a
+     snowfield has no bare rock round it and elsewhere gets a thin snowy fringe; ...). A layer is drawn on a cell when it is the cell's
      terrain or one of its ancestors. So a tile touching hill, land and lowland is three stacked
      two-terrain tiles, never a three-terrain one, and the gap between two unrelated terrains
      shows their shared ancestor (sand), never the sea.
@@ -48,9 +49,13 @@ are untouched (the generator's own viewer keeps its flat colours).
    wider plank **bridge**.
 5. **Mountains and hills** (`.Props.cs`): a mountain symbol on every Mountain cell, a snowy one
    on every Peak cell, a grassy mound on about 45 % of Hill cells and a brown rise on about 15 %
-   of Highland cells. Variant and a few pixels of nudge come from a hash of the cell, so a world
+   of Highland cells. Mountain-biome territories look alpine (`RenderMap` gets their ids from
+   `TerrainLayering.MountainBiomeTerritories`): a snow-covered mountain on every Snow cell, a
+   snow-capped one on their bare Mountain cells and a snow-dusted rise on their Highland.
+   Variant and a few pixels of nudge come from a hash of the cell, so a world
    always looks the same. They are y-sorted, so a southern mountain overlaps the one behind it.
    A settlement hides the symbol on its own cell.
+   ![Mountain biome with snow](map-art/mountain-snow.png)
 6. **Resources**: the old 20 px dot patterns, stacked, centred in the 32 px tile.
 7. **Settlements**, centred on their cell: Camp and Village 32 px (one tile), Town 48, City 64,
    Great City 80. A capital is its picture traced in gold in code (no separate capital files).
@@ -71,14 +76,17 @@ before (tiles are now 32 px instead of 20). The minimap keeps its own flat colou
   not in this one's, or is a near shade (within 48 RGB) of the other terrain's colours and nearer
   them than this terrain's (mixed tiles repaint the lower terrain in their own shades); then lone
   pixels flip to their neighbours' side. Coastline ink and grass tufts are far from both and stay.
-- `Game/Assets/Sprites/Props/Mountain1-3.png`, `Peak1-2.png`, `Hill1.png`, `Highland1.png`:
-  more variants are picked up by name (`<Kind><n>.png`).
+- `Game/Assets/Sprites/Props/Mountain1-3.png`, `Peak1-2.png`, `Hill1.png`, `Highland1.png`,
+  and for the Mountain biome `SnowMountain1-2.png`, `SnowcapMountain1-2.png`,
+  `AlpineHighland1.png`: more variants are picked up by name (`<Kind><n>.png`).
 - `Game/Assets/Sprites/RaceSprites/<Tier>.png` and `Spawn.png`.
 - **Preview without the game** (dev tool, `Game/Scenes/MapPreview.tscn`): renders the bundled
   world with one settlement of each size and roads between them, saves a screenshot and quits.
   `Godot_v4.6.3-stable_mono_win64_console.exe --path race-progression/Game --resolution 1600x1200
   res://Scenes/MapPreview.tscn -- out=C:/path/map.png x=60 y=62 zoom=2` (x, y: block at the
-  centre; zoom 0 fits the map). It renders off-screen from an agent shell too. New PNGs need one
+  centre; zoom 0 fits the map; `world=C:/path/world.json` shows a generated world instead, e.g.
+  one from the generator CLI with `--mountains 2` to see snow). It renders off-screen from an
+  agent shell too. New PNGs need one
   `--headless --import --path race-progression/Game` first.
 
 ## PixelLab: what worked
@@ -108,6 +116,7 @@ parent set's upper base tile). Lessons:
 | Land (swapped, see below) | the set above | "hill country, plain smooth muted olive-green watercolour wash, a little darker and browner than grassland, a few faint soft shading strokes, subtle texture, flat ground, no pattern" |
 | Highland | (an earlier hill) | "upland heath, plain smooth khaki-olive watercolour wash with a few faint purple heather dabs, subtle texture, flat ground, no stones, no pattern" |
 | Mountain | Highland | "bare mountain ground, plain smooth pale grey-brown watercolour wash with a few faint darker scree ticks, subtle texture, flat ground, no stones, no cobbles, no pattern" |
+| Snow | Mountain | "high mountain snow, plain smooth off-white watercolour wash with soft pale blue-grey shadow patches and a few tiny grey rock flecks, subtle texture, flat ground, no pattern" |
 | Peak | Mountain | "snowfield, plain smooth white watercolour wash with faint pale blue shadows, subtle texture, flat ground, no pattern" |
 
 The owner swapped Land and Hill after seeing them (2026-10-11): grassland uses the olive set and
@@ -125,6 +134,9 @@ transparent background":
 | Peak1-2 | 48x56 | snow-capped mountain; jagged twin snowy summits |
 | Hill1 | 32x32 | "a single smooth gentle rounded hill like a low half-dome ... olive green watercolour" |
 | Highland1 | 32x32 | "small low rounded hill symbol ... a single brown ink arc" (came out as a brown mound) |
+| SnowMountain1-2 | 48x48 | "mountain almost entirely covered in white snow with pale blue shadows on the right side and a little grey rock showing"; the same, "broad ... with two snowy summits" |
+| SnowcapMountain1-2 | 48x48 | "rocky mountain ... with a white snow cap on its top third, grey-brown rock below"; "steep narrow rocky mountain ... with a small white snow cap on its tip" |
+| AlpineHighland1 | 32x32 | "small low rounded rocky hill ... grey-brown rock lightly dusted with white snow on top" (`view "low top-down"`) |
 | Camp | 32 | "two small hide tents and a campfire" |
 | Village | 32 | "four little thatched cottages clustered around a well" |
 | Town | 48 | "cluster of timber houses with red roofs around a small church tower" |

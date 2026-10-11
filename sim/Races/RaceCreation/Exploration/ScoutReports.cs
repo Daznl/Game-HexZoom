@@ -74,7 +74,8 @@ public static class ScoutReports
     // newGems: seams and rare stones it had never explored; newFarmland: good fields it had never
     // explored. Reads only; draws no random numbers.
     public static ScoutReport Make(RaceManager race, Expedition e, List<GenericCoordinate> newWood, List<GenericCoordinate> newOre,
-                                   List<GenericCoordinate> newGems, List<GenericCoordinate> newFarmland, List<string> met)
+                                   List<GenericCoordinate> newGems, List<GenericCoordinate> newFarmland, List<string> met,
+                                   List<Sighting> seen = null)
     {
         Town home = e.Home ?? race.buildingManager.StartingTown;
         var report = new ScoutReport { Year = e.StartYear, Goal = e.Goal, Home = home.Name };
@@ -101,6 +102,9 @@ public static class ScoutReports
         ExploreReason sought = e.Goal == ExploreReason.Crowding ? ExploreReason.Land : e.Goal;
         report.Finds.Sort((a, b) => (b.Kind == sought).CompareTo(a.Kind == sought));
         var parts = report.Finds.Select(f => f.Text).Concat(met.Select(m => $"met the {m}")).ToList();
+        // Other races' settlements in sight, the biggest first.
+        foreach (Sighting s in (seen ?? new List<Sighting>()).OrderByDescending(s => s.People).Take(2))
+            parts.Add($"saw {s.Name}, a {s.Race.raceProperties.RaceName} {s.Size} of {Sightings.RoughPeople(s.People)}, {Where(s.X, s.Y, home)}");
         bool missed = !e.Survey && e.Goal != ExploreReason.Curiosity && report.Finds.All(f => f.Kind != sought);
         string direction = Direction(e.TargetX - home.Location.x, e.TargetY - home.Location.y);
         string none = $"no {(sought == ExploreReason.Land ? "good farmland" : ExpeditionManager.Describe(sought))}{(direction == "" ? "" : $" to the {direction}")}";

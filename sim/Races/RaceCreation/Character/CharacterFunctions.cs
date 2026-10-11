@@ -365,7 +365,34 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),
             new CounterStat("Settlements", "Known Land", V($"{exploration.accessibleBlocks.ExploredBlocks.Count} tiles", "#FFFFFF")),
             new CounterStat("Settlements", "Latest News", V(lastNews, "yellow")),
-        }.Concat(ReportRows(exploration)).ToList();
+        }.Concat(ReportRows(exploration)).Concat(NeighbourRows(race)).ToList();
+    }
+
+    // What the race's scouts have seen of other races: who, their settlements, how big and when.
+    private static IEnumerable<CounterStat> NeighbourRows(RaceManager race)
+    {
+        string V(object value, string color) => $"<color={color}>{value}</color>";
+        var known = race.explorationManager.KnownSettlements;
+        int now = race.timeCounter.currentYear;
+        var byRace = Sightings.ByRace(known).ToList();
+        if (byRace.Count == 0)
+        {
+            yield return new CounterStat("Other Races", "Known", V("none seen", "#888888"));
+            yield return new CounterStat("Other Races", "Settlements Seen", V("-", "#888888"));
+            yield return new CounterStat("Other Races", "Biggest Seen", V("-", "#888888"));
+            yield return new CounterStat("Other Races", "Latest Sighting", V("-", "#888888"));
+            yield break;
+        }
+        string all = string.Join("\n", byRace.Select(r =>
+            $"{r.race.raceProperties.RaceName}: {string.Join("; ", r.seen.Select(s => s.Describe(now)))}"));
+        yield return new CounterStat("Other Races", "Known", V(string.Join(", ", byRace.Take(2).Select(r => r.race.raceProperties.RaceName)) + (byRace.Count > 2 ? $" +{byRace.Count - 2}" : ""), "#FFFFFF"), all);
+        yield return new CounterStat("Other Races", "Settlements Seen", V($"{known.Count} of {byRace.Count} {(byRace.Count == 1 ? "race" : "races")}", "#FFFFFF"), all);
+        Sighting biggest = known.Values.OrderByDescending(s => s.People).First();
+        yield return new CounterStat("Other Races", "Biggest Seen", V($"{biggest.Name} ({biggest.Size})", "#FFFFFF"),
+                                     $"{biggest.Race.raceProperties.RaceName}: {biggest.Describe(now)}");
+        Sighting latest = known.Values.OrderByDescending(s => s.Year).First();
+        yield return new CounterStat("Other Races", "Latest Sighting", V($"Y{latest.Year} {latest.Name}", now - latest.Year >= Sightings.OldYears ? "#888888" : "#FFFFFF"),
+                                     $"{latest.Race.raceProperties.RaceName}: {latest.Describe(now)}");
     }
 
     // The race's latest scout reports, newest first: a few words each, the whole report on hover.

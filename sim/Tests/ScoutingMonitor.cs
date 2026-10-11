@@ -82,6 +82,8 @@ public class ScoutingMonitor
                 foreach (var (reason, set) in exploration.NoSiteYears.Where(kv => kv.Value.Count > 0))
                     body.Append($"    wanted a settlement for {ExpeditionManager.Describe(reason)} but knew no site: {set.Count} years ({Span(set)})\n");
                 foreach (Town town in founded) body.Append($"    founded {town.Name}: {town.FoundingStory}\n");
+                foreach (var (other, seen) in Sightings.ByRace(exploration.KnownSettlements))
+                    body.Append($"    knows of {other.raceProperties.RaceName}: {string.Join("; ", seen.Select(s => s.Describe(years)))}\n");
                 foreach (string line in Reports(race)) body.Append($"    report: {line}\n");
                 foreach (ScoutTrip t in list)
                 {

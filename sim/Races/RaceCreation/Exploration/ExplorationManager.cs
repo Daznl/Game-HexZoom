@@ -89,6 +89,15 @@ public class ExplorationManager
     // knew no site for it (for the ScoutingMonitor).
     public List<ScoutTrip> Trips { get; } = new List<ScoutTrip>();
     public Dictionary<ExploreReason, HashSet<int>> NoSiteYears { get; } = Reasons.ToDictionary(r => r, r => new HashSet<int>());
+    // Other races' settlements the race's scouts have seen, as they were then (see Sightings).
+    public Dictionary<Town, Sighting> KnownSettlements { get; } = new Dictionary<Town, Sighting>();
+
+    public void Remember(Sighting sighting)
+    {
+        if (KnownSettlements.TryGetValue(sighting.Town, out Sighting old) && old.Year > sighting.Year) return;
+        KnownSettlements[sighting.Town] = sighting;
+    }
+
     // The latest scout reports, newest last (ScoutReports.Kept of them).
     public List<ScoutReport> Reports { get; } = new List<ScoutReport>();
 

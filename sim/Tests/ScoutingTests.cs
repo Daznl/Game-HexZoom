@@ -215,6 +215,49 @@ public class ScoutingTests
         finally { Debug.Sink = previous; }
     }
 
+    // ---- Knowing other races (phase 5) ----
+
+    [Fact]
+    public void Scouts_remember_the_settlements_of_other_races_they_see()
+    {
+        Assert.Equal("a handful of people", Sightings.RoughPeople(6));
+        Assert.Equal("a few dozen people", Sightings.RoughPeople(30));
+        Assert.Equal("about 300 people", Sightings.RoughPeople(284));
+        Assert.Equal("about 2,000 people", Sightings.RoughPeople(2140));
+
+        var previous = Debug.Sink;
+        try
+        {
+            var (_, clock, races) = World();
+            clock.Update(true, 1.0 / 60);
+            while (races.Count(r => r.hasSpawnedInitialCharacters) < 2) clock.Update(false, 1.0 / 60);
+            var spawned = races.Where(r => r.hasSpawnedInitialCharacters).ToList();
+            RaceManager pellanor = spawned[0], dalia = spawned[1];
+            Town theirs = dalia.buildingManager.StartingTown;
+            var exploration = pellanor.explorationManager;
+            Assert.Empty(exploration.KnownSettlements);
+
+            // A party that passes within sight of Dalia's capital remembers it once home.
+            var seen = Sightings.InSight(pellanor, theirs.Location.x + 2, theirs.Location.y, 3).ToList();
+            Sighting sighting = Assert.Single(seen, s => s.Town == theirs);
+            Assert.Equal(dalia, sighting.Race);
+            Assert.Equal("camp", sighting.Size);
+            exploration.Remember(sighting);
+            Assert.Equal(sighting, exploration.KnownSettlements[theirs]);
+            Assert.Contains($"{theirs.Name}, a camp of", sighting.Describe(clock.currentYear));
+
+            // An older sighting doesn't replace a newer one; a newer one does.
+            exploration.Remember(new Sighting { Race = dalia, Town = theirs, Name = theirs.Name, Size = "camp", People = 5, Year = sighting.Year - 1 });
+            Assert.Equal(sighting, exploration.KnownSettlements[theirs]);
+            var later = new Sighting { Race = dalia, Town = theirs, Name = theirs.Name, Size = "village", People = 80, Year = sighting.Year + 30 };
+            exploration.Remember(later);
+            Assert.Equal("village", exploration.KnownSettlements[theirs].Size);
+            Assert.Contains("long ago", later.Describe(later.Year + Sightings.OldYears));
+            Assert.Single(Sightings.ByRace(exploration.KnownSettlements));
+        }
+        finally { Debug.Sink = previous; }
+    }
+
     // ---- Reports (phase 2) ----
 
     [Fact]

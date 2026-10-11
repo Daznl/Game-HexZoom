@@ -42,6 +42,8 @@ public class Expedition
     // Food carried (days of food for one scout x scouts), days spent lost, and whether the party
     // turned back for want of food or set out in winter.
     public float Supplies;
+    // Other races' settlements the party saw (they join what the race knows when it gets home).
+    public readonly Dictionary<Town, Sighting> Sightings = new Dictionary<Town, Sighting>();
     public int LostDays;
     public bool OutOfFood;
     public bool Winter;
@@ -391,6 +393,7 @@ public class ExpeditionManager
         int radius = IsHigh(BlockAt(x, y)) ? 2 : 1;
         ExplorationManager.AddCircle(x, y, radius, e.Explored, gameManager?.globalMap);
         ExplorationManager.AddCircle(x, y, radius + 2, e.Seen, gameManager?.globalMap);
+        foreach (Sighting s in global::Sightings.InSight(race, x, y, radius + 2)) e.Sightings[s.Town] = s;
         MeetOthers(race, e);
     }
 
@@ -438,6 +441,7 @@ public class ExpeditionManager
         known.SeenBlocks.UnionWith(e.Explored);
         int newTiles = newlyExplored.Count;
 
+        foreach (Sighting s in e.Sightings.Values) exploration.Remember(s);
         var met = new List<string>();
         foreach (RaceManager other in e.Met)
         {
@@ -446,7 +450,7 @@ public class ExpeditionManager
             met.Add(other.raceProperties.RaceName);
             other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} were met in the wilds");
         }
-        ScoutReport report = ScoutReports.Make(race, e, newWood, newOre, newGems, newFarmland, met);
+        ScoutReport report = ScoutReports.Make(race, e, newWood, newOre, newGems, newFarmland, met, e.Sightings.Values.ToList());
         exploration.AddReport(report);
         string lost = e.Deaths > 0 ? $", {e.Deaths} lost" : "";
         string trip = e.Survey ? $"surveying a site for {Describe(e.Goal)}" : $"looking for {Describe(e.Goal)}";

@@ -1,6 +1,7 @@
 # Plan: more realistic scouting
 
-**Status:** owner's answers in (end of this file); being built phase by phase (see "Progress"). **Branch:**
+**Status:** built, all six phases (2026-10-11); measurements under "Progress". Current behaviour
+is described in `EXPLORATION_AND_SETTLEMENTS.md`; this file keeps the plan and what each phase did. **Branch:**
 `scouting`, on top of `founding-reasons` (race-progression only; no map format change).
 
 ## Owner's brief
@@ -175,3 +176,11 @@ Phase 4: against phase 3, seeds 1-12: +59, -8, +28, -24, +13, -14, -16, -29, +48
 30 % turn back short of food (half did before parties packed the 20 % margin for the way home,
 which made every long trip turn back early), a fifth set out in winter, parties lose about 9 days
 a seed in the woods. Scout deaths are about the same (28-44 a seed).
+
+Phase 5 (knowing other races) leaves the simulation byte-identical (seed 2, 150 years: same
+`timeline.csv`); only the report lines in the event log gained what the scouts saw.
+
+**Overall** (phase 5 = phase 4) against the baseline, seeds 1-6: 10189 -> 8579, 9202 -> 12336,
+8125 -> 6277, 6371 -> 5736, 18400 -> 16248, 4781 -> 4153 (all six together 57068 -> 53329,
+-7 %). Need trips aim nearer, forests are known from afar, every founding that can be surveyed is,
+and trips are shorter and depend on food and season.

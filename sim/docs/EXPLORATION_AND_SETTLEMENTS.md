@@ -6,10 +6,14 @@ stage `exploration-and-settlements` (2026-10-07); terrain and shortages added in
 
 Code: `Races/Settlements/Settlements.cs` (tiers, comfortable sizes, drawbacks, names),
 `Races/RaceCreation/Exploration/ExplorationManager.cs` (known map, reasons to explore, founding,
-site scores), `ExpeditionManager.cs` (scouting parties), `ResourceNeeds.cs` (shortages),
-`Races/RaceCreation/Occupation/Terrain.cs` (fertility). Tests: `SettlementTests`, `TerrainTests`,
-`ResourceNeedsTests`, `FoodTests`. Diagnostic: `SettlementSiteMonitor` (terrain around each race's
-settlements, `diagnostics/settlement-sites-seed<N>.txt`).
+site scores, surveys), `ExpeditionManager.cs` (scouting parties, supplies, seasons),
+`ScoutReports.cs` (reports), `Sightings.cs` (other races' settlements), `ResourceNeeds.cs` (shortages),
+`Races/RaceCreation/Occupation/Terrain.cs` (fertility). Tests: `SettlementTests`, `ScoutingTests`, `TerrainTests`,
+`ResourceNeedsTests`, `FoodTests`. Diagnostics: `SettlementSiteMonitor` (terrain around each race's
+settlements, `diagnostics/settlement-sites-seed<N>.txt`) and `ScoutingMonitor` (every trip, its
+goal, distance, days, food, losses and finds, reports, surveys, foundings and what each race knows
+of others; `SCOUT_SEED`, `SCOUT_YEARS`, writes `diagnostics/scouting-seed<N>.txt`). Scouting was
+reworked in stage `scouting` (2026-10-11, `SCOUTING_PLAN.md`).
 
 ## The owner's brief and choices
 
@@ -104,6 +108,18 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   fewer. They help; a race can sail without one.
 - **Meeting:** a party within 3 tiles of another race's settlement, or of another race's party,
   meets that race; the races are in contact once a party gets home.
+
+## Knowing other races (`Sightings.cs`)
+
+Scouts who come within sight of another race's settlement (the 3-4 tiles they see round them)
+remember it: its name, its size (camp to great city), roughly how many people ("a few dozen",
+"about 300") and the year. It joins what the race knows when the party gets home, and the report
+says so ("saw Yarhill, a Valerian camp of a few dozen people, 18 tiles south of Vorilstead"). A
+newer sighting of a settlement replaces the old one; sightings 20+ years old are marked "long ago".
+The **Other Races** section of the Races tab shows the races known this way, how many of their
+settlements have been seen, the biggest and the latest sighting (every sighting on hover).
+Nothing uses this yet: it is the groundwork for war, which will need to know where the neighbours
+are and how strong. (Meeting a race, below, is separate: it is about contact, not knowledge.)
 
 ## Shortages (`ResourceNeeds`)
 

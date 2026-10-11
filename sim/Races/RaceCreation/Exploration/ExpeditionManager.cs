@@ -67,9 +67,9 @@ public class ExpeditionManager
         return (int)range;
     }
 
-    // How far scouts setting out from this settlement can go: further from one with a dock, once
-    // the race has boats.
-    public static int Range(RaceManager race, Town home)
+    // How far a voyage of discovery from this settlement can go: further from one with a dock, once
+    // the race has boats. Scouts on foot keep Range(tech) wherever they set out from.
+    public static int VoyageRange(RaceManager race, Town home)
     {
         int range = Range(race.technology);
         bool boats = race.technology?.Knows("rafts") == true;
@@ -130,12 +130,13 @@ public class ExpeditionManager
 
     // ---- Sending ----
 
-    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size)
+    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size, bool voyage = false)
     {
         var expedition = new Expedition
         {
             Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
-            MaxSteps = Range(race, home), StartYear = race.timeCounter.currentYear,
+            MaxSteps = voyage ? VoyageRange(race, home) : Range(race.technology), StartYear = race.timeCounter.currentYear,
+            Voyage = voyage,
         };
         for (int i = 0; i < size; i++)
         {

@@ -249,13 +249,10 @@ public class ExplorationManager
         if (target == null) return;
         int workers = raceManager.aliveCharacters.Workers.Count;
         int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
-        var party = expeditionManager.Send(raceManager, reason, home, target.Value, size);
-        if (party == null) return;
-        party.Voyage = LastPickWasVoyage;
-        lastSentDay = today;
+        if (expeditionManager.Send(raceManager, reason, home, target.Value, size, LastPickWasVoyage) != null) lastSentDay = today;
     }
 
-    // Scouts set out from the biggest settlement with a landing or a harbour (boats go further
+    // Scouts set out from the biggest settlement with a landing or a harbour (voyages go further
     // from one), else from the capital.
     private Town SetOutFrom() =>
         raceManager.buildingManager.AllTowns.Where(Settlements.HasDock).OrderByDescending(t => Settlements.People(t, raceManager)).FirstOrDefault()
@@ -270,7 +267,7 @@ public class ExplorationManager
     public (int x, int y)? PickTarget(ExploreReason reason, Town home)
     {
         LastPickWasVoyage = false;
-        int range = ExpeditionManager.Range(raceManager, home);
+        int range = ExpeditionManager.Range(raceManager.technology);
         var towns = raceManager.buildingManager.AllTowns;
         (int x, int y)? best = null;
         float bestScore = float.MinValue;
@@ -312,7 +309,7 @@ public class ExplorationManager
         bool landInSight = best != null && !ExpeditionManager.IsWater(BlockAt(best.Value.x, best.Value.y));
         if (!landInSight)
         {
-            var voyage = VoyageTarget(home, range);
+            var voyage = VoyageTarget(home, ExpeditionManager.VoyageRange(raceManager, home));
             if (voyage != null)
             {
                 LastPickWasVoyage = true;

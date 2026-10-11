@@ -56,8 +56,9 @@ settlements, `diagnostics/settlement-sites-seed<N>.txt`).
   capital (crowding: the crowded settlement).
 - **Range** (tiles out) and **days per tile:** 15 and 1 on foot; Trails 20 and 0.75; Horseback
   Riding 30 and 0.4; Roads x1.25 range, x0.75 days; Sailing 30, Navigation 60 over water (boats
-  0.3 days a tile; Rafts cross lakes and shallows); x1.5 from a settlement with a landing or a
-  harbour, once the race has boats. They look around the target for 6 days.
+  0.3 days a tile; Rafts cross lakes and shallows); a voyage of discovery goes x1.5 as far from a
+  settlement with a landing or a harbour (scouts on foot don't: a dock town's land trips would
+  otherwise skip the land nearby and find no sites). They look around the target for 6 days.
 - **Danger:** 0.15 % per scout per day away; x0.75 with Trails, x0.75 with Horseback Riding, and
   up to -30 % with weapons for all; at sea x0.5 for a party from a settlement with a landing or a
   harbour.

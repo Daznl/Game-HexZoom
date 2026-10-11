@@ -73,9 +73,10 @@ public class SailingTests
         Assert.Equal("landing", BuildingCatalogue.Standard.Get("harbour").Replaces);
 
         foreach (string tech in new[] { "woodworking", "rafts" }) islanders.technology.Learn(tech, 0);
-        int range = ExpeditionManager.Range(islanders, home);
+        int range = ExpeditionManager.Range(islanders.technology);
+        Assert.Equal(range, ExpeditionManager.VoyageRange(islanders, home));
         home.AddWork(new Building(BuildingCatalogue.Standard.Get("landing")));
         Assert.True(Settlements.HasDock(home));
-        Assert.Equal((int)(range * ExpeditionManager.DockRange), ExpeditionManager.Range(islanders, home));
+        Assert.Equal((int)(range * ExpeditionManager.DockRange), ExpeditionManager.VoyageRange(islanders, home));
     }
 }

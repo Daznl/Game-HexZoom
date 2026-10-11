@@ -85,6 +85,10 @@ public class ExplorationManager
     public int ExpeditionsLost { get; set; }
     public int ScoutDeaths { get; set; }
     public int SettlementsFounded { get; private set; }
+    // Every finished scouting trip, and the years the race wanted a settlement for a reason but
+    // knew no site for it (for the ScoutingMonitor).
+    public List<ScoutTrip> Trips { get; } = new List<ScoutTrip>();
+    public Dictionary<ExploreReason, HashSet<int>> NoSiteYears { get; } = Reasons.ToDictionary(r => r, r => new HashSet<int>());
 
     public void Initialise(RaceManager inRaceManager, GameManager inGameManager)
     {
@@ -397,6 +401,7 @@ public class ExplorationManager
         if (site == null)
         {
             noSite.Add(reason.Value);
+            NoSiteYears[reason.Value].Add(raceManager.timeCounter.currentYear);
             return;
         }
         noSite.Remove(reason.Value);

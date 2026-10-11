@@ -1,6 +1,6 @@
 # Plan: more realistic scouting
 
-**Status:** planned 2026-10-11, waiting for the owner's answers (end of this file). **Branch:**
+**Status:** owner's answers in (end of this file); being built phase by phase (see "Progress"). **Branch:**
 `scouting`, on top of `founding-reasons` (race-progression only; no map format change).
 
 ## Owner's brief
@@ -128,3 +128,21 @@ affect where races settle (1, 3) before the bigger journey change (4). Phase 5 c
 4. **Reports in the game:** in the Races tab, the event log, or both?
 5. **Balance:** if a phase makes races smaller (slower founding), accept it, or tune it back to
    about today's sizes?
+
+**Owner's answers (2026-10-11):** 1. **Always survey**, urgent needs too. 2. Winter trips go,
+**shorter and more dangerous**. 3. Forests seen from afar, ore not (as planned). 4. Reports in
+**both** the Races tab and the event log. 5. **Accept any** change in size; just report it.
+
+## Progress
+
+Measured with `ScoutingMonitor` (`SCOUT_SEED=N SCOUT_YEARS=150`), seeds 1-6 at Y150. People and
+settlements are all races together; founding years are the median years after spawning.
+
+| Phase | People (seeds 1-6) | Settlements | 1st founding | Trips (found) | Scouts died |
+|---|---|---|---|---|---|
+| 0 baseline | 10189, 9202, 8125, 6371, 18400, 4781 | 42, 36, 47, 30, 72, 21 | 59, 81, 69, 57, 57, 101 | 266-274 a seed (78-98 %) | 27-40 |
+
+Phase 0 (the monitor) leaves runs byte-identical. It shows that **88 % of trips are curiosity**;
+need trips are only for ore (52), wood (69) and rare stones (67) over six seeds, and there are
+**no** trips for farmland or crowding: curiosity trips explore enough that a farm site is always
+known when one is wanted.

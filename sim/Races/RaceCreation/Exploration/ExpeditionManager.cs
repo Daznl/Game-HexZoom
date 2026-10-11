@@ -35,6 +35,23 @@ public class Expedition
     // A voyage of discovery: sailing out towards the unknown with nothing in sight (see
     // ExplorationManager.VoyageTarget).
     public bool Voyage;
+    // Filled in on the way home, for the trip record (ExplorationManager.Trips).
+    public int NewTiles;
+    public string Found;
+    public bool Success;
+}
+
+// A finished scouting trip, kept for the ScoutingMonitor and the race's reports.
+public class ScoutTrip
+{
+    public int Year;
+    public ExploreReason Goal;
+    public string From;
+    public int FromX, FromY, TargetX, TargetY;
+    public int Scouts, Days, Deaths, NewTiles;
+    public bool Lost, Voyage, Success;
+    public string Found;
+    public int Distance => Math.Abs(TargetX - FromX) + Math.Abs(TargetY - FromY);
 }
 
 public class ExpeditionManager
@@ -339,6 +356,9 @@ public class ExpeditionManager
             ExploreReason.Land or ExploreReason.Crowding => exploration.PickExpansionLocation() != null,
             _ => true,
         };
+        e.NewTiles = newTiles;
+        e.Found = finds.Count > 0 ? string.Join(", ", finds) : null;
+        e.Success = success;
         exploration.ExpeditionReturned(e, success);
         End(race, e, home: true);
     }
@@ -356,6 +376,12 @@ public class ExpeditionManager
         race.explorationManager.ExpeditionsSent++;
         if (!home) race.explorationManager.ExpeditionsLost++;
         race.explorationManager.ScoutDeaths += e.Deaths;
+        race.explorationManager.Trips.Add(new ScoutTrip
+        {
+            Year = e.StartYear, Goal = e.Goal, From = e.Home?.Name, FromX = e.Home?.Location.x ?? e.X, FromY = e.Home?.Location.y ?? e.Y,
+            TargetX = e.TargetX, TargetY = e.TargetY, Scouts = e.Members.Count + e.Deaths, Days = e.Days, Deaths = e.Deaths,
+            Lost = !home, Voyage = e.Voyage, Success = home && e.Success, NewTiles = e.NewTiles, Found = e.Found,
+        });
     }
 
     public static string Describe(ExploreReason reason) => reason switch

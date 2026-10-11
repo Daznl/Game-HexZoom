@@ -34,7 +34,6 @@ public class CharacterFunctions
 
     private void CreateInitialHomes(RaceManager raceManager)
     {
-        // Assuming the first town in the list is the initial spawn point town
         Town initialTown = raceManager.buildingManager.StartingTown;
         for (int i = 0; i < 5; i++)
         {

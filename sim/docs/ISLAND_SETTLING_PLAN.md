@@ -66,7 +66,7 @@ sea. The voyages were the problem:
 Off the home island: 1 -> 37 settlements, 1 -> 9 of the 15 races. Island races' settlements all
 together: 161 -> 162 (they spread rather than grow). Mainland races now also land on islands they
 sight (seed 1: Pellanor landed on 4). With the first settlement on new land kept to the shore
-(added after this table): 33 off the home island, 7 of 15 races; every race's first settlement
+(added after this table): 33 off the home island, 9 of 15 races; every race's first settlement
 across the sea is on the shore, and the later ones spread inland from it.
 
 Single runs swing a lot (seed 1 run twice during the work: Elizabeth 6 off, then 0, as every

@@ -23,7 +23,10 @@ public class BuildingManager
     public void Initialise(RaceManager raceManager)
     {
         Vector2Int initialSpawnPoint = new Vector2Int(raceManager.spawnPoint.x, raceManager.spawnPoint.y);
-        StartingTown = new Town(Settlements.Name(raceManager, 0), initialSpawnPoint, 1);
+        StartingTown = new Town(Settlements.Name(raceManager, 0), initialSpawnPoint, 1)
+        {
+            FoundingStory = $"Where {raceManager.raceProperties.RaceName} first settled, in the land they were given.",
+        };
 
     }
 
@@ -38,13 +41,14 @@ public class BuildingManager
     }
 
     // Settlers set out to found a camp at the site (see ExplorationManager.HandleExpansion).
-    public void ConstructNewTown(MapData.CoordinateWithAmount location, RaceManager raceManager, string foundedFor = "land")
+    public void ConstructNewTown(MapData.CoordinateWithAmount location, RaceManager raceManager, string foundedFor = "land", string story = null)
     {
         Vector2Int townLocation = new Vector2Int(location.x, location.y);
         Town newTown = new Town(Settlements.Name(raceManager, Expansion.Count + 1), townLocation, 1)
         {
             FoundedFor = foundedFor,
             FoundedYear = raceManager.timeCounter.currentYear,
+            FoundingStory = story,
         };
 
         TownConstruction newConstruction = new TownConstruction(ExplorationManager.FoundingLabour, townLocation, newTown);

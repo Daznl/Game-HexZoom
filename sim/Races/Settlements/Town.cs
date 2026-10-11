@@ -13,6 +13,8 @@ public class Town
     // Why and when it was founded ("land", "ore", "wood", "crowding"; null for the first).
     public string FoundedFor { get; set; }
     public int FoundedYear { get; set; }
+    // Why the race settled here, for the tile inspector (see ExplorationManager.FoundingStory).
+    public string FoundingStory { get; set; }
     // The year it fell below half its tier's population (-1 when it hasn't).
     public int LowSinceYear { get; set; } = -1;
     // Whether a road has been looked for to the race's other settlements (see Roads).

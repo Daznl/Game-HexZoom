@@ -241,11 +241,14 @@ public class RaceManager
         if (gameManager?.mapBuildings == null || buildingFunctions == null) return;
         foreach (Town town in buildingManager.AllTowns)
         {
-            // The tile inspector lists the settlement's buildings.
+            // The tile inspector lists the settlement's buildings and why it was founded.
             var map = gameManager.mapBuildings;
             if (town.Location.x >= 0 && town.Location.x < map.GetLength(0) && town.Location.y >= 0 && town.Location.y < map.GetLength(1)
                 && map[town.Location.x, town.Location.y] is GameManager.BuildingInfo marker && marker.Type == BuildingType.Town)
+            {
                 marker.Buildings = TownPlanner.Describe(town);
+                marker.Founded = town.FoundingStory;
+            }
             if (markedLevel.TryGetValue(town, out int level) && level == town.TownLevel) continue;
             markedLevel[town] = town.TownLevel;
             buildingFunctions.AddBuildingElement(new Vector2Int(town.Location.x, town.Location.y), Settlements.MarkerSprite(town, this),

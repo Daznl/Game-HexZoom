@@ -201,10 +201,12 @@ public class TileInspectorTests
         {
             Name = "Ashmere (village)",
             Buildings = TownPlanner.Describe(town),
+            Founded = "For wood, Y75. The Dwarves had no wood at all.",
         };
 
         string text = TileInspectorFormatter.FormatTileDetails(manager, 5, 5, id => "Dwarves");
 
         Assert.Contains("Buildings:[/b] Smithy x2, Meeting Hall", text);
+        Assert.Contains("Founded:[/b] For wood, Y75. The Dwarves had no wood at all.", text);
     }
 }

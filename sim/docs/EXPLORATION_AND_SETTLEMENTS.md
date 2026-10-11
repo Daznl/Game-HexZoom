@@ -96,6 +96,12 @@ In order:
       what a field by a new settlement would).
 3. No site for the reason: the race explores instead (see "Scouts").
 
+Each settlement keeps a note of why it was founded (`FoundingStory`, shown as "Founded" in the
+tile inspector and in `SettlementSiteMonitor`): the reason and year, what the race lacked (no ore
+or wood at all, how short, how much of its farmland was worked, or which settlement was crowded),
+and what the site offered (known sources within 3 tiles, farmland, water, liked terrain, distance
+to the nearest settlement).
+
 One settlement is built at a time. Founding costs 2,000 builder labour and up to 100 wood (the
 settlers take what can be spared and don't wait). New houses go to the settlement with most room
 for its tier.

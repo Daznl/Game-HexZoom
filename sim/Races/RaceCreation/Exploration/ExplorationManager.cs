@@ -403,10 +403,59 @@ public class ExplorationManager
 
         // The settlers take wood for their first shelters, as much as can be spared (they don't
         // wait for it: a race short of wood is often the one that most needs a new settlement).
+        string story = FoundingStory(reason.Value, site);
         ref ResourceStruct store = ref race.buildingManager.StartingTown.Store;
         store.Wood -= Math.Min(FoundingWood, Math.Max(0, store.Wood));
-        race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value));
+        race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value), story);
         constructingNewTown = true;
+    }
+
+    // Why the race settled here, for the tile inspector: what it needed when it decided (WhyFound)
+    // and what this site offered (SiteScore, ResourceSite). Reads only; draws no random numbers.
+    public string FoundingStory(ExploreReason reason, CoordinateWithAmount site)
+    {
+        string race = raceManager.raceProperties.RaceName;
+        string what = ExpeditionManager.Describe(reason);
+        bool resource = reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury;
+        string need = reason switch
+        {
+            ExploreReason.Ore when NeedsOre() => $"{race} had no ore at all",
+            ExploreReason.Wood when NeedsWood() => $"{race} had no wood at all",
+            _ when resource => $"{race} was {Needs?.Shortage(reason) ?? 0f:P0} short of {what}, with its own sources all worked",
+            ExploreReason.Crowding => $"{WorstCrowding().town?.Name} was {WorstCrowding().over:0.0}x as full as is comfortable",
+            _ => $"{FoodLandTaken():P0} of {race}'s fields were worked",
+        };
+
+        var here = new List<string>();
+        if (resource)
+        {
+            var sources = new List<int>();
+            for (int dx = -ResourceReach; dx <= ResourceReach; dx++)
+            {
+                for (int dy = -ResourceReach; dy <= ResourceReach; dy++)
+                {
+                    int d = Math.Abs(dx) + Math.Abs(dy);
+                    var c = new GenericCoordinate(site.x + dx, site.y + dy);
+                    if (d > ResourceReach || !accessibleBlocks.ExploredBlocks.Contains(c)) continue;
+                    Block b = BlockAt(c.x, c.y);
+                    if (b != null && ResourceNeeds.Has(reason, b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y)) sources.Add(d);
+                }
+            }
+            if (sources.Count > 0)
+                here.Add($"{sources.Count} known {what} {(sources.Count == 1 ? "tile" : "tiles")} within {ResourceReach} tiles ({(sources.Min() == 0 ? "one on the site itself" : $"the nearest {sources.Min()} away")})");
+        }
+        here.Add($"farmland worth {site.amount} flat fields in walking reach");
+        if (Near(site.x, site.y, 1, b => b.isRiver || b.isCoast || b.isLake)) here.Add("beside water");
+        Block centre = BlockAt(site.x, site.y);
+        if (centre != null && Terrain.Liking(raceManager.raceProperties.LandPreference, centre.blockType) > 0)
+            here.Add($"on {centre.blockType.ToString().ToLowerInvariant()}, which they like");
+        Town nearest = raceManager.buildingManager.AllTowns
+            .OrderBy(t => Math.Abs(t.Location.x - site.x) + Math.Abs(t.Location.y - site.y)).FirstOrDefault();
+        if (nearest != null)
+            here.Add($"{Math.Abs(nearest.Location.x - site.x) + Math.Abs(nearest.Location.y - site.y)} tiles from {nearest.Name}");
+
+        string because = char.ToUpperInvariant(need[0]) + need.Substring(1);
+        return $"For {what}, Y{raceManager.timeCounter.currentYear}. {because}. This site: {string.Join("; ", here)}.";
     }
 
     public static string Reason(ExploreReason reason) => reason switch

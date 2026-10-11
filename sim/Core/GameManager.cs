@@ -54,6 +54,8 @@ public class GameManager
         public string Name;
         // A settlement's buildings other than houses, e.g. "Smithy x2, Temple"; null for none.
         public string Buildings;
+        // Why the settlement was founded there (Town.FoundingStory); null for none.
+        public string Founded;
 
         public BuildingInfo(Vector2Int coordinates, string buildingSprite, int ownerID, BuildingType type)
         {

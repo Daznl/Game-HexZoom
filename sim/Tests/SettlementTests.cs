@@ -134,6 +134,13 @@ public class SettlementTests
             exploration.HandleExpansion(pellanor);
             var founding = pellanor.buildingManager.StartingTown.townConstructionInProgress.Single();
             Assert.Equal("ore", founding.town.FoundedFor);
+            // It says why: no ore at all, and the seam it settled by.
+            string story = founding.town.FoundingStory;
+            Assert.StartsWith("For ore, Y", story);
+            Assert.Contains($"had no ore at all", story);
+            Assert.Contains("known ore tile", story);
+            Assert.Contains($"from {pellanor.buildingManager.StartingTown.Name}", story);
+            Assert.NotNull(pellanor.buildingManager.StartingTown.FoundingStory);
             pellanor.buildingManager.CompleteTownConstruction(pellanor, founding);
             Assert.Contains(pellanor.jobManager.Jobs, j => j.ResourceType == GameResource.MainOre);
             Assert.False(exploration.NeedsOre());

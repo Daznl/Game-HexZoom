@@ -73,6 +73,7 @@ public class SettlementSiteMonitor
                     foreach (var (k, v) in around) allPicked[k] = allPicked.GetValueOrDefault(k) + v;
                     string water = centre != null && (centre.isRiver || centre.isCoast || centre.isLake) ? " water" : "";
                     sb.Append($"  {town.Name,-14} {centre?.blockType.ToString() ?? "?",-12}{water,-6} Y{town.FoundedYear,-4} {town.FoundedFor ?? "first",-8} reach {Format(around)}\n");
+                    if (town.FoundingStory != null) sb.Append($"      {town.FoundingStory}\n");
                 }
                 sb.Append($"  all settlements    {Format(allPicked)}\n");
 

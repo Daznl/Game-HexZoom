@@ -166,4 +166,4 @@ accepts any change in size). Most foundings now follow a survey (146 of 176 over
 survey takes 2-5 weeks, so the delay itself is small: what changes is that the race founds at the
 best site *after* seeing the land round it, and every random roll after the first survey differs.
 In seed 1 Brantley died out at one settlement (it made one trip and never founded or
-surveying.
+surveyed).

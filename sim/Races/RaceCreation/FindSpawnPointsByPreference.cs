@@ -89,9 +89,15 @@ public class FindSpawnPointsByPreference
         return score;
     }
 
+    // A race starts on land: a territory's lakes and coves are in its blocks too, and near rivers
+    // their water scores alone could beat the land round them.
+    public static bool IsLand(Blocktype type) =>
+        type is not (Blocktype.Nothing or Blocktype.Water or Blocktype.Shallowwater or Blocktype.Deepwater);
+
     public List<CoordinateWithAmount> FindSpawnPoints(HashSet<GenericCoordinate> territory, LandTypeScores landScores, ResourceScores resourceScores, WaterFeatureScores waterScores)
     {
-        List<CoordinateWithAmount> spawnPoints = territory.Select(block =>
+        var blockTypes = gameManager.LoadedWorld.worldBlockTypesArray;
+        List<CoordinateWithAmount> spawnPoints = territory.Where(block => IsLand(blockTypes[block.x, block.y])).Select(block =>
             new CoordinateWithAmount(block.x, block.y, CalculateInitialScore(block, landScores, waterScores))
         ).ToList();
 

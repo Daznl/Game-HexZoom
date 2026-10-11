@@ -1,6 +1,6 @@
 # Wealth and a paid market (plan)
 
-**Status:** steps 0-1 built (prices, values, dry-run report; a purse per settlement); the market itself not yet. Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`).
+**Status:** steps 0-3 built (prices, values, dry-run report; a purse per settlement; the market between a race's own settlements). Next: step 4, other races. Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`).
 Rewritten 2026-10-11 on top of settlement stores (the first version, 2026-10-07, assumed one
 store per race). Branch `wealth`.
 
@@ -300,6 +300,38 @@ At 0.5 (about 15 % of what a person produces) money starts to bite only for sett
 much and sell little, and they get poorer as their sellers get richer. Earlier in the game trade is
 small: 0.1-0.5x income at Y50-Y100. In the late game about a quarter to a third of what people
 make changes hands, mostly goods and ore between a race's own settlements.
+
+## Step 3 measured (the market between a race's own settlements)
+
+Built: `Market.Run`, monthly after each settlement's income: the race's settlements buy from one
+another (food, wood, ore, rare stones, hides, wool, and the goods of tiers 1-2). Goods move store
+to store (`TradeManager.MoveGood`, `MoveMaterial`), wealth purse to purse, and each race keeps a
+ledger of this year and last (`MarketLedger`). Shown as **Market** in the Races tab (what its
+settlements bought from one another this year, and the wealth paid), "spent / earned at market"
+in the tile inspector, and a `market` column in the timeline. Gifts between races still run
+until step 4. Tests: ore to a stalled site and wealth back; a settlement sells ore it uses to a
+desperate buyer but not to a comfortable one; the nearer seller sells more; a poor settlement buys
+only what it can pay for; a hungry settlement buys food from a full one; roads make a far trade
+happen that didn't on foot.
+
+Seeds 1-12 at Y150, against `main` (single runs swing 20-40 % on luck):
+
+| | `main` | step 3 |
+|---|---|---|
+| People (median change by seed) | | -7 % (mean +2 %; -42 % to +57 %) |
+| Hunger deaths, all seeds | 2,725 | 1,838 (-33 %; lower in 9 of 12) |
+| Craftspeople at Y150 | | more in 10 of 12 seeds (seed 7: 46 -> 222) |
+| Best race's technologies | | about the same (-8 to +6) |
+| Settlements at Y150, all seeds | 432 | 375 (-13 %; fewer in 9 of 12) |
+| Founded for room (overcrowding) | 92 | 29 |
+| Founded for farmland / ore / wood / rare stones | 196 / 31 / 15 / 28 | 213 / 27 / 16 / 18 |
+| Wealth paid between settlements in the last year | | 800-8,200 a seed |
+
+The market does what it is for: food reaches hungry settlements (a third fewer hunger deaths) and
+settlements without ore or wood get them, so more people work in crafts. **Open:** settlements
+founded "for room" fell from 92 to 29, and with them about 13 % of all settlements. Tiers depend
+only on technology, and average crowding and births are the same as on `main`, so the cause isn't
+found yet; look at it in step 8 (seed 10, -42 %: Calantha 9 settlements on `main`, 4 here).
 
 ## Risks to watch
 

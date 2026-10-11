@@ -70,7 +70,11 @@ race's technology modifiers are averaged by people.
 **Shortages** of ore, wood and rare stones (`ResourceNeeds`) are measured per settlement and
 averaged by people, so a settlement short of ore counts even if another has plenty.
 
-**Gifts between races** (until stage 2) go settlement to settlement: a seller's settlement with
+**The market** (stage 2, being built, `WEALTH.md`): each month a race's settlements buy from one
+another what they are short of, paying from their purses, so food, wood, ore and goods now move
+between settlements as well as with movers.
+
+**Gifts between races** (until stage 2's step 4) go settlement to settlement: a seller's settlement with
 spare goods gives to the buyer's settlements that are short, nearest first.
 
 ## On screen

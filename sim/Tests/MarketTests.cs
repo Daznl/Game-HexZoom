@@ -74,6 +74,197 @@ public class MarketTests
         finally { Debug.Sink = previous; }
     }
 
+    // ---- The market in the game (step 3): a race's own settlements ----
+
+    // A race whose capital has its first people, no building sites and an empty store and purse.
+    private static RaceManager Race()
+    {
+        RaceManager race = World().First();
+        if (!race.hasSpawnedInitialCharacters) race.characterFunctions.SpawnInitialCharacters(race, race.timeCounter);
+        Town capital = race.buildingManager.StartingTown;
+        capital.constructionsInProgress.Clear();
+        capital.Store.Food = capital.Store.Wood = capital.Store.BonusWood = capital.Store.Ore = capital.Store.BonusOre = 0;
+        capital.Wealth = capital.WealthIncome = 0;
+        return race;
+    }
+
+    private static Town Camp(RaceManager race, string name, int dx, int dy = 0)
+    {
+        Town capital = race.buildingManager.StartingTown;
+        var camp = new Town(name, new Vector2Int(capital.Location.x + dx, capital.Location.y + dy), 1);
+        race.buildingManager.Expansion.Add(camp);
+        return camp;
+    }
+
+    // A building site waiting for its materials.
+    private static void Site(Town town, string building = "stone_house") =>
+        town.constructionsInProgress.Add(new Construction(new Building(BuildingCatalogue.Standard.Get(building)), town) { waitingForMaterials = true });
+
+    private static int Ore(Town town) => BuildingMaterial.Stock(town.Store, BuildingMaterial.Ore);
+    private static int Wood(Town town) => BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood);
+
+    [Fact]
+    public void Ore_goes_to_a_stalled_site_and_wealth_goes_back()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Store.Ore = 5000;
+            Town camp = Camp(race, "Ashford", 8);
+            camp.Wealth = 1000;
+            Site(camp);
+
+            Market.Run(race);
+
+            int bought = Ore(camp);
+            Assert.True(bought > 0);
+            Assert.Equal(5000 - bought, Ore(capital));
+            float paid = 1000 - camp.Wealth;
+            Assert.True(paid > 0f);
+            Assert.Equal(paid, capital.Wealth, 2);
+            // Paid more than base price (the camp was desperate) but no more than 4x.
+            Assert.InRange(paid / bought, 0.25f, 1f);
+            var own = race.market.This.Own;
+            Assert.Equal(bought, own["ore"].units, 1);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void A_settlement_sells_ore_it_uses_to_a_desperate_buyer_but_not_to_a_comfortable_one()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            // The capital has just what its own stone house needs.
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            Site(capital);
+            capital.Store.Ore = 300;
+            // A camp with no ore at all for its stone house: desperate.
+            Town desperate = Camp(race, "Ashford", 8);
+            desperate.Wealth = 1000;
+            Site(desperate);
+            Market.Run(race);
+            Assert.True(Ore(desperate) > 0, "the desperate camp buys");
+            Assert.True(Ore(capital) > 0, "the capital keeps some for itself");
+
+            // A camp nearly supplied: it would pay a little over base, not enough to beat the capital's own need.
+            RaceManager again = Race();
+            Town capital2 = again.buildingManager.StartingTown;
+            Site(capital2);
+            capital2.Store.Ore = 300;
+            Town comfortable = Camp(again, "Bramford", 8);
+            comfortable.Wealth = 1000;
+            Site(comfortable);
+            comfortable.Store.Ore = 250;
+            Market.Run(again);
+            Assert.Equal(250, Ore(comfortable));
+            Assert.Equal(300, Ore(capital2));
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void The_nearer_of_two_equal_sellers_sells_first()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Wealth = 1000;
+            Site(capital);
+            Town near = Camp(race, "Nearby", 5), far = Camp(race, "Faraway", -20);
+            near.Store.Ore = far.Store.Ore = 2000;
+
+            Market.Run(race);
+
+            Assert.True(2000 - Ore(near) > 2000 - Ore(far));
+            Assert.True(Ore(capital) > 0);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void A_poor_settlement_buys_only_what_it_can_pay_for()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Store.Ore = 5000;
+            Town camp = Camp(race, "Ashford", 8);
+            camp.Wealth = 10;
+            Site(camp);
+
+            Market.Run(race);
+
+            Assert.True(Ore(camp) > 0);
+            Assert.True(Ore(camp) < 40, $"bought {Ore(camp)}");   // 10 wealth at 0.25 or more a unit
+            Assert.True(camp.Wealth >= 0f);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void A_hungry_settlement_buys_food_from_a_full_one()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Wealth = 1000;
+            Town granary = Camp(race, "Granary", 6);
+            granary.Store.Food = 100000;
+
+            Market.Run(race);
+
+            Assert.True(capital.Store.Food > 0);
+            Assert.Equal(100000 - capital.Store.Food, granary.Store.Food);
+            Assert.True(granary.Wealth > 0f);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void Roads_make_a_far_trade_happen_that_did_not_on_foot()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            // The capital is half short of wood for a stone house (worth 2x to it); a camp 40 tiles off
+            // has plenty. On foot, carrying wood 40 tiles costs more than the difference.
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Wealth = 1000;
+            Site(capital);
+            capital.Store.Wood = 50;
+            Town camp = Camp(race, "Woodhall", 40);
+            camp.Store.Wood = 20000;
+            Market.Run(race);
+            Assert.Equal(50, Wood(capital));
+
+            // With Trails and both on the road, it is worth it.
+            RaceManager again = Race();
+            Town capital2 = again.buildingManager.StartingTown;
+            capital2.Wealth = 1000;
+            Site(capital2);
+            capital2.Store.Wood = 50;
+            Town camp2 = Camp(again, "Woodhall", 40);
+            camp2.Store.Wood = 20000;
+            again.technology.Learn(Roads.Tech, 0);
+            capital2.OnRoad = camp2.OnRoad = true;
+            Market.Run(again);
+            Assert.True(Wood(capital2) > 50);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
     private static List<RaceManager> World()
     {
         Rng.InitState(1);

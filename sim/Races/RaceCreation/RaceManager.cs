@@ -94,6 +94,8 @@ public class RaceManager
     // Workplaces and civic buildings (see TownPlanner).
     public TownPlanner works;
     public TradeManager trades;
+    // What its settlements bought and sold on the market (see Market).
+    public MarketLedger market = new MarketLedger();
     public HealthManager health;
     // Experience and callings of the race's workers (see ProfessionManager).
     public ProfessionManager professions;
@@ -216,8 +218,10 @@ public class RaceManager
         // The month just worked counts towards everyone's experience, before jobs change hands.
         professions.MonthTick();
 
-        // Each settlement earns from its people (see Wealth).
+        // Each settlement earns from its people, and the race's settlements buy from one another
+        // what they are short of (see Wealth, Market).
         Wealth.Month(this);
+        Market.Run(this);
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
         jobManager.CalculateJobPriority(this);
@@ -250,7 +254,8 @@ public class RaceManager
             {
                 marker.Buildings = TownPlanner.Describe(town);
                 marker.Founded = town.FoundingStory;
-                marker.Wealth = $"{town.Wealth:N0} (+{town.WealthIncome:N0} a month)";
+                var (spent, earned) = market.Current(timeCounter.currentYear).Towns.GetValueOrDefault(town);
+                marker.Wealth = $"{town.Wealth:N0} (+{town.WealthIncome:N0} a month); this year spent {spent:N0}, earned {earned:N0} at market";
             }
             if (markedLevel.TryGetValue(town, out int level) && level == town.TownLevel) continue;
             markedLevel[town] = town.TownLevel;

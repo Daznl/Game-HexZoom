@@ -11,9 +11,10 @@ using System.Linq;
 // halfway between. Values are worked out again after every lot, so a seller keeps selling what it
 // needs only while the buyer offers more than its own rising value.
 //
-// Nothing here changes the game yet. Preview runs the matching on copies of the numbers (stores and
-// purses) and reports the trades that would happen (MarketMonitor). A buyer keeps back a month's
-// income and buys only what it can pay for; the seller is paid.
+// Run is the market in the game (monthly, between a race's own settlements so far). Preview runs
+// the same matching on copies of the numbers (stores and purses) and reports the trades that would
+// happen without touching the game (MarketMonitor). A buyer keeps back a month's income and buys
+// only what it can pay for; the seller is paid.
 public static class Market
 {
     public const float FoodTargetMonths = 6f;
@@ -199,6 +200,82 @@ public static class Market
     {
         var items = Items(catalogue ?? TradeCatalogue.Standard);
         var result = new Result { Items = items };
+        var parties = Parties(races, items, result);
+        var sellersOf = Sellers(parties, otherRaces: true);
+        for (int month = 0; month < months; month++)
+        {
+            if (month > 0) NextMonth(parties, items);
+            result.Deals.Clear();
+            result.Short.Clear();
+            Match(parties, items, sellersOf, result);
+            result.Months.Add((result.Deals.Where(d => d.SameRace).Sum(d => d.Paid), result.Deals.Where(d => !d.SameRace).Sum(d => d.Paid),
+                               result.Short.Count(sh => sh.Reason == CantPay)));
+        }
+        return result;
+    }
+
+    public const string CantPay = "can't pay";
+
+    // The market as it runs in the game, monthly: a race's settlements buy from one another (step 3
+    // of docs/WEALTH.md; other races come in step 4). Goods go from store to store and wealth from
+    // purse to purse; what was bought and sold is kept in the race's ledger.
+    public static Result Run(RaceManager race, TradeCatalogue catalogue = null)
+    {
+        var items = Items(catalogue ?? race.trades?.Catalogue ?? TradeCatalogue.Standard);
+        var result = new Result { Items = items };
+        if (race.trades == null || race.buildingManager.AllTowns.Count < 2) return result;
+        var parties = Parties(new[] { race }, items, result);
+        Match(parties, items, Sellers(parties, otherRaces: false), result);
+        int year = race.timeCounter?.currentYear ?? 0;
+        foreach (Deal deal in result.Deals) Deliver(deal, year);
+        return result;
+    }
+
+    // Moves a deal's goods from the seller's store to the buyer's and its price from purse to purse.
+    // The store may hold a little less than the matching counted (whole units): the price follows
+    // what is really moved.
+    private static void Deliver(Deal deal, int year)
+    {
+        Item item = deal.Item;
+        float moved = (float)Math.Floor(Math.Min(deal.Amount, Held(deal.SellerRace, deal.Seller, item)));
+        if (moved < 1f) { deal.Amount = deal.Paid = 0f; return; }
+        switch (item.Material)
+        {
+            case TradeMaterial.Food:
+                deal.Seller.Store.Food -= (int)moved; deal.Buyer.Store.Food += (int)moved; break;
+            case TradeMaterial.Wood:
+                BuildingMaterial.Take(ref deal.Seller.Store, BuildingMaterial.Wood, (int)moved); deal.Buyer.Store.Wood += (int)moved; break;
+            case TradeMaterial.Ore:
+                BuildingMaterial.Take(ref deal.Seller.Store, BuildingMaterial.Ore, (int)moved); deal.Buyer.Store.Ore += (int)moved; break;
+            case TradeMaterial.Luxury:
+                deal.Seller.Store.LuxuryResource -= (int)moved; deal.Buyer.Store.LuxuryResource += (int)moved; break;
+            case null:
+                deal.SellerRace.trades.MoveGood(deal.Seller, deal.BuyerRace.trades, deal.Buyer, item.Id, moved); break;
+            default:
+                deal.SellerRace.trades.MoveMaterial(deal.Seller, deal.BuyerRace.trades, deal.Buyer, item.Material, moved); break;
+        }
+        deal.Paid *= moved / deal.Amount;
+        deal.Amount = moved;
+        deal.Buyer.Wealth -= deal.Paid;
+        deal.Seller.Wealth += deal.Paid;
+        deal.BuyerRace.market.Record(year, deal);
+        if (deal.SellerRace != deal.BuyerRace) deal.SellerRace.market.Record(year, deal);
+    }
+
+    // What a settlement really holds of an item.
+    private static float Held(RaceManager race, Town town, Item item) => item.Material switch
+    {
+        TradeMaterial.Food => town.Store.Food,
+        TradeMaterial.Wood => BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood),
+        TradeMaterial.Ore => BuildingMaterial.Stock(town.Store, BuildingMaterial.Ore),
+        TradeMaterial.Luxury => town.Store.LuxuryResource,
+        null => race.trades.GoodStock(town, item.Id),
+        _ => race.trades.MaterialStock(town, item.Material),
+    };
+
+    // Each settlement as a party to the market, with its standing in every item (copies).
+    private static List<Party> Parties(IEnumerable<RaceManager> races, List<Item> items, Result result)
+    {
         var parties = new List<Party>();
         foreach (RaceManager race in races.Where(r => r.trades != null && r.buildingManager?.StartingTown != null).OrderBy(r => r.InstanceId))
         {
@@ -216,13 +293,18 @@ public static class Market
                 parties.Add(party);
                 for (int i = 0; i < items.Count; i++)
                 {
-                    var s = party.Standings[i];
-                    result.Before[(town, items[i])] = (s, Value(items[i], s.Supply, s.Demand));
+                    var st = party.Standings[i];
+                    result.Before[(town, items[i])] = (st, Value(items[i], st.Supply, st.Demand));
                 }
             }
         }
+        return parties;
+    }
 
-        // Who each settlement may buy from: its race's nearest, and the nearest of each race it trades with.
+    // Who each settlement may buy from: its race's nearest, and (otherRaces) the nearest of each
+    // race it trades with.
+    private static Dictionary<Party, List<(Party seller, float distance, float range, float reach)>> Sellers(List<Party> parties, bool otherRaces)
+    {
         var sellersOf = new Dictionary<Party, List<(Party seller, float distance, float range, float reach)>>();
         foreach (Party buyer in parties)
         {
@@ -230,6 +312,7 @@ public static class Market
             foreach (var group in parties.Where(p => p != buyer).GroupBy(p => p.Race))
             {
                 bool same = group.Key == buyer.Race;
+                if (!same && !otherRaces) continue;
                 float reach = same ? 1f : RaceReach(buyer.Race, group.Key);
                 if (reach <= 0f) continue;
                 foreach (Party p in group.OrderBy(p => Distance(buyer.Town, p.Town)).ThenBy(p => p.Order).Take(Neighbours))
@@ -239,20 +322,8 @@ public static class Market
             }
             sellersOf[buyer] = list;
         }
-
-        for (int month = 0; month < months; month++)
-        {
-            if (month > 0) NextMonth(parties, items);
-            result.Deals.Clear();
-            result.Short.Clear();
-            Match(parties, items, sellersOf, result);
-            result.Months.Add((result.Deals.Where(d => d.SameRace).Sum(d => d.Paid), result.Deals.Where(d => !d.SameRace).Sum(d => d.Paid),
-                               result.Short.Count(sh => sh.Reason == CantPay)));
-        }
-        return result;
+        return sellersOf;
     }
-
-    public const string CantPay = "can't pay";
 
     // A month of the frozen economy: stores gain income and lose use, purses gain income.
     private static void NextMonth(List<Party> parties, List<Item> items)

@@ -361,6 +361,8 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Least Food", V($"{leanest.Name}: {DaysOfFood(leanest):0} days", DaysOfFood(leanest) < 30 ? "red" : DaysOfFood(leanest) < 180 ? "orange" : "lime")),
             new CounterStat("Settlements", "Wealth", V($"{Wealth.Total(race):N0} (+{race.buildingManager.AllTowns.Sum(t => t.WealthIncome):N0} a month)", "gold")),
             new CounterStat("Settlements", "Richest", V(RichestAndPoorest(race), "#FFFFFF")),
+            // What its settlements bought from one another this year, and the wealth paid.
+            new CounterStat("Settlements", "Market", V(MarketLedger.Describe(race.market.Current(race.timeCounter.currentYear).Own), "#FFFFFF")),
             new CounterStat("Settlements", "Capital Store", V($"food {capital.Store.Food:N0}, wood {BuildingMaterial.Stock(capital.Store, BuildingMaterial.Wood):N0}, ore {BuildingMaterial.Stock(capital.Store, BuildingMaterial.Ore):N0}", "#FFFFFF")),
             new CounterStat("Settlements", "Scouts", scouts),
             new CounterStat("Settlements", "Expeditions", V($"{exploration.ExpeditionsSent - exploration.ExpeditionsLost} back, {exploration.ExpeditionsLost} lost", "#FFFFFF")),

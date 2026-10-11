@@ -91,6 +91,8 @@ public class TimelineRecorder
         new Metric("techs",     MetricKind.Level,      r => r.technology.Known.Count),
         new Metric("contacts",  MetricKind.Level,      r => r.technology.Contacts.Count),
         new Metric("wealth",    MetricKind.Level,      r => Wealth.Total(r)),
+        // Wealth paid between its own settlements so far this year.
+        new Metric("market",    MetricKind.Level,      r => r.market.Current(r.timeCounter.currentYear).OwnPaid),
     };
 
     private static float Deaths(RaceManager r, DeathCause cause) => r.DeathsByCause.GetValueOrDefault(cause);

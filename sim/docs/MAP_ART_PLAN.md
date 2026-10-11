@@ -104,11 +104,14 @@ parent set's upper base tile). Lessons:
 | Swamplowland | Sand | "marshland, plain smooth pale grey-green watercolour wash with a few small irregular blue-grey puddles and tiny reed ticks, subtle texture, flat ground, no stripes, no lines, no pattern" |
 | Swamp | (an earlier marsh) | "swamp, muted watercolour, mossy olive-brown ground a little darker than marsh, a few small still pools and reed tufts, flat ground" |
 | DryLand | Sand | "dry ochre steppe earth, muted watercolour, uneven orange-tan soil with a few thin hairline cracks and sparse dry grass strokes, flat ground, no stones" |
-| Land | Lowland | "grassland, plain smooth muted medium green watercolour wash, slightly deeper green than sage meadow, a few faint grass ticks, subtle texture, flat ground, no pattern" |
-| Hill | Land | "hill country, plain smooth muted olive-green watercolour wash, a little darker and browner than grassland, a few faint soft shading strokes, subtle texture, flat ground, no pattern" |
+| Hill (swapped, see below) | Lowland | "grassland, plain smooth muted medium green watercolour wash, slightly deeper green than sage meadow, a few faint grass ticks, subtle texture, flat ground, no pattern" |
+| Land (swapped, see below) | the set above | "hill country, plain smooth muted olive-green watercolour wash, a little darker and browner than grassland, a few faint soft shading strokes, subtle texture, flat ground, no pattern" |
 | Highland | (an earlier hill) | "upland heath, plain smooth khaki-olive watercolour wash with a few faint purple heather dabs, subtle texture, flat ground, no stones, no pattern" |
 | Mountain | Highland | "bare mountain ground, plain smooth pale grey-brown watercolour wash with a few faint darker scree ticks, subtle texture, flat ground, no stones, no cobbles, no pattern" |
 | Peak | Mountain | "snowfield, plain smooth white watercolour wash with faint pale blue shadows, subtle texture, flat ground, no pattern" |
+
+The owner swapped Land and Hill after seeing them (2026-10-11): grassland uses the olive set and
+hills the medium-green one. `Import-All.ps1` maps them that way.
 
 Symbols and settlements: `create_map_object`, `view "high top-down"`, `outline "single color
 outline"`, `shading "basic shading"`, `detail "medium detail"` (hills `low`, `view "low top-down"`),

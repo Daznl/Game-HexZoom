@@ -54,6 +54,11 @@ public class TradeManager
         // Goods wanted last month that its own crafters couldn't make.
         public readonly Dictionary<string, float> Unmet = new Dictionary<string, float>();
         public readonly Dictionary<string, float> Shortfall = new Dictionary<string, float>();
+        // Materials its trades would like to use in a month, at the last plan (see Market).
+        public readonly Dictionary<string, float> Wanted = new Dictionary<string, float>();
+        // Goods its crafters made: this month so far, and last month.
+        public readonly Dictionary<string, float> MonthMade = new Dictionary<string, float>();
+        public readonly Dictionary<string, float> LastMade = new Dictionary<string, float>();
         public readonly Dictionary<string, int> Targets = new Dictionary<string, int>();
         // Its users, counted monthly.
         public int People, Workers, Households;
@@ -101,6 +106,13 @@ public class TradeManager
     public float ShortfallIn(Town town, string material) => Of(town).Shortfall.GetValueOrDefault(material);
     public Dictionary<string, float> ShortfallOf(Town town) => Of(town).Shortfall;
     public float CoverageIn(Town town, string id) => Of(town).Coverage.GetValueOrDefault(id);
+    // For the market (docs/WEALTH.md): hides and wool in one settlement, what its trades would like
+    // to use of a material in a month, what its crafters made of a good last month, and how many of
+    // a good its users want in use.
+    public float MaterialStock(Town town, string id) => Of(town).Materials.GetValueOrDefault(id);
+    public float MaterialWanted(Town town, string material) => Of(town).Wanted.GetValueOrDefault(material);
+    public float GoodMade(Town town, string id) => Of(town).LastMade.GetValueOrDefault(id);
+    public float GoodNeed(Town town, GoodDefinition good) => Need(Of(town), good);
     public int Workers(TradeDefinition trade) => All.Sum(t => t.Count(trade));
     public int Workers(string tradeId) => Catalogue.Trade(tradeId) is TradeDefinition t ? Workers(t) : 0;
     public int Workers(Town town, TradeDefinition trade) => Of(town).Count(trade);
@@ -148,7 +160,11 @@ public class TradeManager
                 foreach (var (material, amount) in trade.Inputs) working = Math.Min(working, (float)Math.Floor(Available(t, material) / amount));
                 if (working <= 0) continue;
                 foreach (var (material, amount) in trade.Inputs) Take(t, material, working * amount);
-                if (trade.IsCraft) t.Goods[trade.Makes] = t.Goods.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
+                if (trade.IsCraft)
+                {
+                    t.Goods[trade.Makes] = t.Goods.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
+                    t.MonthMade[trade.Makes] = t.MonthMade.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
+                }
                 t.WorkedDays[trade] = t.WorkedDays.GetValueOrDefault(trade) + working;
             }
         }
@@ -310,6 +326,9 @@ public class TradeManager
             t.LastIncome.Clear();
             foreach (var (material, amount) in t.MonthIncome) t.LastIncome[material] = amount * scale;
             t.MonthIncome.Clear();
+            t.LastMade.Clear();
+            foreach (var (good, amount) in t.MonthMade) t.LastMade[good] = amount * scale;
+            t.MonthMade.Clear();
             t.WorkedDays.Clear();
         }
     }
@@ -437,10 +456,12 @@ public class TradeManager
         // Records the wood, ore and rare stones a trade would need for the workers it wants beyond
         // what the pool holds.
         t.Shortfall.Clear();
+        t.Wanted.Clear();
         void Lack(TradeDefinition trade, float desired)
         {
             foreach (var (material, amount) in trade.Inputs)
             {
+                t.Wanted[material] = t.Wanted.GetValueOrDefault(material) + desired * amount * days;
                 if (material is not (TradeMaterial.Wood or TradeMaterial.Ore or TradeMaterial.Luxury)) continue;
                 float need = desired * amount * days;
                 float have = pool.GetValueOrDefault(material);

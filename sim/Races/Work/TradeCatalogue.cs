@@ -23,6 +23,19 @@ public class GoodDefinition
     [JsonProperty("replacedBy")] public string ReplacedBy;
     // False for goods too bulky or perishable to sell to other races.
     [JsonProperty("traded")] public bool Traded = true;
+    // Base price in wealth, and how much carrying costs for that price (see docs/WEALTH.md).
+    [JsonProperty("price")] public float Price;
+    [JsonProperty("bulk")] public float Bulk;
+    // 3 for comforts (furniture, jewellery...), kept out of the market for now.
+    [JsonProperty("tier")] public int Tier = 2;
+}
+
+// A material's base price and bulk (see docs/WEALTH.md).
+public class MaterialDefinition
+{
+    [JsonProperty("id")] public string Id;
+    [JsonProperty("price")] public float Price;
+    [JsonProperty("bulk")] public float Bulk;
 }
 
 // The title a trade goes by once a technology is known (the last known title wins).
@@ -105,12 +118,14 @@ public class TradeCatalogue
 
     public List<GoodDefinition> Goods { get; private set; } = new List<GoodDefinition>();
     public List<TradeDefinition> Trades { get; private set; } = new List<TradeDefinition>();
+    public List<MaterialDefinition> Materials { get; private set; } = new List<MaterialDefinition>();
 
     private readonly Dictionary<string, GoodDefinition> goodsById = new Dictionary<string, GoodDefinition>();
     private readonly Dictionary<string, TradeDefinition> tradesById = new Dictionary<string, TradeDefinition>();
 
     public GoodDefinition Good(string id) => id != null && goodsById.TryGetValue(id, out var g) ? g : null;
     public TradeDefinition Trade(string id) => id != null && tradesById.TryGetValue(id, out var t) ? t : null;
+    public MaterialDefinition Material(string id) => Materials.FirstOrDefault(m => m.Id == id);
     // The trades that make a good, in the order listed (the first is preferred).
     public IEnumerable<TradeDefinition> MakersOf(GoodDefinition good) => Trades.Where(t => t.IsCraft && t.Makes == good.Id);
 
@@ -121,6 +136,7 @@ public class TradeCatalogue
     {
         [JsonProperty("goods")] public List<GoodDefinition> Goods = new List<GoodDefinition>();
         [JsonProperty("trades")] public List<TradeDefinition> Trades = new List<TradeDefinition>();
+        [JsonProperty("materials")] public List<MaterialDefinition> Materials = new List<MaterialDefinition>();
     }
 
     public static TradeCatalogue LoadEmbedded()
@@ -137,7 +153,7 @@ public class TradeCatalogue
     public static TradeCatalogue Parse(string json, TechnologyTree tree)
     {
         FileModel model = JsonConvert.DeserializeObject<FileModel>(json);
-        var catalogue = new TradeCatalogue { Goods = model.Goods, Trades = model.Trades };
+        var catalogue = new TradeCatalogue { Goods = model.Goods, Trades = model.Trades, Materials = model.Materials };
 
         void CheckTech(string owner, string id)
         {
@@ -156,11 +172,19 @@ public class TradeCatalogue
             if (!catalogue.goodsById.TryAdd(g.Id, g)) throw new InvalidDataException($"Duplicate good id '{g.Id}'");
             if (!Users.Contains(g.UsedBy)) throw new InvalidDataException($"{g.Id}: unknown users '{g.UsedBy}'");
             if (g.PerUser <= 0 || g.LifeMonths <= 0) throw new InvalidDataException($"{g.Id}: perUser and lifeMonths must be positive");
+            if (g.Price < 0 || g.Bulk < 0) throw new InvalidDataException($"{g.Id}: price and bulk can't be negative");
             CheckEffects(g.Id, g.Effects);
         }
         foreach (GoodDefinition g in catalogue.Goods)
         {
             if (g.ReplacedBy != null && catalogue.Good(g.ReplacedBy) == null) throw new InvalidDataException($"{g.Id}: unknown replacement '{g.ReplacedBy}'");
+        }
+
+        foreach (MaterialDefinition m in catalogue.Materials)
+        {
+            if (!TradeMaterial.All.Contains(m.Id)) throw new InvalidDataException($"unknown material '{m.Id}'");
+            if (catalogue.Materials.Count(o => o.Id == m.Id) > 1) throw new InvalidDataException($"Duplicate material '{m.Id}'");
+            if (m.Price < 0 || m.Bulk < 0) throw new InvalidDataException($"{m.Id}: price and bulk can't be negative");
         }
 
         foreach (TradeDefinition t in catalogue.Trades)

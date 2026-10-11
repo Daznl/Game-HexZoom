@@ -74,7 +74,7 @@ public class ScoutTrip
 public class ExpeditionManager
 {
     // Range (tiles out) and days per tile, by technology.
-    public const int BaseRange = 15, TrailsRange = 20, HorseRange = 30, SailingRange = 30, NavigationRange = 60;
+    public const int BaseRange = 15, TrailsRange = 20, HorseRange = 30, SailingRange = 40, NavigationRange = 60;
     public const float BaseDaysPerTile = 1f, TrailsDaysPerTile = 0.75f, HorseDaysPerTile = 0.4f, WaterDaysPerTile = 0.3f;
     public const float RoadsRange = 1.25f, RoadsSpeed = 0.75f;
     public const int SearchDays = 6;
@@ -84,6 +84,11 @@ public class ExpeditionManager
     public const int MeetDistance = 3;
     // From a settlement with a landing or a harbour, boats go further and lose fewer at sea.
     public const float DockRange = 1.5f, DockSafety = 0.5f;
+    // Tiles a party sees from a boat: on open water the view runs to the horizon (on land, 2
+    // beyond the tiles it explores).
+    public const int SeaSight = 8;
+    // How far from a settlement a party looks for the shore it puts out from.
+    public const int ShoreSearch = 10;
     // Supplies: a party packs food for the trip it plans (out and back at this much slower than
     // open land, plus the days looking around), but no more than this share of its settlement's
     // store. Foraging on land with food on it feeds a scout half a day's need.
@@ -176,13 +181,15 @@ public class ExpeditionManager
 
     // ---- Sending ----
 
-    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size, bool voyage = false, bool survey = false)
+    // minSteps: a party heading for a place it knows the distance to (land sighted on an earlier
+    // voyage) plans for that distance, whatever its usual range.
+    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size, bool voyage = false, bool survey = false, int minSteps = 0)
     {
         int distance = Math.Abs(target.x - home.Location.x) + Math.Abs(target.y - home.Location.y);
         var expedition = new Expedition
         {
             Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
-            MaxSteps = TripRange(race, home, voyage, size), StartYear = race.timeCounter.currentYear,
+            MaxSteps = Math.Max(TripRange(race, home, voyage, size), minSteps), StartYear = race.timeCounter.currentYear,
             Voyage = voyage, Survey = survey, Winter = IsWinter(race),
         };
         // A survey goes as far as the site, whatever its usual range.
@@ -201,7 +208,7 @@ public class ExpeditionManager
             expedition.Jobs.Add(job);
         }
         if (expedition.Members.Count == 0) return null;
-        expedition.Supplies = Pack(race, home, expedition.MaxSteps, voyage, expedition.Members.Count);
+        expedition.Supplies = Pack(race, home, expedition.MaxSteps, voyage, expedition.Members.Count, voyage ? target : null);
         string party = expedition.Members.Count == 1 ? "Set out alone" : $"Set out with {expedition.Members.Count - 1} other scouts";
         string purpose = survey ? $"to survey a site for {Describe(goal)}" : $"looking for {Describe(goal)}";
         foreach (Character member in expedition.Members)
@@ -214,14 +221,63 @@ public class ExpeditionManager
     public static bool IsWinter(RaceManager race) => race.resourceManager?.CurrentSeason == ResourceManager.Season.Winter;
 
     // Food the party packs, in scout-days: enough for the trip it plans, as far as its
-    // settlement's store allows (a settlement short of food sends a shorter trip).
-    public static float Pack(RaceManager race, Town home, int steps, bool voyage, int scouts)
+    // settlement's store allows (a settlement short of food sends a shorter trip). toward: where a
+    // voyage is headed (it walks to the shore that way first).
+    public static float Pack(RaceManager race, Town home, int steps, bool voyage, int scouts, (int x, int y)? toward = null)
     {
-        float perTile = voyage ? WaterDaysPerTile : GroundCost(race, home);
-        float wanted = ((1 + HomeMargin) * steps * perTile + SearchDays) * scouts; // out, look round, home with a margin
+        float wanted = (Wanted(race, home, steps, voyage, toward) + SearchDays) * scouts; // out, look round, home with a margin
         int eat = Math.Max(1, race.raceProperties.FoodConsumption);
         float spare = home == null ? wanted : Math.Max(0, home.Store.Food) * MaxStoreShare / eat;
         return Math.Min(wanted, spare);
+    }
+
+    // Food one scout needs to go this many tiles out and back with the margin: a voyage walks to
+    // the shore first (ShoreSteps) and sails the rest.
+    public static float Wanted(RaceManager race, Town home, int steps, bool voyage, (int x, int y)? toward = null) =>
+        Wanted(steps, GroundCost(race, home), voyage ? ShoreSteps(race, home, toward) : -1);
+
+    // shore: tiles walked before a voyage puts out (-1: the whole trip is on foot).
+    private static float Wanted(int steps, float ground, int shore)
+    {
+        if (shore < 0) return (1 + HomeMargin) * steps * ground;
+        shore = Math.Min(steps, shore);
+        return (1 + HomeMargin) * (shore * ground + (steps - shore) * WaterDaysPerTile);
+    }
+
+    // Whether the settlement's store can feed a party of this size for a trip this long.
+    public static bool CanPack(RaceManager race, Town home, int steps, bool voyage, int scouts, (int x, int y)? toward = null) =>
+        Pack(race, home, steps, voyage, scouts, toward) >= (Wanted(race, home, steps, voyage, toward) + SearchDays) * scouts - 0.01f;
+
+    // Tiles of land a voyage walks before it puts out: towards its target, the land on the way
+    // to the first water (all of it if there is none); with no target, to the nearest water
+    // (ShoreSearch when none is that close).
+    public static int ShoreSteps(RaceManager race, Town home, (int x, int y)? toward = null)
+    {
+        var map = race.gameManager?.globalMap;
+        if (home == null || map == null) return 0;
+        if (toward != null)
+        {
+            int x = home.Location.x, y = home.Location.y, walked = 0;
+            while (x != toward.Value.x || y != toward.Value.y)
+            {
+                int dx = toward.Value.x - x, dy = toward.Value.y - y;
+                if (Math.Abs(dx) >= Math.Abs(dy)) x += Math.Sign(dx);
+                else y += Math.Sign(dy);
+                if (map.TryGetValue(new GenericCoordinate(x, y), out Block b) && IsWater(b)) return walked;
+                walked++;
+            }
+            return walked;
+        }
+        for (int d = 1; d <= ShoreSearch; d++)
+        {
+            for (int dx = -d; dx <= d; dx++)
+            {
+                int dy = d - Math.Abs(dx);
+                if (map.TryGetValue(new GenericCoordinate(home.Location.x + dx, home.Location.y + dy), out Block a) && IsWater(a)) return d - 1;
+                if (dy != 0 && map.TryGetValue(new GenericCoordinate(home.Location.x + dx, home.Location.y - dy), out Block b) && IsWater(b)) return d - 1;
+            }
+        }
+        return ShoreSearch;
     }
 
     // How far a party of this size can go from home now: its range (voyages from a dock further),
@@ -231,10 +287,11 @@ public class ExpeditionManager
         int steps = voyage ? VoyageRange(race, home) : Range(race.technology);
         if (IsWinter(race)) steps = (int)(steps * WinterRange);
         scouts = Math.Max(1, scouts);
-        float perTile = voyage ? WaterDaysPerTile : GroundCost(race, home);
-        float packed = Pack(race, home, steps, voyage, scouts);
-        int bySupplies = (int)((packed / scouts - SearchDays) / ((1 + HomeMargin) * perTile));
-        return Math.Max(0, Math.Min(steps, bySupplies));
+        float perScout = Pack(race, home, steps, voyage, scouts) / scouts - SearchDays;
+        float ground = GroundCost(race, home);
+        int shore = voyage ? ShoreSteps(race, home) : -1;
+        while (steps > 0 && Wanted(steps, ground, shore) > perScout + 0.01f) steps--;
+        return steps;
     }
 
     // Land round a settlement a party judges the going by.
@@ -387,7 +444,8 @@ public class ExpeditionManager
         return factor;
     }
 
-    // One tile towards the target, preferring tiles not yet walked. False when stuck.
+    // One tile towards the target, preferring tiles not yet walked (and on a voyage, water: the
+    // party sails rather than walking along the coast). False when stuck.
     private bool StepTowardsTarget(RaceManager race, Expedition e)
     {
         var options = new List<(int x, int y)> { (e.X + 1, e.Y), (e.X - 1, e.Y), (e.X, e.Y + 1), (e.X, e.Y - 1) };
@@ -396,7 +454,8 @@ public class ExpeditionManager
             .Where(p => !e.Visited.Contains(p) && Passable(BlockAt(p.x, p.y), race.technology))
             .Select(p => (p, d: Math.Abs(p.x - e.TargetX) + Math.Abs(p.y - e.TargetY)))
             .Where(o => o.d < current)
-            .OrderBy(o => o.d).ThenBy(o => TerrainSlowness(BlockAt(o.p.x, o.p.y)))
+            .OrderBy(o => o.d).ThenBy(o => e.Voyage && !IsWater(BlockAt(o.p.x, o.p.y)) ? 1 : 0)
+            .ThenBy(o => TerrainSlowness(BlockAt(o.p.x, o.p.y)))
             .Select(o => o.p).ToList();
         if (best.Count == 0) return false;
         e.Path.Push((e.X, e.Y));
@@ -422,10 +481,12 @@ public class ExpeditionManager
         e.X = x;
         e.Y = y;
         e.Visited.Add((x, y));
-        int radius = IsHigh(BlockAt(x, y)) ? 2 : 1;
+        Block here = BlockAt(x, y);
+        int radius = IsHigh(here) ? 2 : 1;
+        int sight = IsWater(here) ? SeaSight : radius + 2;
         ExplorationManager.AddCircle(x, y, radius, e.Explored, gameManager?.globalMap);
-        ExplorationManager.AddCircle(x, y, radius + 2, e.Seen, gameManager?.globalMap);
-        foreach (Sighting s in global::Sightings.InSight(race, x, y, radius + 2)) e.Sightings[s.Town] = s;
+        ExplorationManager.AddCircle(x, y, sight, e.Seen, gameManager?.globalMap);
+        foreach (Sighting s in global::Sightings.InSight(race, x, y, sight)) e.Sightings[s.Town] = s;
         MeetOthers(race, e);
     }
 
@@ -468,6 +529,8 @@ public class ExpeditionManager
         var newGems = newlyExplored.Where(c => BlockAt(c.x, c.y)?.hasLuxuryResource == true).ToList();
         var newFarmland = newlyExplored.Where(c => BlockAt(c.x, c.y) is Block b && !IsWater(b)
                                                    && Terrain.Fertility(race, b) >= ScoutReports.GoodFarmland).ToList();
+        // Land across the sea first sighted on this trip, and land across the sea set foot on.
+        exploration.NoteLandfalls(e);
         known.ExploredBlocks.UnionWith(e.Explored);
         known.SeenBlocks.UnionWith(e.Seen);
         known.SeenBlocks.UnionWith(e.Explored);

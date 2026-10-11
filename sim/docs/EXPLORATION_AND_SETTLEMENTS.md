@@ -71,9 +71,19 @@ good farmland (fertility 0.85+ for the race) it had never explored.
 - **Voyages of discovery** (`ExplorationManager.VoyageTarget`): when no unexplored land is in sight
   to aim for, a race with boats sails out into the unknown. Along each of 16 bearings from the
   settlement it goes as far as its boats can (Rafts & Canoes: lakes and shallows; Sailing: open
-  sea) and its range allows; the bearing crossing the most tiles it has never explored wins (it
-  doesn't know what lies there). Land seen on the way is aimed for on the next trip. Without
-  boats, an island race with its island explored sends no one.
+  sea) and its range allows (counted in steps side to side and up and down, so a diagonal
+  bearing ends within reach); the bearing crossing the most tiles it has never seen wins (it
+  doesn't know what lies there). Without boats, an island race with its island explored sends no
+  one. On a voyage the party sails rather than walking along the coast when both get it closer.
+- **Sight at sea:** from a boat a party sees 8 tiles round it (`ExpeditionManager.SeaSight`; on
+  land 3, 4 from high ground).
+- **Land across the sea** (`ExplorationManager.Landfalls`): land a party sees on a landmass where
+  the race has no settlement is a landfall: the race remembers its nearest tile and how far that
+  is from where the party set out ("Scouts from Calwick sighted land across the sea, 47 tiles to
+  the west"). With no unexplored land in sight, the next voyage sails straight back to the
+  nearest landfall not yet landed on, packed for that distance and 5 tiles more to look round
+  (`LandfallTarget`, `LandfallMargin`), whatever its usual range, if its settlement can spare the
+  food. Once scouts set foot on it, the race may settle within 30 tiles of where they landed.
 - **Where need trips aim** (`PickTarget`): trips for a need (farmland, crowding, ore, wood, rare
   stones) only aim at land the race could use, within 30 tiles (`MaxSettleDistance`) of one of
   its settlements, 33 for a source; nearer targets score higher (-0.12 a tile from home), so the
@@ -83,7 +93,7 @@ good farmland (fertility 0.85+ for the race) it had never explored.
 - **Where scouts set out from:** the biggest settlement with a landing or a harbour, else the
   capital (crowding: the crowded settlement).
 - **Range** (tiles out) and **days per tile:** 15 and 1 on foot; Trails 20 and 0.75; Horseback
-  Riding 30 and 0.4; Roads x1.25 range, x0.75 days; Sailing 30, Navigation 60 over water (boats
+  Riding 30 and 0.4; Roads x1.25 range, x0.75 days; Sailing 40, Navigation 60 over water (boats
   0.3 days a tile; Rafts cross lakes and shallows); a voyage of discovery goes x1.5 as far from a
   settlement with a landing or a harbour (scouts on foot don't: a dock town's land trips would
   otherwise skip the land nearby and find no sites). They look around the target for 6 days.
@@ -91,7 +101,8 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   trip it plans (out and back, 6 days looking round, and a 20 % margin for the way home), judging
   the going by the land within 6 tiles of its settlement (a tile of mountains costs about 6 times
   the food of a tile of plains: 3x slower and eaten 2x as fast; at least 1.3x the open-land
-  pace), but no more than a fifth of its settlement's store, so a settlement short of food, or in
+  pace; a voyage counts the land it walks to the shore that way at that cost and the rest at sea
+  pace, `ShoreSteps`), but no more than a fifth of its settlement's store, so a settlement short of food, or in
   rough country, sends shorter trips. The technology range is the most a party can manage; targets
   are picked within the range it has now. Each scout eats a day's food a day, more on rough
   ground (forest x1.25, hills and swamp x1.5, mountains x2), half that on land with food on it
@@ -175,7 +186,9 @@ for its tier.
 ## Choosing where to settle
 
 A **site** is an explored land tile (not a peak) that no other race works, at least 4 tiles from
-every settlement (any race's) and at most 30 from the race's nearest. Its score:
+every settlement (any race's) and within reach (`CanSettle`): at most 30 tiles from one of the
+race's settlements on the same landmass (across water too once it has Rafts & Canoes), or at most
+30 from where its scouts landed on land across the sea (see "Land across the sea"). Its score:
 
 - **Land:** `JobManager.SiteValue`, the fertility for this race of every free tile in walking
   reach (water 0.5 for fishing). A farmland site must be worth 10 flat tiles.
@@ -185,6 +198,9 @@ every settlement (any race's) and at most 30 from the race's nearest. Its score:
 - **Water:** +5 for river, lake or coast within 1 tile.
 - **Preference:** + the race's liking for the centre tile / 5.
 - **Distance:** -1 per tile beyond 12 from the nearest settlement (20 with Roads).
+- **Across the sea from a full island:** a race that started on an island (a landmass of 2,000
+  tiles or fewer) gives a site on another landmass +10 instead of the distance penalty once its
+  farmland is full (`LandFullShare`) or it has no wood or ore at all.
 
 ### Terrain and farming (`Terrain.cs`)
 

@@ -130,9 +130,11 @@ public class IslandMonitor
                 sb.Append(string.Join(", ", race.buildingManager.AllTowns.Select(t =>
                     $"{t.Name} Y{t.FoundedYear} {t.FoundedFor ?? "first"} {census.GetValueOrDefault(t)}")));
                 var voyages = ex.Trips.Where(t => t.Voyage).ToList();
-                sb.Append($"\n  voyages {voyages.Count} ({voyages.Count(v => v.Success)} found land, {voyages.Count(v => v.Lost)} lost)");
+                sb.Append($"\n  voyages {voyages.Count} ({voyages.Count(v => v.Success)} succeeded, {voyages.Count(v => v.OutOfFood)} turned back for food, {voyages.Count(v => v.Lost)} lost, furthest {(voyages.Count == 0 ? 0 : voyages.Max(v => v.Distance))} tiles)");
                 var noSite = ex.NoSiteYears.Where(kv => kv.Value.Count > 0).Select(kv => $"{kv.Key} {kv.Value.Count}y (from Y{kv.Value.Min()})");
                 sb.Append($"; no site: {(noSite.Any() ? string.Join(", ", noSite) : "-")}\n");
+                foreach (var l in ex.Landfalls)
+                    sb.Append($"  landfall: sighted Y{l.YearSighted} {l.Distance} tiles from {l.From}{(l.YearLanded != null ? $", landed Y{l.YearLanded}" : ", not landed")}\n");
             }
         }
         finally { Debug.Sink = previousSink; }

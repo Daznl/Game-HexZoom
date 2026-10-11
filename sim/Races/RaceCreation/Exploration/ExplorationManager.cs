@@ -281,7 +281,8 @@ public class ExplorationManager
             if (reason != ExploreReason.Curiosity) nextTripDay[reason] = today + raceManager.timeCounter.daysInYear;
             return;
         }
-        if (expeditionManager.Send(raceManager, reason, home, target.Value, size, LastPickWasVoyage) != null) lastSentDay = today;
+        bool isVoyage = LastPickWasVoyage || !SameLandmass(home, target.Value.x, target.Value.y);
+        if (expeditionManager.Send(raceManager, reason, home, target.Value, size, isVoyage, minSteps: LastPickSteps) != null) lastSentDay = today;
     }
 
     // Scouts set out from the biggest settlement with a landing or a harbour (voyages go further
@@ -296,6 +297,8 @@ public class ExplorationManager
 
     // Whether the last PickTarget chose a voyage of discovery.
     public bool LastPickWasVoyage { get; private set; }
+    // Tiles the last PickTarget's trip plans for, when it heads for a known distance (0: its range).
+    public int LastPickSteps { get; private set; }
 
     // Where scouts head: an unexplored tile the race can see from its land, scored by what they
     // look for (hills for ore, forest for wood, open land for farms). Trips for a need only aim
@@ -305,6 +308,7 @@ public class ExplorationManager
     public (int x, int y)? PickTarget(ExploreReason reason, Town home, int scouts = 2)
     {
         LastPickWasVoyage = false;
+        LastPickSteps = 0;
         // As far as a party can go now (season, food in store).
         int range = ExpeditionManager.TripRange(raceManager, home, false, scouts);
         var towns = raceManager.buildingManager.AllTowns;
@@ -351,6 +355,14 @@ public class ExplorationManager
         bool landInSight = best != null && !ExpeditionManager.IsWater(BlockAt(best.Value.x, best.Value.y));
         if (!landInSight)
         {
+            // Land sighted on an earlier voyage: sail back on that bearing, packed for the distance.
+            var landfall = LandfallTarget(home, scouts);
+            if (landfall != null)
+            {
+                LastPickWasVoyage = true;
+                LastPickSteps = landfall.Value.steps;
+                return (landfall.Value.x, landfall.Value.y);
+            }
             var voyage = VoyageTarget(home, ExpeditionManager.TripRange(raceManager, home, true, scouts));
             if (voyage != null)
             {
@@ -370,7 +382,7 @@ public class ExplorationManager
     // A voyage of discovery: along each bearing from the settlement that reaches the water within
     // ShoreDistance tiles, out over the water as far as the boats can go (Rafts & Canoes: lakes and
     // shallows; Sailing: open sea) and the scouts' range allows, or to the first landfall; the
-    // bearing that crosses the most tiles the race has never explored wins (the race doesn't know
+    // bearing that crosses the most tiles the race has never seen wins (the race doesn't know
     // what lies there). Null without boats or with nowhere new to sail.
     public (int x, int y)? VoyageTarget(Town home, int range)
     {
@@ -388,11 +400,13 @@ public class ExplorationManager
             {
                 int x = home.Location.x + (int)Math.Round(t * Math.Cos(angle));
                 int y = home.Location.y + (int)Math.Round(t * Math.Sin(angle));
+                // No further than the party can go (it moves side to side and up and down).
+                if (Math.Abs(x - home.Location.x) + Math.Abs(y - home.Location.y) > range) break;
                 if (!Map.TryGetValue(new GenericCoordinate(x, y), out Block block) || !ExpeditionManager.Passable(block, tech)) break;
                 bool water = ExpeditionManager.IsWater(block);
                 if (!afloat && !water && t >= ShoreDistance) break; // no shore this way
-                // Aimed at the furthest tile along it the race doesn't know.
-                if (!accessibleBlocks.ExploredBlocks.Contains(new GenericCoordinate(x, y)))
+                // Aimed at the furthest tile along it the race has never seen.
+                if (!accessibleBlocks.SeenBlocks.Contains(new GenericCoordinate(x, y)))
                 {
                     unknown++;
                     end = (x, y);
@@ -508,7 +522,8 @@ public class ExplorationManager
         if (!HasMap || raceManager.aliveCharacters.Workers.Count < MinWorkersToSurvey) return false;
         Town from = raceManager.buildingManager.AllTowns
             .OrderBy(t => Math.Abs(t.Location.x - site.x) + Math.Abs(t.Location.y - site.y)).First();
-        Survey = expeditionManager.Send(raceManager, reason, from, (site.x, site.y), SurveySize, survey: true);
+        bool voyage = !SameLandmass(from, site.x, site.y);
+        Survey = expeditionManager.Send(raceManager, reason, from, (site.x, site.y), SurveySize, voyage: voyage, survey: true);
         if (Survey == null) return false;
         SurveysSent++;
         return true;
@@ -585,7 +600,11 @@ public class ExplorationManager
         Town nearest = raceManager.buildingManager.AllTowns
             .OrderBy(t => Math.Abs(t.Location.x - site.x) + Math.Abs(t.Location.y - site.y)).FirstOrDefault();
         if (nearest != null)
-            here.Add($"{Math.Abs(nearest.Location.x - site.x) + Math.Abs(nearest.Location.y - site.y)} tiles from {nearest.Name}");
+        {
+            int dist = Math.Abs(nearest.Location.x - site.x) + Math.Abs(nearest.Location.y - site.y);
+            string via = SameLandmass(nearest, site.x, site.y) ? "" : " (overseas)";
+            here.Add($"{dist} tiles from {nearest.Name}{via}");
+        }
 
         string because = char.ToUpperInvariant(need[0]) + need.Substring(1);
         string story = $"For {what}, Y{raceManager.timeCounter.currentYear}. {because}. This site: {string.Join("; ", here)}.";
@@ -635,21 +654,126 @@ public class ExplorationManager
 
     private int NearLimit() => raceManager.technology?.Knows("roads") == true ? NearDistanceWithRoads : NearDistance;
 
+    // ---- Land across the sea ----
+
+    // Land on another landmass the race's scouts have sighted from a boat: the nearest tile of it
+    // they saw and how far that is from where they set out (the bearing and the distance a later
+    // voyage sails back on), and once scouts have set foot on it, where they landed.
+    public class Landfall
+    {
+        public int Landmass;
+        public int X, Y, Distance, YearSighted;
+        public string From;
+        public int FromX, FromY;
+        public int? YearLanded;
+        public int LandingX, LandingY;
+    }
+
+    public List<Landfall> Landfalls { get; } = new List<Landfall>();
+    // A voyage back to sighted land plans for its distance and this many tiles more, to look round.
+    public const int LandfallMargin = 5;
+    // A landmass this small or smaller counts as an island (sites across the sea from one are
+    // favoured once it is full).
+    public const int IslandSize = 2000;
+
+    public int LandmassAt(int x, int y) => Landmasses.Of(Map, x, y);
+    public int HomeLandmass => raceManager.spawnPoint == null ? -1 : LandmassAt(raceManager.spawnPoint.x, raceManager.spawnPoint.y);
+
+    public bool SameLandmass(Town town, int x, int y)
+    {
+        int id = LandmassAt(town.Location.x, town.Location.y);
+        return id >= 0 && id == LandmassAt(x, y);
+    }
+
+    // On another landmass than the one the race started on.
+    public bool IsOverseas(int x, int y) => HasMap && HomeLandmass >= 0 && LandmassAt(x, y) != HomeLandmass;
+
+    // After a trip: land on a landmass with none of the race's settlements that scouts saw for the
+    // first time is a landfall; one they walked on is landed.
+    public void NoteLandfalls(Expedition e)
+    {
+        if (!HasMap || e.Home == null) return;
+        var ours = raceManager.buildingManager.AllTowns.Select(t => LandmassAt(t.Location.x, t.Location.y)).ToHashSet();
+        int Dist(GenericCoordinate c) => Math.Abs(c.x - e.Home.Location.x) + Math.Abs(c.y - e.Home.Location.y);
+        var byLandmass = e.Seen.Concat(e.Explored)
+            .Select(c => (c, id: LandmassAt(c.x, c.y)))
+            .Where(p => p.id >= 0 && !ours.Contains(p.id))
+            .GroupBy(p => p.id);
+        foreach (var land in byLandmass)
+        {
+            var nearest = land.Select(p => p.c).OrderBy(Dist).First();
+            Landfall known = Landfalls.FirstOrDefault(l => l.Landmass == land.Key);
+            if (known == null)
+            {
+                known = new Landfall { Landmass = land.Key, YearSighted = raceManager.timeCounter.currentYear, Distance = int.MaxValue };
+                Landfalls.Add(known);
+                Log($"Scouts from {e.Home.Name} sighted land across the sea, {Dist(nearest)} tiles to the {ScoutReports.Direction(nearest.x - e.Home.Location.x, nearest.y - e.Home.Location.y)}");
+            }
+            if (Dist(nearest) < known.Distance)
+            {
+                known.X = nearest.x;
+                known.Y = nearest.y;
+                known.Distance = Dist(nearest);
+                known.From = e.Home.Name;
+                known.FromX = e.Home.Location.x;
+                known.FromY = e.Home.Location.y;
+            }
+            if (known.YearLanded == null && land.Any(p => e.Explored.Contains(p.c)))
+            {
+                var landing = land.Select(p => p.c).Where(e.Explored.Contains).OrderBy(Dist).First();
+                known.YearLanded = raceManager.timeCounter.currentYear;
+                known.LandingX = landing.x;
+                known.LandingY = landing.y;
+                Log($"Scouts from {e.Home.Name} landed on the land across the sea, {Dist(landing)} tiles to the {ScoutReports.Direction(landing.x - e.Home.Location.x, landing.y - e.Home.Location.y)}");
+            }
+        }
+    }
+
+    // A voyage back to land the race has sighted but never set foot on, if a settlement with a
+    // way to the sea can pack for the distance: the nearest such landfall.
+    public (int x, int y, int steps)? LandfallTarget(Town home, int scouts)
+    {
+        if (raceManager.technology?.Knows("rafts") != true || !HasMap) return null;
+        foreach (Landfall l in Landfalls.Where(l => l.YearLanded == null)
+                     .OrderBy(l => Math.Abs(l.X - home.Location.x) + Math.Abs(l.Y - home.Location.y)))
+        {
+            int steps = Math.Abs(l.X - home.Location.x) + Math.Abs(l.Y - home.Location.y) + LandfallMargin;
+            if (!ExpeditionManager.Passable(BlockAt(l.X, l.Y), raceManager.technology)) continue;
+            if (!ExpeditionManager.CanPack(raceManager, home, steps, true, scouts, (l.X, l.Y))) continue;
+            return (l.X, l.Y, steps);
+        }
+        return null;
+    }
+
+    // Whether a site on another landmass is within settling reach of where the race's scouts
+    // landed on it.
+    private bool NearLanding(GenericCoordinate c)
+    {
+        int id = LandmassAt(c.x, c.y);
+        return Landfalls.Any(l => l.YearLanded != null && l.Landmass == id
+                                  && Math.Abs(l.LandingX - c.x) + Math.Abs(l.LandingY - c.y) <= MaxSettleDistance);
+    }
+
     // Whether a tile is a legal place for a settlement: explored land, not too close to any
-    // settlement (ours or another race's), not too far from ours.
-    private bool CanSettle(GenericCoordinate c, Block block, List<Town> towns, List<Town> others, out int nearest)
+    // settlement (ours or another race's), within MaxSettleDistance of one of ours (across water
+    // only once the race has boats), or of where the race's scouts landed on a landmass across
+    // the sea.
+    public bool CanSettle(GenericCoordinate c, Block block, List<Town> towns, List<Town> others, out int nearest)
     {
         nearest = int.MaxValue;
         if (block == null || ExpeditionManager.IsWater(block) || block.blockType == Blocktype.Peak) return false;
         // Not on land another race works.
         if (JobManager.ClaimedByOther(raceManager, c.x, c.y)) return false;
+        bool boats = raceManager.technology?.Knows("rafts") == true;
+        bool inReach = false;
         foreach (Town t in towns)
         {
             int d = Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y);
             if (d < MinTownSpacing) return false;
             nearest = Math.Min(nearest, d);
+            if (d <= MaxSettleDistance && (boats || !HasMap || SameLandmass(t, c.x, c.y))) inReach = true;
         }
-        if (nearest > MaxSettleDistance) return false;
+        if (!inReach && !(HasMap && NearLanding(c))) return false;
         foreach (Town t in others)
         {
             if (Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y) < MinTownSpacing) return false;
@@ -660,16 +784,23 @@ public class ExplorationManager
     private List<Town> OtherRacesTowns() =>
         raceManager.AllRaces.Where(r => r != raceManager && r.buildingManager != null).SelectMany(r => r.buildingManager.AllTowns).ToList();
 
+    public const float OverseasBonus = 10f;
+
     // How good a site is: what the new land it opens up would grow for this race (SiteValue, in
     // flat-land tiles), the free sources in reach of what the race is short of, water close by,
     // the race's favourite terrain underfoot, less the further it is from the race's other
-    // settlements.
-    private float SiteScore(GenericCoordinate c, Block block, float value, int nearest)
+    // settlements (unless it is overseas and home farmland is mostly worked).
+    public float SiteScore(GenericCoordinate c, Block block, float value, int nearest)
     {
         float score = value + NeedBonus(c);
         if (Near(c.x, c.y, 1, b => b.isRiver || b.isCoast || b.isLake)) score += 5f;
         score += Terrain.Liking(raceManager.raceProperties.LandPreference, block.blockType) / 5f;
-        score -= Math.Max(0, nearest - NearLimit());
+        // An island race with its island full (or no wood or ore on it) looks across the sea.
+        bool overseasWelcome = IsOverseas(c.x, c.y)
+                               && Landmasses.SizeOf(Map, raceManager.spawnPoint.x, raceManager.spawnPoint.y) <= IslandSize
+                               && (FoodLandTaken() >= LandFullShare || NeedsWood() || NeedsOre());
+        if (overseasWelcome) score += OverseasBonus;
+        else score -= Math.Max(0, nearest - NearLimit());
         return score;
     }
 

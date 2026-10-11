@@ -1,93 +1,82 @@
-# Island settling (plan)
+# Island settling
 
-**Status:** plan, not built. Written 2026-10-11, branch `island-settling` (on `wealth-and-map`).
+**Status:** built, branch `island-settling` (on `wealth-and-map`), 2026-10-11. The rules as they
+stand now are in `EXPLORATION_AND_SETTLEMENTS.md` ("Voyages of discovery", "Sight at sea", "Land
+across the sea", "Choosing where to settle"); this file keeps why, and the measurements.
+
+## 1. The problem
+
 The owner noticed that island races found the most settlements first and don't spread to the
-mainland for a very long time, and asked for the findings and the fixes below as the plan for the
-next session. **The owner hasn't chosen a fix yet:** ask first (section 4).
+mainland for a very long time. On the owner's world `Aethelgard.json` (400x400, 13 territories),
+seed 1, 150 years, none of the three island races (Elizabeth 785 tiles, Serrulia 523, Alice 576)
+founded a single settlement off its island.
 
-## 1. What was measured
+## 2. Why
 
-`IslandMonitor` on the owner's world `Aethelgard.json` (400x400, 13 territories), seed 1, 150
-years, branch `wealth-and-map`:
+The first plan blamed the founding rules (settling range 30 tiles from a settlement, a point lost a
+tile past 12, 4 tiles between settlements, so a small island never runs out of sites). Gemini
+started on fixes A (sea voyages count as reach) and C (a full island favours sites across the sea),
+but with those alone nothing changed: the island races never knew a single tile of land across the
+sea. The voyages were the problem:
 
-```
-ISLAND_WORLD=<path to Aethelgard.json> ISLAND_SEED=1 ISLAND_YEARS=150 \
-  dotnet test race-progression/Tests -c Release --filter IslandMonitor
-```
+1. **Every voyage turned back short of food.** Food was packed as if the whole trip were at sea,
+   but the party walks from an inland settlement to the shore first, at several times the cost.
+2. **Voyages repeated the same wrong bearing.** A voyage aimed at the furthest unexplored tile along
+   a bearing, measured in straight-line steps, while its range counts steps side to side and up and
+   down. On a diagonal the target was out of reach, so it stayed unexplored and won again: Serrulia
+   sailed south-west every year from Y109 and found nothing, with land 33 tiles due south.
+3. **Nothing was remembered.** Land seen far out was not a target for anyone (need trips aim within
+   30 tiles of a settlement; trips on foot within their walking range).
+4. **Voyages walked along the coast** when land and sea got them equally close to the target.
 
-The monitor now also lists each race's settlements (year founded, why, people now), its sea
-voyages and the years it wanted a settlement but knew no site.
+## 3. What was built (the owner's idea: remember the bearing, go back with food for the distance)
 
-| Race | Home land (tiles) | Sea to the nearest other land | People Y150 | Settlements | Off its home land | Voyages (found land) |
-|---|---|---|---|---|---|---|
-| Elizabeth (island) | 785 | 31 tiles | 5,198 | 14 | 0 | 8 (8) |
-| Serrulia (island) | 523 | 24 tiles | 2,241 | 8 | 0 | 23 (19) |
-| Alice (island off the coast) | 576 | 1 tile | 2,301 | 6 | 0 | 43 (1) |
-| Brantley (mainland, biggest) | 81,437 shared | - | 7,146 | 17 | - | 1 (1) |
-| Other mainland races (9) | 81,437 shared | - | 100-3,080 | 2-9 | - | 0-3 |
+- **Sight at sea:** 8 tiles from a boat (on land 3).
+- **Landfalls:** land sighted on a landmass with none of the race's settlements is remembered: its
+  nearest tile and how far from where the party set out. The race's log says so ("Scouts from
+  Calwick sighted land across the sea, 47 tiles to the west").
+- **Going back:** with no unexplored land in sight, the next voyage sails for the nearest landfall
+  not yet landed on, packed for that distance + 5 tiles, whatever its usual range, if its
+  settlement can spare the food.
+- **Settling:** once scouts set foot on it, the race may settle within 30 tiles of the landing.
+  Across water from its own settlements only with Rafts & Canoes (before, a narrow strait didn't
+  need boats). A race from an island (2,000 tiles or fewer) whose farmland is full, or that has no
+  wood or ore, gives sites across the sea +10 instead of the distance penalty (Gemini's fix C).
+- **Voyage fixes:** food counts the land walked towards the target before the water; voyage
+  targets stay within the range; a bearing counts tiles never *seen*; a voyage sails rather than
+  walking when both get it closer.
+- Sailing range 30 -> 40 (Gemini's change, kept; it is also the range on foot of a race that knows
+  Sailing, as before).
+- `Landmasses` (shared by all races) says which landmass a tile is on.
+- `IslandMonitor` lists each race's landfalls and how many voyages turned back for food.
 
-No race met another in 150 years (the map is large). None of the three island races ever had a
-"no site" year.
+## 4. Results
 
-## 2. Why island races found so many settlements
+`IslandMonitor` on `Aethelgard.json`, Y150, seeds 1-5. Settlements off the race's home island
+(before -> after), the three island races of each seed (785 / 523 / 576 tiles; names differ by seed):
 
-- **Settlements are about the same size everywhere**, 300-450 people each, so the number of settlements follows a race's population.
-- **The island races here grow big**: Elizabeth to 5,198 people, Serrulia and Alice to about
-  2,300, while most mainland races stay at 100-600 with 2 settlements.
-- **Not investigated:** why they grow so well. Likely factors: nearly all their land is in reach
-  of the sea for fishing, and no other race claims their tiles. Check with the timeline
-  (`fishers`, `outlook%`) before changing anything for it.
+| Seed | 785-tile island | 523-tile island | 576-tile island (1 tile off the mainland) |
+|---|---|---|---|
+| 1 | 0 of 14 -> 0 of 9 (landed Y132) | 0 of 8 -> 0 of 10 | 0 of 6 -> 0 of 12 (landed Y86) |
+| 2 | 0 of 13 -> 0 of 9 | 0 of 9 -> 2 of 6 | 0 of 13 -> 2 of 10 |
+| 3 | 0 of 3 -> 0 of 2 (no Sailing) | 0 of 10 -> 3 of 11 | 0 of 7 -> 0 of 7 |
+| 4 | 0 of 15 -> 3 of 16 | 0 of 17 -> 1 of 14 | 0 of 7 -> 4 of 14 |
+| 5 | 0 of 16 -> 2 of 11 | 1 of 15 -> 9 of 12 | 0 of 8 -> 11 of 19 |
 
-## 3. Why they don't settle the mainland
+Off the home island: 1 -> 37 settlements, 1 -> 9 of the 15 races. Island races' settlements all
+together: 161 -> 162 (they spread rather than grow). Mainland races now also land on islands they
+sight (seed 1: Pellanor landed on 4).
 
-They find it (Elizabeth's 8 voyages all found land, Serrulia's 19 did), but the founding rules in
-`ExplorationManager` keep them home:
+Single runs swing a lot (seed 1 run twice during the work: Elizabeth 6 off, then 0, as every
+random roll after the first change differs). Not measured yet: population over 12 seeds.
 
-1. **Settling range.** A site must be within `MaxSettleDistance` = 30 tiles (steps across plus steps
-   down, water included) of one of the race's own settlements (`CanSettle`). Elizabeth's island is 31
-   tiles of sea from the nearest other land, so **no mainland site is ever legal for it**, however
-   full the island gets.
-2. **Distance penalty.** Every tile beyond `NearDistance` = 12 (20 with Roads) from the nearest
-   settlement costs a point of site score (`SiteScore`). Serrulia's mainland is 24 tiles off, so
-   its sites start 12 or more points behind sites at home.
-3. **Tight spacing.** Settlements only need `MinTownSpacing` = 4 tiles between them, so a small
-   island keeps offering legal sites at home for a very long time; the race is never pushed to
-   look further (no "no site" years).
+## 5. Open
 
-So an island race packs its island, and crosses only once the island has no site left, and only
-if the strait is narrower than 30 tiles.
-
-Alice's island is 1 tile from other land, yet it never settled there either and 42 of its 43
-voyages found nothing: worth a look when building (is the near land another race's claimed land,
-or out of its known tiles?).
-
-## 4. Fixes to choose from (the owner decides)
-
-- **A. Sea voyages count as reach.** Once a race knows Sailing, land its voyages have found
-  counts as within settling range up to its voyage range (`ExpeditionManager.VoyageRange`), not
-  `MaxSettleDistance`. Lets Elizabeth cross; the distance penalty still favours home.
-- **B. Distance by land, not by sea.** Measure "too far" (both the 30-tile limit and the penalty
-  past 12) by walking distance on land, counting a sea crossing as a fixed cost once the race has
-  boats (Rafts for short straits, Sailing for open sea). A short crossing then costs little.
-- **C. Crowded islands prefer new land.** When the race's home landmass is mostly worked (its
-  farmland nearly all used, the same test as founding "for land"), sites on other landmasses get
-  a bonus instead of the distance penalty, so the overflow goes overseas instead of packing the
-  island.
-
-They combine: A alone lets crossings happen at all; B or C decides how soon. A + C is the smallest
-change that gives "fill the island, then cross". Whichever is chosen:
-
-- Test: an island race with Sailing and known mainland within voyage range founds there once its
-  island is full (`SailingTests`, `SettlementTests` have island set-ups to copy).
-- Measure: `IslandMonitor` on `Aethelgard.json` (settlements off home land, year of the first)
-  and on the bundled world; 12 seeds at Y150 for population (timeline runs per seed, as for
-  `WEALTH.md` step 3).
-
-## 5. Also open from this session (not island work)
-
-- **Leftover races start as if they liked grassland.** Races given a territory in the second
-  round (`TerritoryAllocate`, "leftover") spawn with Land weights (`spawnBiome = Land`), even a
-  Mountain race in a mountain territory. Now that spawn scoring uses every terrain weight
-  (branch `spawn-on-land`), they could start on their own terrain instead. Offered, not answered.
-- **Balance of the spawn fixes not measured.** Mountain, highland, desert and swamp races now
-  start on their own (poorer) farmland. Run the 12-seed comparison against `main`.
+- **Island towns rarely get a landing:** a landing needs water within 1 tile of the settlement
+  centre, and island settlements sit inland, so the x1.5 voyage range and safety at sea seldom
+  apply. Offered: water within 3 tiles.
+- **"Turned back for food" while looking round:** a party eats during its 6 days at the target
+  without walking further, which raises its food-per-tile estimate and flags the trip as short of
+  food although it was coming home anyway. Cosmetic in the reports; not changed.
+- **Leftover races start as if they liked grassland** (`TerritoryAllocate`, second round): offered,
+  not answered. **Balance of the spawn fixes** not measured (12 seeds against `main`).

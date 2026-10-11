@@ -73,17 +73,21 @@ public class SpawnPointFilterFunctions
         return gameManager.gameMapBlocks[block.x, block.y].isCoast;
     }
 
-    public int ScoreForLandType(Blocktype blockType, LandTypeScores scores)
+    // How much a race of this land preference likes starting on this terrain (water scores 0).
+    public int ScoreForLandType(Blocktype blockType, LandTypeScores scores) => blockType switch
     {
-        switch (blockType)
-        {
-            case Blocktype.Lowland: return scores.Lowland;
-            case Blocktype.Land: return scores.Land;
-            case Blocktype.Hill: return scores.Hill;
-            case Blocktype.Sand: return scores.Sand;
-            default: return 0; // Default score for unspecified land types
-        }
-    }
+        Blocktype.Lowland => scores.Lowland,
+        Blocktype.Land => scores.Land,
+        Blocktype.Hill => scores.Hill,
+        Blocktype.Sand => scores.Sand,
+        Blocktype.Mountain => scores.Mountain,
+        Blocktype.Highland => scores.Highland,
+        Blocktype.Peak => scores.Peak,
+        Blocktype.DryLand => scores.DryLand,
+        Blocktype.Swamp => scores.Swamp,
+        Blocktype.Swamplowland => scores.Swamplowland,
+        _ => 0,
+    };
 
     public int ScoreResourcesAroundBlock(GenericCoordinate block, ResourceScores scores)
     {

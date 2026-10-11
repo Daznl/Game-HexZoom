@@ -44,4 +44,40 @@ public class SpawnPointTests
         }
         finally { Debug.Sink = previous; }
     }
+
+    [Fact]
+    public void A_race_starts_on_the_terrain_it_likes()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            Debug.Sink = (level, message) => { };
+            GameManager gameManager = TestWorld.LoadedGameManager();
+            var finder = new FindSpawnPointsByPreference();
+            finder.initialize(gameManager);
+            var types = gameManager.LoadedWorld.worldBlockTypesArray;
+            int size = types.GetLength(0);
+            // Tiles of one terrain with no river, lake or coast near them, so only the terrain counts.
+            List<GenericCoordinate> Plain(Blocktype type) => Enumerable.Range(0, size * size)
+                .Select(i => new GenericCoordinate(i / size, i % size))
+                .Where(b => types[b.x, b.y] == type && finder.S.CalculateWaterFeatureScore(b, new FindSpawnPointsByPreference.WaterFeatureScores(1, 1, 1)) == 0)
+                .Take(60).ToList();
+
+            var grass = Plain(Blocktype.Land);
+            foreach (var (liked, find) in new (Blocktype, System.Func<HashSet<GenericCoordinate>, List<CoordinateWithAmount>>)[]
+                     {
+                         (Blocktype.Mountain, finder.FindSpawnPointsForMountain),
+                         (Blocktype.Highland, finder.FindSpawnPointsForHighland),
+                         (Blocktype.Swamp, finder.FindSpawnPointsForSwamp),
+                     })
+            {
+                var tiles = Plain(liked);
+                if (tiles.Count < 10) continue;   // the bundled world has too little of it
+                var points = find(new HashSet<GenericCoordinate>(tiles.Concat(grass)));
+                Assert.NotEmpty(points);
+                Assert.All(points, p => Assert.Equal(liked, types[p.x, p.y]));
+            }
+        }
+        finally { Debug.Sink = previous; }
+    }
 }

@@ -52,6 +52,12 @@ settlements, `diagnostics/settlement-sites-seed<N>.txt`).
   sea) and its range allows; the bearing crossing the most tiles it has never explored wins (it
   doesn't know what lies there). Land seen on the way is aimed for on the next trip. Without
   boats, an island race with its island explored sends no one.
+- **Where need trips aim** (`PickTarget`): trips for a need (farmland, crowding, ore, wood, rare
+  stones) only aim at land the race could use, within 30 tiles (`MaxSettleDistance`) of one of
+  its settlements, 33 for a source; nearer targets score higher (-0.12 a tile from home), so the
+  land next door is scouted before land 25 tiles off. With nothing worth scouting for that need in
+  reach, the need waits a year and curiosity may send the scouts instead. Curiosity aims at the far
+  unknown (+0.05 a tile).
 - **Where scouts set out from:** the biggest settlement with a landing or a harbour, else the
   capital (crowding: the crowded settlement).
 - **Range** (tiles out) and **days per tile:** 15 and 1 on foot; Trails 20 and 0.75; Horseback

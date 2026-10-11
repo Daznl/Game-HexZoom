@@ -250,7 +250,13 @@ public class ExplorationManager
         Town home = reason == ExploreReason.Crowding ? WorstCrowding().town : SetOutFrom();
         home ??= raceManager.buildingManager.StartingTown;
         var target = PickTarget(reason, home);
-        if (target == null) return;
+        if (target == null)
+        {
+            // Nothing worth scouting for this need within reach: put it off for a year, so
+            // curiosity can take the scouts further meanwhile.
+            if (reason != ExploreReason.Curiosity) nextTripDay[reason] = today + raceManager.timeCounter.daysInYear;
+            return;
+        }
         int workers = raceManager.aliveCharacters.Workers.Count;
         int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
         if (expeditionManager.Send(raceManager, reason, home, target.Value, size, LastPickWasVoyage) != null) lastSentDay = today;
@@ -262,17 +268,25 @@ public class ExplorationManager
         raceManager.buildingManager.AllTowns.Where(Settlements.HasDock).OrderByDescending(t => Settlements.People(t, raceManager)).FirstOrDefault()
         ?? raceManager.buildingManager.StartingTown;
 
+    // A need trip's target loses this much score per tile from home (a forest 25 tiles off still
+    // beats open land 5 tiles off; of two forests the nearer wins).
+    public const float NeedDistanceWeight = 0.12f;
+
     // Whether the last PickTarget chose a voyage of discovery.
     public bool LastPickWasVoyage { get; private set; }
 
     // Where scouts head: an unexplored tile the race can see from its land, scored by what they
-    // look for (hills for ore, forest for wood, open land for farms), nearer ones first. With no
+    // look for (hills for ore, forest for wood, open land for farms). Trips for a need only aim
+    // at land the race could use: within MaxSettleDistance of one of its settlements (ResourceReach
+    // further for a source), the nearer the better. Curiosity prefers the far unknown. With no
     // land in sight to aim for, a race with boats sails out into the unknown (VoyageTarget).
     public (int x, int y)? PickTarget(ExploreReason reason, Town home)
     {
         LastPickWasVoyage = false;
         int range = ExpeditionManager.Range(raceManager.technology);
         var towns = raceManager.buildingManager.AllTowns;
+        bool need = reason != ExploreReason.Curiosity;
+        int usable = MaxSettleDistance + (reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceReach : 0);
         (int x, int y)? best = null;
         float bestScore = float.MinValue;
         foreach (GenericCoordinate c in accessibleBlocks.SeenBlocks)
@@ -280,10 +294,11 @@ public class ExplorationManager
             if (accessibleBlocks.ExploredBlocks.Contains(c)) continue;
             int distance = Math.Abs(c.x - home.Location.x) + Math.Abs(c.y - home.Location.y);
             if (distance > range) continue;
+            if (need && !towns.Any(t => Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y) <= usable)) continue;
             Block block = BlockAt(c.x, c.y);
             if (block == null || !ExpeditionManager.Passable(block, raceManager.technology)) continue;
 
-            float score = Rng.Range(0f, 2f) - distance * 0.05f;
+            float score = Rng.Range(0f, 2f) - distance * (need ? NeedDistanceWeight : 0.05f);
             switch (reason)
             {
                 case ExploreReason.Ore:

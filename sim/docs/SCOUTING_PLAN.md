@@ -141,8 +141,14 @@ settlements are all races together; founding years are the median years after sp
 | Phase | People (seeds 1-6) | Settlements | 1st founding | Trips (found) | Scouts died |
 |---|---|---|---|---|---|
 | 0 baseline | 10189, 9202, 8125, 6371, 18400, 4781 | 42, 36, 47, 30, 72, 21 | 59, 81, 69, 57, 57, 101 | 266-274 a seed (78-98 %) | 27-40 |
+| 1 useful targets | 10189, 10827, 9365, 7571, 18515, 4470 | 42, 44, 38, 34, 77, 23 | 59, 68, 64, 61, 57, 73 | 249-277 (87-98 %) | 28-45 |
 
 Phase 0 (the monitor) leaves runs byte-identical. It shows that **88 % of trips are curiosity**;
 need trips are only for ore (52), wood (69) and rare stones (67) over six seeds, and there are
 **no** trips for farmland or crowding: curiosity trips explore enough that a farm site is always
 known when one is wanted.
+
+Phase 1: seed 1 is unchanged (no race there made a need trip). Seeds 2-4 +18, +15, +19 %, seed 5
++1 %, seed 6 -6 %. Need trips went from 188 to 105 over six seeds and from 37 to 24 tiles out on
+average; most still find nothing, because they look for ore or wood the land near home doesn't
+have.

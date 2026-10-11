@@ -42,6 +42,9 @@ public class Expedition
     // Food carried (days of food for one scout x scouts), days spent lost, and whether the party
     // turned back for want of food or set out in winter.
     public float Supplies;
+    // Food each scout has eaten on the way out, and tiles walked out: what the way home will cost.
+    public float EatenOut;
+    public int StepsOut;
     // Other races' settlements the party saw (they join what the race knows when it gets home).
     public readonly Dictionary<Town, Sighting> Sightings = new Dictionary<Town, Sighting>();
     public int LostDays;
@@ -214,8 +217,8 @@ public class ExpeditionManager
     // settlement's store allows (a settlement short of food sends a shorter trip).
     public static float Pack(RaceManager race, Town home, int steps, bool voyage, int scouts)
     {
-        float daysPerTile = voyage ? WaterDaysPerTile : DaysPerTile(race.technology) * PlanSlowness;
-        float wanted = ((1 + HomeMargin) * steps * daysPerTile + SearchDays) * scouts; // out, look round, home with a margin
+        float perTile = voyage ? WaterDaysPerTile : GroundCost(race, home);
+        float wanted = ((1 + HomeMargin) * steps * perTile + SearchDays) * scouts; // out, look round, home with a margin
         int eat = Math.Max(1, race.raceProperties.FoodConsumption);
         float spare = home == null ? wanted : Math.Max(0, home.Store.Food) * MaxStoreShare / eat;
         return Math.Min(wanted, spare);
@@ -228,10 +231,36 @@ public class ExpeditionManager
         int steps = voyage ? VoyageRange(race, home) : Range(race.technology);
         if (IsWinter(race)) steps = (int)(steps * WinterRange);
         scouts = Math.Max(1, scouts);
-        float daysPerTile = voyage ? WaterDaysPerTile : DaysPerTile(race.technology) * PlanSlowness;
+        float perTile = voyage ? WaterDaysPerTile : GroundCost(race, home);
         float packed = Pack(race, home, steps, voyage, scouts);
-        int bySupplies = (int)((packed / scouts - SearchDays) / ((1 + HomeMargin) * daysPerTile));
+        int bySupplies = (int)((packed / scouts - SearchDays) / ((1 + HomeMargin) * perTile));
         return Math.Max(0, Math.Min(steps, bySupplies));
+    }
+
+    // Land round a settlement a party judges the going by.
+    public const int GroundRadius = 6;
+
+    // What a tile of walking costs a scout in food (days on the way x how fast the ground eats
+    // supplies), on average over the land round the settlement: in mountains several times what it
+    // costs on the plains. At least PlanSlowness x the open-land pace.
+    public static float GroundCost(RaceManager race, Town home)
+    {
+        float pace = DaysPerTile(race.technology);
+        var map = race.gameManager?.globalMap;
+        if (home == null || map == null) return pace * PlanSlowness;
+        float sum = 0f;
+        int count = 0;
+        for (int dx = -GroundRadius; dx <= GroundRadius; dx++)
+        {
+            int span = GroundRadius - Math.Abs(dx);
+            for (int dy = -span; dy <= span; dy++)
+            {
+                if (!map.TryGetValue(new GenericCoordinate(home.Location.x + dx, home.Location.y + dy), out Block b) || IsWater(b)) continue;
+                sum += TerrainSlowness(b) * GroundHunger(b);
+                count++;
+            }
+        }
+        return pace * Math.Max(PlanSlowness, count == 0 ? 1f : sum / count);
     }
 
     // How much faster than on open land a party eats its supplies on this ground.
@@ -267,6 +296,7 @@ public class ExpeditionManager
         if (here != null && !IsWater(here) && (here.hasFood || here.hasBonusFood)) need *= 1f - ForageShare;
         bool fed = e.Supplies >= need;
         e.Supplies = Math.Max(0f, e.Supplies - need);
+        if (!e.Returning) e.EatenOut += need / e.Members.Count;
 
         float danger = DeathChancePerDay * TerrainDanger(here) * DangerFactor(race);
         if (IsWater(here) && e.Home != null && Settlements.HasDock(e.Home)) danger *= DockSafety;
@@ -292,7 +322,7 @@ public class ExpeditionManager
         if (e.Survey && !e.Surveyed && e.SearchDaysLeft > 0) LookOverSite(race, e);
 
         // Food for the way home running low: turn back.
-        if (!e.Returning && e.Supplies < HomeMargin * DaysHome(race, e) * e.Members.Count)
+        if (!e.Returning && e.Supplies < HomeMargin * FoodHome(race, e) * e.Members.Count)
         {
             e.Returning = true;
             e.OutOfFood = true;
@@ -334,9 +364,10 @@ public class ExpeditionManager
         if (e.Days > 720) e.Returning = true;
     }
 
-    // Days the walk home would take on the way the party came.
-    private static float DaysHome(RaceManager race, Expedition e) =>
-        e.Path.Count * (e.Voyage ? WaterDaysPerTile : DaysPerTile(race.technology) * PlanSlowness);
+    // Food a scout needs to walk home the way the party came, judged by what each tile out has
+    // cost so far (by the ground round home before the first step).
+    private static float FoodHome(RaceManager race, Expedition e) =>
+        e.Path.Count * (e.StepsOut > 0 ? e.EatenOut / e.StepsOut : e.Voyage ? WaterDaysPerTile : GroundCost(race, e.Home));
 
     // A survey party at the site (or as close as it can get) looks over the land in walking reach.
     private void LookOverSite(RaceManager race, Expedition e)
@@ -387,6 +418,7 @@ public class ExpeditionManager
 
     private void MoveTo(RaceManager race, Expedition e, int x, int y)
     {
+        if (!e.Returning) e.StepsOut++;
         e.X = x;
         e.Y = y;
         e.Visited.Add((x, y));

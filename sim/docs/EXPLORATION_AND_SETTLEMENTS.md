@@ -87,14 +87,16 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   0.3 days a tile; Rafts cross lakes and shallows); a voyage of discovery goes x1.5 as far from a
   settlement with a landing or a harbour (scouts on foot don't: a dock town's land trips would
   otherwise skip the land nearby and find no sites). They look around the target for 6 days.
-- **Supplies** (`ExpeditionManager.Pack`, `TripRange`): a party packs food for the trip it plans
-  (out and back at 1.3x the open-land pace, 6 days looking round, and a 20 % margin for the way
-  home), but no more than a fifth of its settlement's store, so a settlement short of food sends
-  shorter trips. The technology range is the most a party can manage; targets are picked within
-  the range it has now. Each scout eats a day's food a day, more on rough ground (forest x1.25,
-  hills and swamp x1.5, mountains x2), half that on land with food on it (foraging). A party
-  turns back as soon as its food would not see it home with 20 % to spare ("turned back short of
-  food" in its report). Packing doesn't empty the store: scouts away still eat from their
+- **Supplies** (`ExpeditionManager.Pack`, `TripRange`, `GroundCost`): a party packs food for the
+  trip it plans (out and back, 6 days looking round, and a 20 % margin for the way home), judging
+  the going by the land within 6 tiles of its settlement (a tile of mountains costs about 6 times
+  the food of a tile of plains: 3x slower and eaten 2x as fast; at least 1.3x the open-land
+  pace), but no more than a fifth of its settlement's store, so a settlement short of food, or in
+  rough country, sends shorter trips. The technology range is the most a party can manage; targets
+  are picked within the range it has now. Each scout eats a day's food a day, more on rough
+  ground (forest x1.25, hills and swamp x1.5, mountains x2), half that on land with food on it
+  (foraging). A party turns back as soon as its food would not see it home with 20 % to spare,
+  judged by what each tile out has cost it so far ("turned back short of food" in its report). Packing doesn't empty the store: scouts away still eat from their
   settlement in the food model, so the store only limits how far they can go.
 - **Winter** (owner: shorter and more dangerous): a party setting out in winter has 60 % of its
   range, and every winter day away is twice as dangerous.

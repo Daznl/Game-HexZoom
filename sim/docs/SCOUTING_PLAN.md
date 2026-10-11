@@ -146,6 +146,7 @@ settlements are all races together; founding years are the median years after sp
 | 2 reports, forests from afar | 10258, 10998, 7487, 7571, 19875, 4470 | 46, 48, 41, 34, 82, 23 | 40, 68, 84, 61, 57, 73 | 249-277 (85-99 %) | 20-35 |
 | 3 survey before founding | 5395, 13361, 4920, 7534, 14371, 4821 | 22, 51, 31, 34, 55, 19 | 39, 73, 77, 62, 61, 91 | 212-331 (82-100 %), 8-46 surveys | 14-49 |
 | 4 supplies, ground, season | 8579, 12336, 6277, 5736, 16248, 4153 | 34, 53, 31, 30, 74, 23 | 55, 69, 73, 74, 64, 85 | 278-314 (69-98 %) | 28-40 |
+| 4b supplies judged by the ground | 8615, 11412, 7663, 5147, 11406, 4956 | 41, 48, 40, 28, 50, 25 | 54, 68, 72, 63, 67, 72 | 235-306 (85-98 %) | 24-52 |
 
 Phase 0 (the monitor) leaves runs byte-identical. It shows that **88 % of trips are curiosity**;
 need trips are only for ore (52), wood (69) and rare stones (67) over six seeds, and there are
@@ -180,7 +181,16 @@ a seed in the woods. Scout deaths are about the same (28-44 a seed).
 Phase 5 (knowing other races) leaves the simulation byte-identical (seed 2, 150 years: same
 `timeline.csv`); only the report lines in the event log gained what the scouts saw.
 
-**Overall** (phase 5 = phase 4) against the baseline, seeds 1-6: 10189 -> 8579, 9202 -> 12336,
-8125 -> 6277, 6371 -> 5736, 18400 -> 16248, 4781 -> 4153 (all six together 57068 -> 53329,
--7 %). Need trips aim nearer, forests are known from afar, every founding that can be surveyed is,
-and trips are shorter and depend on food and season.
+**Phase 4b** (found by the century test: Elsie, a mountain race, lost 16 scouts in 40 trips):
+parties planned their food as if the ground were nearly flat, so in mountains (3x slower, food
+eaten 2x as fast) they ran out on the way home and died hungry. Now a party judges the going by
+the land round its settlement, and turns back by what the trip has really cost so far. Elsie
+(seed 1): 19 -> 9 scouts dead; trips turning back short of food about 30 % -> 25 %; new tiles a
+trip 17 -> 20.
+
+**Overall** against the baseline (phase 0), seeds 1-12: 10189 -> 8615, 9202 -> 11412,
+8125 -> 7663, 6371 -> 5147, 18400 -> 11406, 4781 -> 4956, 8513 -> 4743, 7694 -> 8432,
+11441 -> 8598, 4998 -> 4135, 10147 -> 10224, 10117 -> 8929: -15, +24, -6, -19, -38, +4, -44,
++10, -25, -17, +1, -12 % (all twelve together -14 %, median -13 %). The owner accepts the change
+in size. Most of it comes from phase 3 (surveys) and phase 4 (food, ground, winter); need trips
+aim nearer, forests are known from afar, and races know where their neighbours' settlements are.

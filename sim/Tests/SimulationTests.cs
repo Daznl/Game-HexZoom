@@ -169,6 +169,13 @@ public class SimulationTests
                 Assert.True(rm.aliveCharacters.Characters.Count + rm.deadCharacters.Characters.Count >= 10);
                 Assert.NotEmpty(rm.CounterStats);
             }
+            // Every race has the same scouting rows in the Races tab; scouts' reports show in a few
+            // words, the whole report on hover.
+            Assert.All(started, rm => Assert.Equal(3, rm.CounterStats.Count(s => s.Section == "Scout Reports")));
+            Assert.All(started, rm => Assert.Equal(4, rm.CounterStats.Count(s => s.Section == "Other Races")));
+            Assert.Contains(started, rm => rm.CounterStats.Any(s => s.Section == "Scout Reports" && s.Tooltip != null));
+            foreach (CounterStat s in started.SelectMany(rm => rm.CounterStats).Where(s => s.Section is "Scout Reports" or "Other Races").Take(14))
+                output.WriteLine($"  {s.Section} / {s.Label}: {s.Value}  [{s.Tooltip}]");
             output.WriteLine($"Logged errors: {errors.Count}");
             foreach (var e in errors.GroupBy(e => e).Take(10)) output.WriteLine($"  {e.Count()}x {e.Key}");
         }

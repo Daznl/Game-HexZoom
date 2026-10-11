@@ -132,6 +132,9 @@ public class SettlementTests
             // Founding it brings mining jobs.
             pellanor.buildingManager.StartingTown.Store.Wood = 1000;
             exploration.HandleExpansion(pellanor);
+            // It surveys the site first, when it doesn't know all the land round it (ScoutingTests).
+            for (int day = 0; exploration.Survey != null && day < 1000; day++) exploration.expeditionManager.UpdateExpeditions(pellanor);
+            exploration.HandleExpansion(pellanor);
             var founding = pellanor.buildingManager.StartingTown.townConstructionInProgress.Single();
             Assert.Equal("ore", founding.town.FoundedFor);
             // It says why: no ore at all, and the seam it settled by.

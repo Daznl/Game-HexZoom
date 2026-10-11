@@ -401,6 +401,14 @@ public class ExplorationManager
     // came back) makes the race wait longer before trying again for that reason: 1, 2, 4... years.
     public void ExpeditionReturned(Expedition expedition, bool success)
     {
+        if (expedition.Survey)
+        {
+            // News for the founding it was sent for; no wait for the next trip.
+            if (Survey == expedition) Survey = null;
+            surveyDay = raceManager.timeCounter.totalDays;
+            surveyYear = raceManager.timeCounter.currentYear;
+            return;
+        }
         ExploreReason goal = expedition.Goal;
         fruitless[goal] = success ? 0 : fruitless[goal] + 1;
         int cap = goal is ExploreReason.Land or ExploreReason.Crowding ? MaxLandBackoffYears : MaxBackoffYears;
@@ -425,7 +433,8 @@ public class ExplorationManager
         ExploreReason? reason = WhyFound();
         if (reason == null) return;
 
-        CoordinateWithAmount site = reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceSite(reason.Value) : PickExpansionLocation();
+        var shortlist = new List<CoordinateWithAmount>();
+        CoordinateWithAmount site = reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceSite(reason.Value, shortlist) : PickExpansionLocation(shortlist);
         if (site == null)
         {
             noSite.Add(reason.Value);
@@ -434,13 +443,94 @@ public class ExplorationManager
         }
         noSite.Remove(reason.Value);
 
+        // Before settling, a survey party looks over the best site if the race doesn't yet know all
+        // the land in walking reach of it; then the race founds at the best site on what it knows.
+        // One survey per founding.
+        int today = raceManager.timeCounter.totalDays;
+        if (Survey != null) return; // still out
+        bool surveyed = surveyDay != null && today - surveyDay.Value <= SurveyValidDays;
+        if (!surveyed && !FullyExplored(site) && SendSurvey(reason.Value, site)) return;
+
         // The settlers take wood for their first shelters, as much as can be spared (they don't
         // wait for it: a race short of wood is often the one that most needs a new settlement).
-        string story = FoundingStory(reason.Value, site);
+        string story = FoundingStory(reason.Value, site) + Compared(site, shortlist, surveyed ? surveyYear : (int?)null);
+        surveyDay = null;
         ref ResourceStruct store = ref race.buildingManager.StartingTown.Store;
         store.Wood -= Math.Min(FoundingWood, Math.Max(0, store.Wood));
         race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value), story);
         constructingNewTown = true;
+    }
+
+    // ---- Surveys ----
+
+    // Sites a race weighs before founding, and how long a survey's news counts for the founding.
+    public const int ShortlistSize = 3;
+    public const int SurveyValidDays = 2 * 360;
+    public const int SurveySize = 2, MinWorkersToSurvey = 4;
+    // The survey party out now, if any.
+    public Expedition Survey { get; private set; }
+    // When the last survey got home (or was lost), and its year.
+    private int? surveyDay;
+    private int surveyYear;
+    public int SurveysSent { get; private set; }
+
+    // Whether the race knows every land tile in walking reach of the site.
+    public bool FullyExplored(CoordinateWithAmount site)
+    {
+        if (!HasMap) return true;
+        int reach = JobManager.Reach(raceManager);
+        for (int dx = -reach; dx <= reach; dx++)
+        {
+            int span = reach - Math.Abs(dx);
+            for (int dy = -span; dy <= span; dy++)
+            {
+                var c = new GenericCoordinate(site.x + dx, site.y + dy);
+                if (Map.ContainsKey(c) && !accessibleBlocks.ExploredBlocks.Contains(c)) return false;
+            }
+        }
+        return true;
+    }
+
+    // A small party from the nearest settlement walks to the site and looks over the land in
+    // walking reach of it. False when no one can go (the race founds on what it knows).
+    private bool SendSurvey(ExploreReason reason, CoordinateWithAmount site)
+    {
+        if (!HasMap || raceManager.aliveCharacters.Workers.Count < MinWorkersToSurvey) return false;
+        Town from = raceManager.buildingManager.AllTowns
+            .OrderBy(t => Math.Abs(t.Location.x - site.x) + Math.Abs(t.Location.y - site.y)).First();
+        Survey = expeditionManager.Send(raceManager, reason, from, (site.x, site.y), SurveySize, survey: true);
+        if (Survey == null) return false;
+        SurveysSent++;
+        return true;
+    }
+
+    // What the founding was chosen over, for the founding note.
+    private string Compared(CoordinateWithAmount site, List<CoordinateWithAmount> shortlist, int? surveyed)
+    {
+        var others = shortlist.Where(s => s.x != site.x || s.y != site.y).ToList();
+        string after = surveyed != null ? $" after a survey in Y{surveyed}" : "";
+        if (others.Count == 0) return surveyed != null ? $" Settled{after}." : "";
+        var towns = raceManager.buildingManager.AllTowns;
+        string Where(CoordinateWithAmount s) =>
+            ScoutReports.Where(s.x, s.y, towns.OrderBy(t => Math.Abs(t.Location.x - s.x) + Math.Abs(t.Location.y - s.y)).First());
+        return $" Chosen over {others.Count} other {(others.Count == 1 ? "site" : "sites")} ({string.Join("; ", others.Select(Where))}){after}.";
+    }
+
+    // Keeps the best ShortlistSize sites, best first, one per place (a site next to a better one
+    // is the same place).
+    private static void Shortlist(List<(CoordinateWithAmount site, float score)> best, CoordinateWithAmount site, float score)
+    {
+        int same = best.FindIndex(b => Math.Abs(b.site.x - site.x) + Math.Abs(b.site.y - site.y) < MinTownSpacing);
+        if (same >= 0)
+        {
+            if (score <= best[same].score) return;
+            best.RemoveAt(same);
+        }
+        int i = best.FindIndex(b => score > b.score);
+        if (i < 0) i = best.Count;
+        if (i >= ShortlistSize) return;
+        best.Insert(i, (site, score));
+        if (best.Count > ShortlistSize) best.RemoveAt(best.Count - 1);
     }
 
     // Why the race settled here, for the tile inspector: what it needed when it decided (WhyFound)
@@ -614,13 +704,14 @@ public class ExplorationManager
 
     // The best explored site for farmland: what it opens up must grow at least as much as
     // MinNewTilesForTown tiles of flat land.
-    public CoordinateWithAmount PickExpansionLocation()
+    public CoordinateWithAmount PickExpansionLocation(List<CoordinateWithAmount> shortlist = null)
     {
         if (!HasMap) return null;
         var towns = raceManager.buildingManager.AllTowns;
         var others = OtherRacesTowns();
         CoordinateWithAmount best = null;
         float bestScore = float.MinValue;
+        var top = new List<(CoordinateWithAmount site, float score)>();
         foreach (GenericCoordinate c in accessibleBlocks.ExploredBlocks)
         {
             Block block = BlockAt(c.x, c.y);
@@ -629,13 +720,15 @@ public class ExplorationManager
             if (value < MinNewTilesForTown) continue;
             float score = SiteScore(c, block, value, nearest);
             if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, (int)value); }
+            if (shortlist != null) Shortlist(top, new CoordinateWithAmount(c.x, c.y, (int)value), score);
         }
+        shortlist?.AddRange(top.Select(t => t.site));
         return best;
     }
 
     // The best explored site within reach of a known, unworked seam of ore (or stand of wood, or
     // rare stones).
-    public CoordinateWithAmount ResourceSite(ExploreReason resource)
+    public CoordinateWithAmount ResourceSite(ExploreReason resource, List<CoordinateWithAmount> shortlist = null)
     {
         if (!HasMap) return null;
         Func<Block, bool> has = b => ResourceNeeds.Has(resource, b);
@@ -662,6 +755,7 @@ public class ExplorationManager
 
         CoordinateWithAmount best = null;
         float bestScore = float.MinValue;
+        var top = new List<(CoordinateWithAmount site, float score)>();
         foreach (GenericCoordinate c in candidates)
         {
             Block block = BlockAt(c.x, c.y);
@@ -670,7 +764,9 @@ public class ExplorationManager
             int found = deposits.Count(d => Math.Abs(d.x - c.x) + Math.Abs(d.y - c.y) <= ResourceReach);
             float score = SiteScore(c, block, value, nearest) + 10f * found;
             if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, (int)value); }
+            if (shortlist != null) Shortlist(top, new CoordinateWithAmount(c.x, c.y, (int)value), score);
         }
+        shortlist?.AddRange(top.Select(t => t.site));
         return best;
     }
 

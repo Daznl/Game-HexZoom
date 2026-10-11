@@ -77,6 +77,55 @@ public class ScoutingTests
         finally { Debug.Sink = previous; }
     }
 
+    // ---- Surveys before founding (phase 3) ----
+
+    // A race that means to found at a site it hasn't fully explored sends a survey party there
+    // first (urgent needs too: the owner's choice), then founds at the best site on what it now
+    // knows; the founding note says what it was chosen over and when the survey was.
+    [Fact]
+    public void A_race_surveys_a_site_before_founding_there()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (gameManager, clock, races) = World();
+            foreach (RaceManager r in races) { r.technology.Learn("stone_tools", 0); r.technology.Learn("mining", 0); }
+            RaceManager race = races.First(r => r.explorationManager.NeedsOre());
+            clock.Update(true, 1.0 / 60);
+            while (race.aliveCharacters.Workers.Count < ExplorationManager.MinWorkersToSurvey) clock.Update(false, 1.0 / 60);
+            var exploration = race.explorationManager;
+            Town home = race.buildingManager.StartingTown;
+            Block seam = gameManager.globalMap.Values.Where(b => b.hasMainOre && !exploration.IsExplored(b.Coordinate.x, b.Coordinate.y))
+                .OrderBy(b => Distance(b.Coordinate.x, b.Coordinate.y, home.Location.x, home.Location.y)).First();
+            // Only the seam's own tile and its neighbours are known: the land round it isn't.
+            exploration.ExploreAround(seam.Coordinate.x, seam.Coordinate.y, 1);
+            home.Store.Wood = 1000;
+            var site = exploration.ResourceSite(ExploreReason.Ore);
+            Assert.NotNull(site);
+            Assert.False(exploration.FullyExplored(site));
+
+            exploration.HandleExpansion(race);
+            Expedition survey = exploration.Survey;
+            Assert.NotNull(survey);
+            Assert.True(survey.Survey);
+            Assert.Empty(home.townConstructionInProgress);
+            exploration.HandleExpansion(race); // waits for it
+            Assert.Empty(home.townConstructionInProgress);
+
+            int known = exploration.accessibleBlocks.ExploredBlocks.Count;
+            for (int day = 0; exploration.Survey != null && day < 1000; day++) exploration.expeditionManager.UpdateExpeditions(race);
+            Assert.Null(exploration.Survey);
+            Assert.True(exploration.accessibleBlocks.ExploredBlocks.Count > known, "the survey explored nothing");
+            Assert.Contains("survey", exploration.Reports.Last().Short);
+
+            exploration.HandleExpansion(race);
+            var founding = race.buildingManager.AllTowns.SelectMany(t => t.townConstructionInProgress).Single();
+            Assert.Equal("ore", founding.town.FoundedFor);
+            Assert.Contains($"after a survey in Y{clock.currentYear}", founding.town.FoundingStory);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
     // ---- Reports (phase 2) ----
 
     [Fact]

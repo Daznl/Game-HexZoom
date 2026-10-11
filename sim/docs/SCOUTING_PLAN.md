@@ -143,6 +143,7 @@ settlements are all races together; founding years are the median years after sp
 | 0 baseline | 10189, 9202, 8125, 6371, 18400, 4781 | 42, 36, 47, 30, 72, 21 | 59, 81, 69, 57, 57, 101 | 266-274 a seed (78-98 %) | 27-40 |
 | 1 useful targets | 10189, 10827, 9365, 7571, 18515, 4470 | 42, 44, 38, 34, 77, 23 | 59, 68, 64, 61, 57, 73 | 249-277 (87-98 %) | 28-45 |
 | 2 reports, forests from afar | 10258, 10998, 7487, 7571, 19875, 4470 | 46, 48, 41, 34, 82, 23 | 40, 68, 84, 61, 57, 73 | 249-277 (85-99 %) | 20-35 |
+| 3 survey before founding | 5395, 13361, 4920, 7534, 14371, 4821 | 22, 51, 31, 34, 55, 19 | 39, 73, 77, 62, 61, 91 | 212-331 (82-100 %), 8-46 surveys | 14-49 |
 
 Phase 0 (the monitor) leaves runs byte-identical. It shows that **88 % of trips are curiosity**;
 need trips are only for ore (52), wood (69) and rare stones (67) over six seeds, and there are
@@ -158,3 +159,11 @@ Phase 2: against phase 1, seeds 1, 2, 5 +1, +2, +7 %, seeds 4 and 6 unchanged (n
 needed wood it could only see), seed 3 -20 % (its first foundings came later; single runs swing
 about 20 %). Wood trips no longer "find" a forest the race could already see, so all 57 wood trips
 over six seeds came home empty-handed: the forests they would have found were known from afar.
+
+Phase 3: against phase 2, seeds 1-6 -47, +21, -34, -1, -28, +8 %; to tell the effect from luck
+seeds 7-12 too: -23, +45, -18, +22, -14, -20 %. **Median over 12 seeds about -16 %** (the owner
+accepts any change in size). Most foundings now follow a survey (146 of 176 over seeds 1-6); a
+survey takes 2-5 weeks, so the delay itself is small: what changes is that the race founds at the
+best site *after* seeing the land round it, and every random roll after the first survey differs.
+In seed 1 Brantley died out at one settlement (it made one trip and never founded or
+surveying.

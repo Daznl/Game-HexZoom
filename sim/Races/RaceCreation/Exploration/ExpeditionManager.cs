@@ -35,6 +35,10 @@ public class Expedition
     // A voyage of discovery: sailing out towards the unknown with nothing in sight (see
     // ExplorationManager.VoyageTarget).
     public bool Voyage;
+    // A survey party: it walks to a site the race means to settle and looks over the land in
+    // walking reach of it (ExplorationManager.HandleExpansion).
+    public bool Survey;
+    public bool Surveyed;
     // Filled in on the way home, for the trip record (ExplorationManager.Trips).
     public int NewTiles;
     public string Found;
@@ -49,7 +53,7 @@ public class ScoutTrip
     public string From;
     public int FromX, FromY, TargetX, TargetY;
     public int Scouts, Days, Deaths, NewTiles;
-    public bool Lost, Voyage, Success;
+    public bool Lost, Voyage, Survey, Success;
     public string Found;
     public int Distance => Math.Abs(TargetX - FromX) + Math.Abs(TargetY - FromY);
 }
@@ -147,14 +151,17 @@ public class ExpeditionManager
 
     // ---- Sending ----
 
-    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size, bool voyage = false)
+    public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size, bool voyage = false, bool survey = false)
     {
+        int distance = Math.Abs(target.x - home.Location.x) + Math.Abs(target.y - home.Location.y);
         var expedition = new Expedition
         {
             Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
             MaxSteps = voyage ? VoyageRange(race, home) : Range(race.technology), StartYear = race.timeCounter.currentYear,
-            Voyage = voyage,
+            Voyage = voyage, Survey = survey,
         };
+        // A survey goes as far as the site, whatever its usual range.
+        if (survey) expedition.MaxSteps = Math.Max(expedition.MaxSteps, distance + 2);
         for (int i = 0; i < size; i++)
         {
             Character scout = race.aliveCharacters.UnEmployed.FirstOrDefault(c => !race.aliveCharacters.OnExpedition.Contains(c))
@@ -170,8 +177,9 @@ public class ExpeditionManager
         }
         if (expedition.Members.Count == 0) return null;
         string party = expedition.Members.Count == 1 ? "Set out alone" : $"Set out with {expedition.Members.Count - 1} other scouts";
+        string purpose = survey ? $"to survey a site for {Describe(goal)}" : $"looking for {Describe(goal)}";
         foreach (Character member in expedition.Members)
-            member.Life.Add(race.timeCounter.totalDays, LifeEventKind.Expedition, $"{party} from {home.Name}, looking for {Describe(goal)}");
+            member.Life.Add(race.timeCounter.totalDays, LifeEventKind.Expedition, $"{party} from {home.Name}, {purpose}");
         expedition.Visited.Add((expedition.X, expedition.Y));
         expeditions.Add(expedition);
         return expedition;
@@ -212,6 +220,7 @@ public class ExpeditionManager
         }
 
         if (!e.Returning && e.SearchDaysLeft == 0 && e.Path.Count > 0 && e.X == e.TargetX && e.Y == e.TargetY) e.SearchDaysLeft = SearchDays;
+        if (e.Survey && !e.Surveyed && e.SearchDaysLeft > 0) LookOverSite(race, e);
 
         // Walking: a day's progress, slower over rough ground; boats are quick.
         float daysPerTile = IsWater(here) ? WaterDaysPerTile : DaysPerTile(tech) * TerrainSlowness(here);
@@ -236,10 +245,20 @@ public class ExpeditionManager
             else if (!StepTowardsTarget(race, e))
             {
                 e.SearchDaysLeft = SearchDays; // can't get any closer: look around here
+                if (e.Survey && !e.Surveyed) LookOverSite(race, e);
             }
         }
         // A party that can never get home (it shouldn't happen) is called back after two years.
         if (e.Days > 720) e.Returning = true;
+    }
+
+    // A survey party at the site (or as close as it can get) looks over the land in walking reach.
+    private void LookOverSite(RaceManager race, Expedition e)
+    {
+        e.Surveyed = true;
+        int reach = JobManager.Reach(race);
+        ExplorationManager.AddCircle(e.X, e.Y, reach, e.Explored, gameManager?.globalMap);
+        ExplorationManager.AddCircle(e.X, e.Y, reach + 2, e.Seen, gameManager?.globalMap);
     }
 
     private float DangerFactor(RaceManager race)
@@ -346,8 +365,9 @@ public class ExpeditionManager
         ScoutReport report = ScoutReports.Make(race, e, newWood, newOre, newGems, newFarmland, met);
         exploration.AddReport(report);
         string lost = e.Deaths > 0 ? $", {e.Deaths} lost" : "";
-        exploration.Log($"Scouts back from looking for {Describe(e.Goal)} after {e.Days} days{lost}: {report.Text}");
-        bool success = e.Goal switch
+        string trip = e.Survey ? $"surveying a site for {Describe(e.Goal)}" : $"looking for {Describe(e.Goal)}";
+        exploration.Log($"Scouts back from {trip} after {e.Days} days{lost}: {report.Text}");
+        bool success = e.Survey || e.Goal switch
         {
             ExploreReason.Ore => newOre.Count > 0,
             ExploreReason.Wood => newWood.Count > 0,
@@ -379,7 +399,7 @@ public class ExpeditionManager
         {
             Year = e.StartYear, Goal = e.Goal, From = e.Home?.Name, FromX = e.Home?.Location.x ?? e.X, FromY = e.Home?.Location.y ?? e.Y,
             TargetX = e.TargetX, TargetY = e.TargetY, Scouts = e.Members.Count + e.Deaths, Days = e.Days, Deaths = e.Deaths,
-            Lost = !home, Voyage = e.Voyage, Success = home && e.Success, NewTiles = e.NewTiles, Found = e.Found,
+            Lost = !home, Voyage = e.Voyage, Survey = e.Survey, Success = home && e.Success, NewTiles = e.NewTiles, Found = e.Found,
         });
     }
 

@@ -126,6 +126,17 @@ or wood at all, how short, how much of its farmland was worked, or which settlem
 and what the site offered (known sources within 3 tiles, farmland, water, liked terrain, distance
 to the nearest settlement).
 
+**Survey before founding** (owner: always, urgent needs too). Once it has a reason and a site,
+the race shortlists its best 3 sites (one per place: sites within 4 tiles of a better one are the
+same place). If it doesn't know every tile in walking reach of the best one, it sends a **survey
+party** of 2 from the nearest settlement (it needs 4 workers; it goes as far as the site whatever
+its range) and waits. At the site the party looks over the land in walking reach, then walks home
+and files a report ("surveyed the site 7 tiles south of Toramere: good farmland ..."). Within 2
+years of a survey's return the race founds at the best site on what it now knows, without another
+survey. The founding note ends with what was compared: "Chosen over 2 other sites (7 tiles north
+of Toramere; 6 tiles south of Toramere) after a survey in Y54." A lost survey party still counts:
+the race founds on what it knew.
+
 One settlement is built at a time. Founding costs 2,000 builder labour and up to 100 wood (the
 settlers take what can be spared and don't wait). New houses go to the settlement with most room
 for its tier.

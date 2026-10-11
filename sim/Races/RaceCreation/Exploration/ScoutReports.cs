@@ -101,12 +101,18 @@ public static class ScoutReports
         ExploreReason sought = e.Goal == ExploreReason.Crowding ? ExploreReason.Land : e.Goal;
         report.Finds.Sort((a, b) => (b.Kind == sought).CompareTo(a.Kind == sought));
         var parts = report.Finds.Select(f => f.Text).Concat(met.Select(m => $"met the {m}")).ToList();
-        bool missed = e.Goal != ExploreReason.Curiosity && report.Finds.All(f => f.Kind != sought);
+        bool missed = !e.Survey && e.Goal != ExploreReason.Curiosity && report.Finds.All(f => f.Kind != sought);
         string direction = Direction(e.TargetX - home.Location.x, e.TargetY - home.Location.y);
         string none = $"no {(sought == ExploreReason.Land ? "good farmland" : ExpeditionManager.Describe(sought))}{(direction == "" ? "" : $" to the {direction}")}";
         if (missed) parts.Insert(0, none);
         report.Text = parts.Count == 0 ? $"nothing of note {(direction == "" ? "nearby" : $"to the {direction}")}" : string.Join(", ", parts);
 
+        if (e.Survey)
+        {
+            report.Text = $"surveyed the site {Where(e.TargetX, e.TargetY, home)}" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : ", nothing new");
+            report.Short = $"Y{report.Year} survey {ShortWhere(e.TargetX, e.TargetY, home)}";
+            return report;
+        }
         ScoutReport.Find main = report.Finds.FirstOrDefault();
         report.Short = $"Y{report.Year} " + (missed ? $"no {(sought == ExploreReason.Land ? "farmland" : ExpeditionManager.Describe(sought))}"
                                                      + (main != null ? $"; {main.Short}" : "")

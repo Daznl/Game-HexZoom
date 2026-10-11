@@ -6,7 +6,7 @@ free gifts between races and lets settlements buy what their land can't give.
 
 Code: `Settlements/Town.cs` (`Town.Store`), `Settlements/TownFood.cs`, `ResourceManager` (food per
 settlement), `JobManager` (work per settlement), `TradeManager` (trades per settlement),
-`Settlements.Migrate` and `Settlements.CarryFood` (moving).
+`Settlements.Migrate` and `Travel.Moved` (moving).
 
 ## The owner's decisions (2026-10-10)
 
@@ -52,8 +52,8 @@ most work going spare (its open jobs beyond its own idle people) when
 - or their settlement's land barely feeds it (food outlook under 1.25) while the other's feeds it
   well (over 1.5): 2 % of its people a month, smallest households first.
 
-Movers take their share of the old settlement's food, at most a year's eating each
-(`CarryFood`). That is the only way food moves between settlements.
+Movers walk (or sail) to their new home, taking days, with their share of the old settlement's
+food, at most a year's eating each, which reaches the new one when they do (`Travel.Moved`; `TRAVEL.md`).
 
 **Building.** A site pays from its own settlement's store. A settlement starts a building only if
 its own store (or its own gathering) can pay for it. The best house is chosen per settlement, so a

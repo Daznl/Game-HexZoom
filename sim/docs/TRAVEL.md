@@ -121,3 +121,43 @@ percentages in the table above are the dial. 200 years take about 4 minutes.
   its direction. Today Trails and Roads are technologies that help every tile alike.
 - **Terrain:** walking over hills, forest or swamp costs the same as open land.
 - **Settlement tiers** don't change reach (towns organising farm labour could add some later).
+
+## Going places
+
+**Stage:** `settler-founding` (2026-10-11). **Code:** `Races/Settlements/Travel.cs`. **Tests:**
+`FoundingTests`, `SettlementStoreTests` (movers, a builder from another settlement).
+
+Owner's brief: nothing happens at a distance at once. Everyone who goes somewhere takes the time to
+get there, and in a paused game every person is somewhere: at home, staying elsewhere, or on the
+road.
+
+- **Where people are** (`Travel.Away`): at home (most people), on the road (from, to, the day they
+  set out and the day they arrive; their spot each day is along the straight line), or staying in
+  another settlement or at a settlement being founded. Scouts are where their party is, porters
+  where their load is. The People tab says it under the person's name ("Now: On the way to Yarhill
+  (to build), day 3 of 9, at 120,44").
+- **Travel time** (`Founding.RouteDays`): along the straight line, a day a tile at the race's
+  walking pace (0.75 with Trails, 0.4 on horseback, x0.75 with Roads), slower over rough ground
+  (x1.5 forest, x2 hills and swamp, x3 mountains); water at 0.3 days a tile by boat (twice the walk
+  round without boats).
+- **Who travels:**
+  - **Builders.** A builder whose work is in another settlement, or at a settlement being founded,
+    walks there and works only once there; while there they live there. When the work ends (built,
+    or the job is given to someone else), they walk home.
+  - **Households moving house** (`Settlements.Migrate`, then `Travel.Moved` the same month) set out
+    from the old settlement with their share of its food (at most a year's eating each), and it
+    reaches the new one when they do. They take no work until they arrive.
+  - **Scouts** and **porters** travel as before (`EXPLORATION_AND_SETTLEMENTS.md`, `FOUNDING.md`).
+- **Food on the way and away:** people pack food for the road from the store they leave (a day's
+  food a day of travel); builders going to a settlement being founded take 30 days more to live on,
+  for the site's larder. Each settlement's store feeds the people there today: its own people at
+  home, plus builders staying from elsewhere; people on the road eat what they carry; builders at a
+  site eat the site's food. Scouts' supplies leave the store when they set out and what is left
+  comes back with them.
+- **Away means unavailable:** people on the road or staying elsewhere (and scouts and porters) are
+  in `AliveCharacters.OnExpedition`: they take no other work there, aren't moved to other jobs and
+  don't move house.
+
+**Not yet:** goods the market moves between settlements, and wealth paid for them, still move the
+same month; meetings between races happen when scouts get home (as before). The map doesn't draw
+people on the road.

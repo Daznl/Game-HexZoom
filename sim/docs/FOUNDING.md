@@ -17,44 +17,43 @@ to 100 wood taken from the capital, which vanished; the new settlement started w
 
 ## How it works
 
-- **The site** (`TownConstruction`) costs **2,000 labour, 100 wood and 300 food** (the builders'
-  rations: a day's food for each builder-day, at 7 labour a day). Like a building, it uses its
-  materials in step with the work (reaching half the labour has used half of each) from what has
-  been carried there, and waits when it runs out.
-- **Builders travel.** The site has 10 builder jobs (priority 40, above most work). Each day the
-  race fills the empty ones: idle people first, then workers off work other than farming, fishing
-  and herding, from the settlements nearest the site first. A builder sets out from their own
-  settlement when they take the job and works only once there: one day a tile at the race's walking
-  pace (slower over rough ground: x1.5 forest, x2 hills and swamp, x3 mountains), boats at 0.3 days
-  a tile over water (twice the walk round without boats). Someone who leaves the job and comes back
-  walks again.
-- **Porters carry the goods** (`SupplyRun`). Each day, while the site still needs wood or food beyond
-  what it has, has used and has on the way, and fewer than 2 loads are on the road to it, porters
-  set out from the settlement nearest by travel time that can spare some: up to a quarter of its
-  wood or food on one trip, as much as 1-4 porters carry (20 each on foot, x2 with Animal
-  Husbandry's pack animals, x2 again with The Wheel's carts; by boat at least 50), wood first. They
-  are taken off their work (idle people of that settlement first) for the trip there and back, and
-  unload at the site on arrival. Loads still on the road when the settlement is finished go into its
-  store; if the site was given up, back home.
+- **The site** (`TownConstruction`) costs **2,000 labour and 100 wood**. Like a building, it uses its
+  wood in step with the work (reaching half the labour has used half) from what has been carried
+  there, and waits when it runs out. It also has a **larder**: the food its builders live on.
+- **Builders travel there and stay.** The site has 10 builder jobs (priority 40, above most work).
+  Each day the race fills the empty ones: idle people first, then workers off work other than
+  farming, fishing and herding, from the settlements nearest the site first. A builder sets out
+  from their own settlement when they take the job (`TRAVEL.md`, "Going places"), with food for
+  the road and 30 days' more for the larder, and works only once there. They live at the site,
+  eating a day's food a day from its larder; builders with nothing to eat don't work. When the
+  settlement is finished (or the site given up, or the job goes to someone else) they walk home.
+- **Porters carry the goods** (`SupplyRun`). Each day, while the site still needs wood beyond what it
+  has, has used and has on the way, or its larder holds less than 60 days for its builders, and
+  fewer than 2 loads are on the road to it, porters set out from the nearest settlement (by travel
+  time) that can spare some and has someone to send: up to a quarter of its wood or food on one
+  trip, as much as 1-4 porters carry (20 each on foot, x2 with Animal Husbandry's pack animals, x2
+  again with The Wheel's carts; by boat at least 50), wood first. They take their own food for the
+  road there and back, are taken off their work (idle people of that settlement first) for the
+  trip, and unload at the site on arrival. Loads still on the road when the settlement is finished
+  go into its store; if the site was given up, back home.
 - **Felling on site.** Builders on site with no wood to build with, and forest within 2 tiles, fell
   3 wood each a day instead of building.
 - **Finished:** what is left at the site (mostly food) is the new settlement's first store; the
-  capital hands it a purse as before. Households then move there for work, carrying food
-  (`SETTLEMENT_STORES.md`).
+  capital hands it a purse as before. Households then walk there for work with their share of food
+  (`SETTLEMENT_STORES.md`, `TRAVEL.md`).
 - **Given up:** a site with no work done for 5 years is abandoned (logged), so the race can choose
   another.
-- **On screen:** Races tab, Settlements, **Founding**: "Yarhill: 40% built, wood 40/100, food
-  120/300; 3 builders there, 2 on the way; 1 load on the road". Timeline: `scouts` now counts scouts
-  only; `porters` counts porters away.
+- **On screen:** Races tab, Settlements, **Founding**: "Yarhill: 40% built, wood 40/100, food for 25
+  days; 3 builders there, 2 on the way; 1 load on the road". The log: "Founded Yarhill, a camp,
+  for farmland, after 47 days of building (3 loads carried there)". Timeline: `scouts` counts
+  scouts only; `porters` counts porters away; `onRoad` and `awayStay` count people on the road and
+  staying away from home.
 
 ## Not changed (yet)
 
-- Households moving to another settlement still arrive the same month, however far and across the
-  sea included.
-- Builders working on buildings in the race's other settlements still don't travel there.
-- Porters on the road are not in danger and don't get lost (scouts are and do).
-- Builders away still eat from their home settlement's store in the food model; the 300 food
-  is what the site uses up on top of that.
+- Porters and people on the road are not in danger and don't get lost (scouts are and do).
+- Builders for a building in another settlement are whoever takes the job, from any settlement
+  (they walk there); local builders aren't preferred.
 
 ## Results
 
@@ -80,3 +79,12 @@ started a founding: not caused by this change); Jarnara and Iridessa learned Sai
 later than before and had less time to cross. No island race gave up a founding; two small mainland
 races (576 and 194 people) gave up 2 each, likely too few people off the farms to build. Not done:
 12 seeds.
+
+**With everyone travelling** (builders living at the site on its larder, movers, builders to other
+settlements, scouts' food leaving the store), against founding by transport alone:
+
+- Bundled world, seed 1: people Y50 147 -> 188, Y100 1,322 -> 1,545, Y149 8,097 -> 10,785; 30
+  foundings, 42 days median, 174 at most.
+- Aethelgard seeds 1-5, Y150: settlements 415 -> 415, people 124,082 -> 128,820 (+4 %), off their
+  home island 17 -> 31, foundings given up 4 -> 0 (seeds: 88 -> 101, 73 -> 61, 64 -> 57, 86 -> 91,
+  104 -> 105 settlements). Within single-run noise; 12 seeds not run.

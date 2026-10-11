@@ -209,6 +209,8 @@ public class ExpeditionManager
         }
         if (expedition.Members.Count == 0) return null;
         expedition.Supplies = Pack(race, home, expedition.MaxSteps, voyage, expedition.Members.Count, voyage ? target : null);
+        // The food goes with them (scouts away eat what they carry, not from the store).
+        home.Store.Food -= (int)Math.Ceiling(expedition.Supplies * Math.Max(1, race.raceProperties.FoodConsumption));
         string party = expedition.Members.Count == 1 ? "Set out alone" : $"Set out with {expedition.Members.Count - 1} other scouts";
         string purpose = survey ? $"to survey a site for {Describe(goal)}" : $"looking for {Describe(goal)}";
         foreach (Character member in expedition.Members)
@@ -573,6 +575,8 @@ public class ExpeditionManager
         {
             foreach (Character c in e.Members)
                 c.Life.Add(race.timeCounter.totalDays, LifeEventKind.Expedition, $"Came back from scouting after {e.Days} days");
+            // What they didn't eat goes back in the store.
+            if (e.Home != null) e.Home.Store.Food += (int)(e.Supplies * Math.Max(1, race.raceProperties.FoodConsumption));
         }
         expeditions.Remove(e);
         race.explorationManager.ExpeditionsSent++;

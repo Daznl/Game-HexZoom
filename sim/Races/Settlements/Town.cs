@@ -89,9 +89,8 @@ public class TownConstruction
     public ResourceStruct Stock;
     public Dictionary<string, int> Paid = new Dictionary<string, int>();
     public Dictionary<string, int> Delivered = new Dictionary<string, int>();
-    // The day each builder on the site's jobs gets there (they work from then on).
-    public Dictionary<Character, int> Arrivals = new Dictionary<Character, int>();
-    public int BuildersOnSite, BuildersOnTheWay, RunsSent;
+
+    public int BuildersOnSite, BuildersOnTheWay, HungryBuilders, RunsSent, Eaten;
     public bool WaitingForMaterials;
     public int? StartDay, LastWorkDay;
     // Finished (the settlement stands), or given up.

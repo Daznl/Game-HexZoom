@@ -84,7 +84,9 @@ public class BuildingManager
             float builders = 0f;
             foreach (Job job in construction.jobs)
             {
-                if (job.AssignedCharacter != null) builders += ProfessionManager.SkillOf(raceManager, job);
+                // Only builders who are there: one from another settlement walks over first (Travel).
+                if (job.AssignedCharacter != null && (raceManager.travel == null || raceManager.travel.IsAt(job.AssignedCharacter, town)))
+                    builders += ProfessionManager.SkillOf(raceManager, job);
             }
             int work = (int)System.Math.Round(builders * raceManager.raceProperties.Stamina
                                               * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));

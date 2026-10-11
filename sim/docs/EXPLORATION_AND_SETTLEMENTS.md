@@ -107,8 +107,8 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   are picked within the range it has now. Each scout eats a day's food a day, more on rough
   ground (forest x1.25, hills and swamp x1.5, mountains x2), half that on land with food on it
   (foraging). A party turns back as soon as its food would not see it home with 20 % to spare,
-  judged by what each tile out has cost it so far ("turned back short of food" in its report). Packing doesn't empty the store: scouts away still eat from their
-  settlement in the food model, so the store only limits how far they can go.
+  judged by what each tile out has cost it so far ("turned back short of food" in its report). The food goes with them: it leaves the store when they set out, they eat
+  nothing from it while away, and what they bring back goes back in (`TRAVEL.md`, "Going places").
 - **Winter** (owner: shorter and more dangerous): a party setting out in winter has 60 % of its
   range, and every winter day away is twice as dangerous.
 - **Getting lost:** in forest, swamp and mountains a party without Trails & Paths loses a day

@@ -126,25 +126,93 @@ public class SettlementStoreTests
 
     [Trait("Category", "Simulation")]
     [Fact]
-    public void Movers_take_their_share_of_food_at_most_a_year_each()
+    public void Movers_walk_to_their_new_home_with_their_share_of_food_at_most_a_year_each()
     {
         var (race, big, small) = TwoSettlements();
-        Settlements.CarryFood(race); // everyone's last settlement is where they live now
-        var movers = race.aliveCharacters.Characters.Where(c => Settlements.HomeOf(c, race) == small).Take(5).ToList();
+        var movers = race.aliveCharacters.Characters
+            .Where(c => Settlements.HomeOf(c, race) == small && !race.aliveCharacters.OnExpedition.Contains(c)).Take(5).ToList();
         foreach (Character c in movers) c.FedBy = big; // they lived in the big one last month
-        int year = race.raceProperties.FoodConsumption * race.timeCounter.daysInYear;
+        int eat = race.raceProperties.FoodConsumption;
+        int year = eat * race.timeCounter.daysInYear;
+        int days = (int)Math.Ceiling(Founding.RouteDays(race, big.Location.x, big.Location.y, small.Location.x, small.Location.y));
 
         big.Store.Food = 10_000_000;
-        int before = small.Store.Food;
-        Settlements.CarryFood(race);
-        Assert.Equal(before + movers.Count * year, small.Store.Food);
+        int smallBefore = small.Store.Food;
+        race.travel.Moved();
+        // They set out from the old settlement with a year's food each and the road's; nothing has
+        // reached the new one yet, and they are on the road.
+        Assert.Equal(10_000_000 - movers.Count * (year + days * eat), big.Store.Food);
+        Assert.Equal(smallBefore, small.Store.Food);
+        foreach (Character c in movers)
+        {
+            Assert.True(race.travel.Away[c].OnTheWay);
+            Assert.Contains(c, race.aliveCharacters.OnExpedition);
+            Assert.StartsWith("On the way home (moving house)", race.travel.Describe(c));
+        }
+        // Away, they don't eat from either store.
+        var eaters = race.travel.Eaters(Settlements.Census(race));
+        Assert.Equal(Settlements.Census(race)[small] - race.aliveCharacters.OnExpedition.Count(c => Settlements.HomeOf(c, race) == small), eaters[small]);
 
-        // From a nearly empty store, only their share.
-        foreach (Character c in movers) c.FedBy = big;
-        big.Store.Food = 1000;
-        before = small.Store.Food;
-        int bigPeople = Settlements.People(big, race);
-        Settlements.CarryFood(race);
-        Assert.Equal(before + 1000L * movers.Count / (bigPeople + movers.Count), small.Store.Food);
+        // They arrive after the journey and unload.
+        int start = race.timeCounter.totalDays;
+        while (movers.Any(race.travel.IsAway) && race.timeCounter.totalDays < start + days + 1)
+        {
+            race.timeCounter.totalDays++;
+            race.travel.Day();
+        }
+        Assert.Equal(start + days, race.timeCounter.totalDays);
+        Assert.True(small.Store.Food >= smallBefore + movers.Count * year);
+        Assert.All(movers, c => Assert.Same(small, c.FedBy));
+    }
+
+    [Trait("Category", "Simulation")]
+    [Fact]
+    public void A_builder_from_another_settlement_walks_there_works_eats_there_and_walks_home()
+    {
+        var (race, big, small) = TwoSettlements();
+        int days = (int)Math.Ceiling(Founding.RouteDays(race, big.Location.x, big.Location.y, small.Location.x, small.Location.y));
+        Assert.True(days > 0);
+        Construction site = race.buildingManager.StartHouse(small, BuildingCatalogue.Standard.Get("landing"));
+        var job = new Job("Build Landing", GameResource.Builder, 0, 40, null);
+        site.jobs.Add(job);
+        race.jobManager.AddJob(job);
+        Character builder = race.aliveCharacters.Characters.First(c => Settlements.HomeOf(c, race) == big && c.Data.job != null
+                                                                       && c.Data.job.ResourceType != GameResource.Explorer && !race.travel.IsAway(c));
+        race.jobManager.UnassignJob(race, builder, builder.Data.job);
+        race.jobManager.AssignJob(race, builder, job);
+
+        race.travel.Day();
+        Assert.True(race.travel.Away[builder].OnTheWay);
+        Assert.False(race.travel.IsAt(builder, small));
+        race.buildingManager.ProgressBuilding(race, small);
+        Assert.Equal(0, site.progress);
+
+        int start = race.timeCounter.totalDays;
+        while (!race.travel.IsAt(builder, small) && race.timeCounter.totalDays < start + days + 1)
+        {
+            race.timeCounter.totalDays++;
+            race.travel.Day();
+        }
+        Assert.Equal(start + days, race.timeCounter.totalDays);
+        // There, they build, and eat from that settlement's store, not their own.
+        race.buildingManager.ProgressBuilding(race, small);
+        Assert.True(site.progress > 0);
+        var census = Settlements.Census(race);
+        var eaters = race.travel.Eaters(census);
+        Assert.Equal(census[small] + race.travel.Away.Count(kv => !kv.Value.OnTheWay && kv.Value.Town == small)
+                     - race.aliveCharacters.OnExpedition.Count(c => Settlements.HomeOf(c, race) == small), eaters[small]);
+
+        // The work done (job gone), they walk home.
+        site.jobs.Remove(job);
+        race.jobManager.RemoveJob(race, job);
+        race.travel.Day();
+        Assert.True(race.travel.Away[builder].Home);
+        for (int i = 0; i <= days && race.travel.IsAway(builder); i++)
+        {
+            race.timeCounter.totalDays++;
+            race.travel.Day();
+        }
+        Assert.False(race.travel.IsAway(builder));
+        Assert.True(race.travel.IsAt(builder, big));
     }
 }

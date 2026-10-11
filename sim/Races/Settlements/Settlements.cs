@@ -196,37 +196,6 @@ public static class Settlements
         return moved;
     }
 
-    // People who moved to another settlement since last month take their share of their old
-    // settlement's food, at most a year's eating each. New settlers arrive with something to eat,
-    // and those left behind keep what is theirs. In stage 1 this is the only way food moves
-    // between a race's settlements.
-    public const float CarriedYears = 1f;
-
-    public static void CarryFood(RaceManager race)
-    {
-        var census = Census(race);
-        var moves = new Dictionary<(Town from, Town to), int>();
-        foreach (Character character in race.aliveCharacters.Characters)
-        {
-            Town now = HomeOf(character, race);
-            Town was = character.FedBy;
-            character.FedBy = now;
-            if (was == null || was == now) continue;
-            moves[(was, now)] = moves.GetValueOrDefault((was, now)) + 1;
-        }
-        int yearEach = (int)(race.raceProperties.FoodConsumption * race.timeCounter.daysInYear * CarriedYears);
-        foreach (var ((from, to), movers) in moves)
-        {
-            // Their share of the store as it was, counting them among its people.
-            int before = census.GetValueOrDefault(from) + movers;
-            int share = (int)((long)from.Store.Food * movers / Math.Max(1, before));
-            int carried = Math.Min(share, movers * yearEach);
-            if (carried <= 0) continue;
-            from.Store.Food -= carried;
-            to.Store.Food += carried;
-        }
-    }
-
     // ---- Rising and dropping (monthly) ----
 
     public static bool CanRiseTo(SettlementTier tier, RaceManager race)

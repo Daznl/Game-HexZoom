@@ -11,7 +11,8 @@ public class RaceManager
     {
         public List<Character> Characters { get; set; } = new List<Character>();
 
-        public List<Character> OnExpedition { get; set; } = new List<Character>();
+        // Away from home: scouts, porters, and people on the road or staying elsewhere (Travel).
+        public HashSet<Character> OnExpedition { get; set; } = new HashSet<Character>();
         public List<Character> Children { get; set; } = new List<Character>();
         public List<Character> Adults { get; set; } = new List<Character>();
         public List<Character> NotWorkers { get; set; } = new List<Character>();
@@ -97,6 +98,7 @@ public class RaceManager
     // What its settlements bought and sold on the market (see Market).
     public MarketLedger market = new MarketLedger();
     public HealthManager health;
+    public Travel travel;
     // Experience and callings of the race's workers (see ProfessionManager).
     public ProfessionManager professions;
 
@@ -167,6 +169,7 @@ public class RaceManager
         works = new TownPlanner();
         trades = new TradeManager(this);
         health = new HealthManager(this);
+        travel = new Travel(this);
         professions = new ProfessionManager(this);
 
         timeCounter.OnYearIncremented += OnYearIncremented;
@@ -196,8 +199,8 @@ public class RaceManager
         Settlements.Migrate(this);
         // Houses are built when households need them (see HousingPlanner).
         housing.Update(this);
-        // People who moved settlement take their share of food with them.
-        Settlements.CarryFood(this);
+        // People who moved settlement set out for their new home with their share of food.
+        travel.Moved();
 
         // Settlements rise or drop a tier; overcrowded ones suffer (see Settlements).
         foreach (var (town, rose) in Settlements.UpdateTiers(this, timeCounter.currentYear))
@@ -269,6 +272,8 @@ public class RaceManager
         if (!hasSpawnedInitialCharacters) return;
         DayIncrementedForCharacters?.Invoke();
         explorationManager.expeditionManager.UpdateExpeditions(this);
+        // People on the road arrive; builders set out for their work, and home when it is done.
+        travel.Day();
 
         resourceManager.Day(this);
         trades.Day();

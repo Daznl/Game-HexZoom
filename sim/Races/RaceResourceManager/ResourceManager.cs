@@ -177,7 +177,9 @@ public class ResourceManager
         TechnologyManager tech = raceManager.technology;
         Town capital = raceManager.buildingManager.StartingTown;
         var towns = raceManager.buildingManager.AllTowns;
+        // Each settlement feeds the people there today (people away eat what they carry, or where they are).
         var census = Settlements.Census(raceManager);
+        if (raceManager.travel != null) census = raceManager.travel.Eaters(census);
         todaysWork.Clear();
         foreach (Town town in towns) todaysWork[town] = new int[ResourceKinds];
 

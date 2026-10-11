@@ -86,6 +86,8 @@ public class TimelineRecorder
         new Metric("known",     MetricKind.Level,      r => r.explorationManager.accessibleBlocks.ExploredBlocks.Count),
         new Metric("scouts",    MetricKind.MonthlyMax, r => r.explorationManager.expeditionManager.expeditions.Sum(e => e.Members.Count)),
         new Metric("porters",   MetricKind.MonthlyMax, r => r.buildingManager.SupplyRuns.Sum(s => s.Porters.Count)),
+        new Metric("onRoad",    MetricKind.MonthlyMax, r => r.travel.Away.Values.Count(w => w.OnTheWay)),
+        new Metric("awayStay",  MetricKind.MonthlyMax, r => r.travel.Away.Values.Count(w => !w.OnTheWay)),
         new Metric("expeds",    MetricKind.Flow,       r => r.explorationManager.ExpeditionsSent),
         new Metric("lost",      MetricKind.Flow,       r => r.explorationManager.ExpeditionsLost),
         new Metric("jobs",      MetricKind.Level,      r => r.jobManager.Jobs.Count),

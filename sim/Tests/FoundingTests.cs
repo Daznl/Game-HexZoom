@@ -58,6 +58,7 @@ public class FoundingTests
     private static void NextDay(TimeCounter clock, RaceManager race, TownConstruction site)
     {
         clock.totalDays++;
+        race.travel.Day();
         Founding.UpdateRuns(race);
         Founding.Day(race, site);
     }
@@ -73,39 +74,63 @@ public class FoundingTests
             home.Store.Wood = 1000;
             home.Store.Food = 10000;
             TownConstruction site = Start(race, Site(race, 15, forest: false));
+            var builders = site.jobs.Select(j => j.AssignedCharacter).ToList();
 
+            race.travel.Day();
             Founding.Day(race, site);
             Assert.Equal(0, site.progress);
-            // Builders are on their way; porters set out with wood and food from home.
+            // Builders are on the road, each from their own settlement, carrying food to live on.
             Assert.True(site.BuildersOnTheWay > 0);
+            foreach (Character b in builders)
+            {
+                Whereabouts w = race.travel.Away[b];
+                Assert.True(w.OnTheWay);
+                Assert.Same(site, w.Site);
+                Town from = Settlements.HomeOf(b, race);
+                Assert.Equal(clock.totalDays + (int)Math.Ceiling(Founding.RouteDays(race, from.Location.x, from.Location.y, site.location.x, site.location.y)), w.ArriveDay);
+                Assert.True(w.Food > 0);
+            }
+            // Porters set out with wood from the nearest settlement that can send them.
             SupplyRun run = Assert.Single(race.buildingManager.SupplyRuns);
-            Assert.Equal(home, run.From);
+            Town source = run.From;
             Assert.True(run.Wood > 0);
-            Assert.True(home.Store.Wood < 1000);
+            Assert.True(source != home || home.Store.Wood < 1000);
             Assert.All(run.Porters, p => Assert.Contains(p, race.aliveCharacters.OnExpedition));
-            int days = (int)Math.Ceiling(Founding.RouteDays(race, home.Location.x, home.Location.y, site.location.x, site.location.y));
+            int days = (int)Math.Ceiling(Founding.RouteDays(race, source.Location.x, source.Location.y, site.location.x, site.location.y));
             Assert.Equal(clock.totalDays + days, run.ArriveDay);
 
             // Nothing is built before both the builders and the first load are there.
-            int builders = site.Arrivals.Values.Min();
+            int firstBuilder = builders.Min(b => race.travel.Away[b].ArriveDay);
             int start = clock.totalDays;
             while (site.progress == 0 && clock.totalDays < start + 1000) NextDay(clock, race, site);
-            Assert.True(clock.totalDays >= Math.Max(builders, run.ArriveDay), $"building began on day {clock.totalDays - start}, before the builders ({builders - start}) or the wood ({run.ArriveDay - start}) got there");
+            Assert.True(clock.totalDays >= Math.Max(firstBuilder, run.ArriveDay), $"building began on day {clock.totalDays - start}, before the builders ({firstBuilder - start}) or the wood ({run.ArriveDay - start}) got there");
+            Assert.All(builders.Where(b => race.travel.IsAtSite(b, site)), b => Assert.Equal($"At the site of {site.town.Name}", race.travel.Describe(b)));
 
-            // It is finished with exactly its cost used, over several trips.
+            // It is finished with exactly its wood used, over several trips; the builders lived on
+            // the site's food.
             while (site.progress < site.totalToConstruct && clock.totalDays < start + 3000) NextDay(clock, race, site);
             Assert.True(site.progress >= site.totalToConstruct);
             Assert.Equal(Founding.Wood, site.Paid[BuildingMaterial.Wood]);
-            Assert.Equal(Founding.Food, site.Paid[TradeMaterial.Food]);
+            Assert.True(site.Eaten > 0);
             Assert.True(site.RunsSent > 1);
 
-            // What is left at the site becomes the new settlement's store; porters come home.
+            // What is left at the site becomes the new settlement's store; the builders walk home,
+            // and so do the porters.
             int leftFood = site.Stock.Food;
             race.buildingManager.CompleteTownConstruction(race, site);
             Assert.Equal(leftFood, site.town.Store.Food);
-            for (int i = 0; i < 2 * days + 2; i++) { clock.totalDays++; Founding.UpdateRuns(race); }
+            race.travel.Day();
+            Assert.All(builders.Where(b => b.Data.deathCause == DeathCause.None), b => Assert.True(race.travel.Away[b].OnTheWay && race.travel.Away[b].Home));
+            for (int i = 0; i < 400 && (race.buildingManager.SupplyRuns.Count > 0 || builders.Any(race.travel.IsAway)); i++)
+            {
+                clock.totalDays++;
+                race.travel.Day();
+                Founding.UpdateRuns(race);
+            }
             Assert.Empty(race.buildingManager.SupplyRuns);
+            Assert.DoesNotContain(builders, race.travel.IsAway);
             Assert.DoesNotContain(run.Porters, p => race.aliveCharacters.OnExpedition.Contains(p));
+            Assert.DoesNotContain(builders, b => race.aliveCharacters.OnExpedition.Contains(b));
         }
         finally { Debug.Sink = previous; }
     }

@@ -87,14 +87,16 @@ public class HealthTests
 
             clock.Update(true, Frame);
             while (clock.totalDays < 70 * clock.daysInYear) clock.Update(false, Frame);
+            // Until some town is big enough for an epidemic (a few residents either way is luck).
+            while (clock.totalDays < 90 * clock.daysInYear && rms.All(r => !r.hasSpawnedInitialCharacters || r.buildingManager.AllTowns.All(t => t.Residents < 50))) clock.Update(false, Frame);
 
             var spawned = rms.Where(r => r.hasSpawnedInitialCharacters).ToList();
             Assert.True(spawned.Sum(r => r.health.ChildDeaths) > 0, "no child died of illness");
             Assert.All(spawned, r => Assert.InRange(r.health.ChildMortality(), 0.05f, 0.5f));
 
-            // The race with the biggest capital: an epidemic needs a town of some size.
-            var race = spawned.OrderByDescending(r => r.buildingManager.StartingTown.Residents).First();
-            Town capital = race.buildingManager.StartingTown;
+            // The biggest town of any race: an epidemic needs a town of some size.
+            var (race, capital) = spawned.SelectMany(r => r.buildingManager.AllTowns.Select(t => (r, t)))
+                .OrderByDescending(p => p.t.Residents).First();
             int before = capital.Residents;
             Assert.True(before >= 50, $"capital has only {before} residents");
 

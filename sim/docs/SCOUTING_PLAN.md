@@ -1,0 +1,130 @@
+# Plan: more realistic scouting
+
+**Status:** planned 2026-10-11, waiting for the owner's answers (end of this file). **Branch:**
+`scouting`, on top of `founding-reasons` (race-progression only; no map format change).
+
+## Owner's brief
+
+Make scouting a bit more realistic. Settlements already say why they were founded
+(`founding-reasons`); scouting should be just as easy to follow. Five things to add:
+
+1. Scouts bring back reports, not a perfect map.
+2. A race compares sites and can survey one before founding.
+3. Scouts aim at land the race could actually use.
+4. Journeys depend on supplies, ground and season, and scouts can get lost.
+5. Scouts learn about other races, not just meet them.
+
+## Where things stand (details in `EXPLORATION_AND_SETTLEMENTS.md`)
+
+- **Knowledge has two levels already:** *explored* tiles (terrain and resources known: a scout
+  walked within 1 tile, 2 on high ground) and *seen* tiles (terrain only, 2 tiles further).
+  Settlements are founded only on explored land. What scouts learn joins the race's map when they
+  get home, all of it, exactly.
+- **Why scouts go:** each month the strongest need (farmland, crowding, no or too little ore,
+  wood, rare stones) sends a party; otherwise curiosity every 8 years (less with travel
+  technologies). A fruitless trip waits 1, 2, 4, 8, 16 years before trying again for that reason.
+- **Where:** an unexplored tile in sight and in range, scored for what they look for (hills for
+  ore, forest for wood, flat land for farms; curiosity: the furthest). Only a weak pull towards
+  nearer tiles (-0.05 a tile against a random 0-2). No land in sight and boats: a voyage.
+- **The trip:** a fixed range (15 tiles on foot up to 60 by sea), a tile at a time, 6 days looking
+  around, back the same way. 0.15 % chance per scout per day of dying, more on rough ground.
+- **Founding:** as soon as a reason holds and any explored site qualifies, the best-scoring site
+  is taken (ore and wood: within 3 tiles of one known source; farmland: worth 10 flat fields).
+- **Other races:** a party within 3 tiles of another race's settlement or scouts *meets* that race
+  (contact: trade in ideas, epidemics). Nothing is remembered about them beyond that.
+
+Measured today: on seed 7 the sailing bug showed how much where scouts go matters: scouts sent
+40-45 tiles out skipped the land nearby, and Heliantha found no farm site for 25 years (-41 %).
+
+## The phases
+
+Each phase is its own commit on `scouting`, with tests, the docs brought up to current behaviour,
+and seeds 1-6 at Y150 measured against the phase before (population, settlements, years to the
+first and second founding, scouts lost). Single runs swing about 20 %, so judge on all six.
+
+### Phase 0: a scouting monitor (no behaviour change)
+
+A permanent `ScoutingMonitor` (Diagnostic) and a `scouting-seedN.txt` report: every trip with
+year, race, goal, from where, target, distance, days, deaths, what it found, and whether a
+settlement followed within 5 years; per race the share of trips for each goal, the share that
+found something, and years with a need but no site. This is the baseline for every later phase.
+Timelines byte-identical.
+
+### Phase 1: aim at land the race can use (idea 3)
+
+- Trips for a need (farmland, crowding, ore, wood, rare stones) only aim at tiles the race could
+  settle or work from a settlement: within `MaxSettleDistance` (30) of one of its settlements, or
+  `ResourceReach` (3) further for a source. Curiosity and voyages stay free to go far.
+- Nearer tiles count for more on need trips (a proper distance weight, so the land next door is
+  scouted before the land 25 tiles away); curiosity keeps preferring the far unknown.
+- Expect: fewer fruitless trips and earlier foundings, maybe more settlements. Measure.
+
+### Phase 2: reports, not perfect maps (idea 1)
+
+- **What can be seen from afar:** a forest, a lake, a river, mountains. Seen tiles (not only
+  explored ones) show **wood** from a distance, so a race knows "there is forest over there"
+  without walking into it. Ore seams and rare stones still need a scout on the spot.
+- **Scout reports:** each returning party files a report: goal, what it found in a sentence
+  ("a forest of about 12 tiles 9 tiles east of Vorilstead", "no ore in the hills to the north"),
+  and the year. A race keeps its last reports; the Races tab lists them, and a founding note
+  names the report it relied on ("scouts reported a forest in Y70").
+- Rough sizes, not exact counts: reports round ("a few", "about a dozen", "a large forest").
+- Expect: wood found sooner (forests seen from afar); founding for wood a little earlier.
+
+### Phase 3: compare sites, survey before founding (idea 2)
+
+- When a race decides to found, it shortlists the best 3 known sites. If the best is not fully
+  explored (some tiles in walking reach unknown), it sends a **survey party** there first: a short
+  trip that explores the site's surroundings. Then it founds at the best site on what it now
+  knows.
+- **Urgent needs skip the survey:** no wood or no ore at all, or a crowded settlement, found at
+  once, as now (owner to confirm).
+- The founding note says what was compared: "chosen over Ashford and Kelmoor after a survey in Y74".
+- Expect: better sites, foundings a year or so later. Watch for races that keep surveying and
+  never found (a limit of one survey per founding).
+
+### Phase 4: journeys that depend on supplies, ground and season (idea 4)
+
+- **Supplies:** a party carries food from its settlement's store (days x scouts). How far it can
+  go is the food it carries, half out and half back, plus what it can forage on the way (land
+  with food on it). Settlements short of food send shorter trips; the technology ranges become the
+  most a party can manage.
+- **Ground:** rough ground already slows them; it now also eats supplies faster.
+- **Season:** no trips set out in winter, or winter trips are shorter and more dangerous (owner
+  to choose).
+- **Getting lost:** in forest, swamp and mountains, without Trails, a party can lose a few days
+  wandering, using supplies. A party that runs out of food turns back early.
+- Expect: fewer and shorter trips for poor or hungry races; a little slower spread overall.
+
+### Phase 5: knowing other races (idea 5)
+
+- Scouts who see another race's settlement remember it: name, size (camp to great city), roughly
+  how many people, and the year. Old sightings are marked as old; a new sighting replaces them.
+- The Races tab shows "what we know of others": each known race, its settlements seen, how big
+  and how recently.
+- No behaviour uses this yet. It is the groundwork for war (raiding, taking land or mines), which
+  will need to know where the neighbours are and how strong. Timelines byte-identical.
+
+## Order and size
+
+| Phase | Changes the simulation | Size |
+|---|---|---|
+| 0 Monitor | no | small |
+| 1 Useful targets | yes | small |
+| 2 Reports | yes (wood seen from afar) | medium |
+| 3 Survey before founding | yes | medium |
+| 4 Supplies, ground, season | yes | large |
+| 5 Knowing other races | no | medium |
+
+Recommended order as listed: the monitor first so every change is measured, then the two that most
+affect where races settle (1, 3) before the bigger journey change (4). Phase 5 can go any time.
+
+## Questions for the owner
+
+1. **Surveys:** should urgent needs (no wood or ore at all, crowding) skip the survey and found at
+   once, as now?
+2. **Winter:** no trips at all in winter, or shorter and more dangerous ones?
+3. **Wood from afar:** is it right that a forest is visible from a distance but ore is not?
+4. **Reports in the game:** in the Races tab, the event log, or both?
+5. **Balance:** if a phase makes races smaller (slower founding), accept it, or tune it back to
+   about today's sizes?

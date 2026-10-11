@@ -16,6 +16,16 @@ store per race). Branch `wealth`.
   trade with each other. **Distance cuts** how much gets through; **Roads and merchants** raise
   it.
 - (2026-10-10) Wealth comes before professions phases 4-8.
+- (2026-10-11) **A new settlement gets a purse from the settlement that founds it.**
+- (2026-10-11) **A hungry settlement buys food** from its sisters when its stores run low.
+- (2026-10-11) **Fixed base prices.**
+- (2026-10-11) **Every settlement has its own supply and demand, and that decides what is
+  sold.** A settlement normally sells what it can spare, but it keeps selling something it could
+  use itself if a buyer keeps paying a high enough price. "Plan this out very carefully."
+
+The last two fit together like this: each item has one fixed **base price**, and each settlement
+puts its **own value** on it from its own supply and demand (section 3). The base price never
+moves; what a settlement will pay or accept moves with how much it has against how much it needs.
 
 ## Why
 
@@ -31,27 +41,23 @@ Between races, goods move today as **gifts** (`TradeManager.SellToContacts`): a 
 goods go to short settlements of races it has met, and nothing is paid. Ore, wood and food aren't
 traded at all.
 
-This stage gives every settlement a purse, prices for what it trades, and a monthly market where
-short settlements buy from their sister settlements and, with merchants, from other races.
-
 ## How the game works today (what the plan builds on)
 
 - **Store per settlement:** `Town.Store` (food, wood, ore, rare stones), plus each settlement's
   goods and hides/wool in `TradeManager` (`TownTrades.Goods`, `.Materials`).
-- **What a settlement lacks** is already measured, per settlement:
-  - trades: wood, ore and rare stones wanted and not had (`TownTrades.Shortfall`), goods its own
-    crafters couldn't make (`TownTrades.Unmet`);
-  - building sites: what stalled sites still owe beyond the store (`ResourceNeeds`);
-  - food: its outlook, rations and hunger (`TownFood`).
-- **What a settlement can spare** is also already defined: wood and ore beyond its building
-  reserve (`BuildingReserve`: what its sites owe plus two of its best houses); food beyond a year
-  of eating (`FoodReserve`, the brewers' rule); goods beyond `Need x (1 + SpareShare)`.
+- **What a settlement uses**, per settlement and per month, is already worked out:
+  - food: its people's eating (`TownFood`);
+  - wood, ore, rare stones: what its trades want (`MaterialPool`, `Shortfall`) and what its building
+    sites still owe (`BuildingReserve`, `ResourceNeeds`);
+  - goods: what its people, workers and households want in use (`Need`) and what wears out.
+- **What it brings in:** last month's income per material (`TownTrades.LastIncome`) and its
+  crafters' output.
 - **Reach between races:** Barter 30 %, Currency 60 %, Trade Routes 100 %, times the share of
   merchant posts filled (`TradeReach`).
 - **Smiths already count as ore work** (`"activity": "ore"`), at Copper Working's era and then
   Bronze's and Iron's, so imported ore that smiths work teaches Bronze and Iron. (The first plan
   had a step for this; it is no longer needed.)
-- Roads join a race's settlements once it knows Trails (`Roads`); `GameManager.roadLinks` holds them.
+- Roads join a race's settlements once it knows Trails (`Roads`).
 
 ## Design
 
@@ -59,154 +65,214 @@ short settlements buy from their sister settlements and, with merchants, from ot
 
 - `Town.Wealth` (a float). A race's wealth is the sum of its settlements'; there is no race purse.
 - **Income, monthly:** `people x WealthPerPerson x (1 + wealth bonus)`, people counted as
-  `Settlements.Census` counts them (the homeless count where they stay).
+  `Settlements.Census` counts them (the homeless count where they stay). Plus whatever it sells.
   - Starting point: `WealthPerPerson = 0.1` a month.
   - A new technology effect `wealth`: Barter +0.25, Currency +0.5, Trade Routes +0.25,
-    Guilds +0.25 (tuned in step 7).
-- **Cap:** a settlement holds at most 5 years of its income, so a settlement with nothing to buy
-  can't pile up a fortune and buy out its partners in one month. The cap can go once wealth has
-  other uses.
-- **A new settlement** starts with a purse from the one that founded it (see question 1).
-  If a settlement is ever abandoned, its wealth goes to the capital.
+    Guilds +0.25 (tuned in step 8).
+- **Cap:** a settlement holds at most 5 years of its income from people, so a settlement with
+  nothing to buy can't pile up a fortune and buy out its partners in one month.
+- **Founding purse:** the settlement that founds a new one gives it a year of its own income (no
+  more than half its purse), so a camp can buy the wood for its first houses. If a settlement is
+  ever abandoned, its wealth goes to the capital.
 
-### 2. Prices
+### 2. Base prices (fixed)
 
-Fixed prices: a `prices` block in `trades.json` for materials and a `value` on each good. No
-supply and demand yet.
+A `prices` block in `trades.json` for materials and a `value` on each good. Each item also has a
+**bulk**: how much carrying it costs for its price (food and wood are heavy and cheap; tools are
+light and dear).
 
-| Item | Price (wealth per unit) | Why |
-|---|---|---|
-| Food | 0.05 | bulky and cheap |
-| Wood | 0.1 | common, heavy |
-| Ore (and stone) | 0.25 | the main thing in short supply |
-| Rare stones | 1 | |
-| Hides, wool | 0.2 | |
-| Stone tools, clothing, baskets, pottery | 1 | |
-| Metal tools | 4 | about 2 ore, 2 wood and 8 days of a smith |
-| Weapons | 6 | |
-| Furniture | 5 | |
-| Jewellery, potions, enchanted tools | 8-15 | later tier |
-
-As a check: a stone house's 300 ore costs 75, about two years of income for a settlement of 30.
-
-### 3. What a settlement wants to buy
-
-Monthly, after the trades are planned, each settlement makes a list. Every line has an amount
-and a tier:
-
-| Tier | Item | Wanted when | Amount |
+| Item | Base price | Bulk | Why |
 |---|---|---|---|
-| 1 Essential | Food | its food lasts under 3 months, or it is on short rations | up to 6 months of eating |
-| 1 Essential | Wood, ore | building sites stalled for them (beyond its store) | what the sites owe, over `BuildMonths` |
-| 2 Working | Wood, ore, rare stones | its trades' shortfall (`Shortfall`) | one month's shortfall |
-| 2 Working | Goods (tools, metal tools, clothing, pottery, baskets, weapons) | `Unmet` | one month's unmet |
-| 3 Comfort | Furniture, jewellery, potions, rare stones for jewellers | `Unmet` | off until tiers 1-2 are tuned |
+| Food | 0.05 | 1 | bulky and cheap |
+| Wood | 0.1 | 1 | common, heavy |
+| Ore (and stone) | 0.25 | 0.5 | the main thing in short supply |
+| Rare stones | 1 | 0.1 | |
+| Hides, wool | 0.2 | 0.3 | |
+| Stone tools, clothing, baskets, pottery | 1 | 0.1 | |
+| Metal tools | 4 | 0.05 | about 2 ore, 2 wood and 8 days of a smith |
+| Weapons | 6 | 0.05 | |
+| Furniture | 5 | 0.2 | |
+| Jewellery, potions, enchanted tools | 8-15 | 0.02 | later tier |
 
-A settlement buys only what it can pay for and keeps a little back (a month's income), so one bad
-month doesn't empty it.
+As a check: a stone house's 300 ore at base price is 75, about two years of income for a
+settlement of 30.
 
-### 4. The market
+### 3. Each settlement's own value (its supply and demand)
 
-Monthly, in a fixed order (races by `InstanceId`, settlements in founding order) so a run plays out
-the same every time. This replaces the gifts (`SellToContacts`).
+Every month each settlement works out, for each item, how many **months of cover** it has:
 
-1. Buyers go **tier 1 first**: every settlement's tier-1 lines, then tier 2. Within a tier the
-   settlement with **least wealth per person** buys first, so a rich capital can't take all the
-   stock.
-2. **Sellers** for a line: the race's other settlements, and (with Barter) the settlements of races
-   it has met. Each seller offers its **spare** (above). Nearest first.
-3. **How much gets through** from seller to buyer:
-   `wanted x reach x distance factor`, where
-   - **reach**: between a race's own settlements `0.5 + 0.5 x carters filled`; with another race
-     `max(buyer's, seller's) TradeReach` (needs Barter and merchants);
-   - **distance factor** `= 1 / (1 + distance / range)`: half gets through at `range` tiles.
-     `range` is 15 tiles on foot, 30 when both settlements are on the race's roads (Trails), 45
-     with Roads. Distance is as the crow flies (tiles), across water too, so islands can trade
-     once a race has reached them.
-4. **Payment:** `amount x price` goes from the buyer's purse to the seller's. A buyer that can't pay
-   for all of it buys what it can afford.
-5. The goods go into the buyer's store (food, wood and ore into `Town.Store`, goods and hides into
-   its `TownTrades`). The amount is recorded per settlement and per race as bought and sold, and
-   split into "from our own settlements" and "from other races".
+    cover = (stock + next month's income) / monthly use
 
-**Crafters make for the market.** Today `ExportDemand` has crafters make goods that other races
-can't make (to give away). It becomes: what was **bought** from this settlement last month, by
-anyone, so crafters in a settlement with ore keep busy making metal tools for sister settlements
-and other races, and earn for it.
+- **Monthly use:** food, its people's eating; wood and ore, what its trades want plus what its
+  building sites owe spread over `BuildMonths` (6); goods, what wears out plus refilling the
+  shelves (`WantedPerMonth`).
+- **Income:** last month's gathering (`LastIncome`), or its crafters' output for goods.
 
-**Building sites can buy materials on the way.** A stalled site is tier 1, so a settlement without
-ore that wants a stone house buys the ore from a sister settlement with mines, instead of falling
-back to timber forever.
+Its **own value** of one more unit (what it would pay, or what it would want to give one up) is
 
-### 5. Where it shows
+    value = base price x clamp(TargetMonths / cover, 0.25, 4)
+
+with `TargetMonths` 6 for food and 3 for everything else. So:
+
+| Cover | Value | What it means |
+|---|---|---|
+| none, and needed | 4 x base | desperate: will pay a lot, won't sell |
+| half the target | 2 x base | short |
+| at the target | 1 x base | comfortable |
+| 4 x the target or more (or not used at all) | 0.25 x base | true surplus: glad to sell cheap |
+
+A settlement that doesn't use an item at all values it at 0.25 x base (it can only sell it), and a
+settlement that has none and doesn't use it doesn't take part.
+
+**Values move as trading goes on.** Every unit sold lowers the seller's cover and raises its
+value; every unit bought raises the buyer's cover and lowers its value. That is what stops a sale:
+**a settlement keeps selling something it needs as long as the buyer offers more than its own
+rising value**, and stops when they meet. A settlement with ore piled high sells cheaply and a lot;
+one with just enough sells a little, and only to someone desperate.
+
+**Essentials first** comes out of the same rule: a settlement with no food or a stalled building
+site has the highest values, so it is served first (section 4). Tier 3 goods (furniture,
+jewellery, potions, enchanted tools) stay out of the market until the rest is tuned.
+
+### 4. The market (monthly)
+
+Runs once a month after the trades are planned. It replaces the gifts (`SellToContacts`). All
+orders are fixed (races by `InstanceId`, settlements in founding order, items in catalogue order)
+so a run plays out the same every time. No random rolls are drawn.
+
+**Who can trade with whom:**
+- a race's own settlements: always;
+- settlements of another race: only once the races have met, and only with Barter (either side)
+  and merchants.
+
+**Carrying costs and capacity:**
+- **Carrying cost** per unit: `base price x bulk x distance / range`, where distance is in tiles
+  as the crow flies (across water too) and `range` is 15 tiles on foot, 30 when both settlements
+  are on the race's roads (Trails), 45 with Roads. So wood carried 15 tiles on foot doubles in
+  cost; metal tools barely notice.
+- **Capacity** per pair per month, counted in loads (`units x bulk`, so a load of tools is many
+  tools), the most that can be moved between two settlements (`CarryPerPerson` starts at 2 loads
+  a person a month):
+  - own race: `CarryPerPerson x (smaller settlement's people) x (1 + carters filled)`;
+  - another race: the same, times `max(buyer's, seller's) TradeReach` (merchants).
+
+  This is what "Roads and merchants raise it" means in practice: roads lower the cost, carters and
+  merchants carry more.
+
+**A trade happens** when, for an item,
+
+    buyer's value  >  seller's value + carrying cost
+
+and the **price paid** is halfway between the two (`(buyer's value + seller's value + carrying
+cost) / 2`, the carrying cost itself going nowhere for now). Both sides gain, and the hungrier the
+buyer, the more the seller earns, so a seller that could use the goods still sells when the offer
+is high.
+
+**The matching**, per item:
+1. Every settlement with a value above base is a **buyer**; it buys in **lots** of a quarter of a
+   month's use.
+2. Buyers go **most desperate first** (highest value over base); ties by founding order.
+3. For its next lot, a buyer looks at every possible seller and picks the cheapest delivered
+   (`seller's value + carrying cost`). If that is still below its own value, and it can pay, and
+   the pair's capacity isn't used up, the lot is sold. Both sides' values are worked out again.
+4. A buyer stops when its value is no longer above the cheapest seller's, it can't pay, or it has
+   bought 8 lots this month. Then the next buyer goes, until none can buy.
+
+To keep it quick, a buyer looks at its race's 12 nearest settlements and the 12 nearest of each
+race it trades with.
+
+**Payment and delivery:** the price goes from the buyer's purse to the seller's. Food, wood and
+ore go into `Town.Store`, goods and hides into the settlement's trades. A buyer keeps back a
+month's income in its purse, so one bad month doesn't empty it. Every lot is recorded per
+settlement and per race, split into "with our own settlements" and "with other races".
+
+**Example.** Ironvale has 2 years of ore for its smiths (cover 24 months, value 0.25 x 0.25 =
+0.06). Ashford, 20 tiles away on foot, has a stalled stone house and no ore (value 4 x 0.25 =
+1.00). Carrying ore costs 0.25 x 0.5 x 20 / 15 = 0.17. Ashford buys at (1.00 + 0.06 + 0.17) / 2 =
+0.62 a unit. As it buys, Ashford's value falls; as Ironvale sells, its value rises. Lots go on
+until Ashford's value is no longer above Ironvale's plus the carrying cost, perhaps when Ashford
+has a few months of cover and Ironvale is down to a year. Had Ironvale only 3 months of ore
+(value 0.25), it would still sell a few lots to a desperate Ashford, at about 0.71.
+
+### 5. Making for the market
+
+**Crafters.** Today `ExportDemand` has crafters make goods other races can't make (to give away).
+It becomes: **what buyers within reach wanted last month and didn't get**, where their value was
+above this settlement's value plus carrying cost, shared over the possible sellers by their
+people. So a settlement with ore keeps smiths busy making metal tools for its sisters and other
+races, and earns for it.
+
+**Gatherers.** A mining or forest settlement that sells its ore or wood sees its own cover fall,
+so its value rises and its building sites and trades plan with less. Whether its miners and
+woodcutters grow to meet the market (`JobManager.KeepMiners`, the gathering jobs) is checked in
+step 0; if they don't, step 6 adds the market's demand to the jobs opened.
+
+### 6. Where it shows
 
 - **Races tab, a Wealth section:** total wealth, the richest and poorest settlement, and this year's
   trade: "Bought: 1,240 ore, 300 wood from own settlements; 30 metal tools from Dalia / Sold:
   4,000 wood".
-- **Tile inspector:** a settlement's wealth and what it bought and sold this year.
+- **Tile inspector:** a settlement's wealth, its values that stand out (what it's desperate for,
+  what it has to spare) and what it bought and sold this year.
 - **Timeline:** columns `wealth`, `bought`, `sold` (in wealth), `importOre`; event when a race
   first buys from another race.
-- **`MarketMonitor`** (diagnostic): per settlement per year, wealth, income, what it wanted, what
-  it bought and from whom, and what went unbought because nobody had spare or it couldn't pay.
-  This answers "why is this settlement still short?".
+- **`MarketMonitor`** (diagnostic): per settlement per year, wealth, income, cover and value of
+  each item, what it bought and sold, from whom and at what price, and what it wanted but didn't
+  get, and why (nobody would sell, too far, no capacity, couldn't pay).
 
 ## Build order (one commit each; both test suites after each)
 
-0. **`MarketMonitor` first, no behaviour change** (runs byte-identical): per settlement, what it
-   would want (section 3) and what its sisters have spare. Tells us before building whether there
-   is anything to buy (the main risk below).
+0. **`MarketMonitor` first, no behaviour change** (runs byte-identical): every settlement's cover
+   and value per item, and the trades that *would* happen if the market ran. Tells us before
+   building whether there is anything to trade and whether the values look right.
 1. **Wealth ledger:** `Town.Wealth`, income, cap, the `wealth` effect, founding purse; Races tab and
    timeline. No trading yet (runs byte-identical apart from the new columns). Tests: income grows
-   with people and technology; the cap holds.
-2. **Prices** in `trades.json`, loaded by `TradeCatalogue`. Test: every traded good and material
-   has a price.
-3. **Market between a race's own settlements:** shopping lists, spare, distance and roads,
-   payment. Tests: ore goes from a mining settlement to one with a stalled stone house, wealth
-   goes back; a nearer seller sells first; a poor settlement buys only what it can pay for; tier 1
-   before tier 2; a hungry settlement buys food from a full one.
-4. **Market with other races**, replacing the gifts: Barter and merchants needed, merchant
-   reach. Tests: no Barter, no trade; a race with ore sells to one without; the old gift tests move
-   to the market.
-5. **Crafters make for the market** (`ExportDemand` from last month's sales).
-6. **Where it shows:** Races tab, tile inspector, timeline.
-7. **Measure and tune:** seeds 1-12 at Y150 with `ScoutingMonitor`'s population and technologies,
-   against `main`; seeds 1-3 also against the runs before settlement stores (`SETTLEMENT_STORES.md`,
-   "Measured"). Goal: most of the 40 % and the 20 technologies come back, and settlements without
-   wood build workshops. Tune `WealthPerPerson`, prices, range and the cap.
-8. **Docs:** `WEALTH.md` rewritten as current behaviour, `WORK.md` (trade), `SETTLEMENT_STORES.md`,
+   with people and technology; the cap holds; a new settlement gets its purse.
+2. **Prices and values:** base prices and bulk in `trades.json`, loaded by `TradeCatalogue`;
+   cover and value per settlement. Tests: every traded item has a price; value is 4 x base with no
+   cover, base at the target, 0.25 x base with plenty.
+3. **Market between a race's own settlements:** matching, carrying cost, capacity, payment.
+   Tests: ore goes from a mining settlement to one with a stalled stone house and wealth goes
+   back; a settlement keeps selling ore it uses to a desperate buyer but not to a comfortable one;
+   the nearer of two equal sellers sells; a poor settlement buys only what it can pay for; a
+   hungry settlement buys food from a full one; roads make a far trade happen that didn't on foot.
+4. **Market with other races,** replacing the gifts: met races only, Barter and merchants needed.
+   Tests: no Barter, no trade; a race with ore sells to one without; the old gift tests move to the
+   market.
+5. **Crafters make for the market** (`ExportDemand` from buyers' unmet wants).
+6. **Gatherers for the market**, if step 0 shows they need it.
+7. **Where it shows:** Races tab, tile inspector, timeline.
+8. **Measure and tune:** seeds 1-12 at Y150 against `main`; seeds 1-3 also against the runs before
+   settlement stores (`SETTLEMENT_STORES.md`, "Measured"). Goal: most of the 40 % and the 20
+   technologies come back, and settlements without wood build workshops. Tune `WealthPerPerson`,
+   `TargetMonths`, the value range (0.25-4), bulk, range and `CarryPerPerson`.
+9. **Docs:** `WEALTH.md` rewritten as current behaviour, `WORK.md` (trade), `SETTLEMENT_STORES.md`,
    `HANDOFF.md`.
 
 ## Risks to watch
 
-- **Nobody has spare.** Spare wood and ore are what's left after a settlement's own two-house
-  reserve; a settlement with a busy forge might never have any. Step 0 shows this before anything is
-  built. If so: sellers also sell part of their monthly income, at a higher price.
-- **New camps are broke.** A camp has no people to earn from and needs wood first. Hence the
-  founding purse (question 1).
-- **Food sloshing.** Hungry settlements buying food could keep a race's people where the land can't
-  feed them, instead of moving. Movers still go by outlook; watch `hungryTowns` and migrations.
-- **Every seed changes.** The market adds no random rolls, but different stock changes everything
-  after it. Compare 12 seeds, not one.
-- **Speed.** Monthly, settlements x settlements x items: a race of 90 settlements is about
-  8,000 pairs x 15 items a month, small next to the daily simulation. If it shows, keep only the
-  nearest 10 sellers per buyer.
+- **Values that swing.** A settlement that sells down to its target one month and buys back the
+  next would make goods ping-pong. The carrying cost stops two settlements trading the same item
+  both ways, and lots of a quarter month keep each step small; step 0 shows whether it happens.
+- **Rich buyers starve poor ones.** The most desperate buy first, not the richest, but a broke
+  settlement can't pay at all. Its income from people and the founding purse are its only money
+  at first; watch the poorest settlements in `MarketMonitor`.
+- **Food sloshing.** Hungry settlements buying food could keep people where the land can't feed
+  them, instead of moving. Movers still go by outlook; watch `hungryTowns` and migrations.
+- **Selling a settlement into trouble.** A seller never goes below what its value says, but its
+  value looks only a few months ahead; a settlement could sell food in autumn and be short by
+  spring. Food's target of 6 months is meant to cover a winter; check in step 0.
+- **Every seed changes.** The market draws no random numbers, but different stock changes
+  everything after it. Compare 12 seeds, not one.
+- **Speed.** Monthly, per item: buyers x up to 8 lots x about 12-24 sellers. A race of 90
+  settlements is a few hundred thousand checks a month at most, small next to the daily
+  simulation.
 
 ## Later (not in this stage)
 
 - Wealth per household (wages, savings, rich and poor).
-- Prices that move with supply and demand.
+- Base prices that drift with what a whole region has, rather than staying fixed.
+- Carrying cost paid to carters and merchants (earned wealth) instead of vanishing.
 - Wealth spent on buildings, wages, soldiers and taxes; luxuries (tier 3) turned on.
 - War: raiding a neighbour's stores and wealth, or taking its mines.
 - Carts, pack animals and ships carrying more (the "Later" of `SETTLEMENT_STORES.md`).
-
-## Questions for the owner
-
-1. **A new settlement's purse:** should the founding settlement give it a starting purse (say a
-   year of the founder's income), or should the race's settlements share a pool for building
-   materials? Without one, a new camp can't buy the wood for its first houses.
-2. **Food between settlements:** should a hungry settlement buy food from its sisters (it will
-   cut hunger deaths, but may keep people where the land can't feed them), or should food still
-   move only with movers?
-3. **Prices:** fixed prices to start (recommended), or prices that rise when something is scarce?
-4. **Spare first or selling more:** should a settlement sell only what it doesn't need itself
-   (recommended), or also sell what its own crafters would use if the buyer pays more?

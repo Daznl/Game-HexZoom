@@ -99,9 +99,9 @@ hundred lines. Every yearly number is also written to CSV for grepping specifics
 
 | Folder | What | May reference |
 |---|---|---|
-| `Core/` | World format (`MapData`), world loading (`Json`), `BlockArrayCreator`, `GameManager` (loaded world, building and road overlays), river sprite rules, `Compat/` (stand-ins for Unity's `Vector2Int`, `Random`, `Debug`, `Mathf`) | Newtonsoft.Json only |
+| `Core/` | World format (`MapData`), world loading (`Json`), `BlockArrayCreator`, `GameManager` (loaded world, building and road overlays), map art rules (`TerrainLayering`, `LinePieces`; river piece names for the tile inspector), `Compat/` (stand-ins for Unity's `Vector2Int`, `Random`, `Debug`, `Mathf`) | Newtonsoft.Json only |
 | `Races/` | The race simulation, ported file for file from Unity `Scripts/Races`, plus `RaceSystem`, which wires the objects together | Core |
-| `Game/` | Godot project: `MapRenderer` (TileMapLayer), `MapCamera`, `MiniMapNavigation`, UI (`Main.tscn`, `Main.cs`, `RaceDashboard`, `GameTextDisplay`, `RaceInfoPanel`) | Core, Races, Godot |
+| `Game/` | Godot project: `MapRenderer` (the hand-drawn chart, `docs/MAP_ART_PLAN.md`), `MapCamera`, `MiniMapNavigation`, UI (`Main.tscn`, `Main.cs`, `RaceDashboard`, `GameTextDisplay`, `RaceInfoPanel`), `MapPreview` (dev screenshot tool) | Core, Races, Godot |
 | `Tests/` | xUnit tests (headless, no Godot) | Core, Races |
 
 `Core` and `Races` don't reference Godot, so the simulation can be tested and reused without the engine.
@@ -115,20 +115,17 @@ hundred lines. Every yearly number is also written to CSV for grepping specifics
     the float max inclusive. `Rng.InitState(seed)` makes runs reproducible.
   - UI `Text` fields became strings plus events, such as `RaceManager.CounterText` and
     `TimeCounter.TimeText`.
-  - Sprites became string keys (`BuildingSprites`, `RiverSpriteManager`). `MapRenderer` maps
-    each key to the same PNG the Unity scene used.
+  - Sprites became string keys (`BuildingSprites`); `MapRenderer` maps each key to a PNG.
 - **TimeCounter** takes `Update(togglePressed, deltaSeconds)` once per frame, which replaces
   Unity's `Update()` + `Input`. It advances one day at a time (see Known bugs, #1).
 - **Display text** is still produced in Unity rich-text markup, and `UnityRichText` converts it
   to Godot BBCode.
-- **Rendering** merges each block's sprites the same way Unity's `SpriteMaker` did (terrain,
-  then resources, then river). It draws them with a TileMapLayer instead of one giant texture,
-  with buildings on a separate layer. Unity's y axis points up and Godot's points down, so block
-  `(x, y)` is drawn at cell `(x, size-1-y)`.
+- **Rendering** no longer follows Unity: the map is a hand-drawn chart with blended terrain,
+  rivers, roads, mountain symbols and settlement pictures (`docs/MAP_ART_PLAN.md`). Unity's y
+  axis points up and Godot's points down, so block `(x, y)` is drawn at cell `(x, size-1-y)`.
 
 ## Intentional differences from Unity
 
-- **Building sprites** are alpha-blended over the terrain. Unity overwrote the tile pixels.
 - **Every race gets a counter and description panel.** The Unity scene had six text boxes; a
   seventh race would have thrown an exception.
 - **The minimap starts centred on the map.** Unity started at block (0, 0).

@@ -191,13 +191,17 @@ every settlement (any race's) and at most 30 from the race's nearest. Its score:
 A food tile gives its harvest times its fertility; fish and herds are unchanged (herds already
 depend on terrain).
 
-| Terrain | Lowland, Land | Hill, lowland swamp | Highland | Dry land | Swamp | Sand | Mountain | Peak |
+| Terrain | Lowland, Land | Hill, lowland swamp | Highland | Dry land | Swamp | Sand | Mountain | Peak, Snow |
 |---|---|---|---|---|---|---|---|---|
 | Fertility | 1 | 0.7 | 0.55 | 0.5 | 0.4 | 0.35 | 0.25 | 0.1 |
 
 River land +0.15. A race farms its own land: its liking for a terrain (`RacePreference`) lifts
 that terrain to at least 1 (liking 20+), 0.85 (10+) or 0.6 (5+). Mountain folk farm mountains as
 well as plains, desert races dry land and sand, swamp races both swamps.
+
+**Snow** (only round the peaks of Mountain-biome territories) is mountain everywhere else: slow and
+dangerous to cross (x3), high ground, a place to get lost without Trails, no pasture. Mountain folk
+like it as much as mountains (20, so they farm it at 1), highland folk as little as peaks (5).
 
 ## Settlement tiers
 
@@ -231,8 +235,8 @@ towers; the capital traced in gold; clicking the tile names it). Once a race kno
 each settlement gets a dirt road to the nearest of its settlements already on the road
 (`Races/Settlements/Roads.cs`, tests `RoadTests`): the easiest way over land, round water and peaks,
 along existing road where it can, over rivers only when it must. One with no way over land to
-its nearest three stays off the road. Road pieces (`RoadSprites/`) have the same shapes as the
-river pieces, so the river rules pick them. A **Settlements** section in the Races tab (counts by tier, capital,
+its nearest three stays off the road. The map draws roads as brown tracks, with a bridge where
+one crosses a river (`MAP_ART_PLAN.md`). A **Settlements** section in the Races tab (counts by tier, capital,
 most crowded, newest and why, food lost to crowding, scouts, expeditions, known land, latest
 news). Timeline rows `villages+ towns+ cities over% foodCrowd% known scouts expeds lost` and
 the shortages; events for founding (and why), rising, shrinking, finds and lost parties.

@@ -265,6 +265,7 @@ public static class TileInspectorFormatter
             Blocktype.Highland => "[color=#a16207]Highland[/color]",
             Blocktype.Mountain => "[color=#94a3b8]Mountain[/color]",
             Blocktype.Peak => "[color=#f8fafc]Peak (Snowcapped)[/color]",
+            Blocktype.Snow => "[color=#e0f2fe]Snow[/color]",
             Blocktype.Swamp => "[color=#4d7c0f]Swamp[/color]",
             Blocktype.Swamplowland => "[color=#3f6212]Swamp Lowland[/color]",
             _ => bt.ToString()
@@ -287,6 +288,7 @@ public static class TileInspectorFormatter
             Blocktype.Hill => "Moderate Elevation / Rolling Hills (3)",
             Blocktype.Highland => "High Elevation / Plateau (4)",
             Blocktype.Mountain => "Alpine Elevation / Rugged Mountain (5)",
+            Blocktype.Snow => "Alpine Elevation / High Snow (5)",
             Blocktype.Peak => "Extreme Summit / Glacial Peak (6)",
             _ => "Unknown"
         };

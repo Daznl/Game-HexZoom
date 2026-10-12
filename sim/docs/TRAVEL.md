@@ -148,6 +148,8 @@ road.
     from the old settlement with their share of its food (at most a year's eating each), and it
     reaches the new one when they do. They take no work until they arrive.
   - **Scouts** and **porters** travel as before (`EXPLORATION_AND_SETTLEMENTS.md`, `FOUNDING.md`).
+  - **Market carriers** (`Market.Send`, `Caravan`; stage `market-carriers`) take what the market
+    sold from one settlement to the other and the price back: see "Carriers" in `WEALTH.md`.
 - **Food on the way and away:** people pack food for the road from the store they leave (a day's
   food a day of travel); builders going to a settlement being founded take 30 days more to live on,
   for the site's larder. Each settlement's store feeds the people there today: its own people at
@@ -158,6 +160,5 @@ road.
   in `AliveCharacters.OnExpedition`: they take no other work there, aren't moved to other jobs and
   don't move house.
 
-**Not yet:** goods the market moves between settlements, and wealth paid for them, still move the
-same month; meetings between races happen when scouts get home (as before). The map doesn't draw
-people on the road.
+**Not yet:** meetings between races happen when scouts get home (as before). The map doesn't draw
+people on the road, and nobody on the road (but scouts) is in danger.

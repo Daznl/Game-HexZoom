@@ -185,7 +185,8 @@ is high.
 To keep it quick, a buyer looks at its race's 12 nearest settlements and the 12 nearest of each
 race it trades with.
 
-**Payment and delivery:** the price goes from the buyer's purse to the seller's. Food, wood and
+**Payment and delivery:** carriers take the goods and the price between the two settlements
+(see "Carriers" below); the price goes from the buyer's purse to the seller's. Food, wood and
 ore go into `Town.Store`, goods and hides into the settlement's trades. A buyer keeps back a
 month's income in its purse, so one bad month doesn't empty it. Every lot is recorded per
 settlement and per race, split into "with our own settlements" and "with other races".
@@ -332,6 +333,47 @@ settlements without ore or wood get them, so more people work in crafts. **Open:
 founded "for room" fell from 92 to 29, and with them about 13 % of all settlements. Tiers depend
 only on technology, and average crowding and births are the same as on `main`, so the cause isn't
 found yet; look at it in step 8 (seed 10, -42 %: Calantha 9 settlements on `main`, 4 here).
+
+## Carriers (goods and the price travel)
+
+**Stage:** `market-carriers` (2026-10-12, on `settler-founding`). **Code:** `Market.Send`,
+`Market.UpdateCaravans`, `Caravan`. **Tests:** `MarketTests` (goods and the price travel with
+the carriers; a buyer larger than the seller fetches the goods itself). Owner's brief, from
+`TRAVEL.md`: nothing happens at a distance at once.
+
+The matching is unchanged; what it agrees is carried, not moved the same month:
+
+- **Who carries:** the larger of the two settlements (by people) sends carriers, as porters are
+  taken (idle people first, then work other than food, then food work), each with a carrying job
+  for the trip. A settlement keeps at most a tenth of its people (at least one) away carrying for
+  the market at once; the deals between a pair shrink to what its carriers can take, in the order
+  they were made.
+- **How much:** a carrier carries `Founding.Load` loads (units x bulk): 20 on foot, x2 with pack
+  animals, x2 with carts; by boat (the way crosses water and the race knows Rafts) at least 50.
+  So one carrier on foot takes 20 food or wood, 40 ore, or 200 tools.
+- **The trip:** out to the other settlement and back, at `Founding.RouteDays`, with their own food
+  for the road both ways from their store. When the seller carries, the goods arrive with them
+  and the price comes back with them; when the buyer carries, they take the price there and bring
+  the goods home. The seller's goods and the buyer's price leave their stores when the carriers
+  set out, so nothing is sold or spent twice; the price counts in `Wealth.Total` until the seller
+  has it.
+- **On the road** counts towards the buyer's supply (not its stock), so it doesn't buy the same
+  goods again next month and can't sell them before they arrive.
+- **Ledger:** a trade is recorded when the carriers set out.
+- **On screen:** People tab, "Now: Carrying 40 ore to Ashford for the market, at 120,44";
+  Races tab **Market** row adds "12 carriers on the road (5 loads)"; timeline `carriers`.
+
+**Measured** against `settler-founding`:
+
+- Aethelgard, seeds 1-5, Y150 (`IslandMonitor`): people 128,820 -> 124,024 (-4 %; by seed -18,
+  -2, +5, -1, +2 %); settlements 415 -> 407; off their home island 31 -> 39; foundings given up 0 -> 1.
+- Bundled world, seed 1 (timeline): people Y50 188 -> 172, Y100 1,545 -> 1,412, Y149 10,785 ->
+  8,643 (-20 %, one seed). Carriers away at the month's peak are 2-4 % of a race's people (Elizabeth
+  Y149: 122 of 5,578; Brantley: 45 of 2,150).
+
+Within single-run noise (20-40 %); 12 seeds not run.
+
+**Not yet:** carriers face no danger on the road (as porters); nothing is drawn on the map.
 
 ## Risks to watch
 

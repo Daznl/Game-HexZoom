@@ -138,7 +138,7 @@ public class SettlementStoreTests
 
     [Trait("Category", "Simulation")]
     [Fact]
-    public void Partners_are_found_only_among_people_in_the_same_or_a_nearby_settlement()
+    public void Partners_are_found_only_among_people_where_they_are()
     {
         int found = 0;
         foreach (RaceManager race in Grown.Value)
@@ -146,16 +146,52 @@ public class SettlementStoreTests
             foreach (Character c in race.aliveCharacters.Adults.Where(c => !c.LinkManager.IsLinked))
             {
                 Character partner = race.characterFunctions.FindAcceptableCharacter(race, c);
-                Town here = race.travel.SettlementOf(c);
-                if (here == null) { Assert.Null(partner); continue; }
                 if (partner == null) continue;
                 found++;
+                Town here = race.travel.SettlementOf(c);
+                if (here == null) { Assert.Equal(race.travel.MeetingSpot(c), race.travel.MeetingSpot(partner)); continue; }
                 Town there = race.travel.SettlementOf(partner);
                 Assert.Contains(there, race.travel.MeetingPlaces(here));
                 Assert.True(there == here || Founding.RouteDays(race, here.Location.x, here.Location.y, there.Location.x, there.Location.y) <= Travel.MeetDays);
             }
         }
         Assert.True(found > 0);
+    }
+
+    [Trait("Category", "Simulation")]
+    [Fact]
+    public void Two_people_on_the_same_tile_of_the_road_can_become_partners()
+    {
+        RaceManager race = Grown.Value.First();
+        var singles = race.aliveCharacters.Adults.Where(c => !c.LinkManager.IsLinked && !race.aliveCharacters.OnExpedition.Contains(c)).ToList();
+        Character a = singles.First(c => c.Data.gender == Gender.Female);
+        Character b = singles.First(c => c.Data.gender == Gender.Male && !a.FamilyRelations.Siblings.Contains(c)
+                                         && !a.FamilyRelations.Parents.Contains(c) && !a.FamilyRelations.Children.Contains(c)
+                                         && !a.FamilyRelations.StepSiblings.Contains(c));
+        Character c2 = singles.First(c => c.Data.gender == Gender.Male && c != b);
+        int today = race.timeCounter.totalDays;
+        Whereabouts Road(int fromX) => new Whereabouts { OnTheWay = true, Home = true, Why = "test", FromX = fromX, FromY = 0, ToX = 10, ToY = 0, DepartDay = today, ArriveDay = today + 10 };
+        try
+        {
+            // Both set out from the same place on the same day: they walk together.
+            race.travel.Away[a] = Road(0);
+            race.travel.Away[b] = Road(0);
+            race.aliveCharacters.OnExpedition.Add(a);
+            race.aliveCharacters.OnExpedition.Add(b);
+            Assert.Same(b, race.characterFunctions.FindAcceptableCharacter(race, a));
+            // A man on the same road but a day behind is somewhere else.
+            race.travel.Away[b] = Road(-1);
+            Assert.Null(race.characterFunctions.FindAcceptableCharacter(race, a));
+            // Nobody at home meets someone on the road.
+            Assert.NotSame(a, race.characterFunctions.FindAcceptableCharacter(race, c2));
+        }
+        finally
+        {
+            race.travel.Away.Remove(a);
+            race.travel.Away.Remove(b);
+            race.aliveCharacters.OnExpedition.Remove(a);
+            race.aliveCharacters.OnExpedition.Remove(b);
+        }
     }
 
     [Trait("Category", "Simulation")]

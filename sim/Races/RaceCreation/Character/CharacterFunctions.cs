@@ -98,12 +98,15 @@ public class CharacterFunctions
         Character closestCharacter = null;
         float closestAgeDifference = Mathf.Infinity;
 
-        // People meet where they are: someone on the road, scouting or at a site being founded
-        // meets nobody; partners come from the settlement they are in today or one within
-        // Travel.MeetDays of it (the couple's home is then one of theirs, and the other walks there).
-        Town here = raceManager.travel.SettlementOf(currentCharacter);
-        if (here == null) return null;
-        HashSet<Town> meeting = raceManager.travel.MeetingPlaces(here);
+        // People meet where they are (Travel.MeetingSpot): in a settlement, those in it or one within
+        // Travel.MeetDays of it; away, those at the same site, in the same party, porters or
+        // carriers, or on the same tile of the road. The couple's home is one of theirs, and the
+        // other walks there once back.
+        Travel travel = raceManager.travel;
+        object spot = travel.MeetingSpot(currentCharacter);
+        if (spot == null) return null;
+        HashSet<Town> meeting = spot is Town here ? travel.MeetingPlaces(here) : null;
+        var away = raceManager.aliveCharacters.OnExpedition;
 
         // Find the unlinked adult of the opposite gender closest in age, excluding close family
         foreach (Character otherCharacter in raceManager.aliveCharacters.Adults)
@@ -114,8 +117,13 @@ public class CharacterFunctions
 
             float ageDifference = Mathf.Abs(otherCharacter.Data.age - currentCharacter.Data.age);
             if (ageDifference >= closestAgeDifference) continue;
-            Town there = raceManager.travel.SettlementOf(otherCharacter);
-            if (there == null || !meeting.Contains(there)) continue;
+            if (meeting != null)
+            {
+                Town there = travel.SettlementOf(otherCharacter);
+                if (there == null || !meeting.Contains(there)) continue;
+            }
+            // Away from settlements, only others away can be there (checked before the slower lookup).
+            else if (!away.Contains(otherCharacter) || !Equals(travel.MeetingSpot(otherCharacter), spot)) continue;
 
             bool isFamilyMember = currentCharacter.FamilyRelations.Parents.Contains(otherCharacter) ||
                               currentCharacter.FamilyRelations.Children.Contains(otherCharacter) ||

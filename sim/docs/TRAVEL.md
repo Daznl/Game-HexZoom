@@ -154,13 +154,19 @@ road.
     works" above), so this is where they are, not a change to what they bring in. Crafts,
     services and builders in their own settlement are in it. `Travel.Position(c)` gives anyone's
     tile; nothing is stored or updated daily, it is worked out when asked (`Job.TileX/TileY`).
-  - **Partners meet where they are** (`CharacterFunctions.FindAcceptableCharacter`): only people
-    in a settlement today (not on the road, scouting, carrying or at a site being founded) look
-    for a partner, among those in the same settlement or one within `Travel.MeetDays` (5 days'
-    walk; neighbouring settlements are mostly 2.5-7 days apart). Before, anyone in the race
-    could pair with anyone. The couple's home is one of theirs; the other walks there with the
-    monthly moving house. Which settlements meet is worked out once a month
-    (`Travel.MeetingPlaces`), so the search costs one lookup per candidate.
+  - **Partners meet where they are** (`CharacterFunctions.FindAcceptableCharacter`,
+    `Travel.MeetingSpot`). Before, anyone in the race could pair with anyone. Now:
+    - people in a settlement (at home, or staying there to build) meet those in it or in one
+      within `Travel.MeetDays` (5 days' walk; neighbouring settlements are mostly 2.5-7 days
+      apart). Which settlements meet is worked out once a month (`Travel.MeetingPlaces`), so the
+      search costs one lookup per candidate;
+    - people away meet those in the same place: builders at the same site being founded, the
+      same scouting party, porters on the same trip, carriers in the same caravan, or two
+      travellers on the same tile of the road the same day.
+
+    The couple's home is one of theirs. The other walks there: with the monthly moving house, or
+    once back from scouting or carrying; someone already walking home when it changed carries on
+    to the new home from where the old one was.
   - **Market carriers** (`Market.Send`, `Caravan`; stage `market-carriers`) take what the market
     sold from one settlement to the other and the price back: see "Carriers" in `WEALTH.md`.
 - **Food on the way and away:** people pack food for the road from the store they leave (a day's
@@ -173,10 +179,17 @@ road.
   in `AliveCharacters.OnExpedition`: they take no other work there, aren't moved to other jobs and
   don't move house.
 
-**Measured (`workers-in-place`, against `market-carriers`):** Aethelgard seeds 1-5, Y150: people
-124,024 -> 116,901 (-6 %; -10, -4, +3, -8, -5 % by seed), settlements 407 -> 387. With partners
-from the same settlement only it was 112,979 (-9 %, lower in all 5), hence the 5-day neighbours.
-Bundled seed 1 Y149: 8,643 -> 7,535. Small or remote settlements have fewer people to pair with.
+**Measured (`workers-in-place`, against `market-carriers`):** Aethelgard seeds 1-5, Y150, people
+(settlements):
+
+| Partners from | People | Settlements |
+|---|---|---|
+| Anyone in the race (before) | 124,024 | 407 |
+| The same settlement only | 112,979 (-9 %, lower in all 5 seeds) | 379 |
+| Same or within 5 days' walk | 116,901 (-6 %) | 387 |
+| ... and away: same site, party, trip or road tile (built) | 122,205 (-1.5 %; -5, -6, +6, -3, +1 % by seed) | 402 |
+
+Bundled seed 1 Y149: 8,643 -> 7,502.
 
 **Not yet:** meetings between races happen when scouts get home (as before). The map doesn't draw
 people on the road, and nobody on the road (but scouts) is in danger.

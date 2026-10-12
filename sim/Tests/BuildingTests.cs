@@ -76,7 +76,8 @@ public class BuildingTests
 
             var works = races.SelectMany(r => r.buildingManager.AllTowns).SelectMany(t => t.Works).Select(b => b.Definition.Id).ToHashSet();
             // Primal and tribal trades get their first buildings.
-            Assert.Contains("fire_circle", works);
+            // Storytellers gather at a fire circle, or a clan longhouse once the race knows Kinship.
+            Assert.True(works.Contains("fire_circle") || works.Contains("longhouse"), "no building for storytellers");
             Assert.Contains("knapping_floor", works);
             Assert.Contains("herbalists_hut", works);
             Assert.Contains("spirit_shrine", works);

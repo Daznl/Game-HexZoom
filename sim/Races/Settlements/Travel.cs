@@ -62,6 +62,23 @@ public class Travel
         return race.aliveCharacters.OnExpedition.Contains(c) ? null : Settlements.HomeOf(c, race);
     }
 
+    // Where a person can meet others today: the settlement they are in, the site being founded they
+    // are building, the scouting party, porters or carriers they travel with, or (travelling alone)
+    // their tile on the road. Two people meet when their spots are the same (Equals); people in
+    // settlements also meet those of nearby settlements (MeetingPlaces).
+    public object MeetingSpot(Character c)
+    {
+        if (Away.TryGetValue(c, out var w))
+        {
+            if (!w.OnTheWay) return (object)w.Site ?? w.Town;
+            return w.Position(race.timeCounter.totalDays);
+        }
+        if (!race.aliveCharacters.OnExpedition.Contains(c)) return Settlements.HomeOf(c, race);
+        return (object)race.explorationManager?.expeditionManager?.expeditions.FirstOrDefault(e => e.Members.Contains(c))
+               ?? (object)race.buildingManager.SupplyRuns.FirstOrDefault(r => r.Porters.Contains(c))
+               ?? race.market.Caravans.FirstOrDefault(r => r.Carriers.Contains(c));
+    }
+
     // People meet those in their own settlement and in settlements within this many days' walk
     // (neighbours at markets and festivals).
     public const float MeetDays = 5f;
@@ -297,6 +314,12 @@ public class Travel
         if (w.Home)
         {
             Town home = Settlements.HomeOf(c, race);
+            if (w.ToX != home.Location.x || w.ToY != home.Location.y)
+            {
+                // Home changed on the way (a partner met on the road): on to the new one, food and all.
+                StartTrip(c, w.ToX, w.ToY, home.Location.x, home.Location.y, null, null, true, w.Why, w.Food);
+                return;
+            }
             home.Store.Food += w.Food;
             c.FedBy = home;
             Leave(c);

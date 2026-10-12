@@ -39,5 +39,8 @@ public class RaceSystem
             territoryAllocate, RaceDataHolder, new BuildingSprites());
 
         territoryAllocate.createRaces = CreateRaces;
+
+        // The land regrows once a month for the whole world, before the races' months.
+        timeCounter.OnMonthIncremented += () => { if (gameManager?.Land != null) Land.Month(gameManager.Land); };
     }
 }

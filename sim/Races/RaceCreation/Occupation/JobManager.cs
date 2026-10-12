@@ -28,6 +28,8 @@ public class Job
     // The tile a gathering job works (-1 for work in a settlement or wherever the race needs).
     public int TileX = -1, TileY = -1;
     public bool OnTile => TileX >= 0;
+    // What is left on that tile (Land), taken from as the job gathers; null off the map.
+    public TileStock Stock;
 
     // The holder's level on this job, asked for every working day (see ProfessionManager.LevelOn);
     // kept until the month, the holder, their experience or the work changes.
@@ -378,6 +380,7 @@ public class JobManager
                 created.Town = tile.Town;
                 created.TileX = tile.X;
                 created.TileY = tile.Y;
+                created.Stock = Land.Of(raceManager, tile.X, tile.Y);
                 AddJob(created);
                 work.Jobs.Add(created);
             }

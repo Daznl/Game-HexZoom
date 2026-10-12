@@ -183,6 +183,7 @@ public class ResourceManager
         todaysWork.Clear();
         foreach (Town town in towns) todaysWork[town] = new int[ResourceKinds];
 
+        LandStocks land = raceManager.gameManager?.Land;
         // The bonuses are the same for every job of a kind, so look them up once a day.
         var bonuses = new float?[ResourceKinds];
         foreach (Job job in raceManager.jobManager.activeJobs)
@@ -197,6 +198,8 @@ public class ResourceManager
             }
             Town town = job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital;
             todaysWork[town][kind] += gathered;
+            // What is gathered comes off the tile (Land).
+            if (job.Stock != null) Land.Take(land, job.Stock, job.ResourceType, gathered);
         }
 
         float season = SeasonFoodMultiplier(CurrentSeason);

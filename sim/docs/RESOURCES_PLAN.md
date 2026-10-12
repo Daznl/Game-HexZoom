@@ -1,6 +1,8 @@
 # Resources that run out and grow back (plan)
 
-**Status:** planned 2026-10-12, branch `resources` (on `workers-in-place`). Nothing built yet.
+**Status:** branch `resources` (on `workers-in-place`). **Phases 0 and 1 built** (2026-10-12):
+`ResourceMonitor`; every worked tile keeps its stock (`TileStock`, `Land`), shown in the tile
+inspector; runs byte-identical. Next: phase 2.
 
 ## Owner's brief
 
@@ -150,6 +152,41 @@ based on needs; you cannot farm on wooded areas, so cutting the trees can open t
   bar (for example 95 %, and only while the settlement's food outlook is short), then measure.
 - **Measure, then tune.** After phases 2-6, compare settlements per race at Y150 with phase 0's
   baseline, and tune the founding thresholds with the owner.
+
+## Phases 0 and 1 measured
+
+**Built:** `ResourceMonitor` (Tests; `RES_WORLD`, `RES_SEED`, `RES_YEARS`, `RES_EVERY`; writes
+`diagnostics/resources-seed<N>.txt`). `TileStock` (Core, on `GameManager.Land`, one per tile,
+made the first time it is worked) and `Land` (Races/Settlements): starting stocks from the map's
+richness (wood 100 a point, ore 100, rare stone 50, game 20; fish 5,000 sea, 2,000 lake, 1,000
+river or shore), each day's gathering taken off the tile (`Job.Stock`), and a monthly logistic
+regrowth of wood (0.11 a year), game (0.5) and fish (0.6) on the tiles below full only, for the
+whole world (`RaceSystem`). The tile inspector shows "Left on the land: Wood 3,400 of 5,000 left,
+regrowing (1,600 taken)". Nothing reads the stocks yet: the 150-year timeline is byte-identical,
+and as fast (39 s against 40-43 s). Tests: `LandTests`.
+
+**Baseline** (Aethelgard, Y150, from `workers-in-place`):
+
+| Seed | People | Settlements | First / farmland / crowding / ore / wood / rare stones | Wood stored | Ore stored |
+|---|---|---|---|---|---|
+| 1 | 24,949 | 80 | 13 / 51 / 11 / 5 / 0 / 0 | 17.5 M | 12.0 M |
+| 2 | 16,703 | 59 | 13 / 32 / 3 / 5 / 5 / 1 | 12.0 M | 11.6 M |
+| 3 | 17,211 | 68 | 13 / 37 / 6 / 9 / 3 / 0 | 16.6 M | 7.0 M |
+| 4 | 28,021 | 87 | 13 / 51 / 16 / 5 / 1 / 1 | 22.3 M | 9.7 M |
+| 5 | 35,321 | 108 | 13 / 60 / 30 / 5 / 0 / 0 | 13.7 M | 8.3 M |
+
+What it shows:
+
+- **Farmland drives founding:** 231 of the 337 settlements founded after the first are for
+  farmland, 66 for crowding, only 41 for ore, wood or rare stones. Fewer settlements has to come
+  mostly from food land (phases 2, 5, 6) and the founding bar (phase 7).
+- **Wood and ore pile up:** 12-22 million wood and 7-12 million ore in store by Y150 (a building
+  costs at most a few hundred). Idle people are put on any open job, woodcutting and mining
+  included, whether or not the settlement needs any. With stocks on the land this is waste:
+  seed 1 has **259 ore seams worked out** by Y150 and 37 % of the ore on worked tiles left, with
+  nothing yet reacting. **Added to phase 2 and 3: gather by need.** Woodcutter and miner jobs
+  open to what the settlement uses and wants on hand (as trades already do), not to every tile.
+- The starting stock sizes are a first guess; phases 2 and 3 tune them once gathering follows need.
 
 ## Order and measuring
 

@@ -14,6 +14,8 @@ public class GameManager
 
     //Details of map
     public Dictionary<GenericCoordinate, Block> globalMap;
+    // What is left on each worked tile (wood, ore, game, fish, soil; see TileStock).
+    public LandStocks Land { get; private set; } = new LandStocks();
     public int mapSize;
     public string mapName;
     public int numberOfTerritories;
@@ -140,6 +142,7 @@ public class GameManager
         Debug.Log("Initialise GlobalMap");
         int totalBlocks = gameMapBlocks.GetLength(0) * gameMapBlocks.GetLength(1);
         globalMap = new Dictionary<GenericCoordinate, Block>(totalBlocks);
+        Land = new LandStocks();
         for (int x = 0; x < gameMapBlocks.GetLength(0); x++)
         {
             for (int y = 0; y < gameMapBlocks.GetLength(1); y++)

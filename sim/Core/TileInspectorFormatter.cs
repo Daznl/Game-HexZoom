@@ -223,6 +223,25 @@ public static class TileInspectorFormatter
         {
             sb.AppendLine("[color=#7f848e]None (Barren / No natural resource deposits on this tile)[/color]");
         }
+        // What is left, once the tile has been worked (see TileStock).
+        if (gameManager.Land?.At(x, y) is TileStock stock)
+        {
+            string Left(string what, float now, float full, float taken, bool regrows) => full <= 0f ? null
+                : $"• {what}: {now:N0} of {full:N0} left{(now <= 0f ? ", worked out" : regrows && now < full ? ", regrowing" : "")} ({taken:N0} taken)";
+            var left = new[]
+            {
+                Left("Wood", stock.Wood, stock.WoodFull, stock.WoodTaken, true),
+                Left("Ore", stock.Ore, stock.OreFull, stock.OreTaken, false),
+                Left("Rare stone", stock.Stone, stock.StoneFull, stock.StoneTaken, false),
+                Left("Game", stock.Game, stock.GameFull, stock.GameTaken, true),
+                Left("Fish", stock.Fish, stock.FishFull, stock.FishTaken, true),
+            }.Where(l => l != null).ToList();
+            if (left.Count > 0)
+            {
+                sb.AppendLine("[b]Left on the land:[/b]");
+                foreach (string l in left) sb.AppendLine(l);
+            }
+        }
         sb.AppendLine();
 
         // 5. Civilization & Settlement

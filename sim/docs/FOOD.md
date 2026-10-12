@@ -17,6 +17,9 @@ settlement, except the season, the harvest and droughts, which are the race's we
   with, plus the `storage` effect of Basket Weaving (+0.05), Smoking & Drying (+0.1), Pottery (+0.1)
   and Granaries (+0.2), so about 0.7 years at best. Food beyond that rots at half a month
   (`OverflowSpoilage`). A new village always keeps at least 5000 (`MinStorage`), its founding store.
+- A race's first band arrives with a season's food (10 people x 90 days = 900), gathered from the
+  land round where it settles (`ResourceManager.StartingFoodDays`; booked in the world ledger,
+  `RESOURCES_PLAN.md`). It was 20,000 from nothing, five years' food.
 
 ## Land gives diminishing returns
 
@@ -54,6 +57,11 @@ Each month, in each settlement, enough of its people are put on its fields to br
 need (1.6x while its store is under half full). With food more than 15 % over that target, the least productive food workers move to open
 work that isn't food (healers, crafts, builders), only as many as there is work for. When food is
 short, workers are taken from the least important work first (a woodcutter before a healer).
+
+**Hunting is food** (`resources`, 2026-10-12): hunting jobs are filled with the fields, fishing and
+herds, best yield first; the monthly reshuffle never moves a food worker (hunters included); and
+game follows the food priority in every food state. Woodland has no fields, only one foraging job
+a tile (a fifth of a first field), until it is cleared (`RESOURCES_PLAN.md`, phase 2).
 
 ## What it looks like (seed 1, 300 years)
 

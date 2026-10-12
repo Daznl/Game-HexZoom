@@ -148,7 +148,9 @@ Monthly, for ore, wood and rare stones (luxury):
   knows Mining, Masonry or Copper Working and works no seam; wood with no wood job; rare stones
   once it knows a trade that works them.
 - **Wants it** when missing, or 40 %+ short **with its own sources all worked** (fewer than 20 %
-  of their jobs empty). Empty mines mean too few hands, not too little land, so no new camp.
+  of their jobs empty). Empty mines mean too few hands, not too little land, so no new camp. A
+  woodcutting job its settlement closed (it needed no more wood) counts as a source it could open
+  again, unless its forest is resting (`Forests`).
 
 ## When a race founds a settlement (`WhyFound`)
 
@@ -159,7 +161,8 @@ In order:
    1. **Crowding:** a settlement over 1.2x its comfortable size.
    2. **Short of something** it wants (above) with a free source known: the shortest first.
    3. **Land:** 85 % of the open food jobs are taken (or the best free field gives less than half
-      what a field by a new settlement would).
+      what a field by a new settlement would), and no settlement is clearing forest for fields or
+      could (`Forests.Clearing`: clearing comes before founding).
 3. No site for the reason: the race explores instead (see "Scouts").
 
 Each settlement keeps a note of why it was founded (`FoundingStory`, shown as "Founded" in the

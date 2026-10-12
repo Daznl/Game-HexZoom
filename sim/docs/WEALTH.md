@@ -1,6 +1,6 @@
 # Wealth and a paid market (plan)
 
-**Status:** steps 0-3 built (prices, values, dry-run report; a purse per settlement; the market between a race's own settlements). Next: step 4, other races. Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`).
+**Status:** steps 0-3 built (prices, values, dry-run report; a purse per settlement; the market between a race's own settlements). Stage 2 of 2 after settlement stores (`SETTLEMENT_STORES.md`). **Owner, 2026-10-12: to be redesigned** as barter first, then each race's own coins with a technology (no wealth from nothing): see `RESOURCES_PLAN.md`, "Wealth: barter, then coins". Plan it with the owner before step 4.
 Rewritten 2026-10-11 on top of settlement stores (the first version, 2026-10-07, assumed one
 store per race). Branch `wealth`.
 

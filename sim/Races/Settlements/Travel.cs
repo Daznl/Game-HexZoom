@@ -54,25 +54,91 @@ public class Travel
     public bool IsAtSite(Character c, TownConstruction site) =>
         Away.TryGetValue(c, out var w) && !w.OnTheWay && w.Site == site;
 
-    // "In Toramere", "At the site of Yarhill", "On the way to Yarhill from Toramere (day 3 of 9), at 120,44"
-    public string Describe(Character c)
+    // The settlement a person is in today (living there, or staying there from elsewhere); null
+    // while on the road, at a site being founded, scouting or carrying.
+    public Town SettlementOf(Character c)
+    {
+        if (Away.TryGetValue(c, out var w)) return w.OnTheWay || w.Site != null ? null : w.Town;
+        return race.aliveCharacters.OnExpedition.Contains(c) ? null : Settlements.HomeOf(c, race);
+    }
+
+    // People meet those in their own settlement and in settlements within this many days' walk
+    // (neighbours at markets and festivals).
+    public const float MeetDays = 5f;
+    private readonly Dictionary<Town, HashSet<Town>> neighbours = new Dictionary<Town, HashSet<Town>>();
+
+    // The settlements whose people those in a settlement meet, itself included. Kept for the month
+    // (Moved clears it), so finding partners doesn't walk the map every time.
+    public HashSet<Town> MeetingPlaces(Town town)
+    {
+        if (neighbours.TryGetValue(town, out var set)) return set;
+        set = new HashSet<Town> { town };
+        // No tile of the way takes less than this, so settlements further off in steps are skipped
+        // without walking the route.
+        float pace = ExpeditionManager.DaysPerTile(race.technology);
+        float fastest = race.technology?.Knows("rafts") == true ? Math.Min(pace, ExpeditionManager.WaterDaysPerTile) : pace;
+        foreach (Town other in race.buildingManager.AllTowns)
+        {
+            int steps = Math.Abs(other.Location.x - town.Location.x) + Math.Abs(other.Location.y - town.Location.y);
+            if (other == town || steps * fastest > MeetDays) continue;
+            if (Founding.RouteDays(race, town.Location.x, town.Location.y, other.Location.x, other.Location.y) <= MeetDays) set.Add(other);
+        }
+        neighbours[town] = set;
+        return set;
+    }
+
+    // Where a person is on the map today. Workers on the land are on their job's tile (the walk
+    // there and back is in their day's stamina, see TRAVEL.md); everyone else at home is in their
+    // settlement. Worked out when asked, nothing is kept or updated daily.
+    public (int x, int y) Position(Character c) => Locate(c).position;
+
+    // "In Toramere", "Farming at 46,57, 2 tiles from Toramere", "At the site of Yarhill",
+    // "On the way to Yarhill from Toramere (day 3 of 9), at 120,44"
+    public string Describe(Character c) => Locate(c).text;
+
+    private ((int x, int y) position, string text) Locate(Character c)
     {
         int today = race.timeCounter.totalDays;
-        Expedition party = race.explorationManager?.expeditionManager?.expeditions.FirstOrDefault(e => e.Members.Contains(c));
-        if (party != null) return $"Scouting, at {party.X},{party.Y}";
-        SupplyRun run = race.buildingManager.SupplyRuns.FirstOrDefault(r => r.Porters.Contains(c));
-        if (run != null)
+        if (race.aliveCharacters.OnExpedition.Contains(c) && !Away.ContainsKey(c))
         {
-            var (x, y) = run.Position(today, race);
-            return $"Carrying supplies {(run.Delivered ? "back from" : "to")} {run.Site.town.Name}, at {x},{y}";
+            Expedition party = race.explorationManager?.expeditionManager?.expeditions.FirstOrDefault(e => e.Members.Contains(c));
+            if (party != null) return ((party.X, party.Y), $"Scouting, at {party.X},{party.Y}");
+            SupplyRun run = race.buildingManager.SupplyRuns.FirstOrDefault(r => r.Porters.Contains(c));
+            if (run != null)
+            {
+                var (x, y) = run.Position(today, race);
+                return ((x, y), $"Carrying supplies {(run.Delivered ? "back from" : "to")} {run.Site.town.Name}, at {x},{y}");
+            }
+            Caravan caravan = race.market.Caravans.FirstOrDefault(r => r.Carriers.Contains(c));
+            if (caravan != null) return (caravan.Position(today), caravan.Describe(today));
         }
-        Caravan caravan = race.market.Caravans.FirstOrDefault(r => r.Carriers.Contains(c));
-        if (caravan != null) return caravan.Describe(today);
-        if (!Away.TryGetValue(c, out var w)) return $"In {Settlements.HomeOf(c, race).Name}";
-        if (!w.OnTheWay) return w.Site != null ? $"At the site of {w.Site.town.Name}" : $"In {w.Town.Name} ({w.Why})";
-        var (px, py) = w.Position(today);
-        return $"On the way {(w.Home ? "home" : "to " + w.Destination)} ({w.Why}), day {today - w.DepartDay + 1} of {Math.Max(1, w.ArriveDay - w.DepartDay)}, at {px},{py}";
+        if (Away.TryGetValue(c, out var w))
+        {
+            if (!w.OnTheWay) return ((w.ToX, w.ToY), w.Site != null ? $"At the site of {w.Site.town.Name}" : $"In {w.Town.Name} ({w.Why})");
+            var (px, py) = w.Position(today);
+            return ((px, py), $"On the way {(w.Home ? "home" : "to " + w.Destination)} ({w.Why}), day {today - w.DepartDay + 1} of {Math.Max(1, w.ArriveDay - w.DepartDay)}, at {px},{py}");
+        }
+        Town home = Settlements.HomeOf(c, race);
+        Job job = c.Data.job;
+        if (job != null && job.OnTile && (job.TileX != home.Location.x || job.TileY != home.Location.y))
+        {
+            int steps = Math.Abs(job.TileX - home.Location.x) + Math.Abs(job.TileY - home.Location.y);
+            return ((job.TileX, job.TileY), $"{Working(job.ResourceType)} at {job.TileX},{job.TileY}, {steps} {(steps == 1 ? "tile" : "tiles")} from {home.Name}");
+        }
+        return ((home.Location.x, home.Location.y), $"In {home.Name}");
     }
+
+    private static string Working(GameResource resource) => resource switch
+    {
+        GameResource.MainFood => "Farming",
+        GameResource.BonusFood => "Hunting",
+        GameResource.Fish => "Fishing",
+        GameResource.Herd => "Herding",
+        GameResource.MainWood or GameResource.BonusWood => "Cutting wood",
+        GameResource.MainOre or GameResource.BonusOre => "Mining",
+        GameResource.LuxuryResource => "Quarrying rare stones",
+        _ => "Working",
+    };
 
     // People eating from each settlement's store today: those living there and there, and those
     // staying there from elsewhere (builders). People on the road eat what they carry; builders at a
@@ -135,6 +201,8 @@ public class Travel
     // carrying their share of the old one's food.
     public void Moved()
     {
+        // Settlements and the ways between them may have changed: who meets whom is worked out afresh.
+        neighbours.Clear();
         var census = Settlements.Census(race);
         var movers = new Dictionary<(Town from, Town to), List<Character>>();
         foreach (Character c in race.aliveCharacters.Characters)

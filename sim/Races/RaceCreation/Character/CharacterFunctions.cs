@@ -98,6 +98,13 @@ public class CharacterFunctions
         Character closestCharacter = null;
         float closestAgeDifference = Mathf.Infinity;
 
+        // People meet where they are: someone on the road, scouting or at a site being founded
+        // meets nobody; partners come from the settlement they are in today or one within
+        // Travel.MeetDays of it (the couple's home is then one of theirs, and the other walks there).
+        Town here = raceManager.travel.SettlementOf(currentCharacter);
+        if (here == null) return null;
+        HashSet<Town> meeting = raceManager.travel.MeetingPlaces(here);
+
         // Find the unlinked adult of the opposite gender closest in age, excluding close family
         foreach (Character otherCharacter in raceManager.aliveCharacters.Adults)
         {
@@ -107,6 +114,8 @@ public class CharacterFunctions
 
             float ageDifference = Mathf.Abs(otherCharacter.Data.age - currentCharacter.Data.age);
             if (ageDifference >= closestAgeDifference) continue;
+            Town there = raceManager.travel.SettlementOf(otherCharacter);
+            if (there == null || !meeting.Contains(there)) continue;
 
             bool isFamilyMember = currentCharacter.FamilyRelations.Parents.Contains(otherCharacter) ||
                               currentCharacter.FamilyRelations.Children.Contains(otherCharacter) ||

@@ -110,6 +110,56 @@ public class SettlementStoreTests
 
     [Trait("Category", "Simulation")]
     [Fact]
+    public void Workers_on_the_land_are_on_their_tile_and_everyone_else_at_home_is_in_their_settlement()
+    {
+        int onLand = 0;
+        foreach (RaceManager race in Grown.Value)
+        {
+            foreach (Character c in race.aliveCharacters.Characters.Where(c => !race.aliveCharacters.OnExpedition.Contains(c)))
+            {
+                Town home = Settlements.HomeOf(c, race);
+                Job job = c.Data.job;
+                if (job != null && job.OnTile && (job.TileX, job.TileY) != (home.Location.x, home.Location.y))
+                {
+                    onLand++;
+                    Assert.Equal((job.TileX, job.TileY), race.travel.Position(c));
+                    Assert.Equal(At(job), (job.TileX, job.TileY));
+                    Assert.EndsWith($"from {home.Name}", race.travel.Describe(c));
+                }
+                else
+                {
+                    Assert.Equal((home.Location.x, home.Location.y), race.travel.Position(c));
+                    Assert.Equal($"In {home.Name}", race.travel.Describe(c));
+                }
+            }
+        }
+        Assert.True(onLand > 0);
+    }
+
+    [Trait("Category", "Simulation")]
+    [Fact]
+    public void Partners_are_found_only_among_people_in_the_same_or_a_nearby_settlement()
+    {
+        int found = 0;
+        foreach (RaceManager race in Grown.Value)
+        {
+            foreach (Character c in race.aliveCharacters.Adults.Where(c => !c.LinkManager.IsLinked))
+            {
+                Character partner = race.characterFunctions.FindAcceptableCharacter(race, c);
+                Town here = race.travel.SettlementOf(c);
+                if (here == null) { Assert.Null(partner); continue; }
+                if (partner == null) continue;
+                found++;
+                Town there = race.travel.SettlementOf(partner);
+                Assert.Contains(there, race.travel.MeetingPlaces(here));
+                Assert.True(there == here || Founding.RouteDays(race, here.Location.x, here.Location.y, there.Location.x, there.Location.y) <= Travel.MeetDays);
+            }
+        }
+        Assert.True(found > 0);
+    }
+
+    [Trait("Category", "Simulation")]
+    [Fact]
     public void A_settlement_with_an_empty_store_goes_hungry_while_its_sister_eats()
     {
         var (race, big, small) = TwoSettlements();

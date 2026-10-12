@@ -148,6 +148,19 @@ road.
     from the old settlement with their share of its food (at most a year's eating each), and it
     reaches the new one when they do. They take no work until they arrive.
   - **Scouts** and **porters** travel as before (`EXPLORATION_AND_SETTLEMENTS.md`, `FOUNDING.md`).
+  - **Workers on the land** (stage `workers-in-place`) are on their job's tile: farmers, hunters,
+    fishers, herders, woodcutters, miners and quarriers ("Now: Farming at 46,57, 2 tiles from
+    Toramere"). The walk out and back is already paid from their day's stamina (see "How it
+    works" above), so this is where they are, not a change to what they bring in. Crafts,
+    services and builders in their own settlement are in it. `Travel.Position(c)` gives anyone's
+    tile; nothing is stored or updated daily, it is worked out when asked (`Job.TileX/TileY`).
+  - **Partners meet where they are** (`CharacterFunctions.FindAcceptableCharacter`): only people
+    in a settlement today (not on the road, scouting, carrying or at a site being founded) look
+    for a partner, among those in the same settlement or one within `Travel.MeetDays` (5 days'
+    walk; neighbouring settlements are mostly 2.5-7 days apart). Before, anyone in the race
+    could pair with anyone. The couple's home is one of theirs; the other walks there with the
+    monthly moving house. Which settlements meet is worked out once a month
+    (`Travel.MeetingPlaces`), so the search costs one lookup per candidate.
   - **Market carriers** (`Market.Send`, `Caravan`; stage `market-carriers`) take what the market
     sold from one settlement to the other and the price back: see "Carriers" in `WEALTH.md`.
 - **Food on the way and away:** people pack food for the road from the store they leave (a day's
@@ -159,6 +172,11 @@ road.
 - **Away means unavailable:** people on the road or staying elsewhere (and scouts and porters) are
   in `AliveCharacters.OnExpedition`: they take no other work there, aren't moved to other jobs and
   don't move house.
+
+**Measured (`workers-in-place`, against `market-carriers`):** Aethelgard seeds 1-5, Y150: people
+124,024 -> 116,901 (-6 %; -10, -4, +3, -8, -5 % by seed), settlements 407 -> 387. With partners
+from the same settlement only it was 112,979 (-9 %, lower in all 5), hence the 5-day neighbours.
+Bundled seed 1 Y149: 8,643 -> 7,535. Small or remote settlements have fewer people to pair with.
 
 **Not yet:** meetings between races happen when scouts get home (as before). The map doesn't draw
 people on the road, and nobody on the road (but scouts) is in danger.

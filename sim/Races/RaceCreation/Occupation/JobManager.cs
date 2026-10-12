@@ -25,6 +25,9 @@ public class Job
     // trade works in its settlement's workshops, a scout for the settlement it set out from. Null
     // for work any settlement's people may take (builders, who build wherever the race needs).
     public Town Town;
+    // The tile a gathering job works (-1 for work in a settlement or wherever the race needs).
+    public int TileX = -1, TileY = -1;
+    public bool OnTile => TileX >= 0;
 
     // The holder's level on this job, asked for every working day (see ProfessionManager.LevelOn);
     // kept until the month, the holder, their experience or the work changes.
@@ -373,6 +376,8 @@ public class JobManager
                 Job created = new Job(GatheringName(amount, tag, tile.X, tile.Y), work.Resource, amount, 0, null);
                 created.RequiresTech = work.Slots?[slot].tech;
                 created.Town = tile.Town;
+                created.TileX = tile.X;
+                created.TileY = tile.Y;
                 AddJob(created);
                 work.Jobs.Add(created);
             }

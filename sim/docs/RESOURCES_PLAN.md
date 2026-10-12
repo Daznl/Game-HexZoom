@@ -3,7 +3,7 @@
 **Status:** branch `resources` (on `workers-in-place`). **Phases 0 and 1 built** (2026-10-12):
 `ResourceMonitor`; every worked tile keeps its stock (`TileStock`, `Land`), shown in the tile
 inspector; runs byte-identical. **Phase 2 built:** forests kept, worked hard or cleared by each
-settlement's needs; woodland foraged, not farmed. Next: phase 3.
+settlement's needs; woodland foraged, not farmed. Next: the world ledger (nothing from nothing), then phase 3.
 
 ## Owner's brief
 
@@ -144,6 +144,65 @@ people go to the mines, which still dig whether or not ore is needed (phase 3).
 Speed: the bundled world's 150 years take 93 s against 39 s, all from the larger population
 (SpeedProbe: the last decade 33.7 s for 11,700 people against 16.2 s for 7,700; the cost per
 person is unchanged).
+
+### The world ledger (before phase 3)
+
+Owner (2026-10-12): "Think of the map as an entity with stuff. That stuff exists when the map is
+created and you can remove and add things to that map but it still exists. We do not just create
+out of nothing. Trees come from the forest. A forest has so much wood and this is limited. The
+earth has ore but this is finite too. Food can grow and be harvested, so the map can increase its
+resources like food and wood over time, and this could be helped by the people living in the
+world. Wood can be converted into timber but timber does not just spawn and wood get deleted."
+
+**The rule.** Every unit of stuff is somewhere: on a tile, in a store, at a building site, carried
+on the road, or built into a building. It changes only by:
+
+1. **Moving** (tile to store, store to store, store to a traveller's pack): the world's total is
+   unchanged.
+2. **A recipe** (inputs used, outputs made; today: goods from materials; later wood -> timber,
+   ore -> metal, grain -> flour).
+3. **Growing on the map:** forests regrow, crops ripen, game and fish breed (later helped by
+   people: planting, tending, manuring).
+4. **Being used up, by name:** eaten, rotted, burnt, worn out. Gone, but counted (owner).
+
+**The check.** `WorldLedger` keeps every flow by material and reason. Each month, for each material:
+what is held now (tiles + stores + sites + on the road + built into buildings) must equal what was
+held + what the map gave as its opening stock (a tile's stock is counted when it is first worked)
++ grown + made - used - used up. A mismatch is stuff created or lost unnoticed: a test fails and
+names the material and the month. Leaks not yet fixed are booked under their own names
+("from nothing: herds' food"), so the report lists what is left to fix and each phase removes some.
+
+**Leaks found** (2026-10-12), and where each is fixed:
+
+| Leak | Fixed in |
+|---|---|
+| A race's first settlement gets 20,000 food from nothing | ledger step: the band starts with a season's food gathered from the land round its start (owner) |
+| Builders at a founding site fell 3 wood a day from nothing | ledger step: from the forest tile |
+| Scouts forage on the way (half their food) from nothing | ledger step: from the game on the tiles they cross |
+| Mines bring in ore whatever the seam holds | phase 3 |
+| Hunting and fishing bring in food whatever the game and fish | phase 4 |
+| Herds give food, hides and wool with no animals | phase 4 (herds as animals that breed) |
+| Hunters bring in hides from nothing | phase 4 (hides from the animals killed) |
+| Field food appears daily | it is growth (booked as grown) until phase 5 grows it on the field |
+
+**Processing chains** (timber, metal, flour) come after the ledger holds (owner: ledger first).
+
+### Wealth: barter, then coins (a stage after the ledger)
+
+Owner (2026-10-12): "I can imagine that bartering is how everything started, so do this, and then
+add in the coins technology. This could just be wood for all I care, it just needs to represent
+value, and each race will have different values for those coins. The coin only means something to
+the race, and other races can exchange coins back and forth but they have different values. Just
+like real life."
+
+- **Barter first:** settlements trade goods for goods at each side's values (the market's
+  matching already values every item per settlement); no purses, no income from nothing.
+- **Coins with a technology** (Currency): a race mints coins from a material it chooses (stuff,
+  so it obeys the ledger). A coin is worth what that race's settlements value it at; within the
+  race coins replace barter. Between races coins are exchanged at a rate set by what each race's
+  coins buy at home, so the same coin is worth more to one race than another.
+- Replaces today's purses (0.5 wealth a person a month from nothing). Planned with the owner
+  before it is built.
 
 ### Phase 3: ore and rare stones
 

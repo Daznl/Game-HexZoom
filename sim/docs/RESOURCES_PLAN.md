@@ -56,18 +56,36 @@ yields are set from its state. Only worked tiles are tracked and only monthly, s
 simulation stays as it is (one subtraction per job a day). Runs byte-identical while every
 effect is off. Shown in the tile inspector ("Forest: 340 of 800 wood; regrowing").
 
-### Phase 2: forests
+### Phase 2: forests, managed by need
 
-- A forest tile holds `richness x WoodPerPoint` wood (about 8 years of one woodcutter at today's
-  yields for a richness-50 tile; tuned in phase 0's numbers). Cutting takes it down; a tile left
-  alone regrows along an S-curve, back to full in about 50 years (`tree_planting` faster).
-- A woodcutter's yield falls as the stand thins (less to cut within reach).
-- **Cut bare** (under a tenth of full): the tile is cleared land. It farms like open ground of its
-  terrain (forests now farm at forest fertility) and is walked like open ground; it is drawn
-  without trees (the map tile's `hasWood` goes off, `GameManager` redraws it). A cleared tile
-  left unworked for years grows back to forest (scrub first).
-- Settlements look for wood further out as the near forest goes (the existing wood shortage and
-  founding for wood).
+Owner (2026-10-12): "we don't always want to cut a tile bare, we need a way of organising this
+based on needs; you cannot farm on wooded areas, so cutting the trees can open this up."
+
+- **A forest tile holds wood:** `richness x WoodPerPoint` (tuned from phase 0's numbers). A tile
+  left alone regrows along an S-curve, back to full in about 50 years (`tree_planting` faster).
+  It grows back fastest at about half full, so a forest kept at half gives the most wood year
+  after year.
+- **Woodland can't be farmed.** A wooded tile has no fields (today forests farm at forest
+  fertility): only woodcutting, hunting and foraging. Clearing it opens it to farming.
+- **Each settlement manages its forests by what it needs,** once a year, tile by tile:
+  - **Kept** (the default): woodcutters take only what grows back, so the forest stays. Each
+    tile's woodcutter jobs are opened to match its regrowth.
+  - **Worked hard:** when the settlement needs more wood than its kept forests give (its use,
+    its building sites, what the market sells), the forests furthest from its fields are cut
+    faster than they grow, down to a floor (a quarter of full), and then left to recover.
+  - **Cleared for fields:** when the settlement is short of farmland (the same test as founding
+    for farmland), the wooded tiles nearest home and best for crops are cut bare. The wood goes
+    to the store; the tile becomes cleared land and gets fields. A settlement always keeps
+    enough forest for its own wood if it has it.
+  Clearing first, then founding: a settlement short of farmland with forest near home clears
+  before the race founds a new settlement for land.
+- **Cleared land** farms like open ground of its terrain and is walked like open ground; it is
+  drawn without trees (the tile's `hasWood` goes off and the map redraws it). Cleared land left
+  unworked for years (an abandoned settlement's fields) grows back to forest.
+- The tile inspector says each forest's state: "Forest, kept: 520 of 800 wood", "Being cleared
+  for fields (Y92)", "Cleared land (Y95)".
+- **Risk:** taking fields off wooded tiles cuts farmland at first (more founding for land) until
+  clearing makes it up. Measured against phase 1.
 
 ### Phase 3: ore and rare stones
 

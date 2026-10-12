@@ -217,8 +217,9 @@ public static class Market
     public const string CantPay = "can't pay";
 
     // The market as it runs in the game, monthly: a race's settlements buy from one another (step 3
-    // of docs/WEALTH.md; other races come in step 4). Goods go from store to store and wealth from
-    // purse to purse; what was bought and sold is kept in the race's ledger.
+    // of docs/WEALTH.md; other races come in step 4). The goods and the price travel: carriers from
+    // the larger of the two settlements take one to the other and bring the other back (Caravan).
+    // What was bought and sold is kept in the race's ledger when the carriers set out.
     public static Result Run(RaceManager race, TradeCatalogue catalogue = null)
     {
         var items = Items(catalogue ?? race.trades?.Catalogue ?? TradeCatalogue.Standard);
@@ -227,39 +228,138 @@ public static class Market
         var parties = Parties(new[] { race }, items, result);
         Match(parties, items, Sellers(parties, otherRaces: false), result);
         int year = race.timeCounter?.currentYear ?? 0;
-        foreach (Deal deal in result.Deals) Deliver(deal, year);
+        var people = parties.ToDictionary(p => p.Town, p => p.People);
+        foreach (var pair in result.Deals.GroupBy(d => (d.Seller, d.Buyer))) Send(race, pair.ToList(), people, year);
         return result;
     }
 
-    // Moves a deal's goods from the seller's store to the buyer's and its price from purse to purse.
-    // The store may hold a little less than the matching counted (whole units): the price follows
-    // what is really moved.
-    private static void Deliver(Deal deal, int year)
+    // ---- Carrying ----
+
+    // A settlement keeps at most this share of its people away carrying for the market at once (at least one).
+    public const float CarrierShare = 0.1f;
+
+    // Carriers set out with one pair's deals. They come from the larger settlement (by people), as
+    // many as the loads need (Founding.Load each, by boat when the way crosses water) and it can
+    // spare; the deals shrink to what they can carry. The seller's goods and the buyer's price leave
+    // their stores now, so nothing is sold or spent twice.
+    private static void Send(RaceManager race, List<Deal> deals, Dictionary<Town, int> people, int year)
     {
-        Item item = deal.Item;
-        float moved = (float)Math.Floor(Math.Min(deal.Amount, Held(deal.SellerRace, deal.Seller, item)));
-        if (moved < 1f) { deal.Amount = deal.Paid = 0f; return; }
+        Town seller = deals[0].Seller, buyer = deals[0].Buyer;
+        // The store may hold a little less than the matching counted (whole units).
+        foreach (Deal deal in deals) Shrink(deal, Math.Min(deal.Amount, Held(race, seller, deal.Item)));
+        float loads = deals.Sum(d => d.Amount * d.Item.Bulk);
+        if (loads <= 0f) return;
+
+        bool sellerCarries = people.GetValueOrDefault(seller) >= people.GetValueOrDefault(buyer);
+        Town home = sellerCarries ? seller : buyer, other = sellerCarries ? buyer : seller;
+        bool byBoat = Founding.CrossesWater(race, home.Location.x, home.Location.y, other.Location.x, other.Location.y)
+                      && race.technology?.Knows("rafts") == true;
+        float load = Founding.Load(race, byBoat);
+        int away = race.market.Caravans.Where(c => c.Home == home).Sum(c => c.Carriers.Count);
+        int allowed = Math.Max(1, (int)(CarrierShare * people.GetValueOrDefault(home))) - away;
+        int wanted = Math.Min(allowed, (int)Math.Ceiling(loads / load));
+
+        var caravan = new Caravan { Home = home, Other = other, SellerCarries = sellerCarries };
+        for (int i = 0; i < wanted; i++)
+        {
+            if (!Founding.TakePorter(race, home, "Carry for the market", caravan.Carriers, caravan.Jobs)) break;
+        }
+        if (caravan.Carriers.Count == 0)
+        {
+            foreach (Deal deal in deals) Shrink(deal, 0f);
+            return;
+        }
+        // What they can carry, in the order the deals were made.
+        float room = caravan.Carriers.Count * load;
+        foreach (Deal deal in deals)
+        {
+            Shrink(deal, Math.Min(deal.Amount, (float)Math.Floor(room / deal.Item.Bulk)));
+            room -= deal.Amount * deal.Item.Bulk;
+            if (deal.Amount < 1f) continue;
+            Put(race, seller, deal.Item, -deal.Amount);
+            buyer.Wealth -= deal.Paid;
+            caravan.Goods.Add((deal.Item, deal.Amount));
+            caravan.Price += deal.Paid;
+            race.market.Record(year, deal);
+        }
+
+        int today = race.timeCounter.totalDays;
+        int days = Math.Max(1, (int)Math.Ceiling(Founding.RouteDays(race, home.Location.x, home.Location.y, other.Location.x, other.Location.y)));
+        // Their own food for the road there and back comes out of their store.
+        int road = Math.Min(Math.Max(0, home.Store.Food), 2 * days * caravan.Carriers.Count * Math.Max(1, race.raceProperties.FoodConsumption));
+        home.Store.Food -= road;
+        caravan.DepartDay = today;
+        caravan.ArriveDay = today + days;
+        caravan.HomeDay = today + 2 * days;
+        race.market.Caravans.Add(caravan);
+    }
+
+    // A deal cut down to whole units it can really have; the price follows.
+    private static void Shrink(Deal deal, float amount)
+    {
+        amount = (float)Math.Floor(Math.Max(0f, amount));
+        if (amount >= deal.Amount) return;
+        deal.Paid = amount < 1f ? 0f : deal.Paid * amount / deal.Amount;
+        deal.Amount = amount < 1f ? 0f : amount;
+    }
+
+    // Daily: carriers reach the other settlement and hand over what they brought out (the goods,
+    // when the seller carries; the price, when the buyer does) and take the rest home.
+    public static void UpdateCaravans(RaceManager race)
+    {
+        int today = race.timeCounter.totalDays;
+        foreach (Caravan caravan in race.market.Caravans.ToList())
+        {
+            Founding.StrikeOffDead(race, caravan.Carriers);
+            if (!caravan.Arrived && today >= caravan.ArriveDay)
+            {
+                caravan.Arrived = true;
+                if (caravan.SellerCarries) Unload(race, caravan, caravan.Other);
+                else caravan.Other.Wealth += caravan.Price;
+            }
+            if (today < caravan.HomeDay) continue;
+            if (caravan.SellerCarries) caravan.Home.Wealth += caravan.Price;
+            else Unload(race, caravan, caravan.Home);
+            Founding.ReleasePorters(race, caravan.Carriers, caravan.Jobs);
+            race.market.Caravans.Remove(caravan);
+        }
+    }
+
+    private static void Unload(RaceManager race, Caravan caravan, Town buyer)
+    {
+        foreach (var (item, amount) in caravan.Goods) Put(race, buyer, item, amount);
+        caravan.Delivered = true;
+    }
+
+    // Adds an item to a settlement's store (a negative amount takes it out).
+    private static void Put(RaceManager race, Town town, Item item, float amount)
+    {
+        int whole = (int)amount;
         switch (item.Material)
         {
-            case TradeMaterial.Food:
-                deal.Seller.Store.Food -= (int)moved; deal.Buyer.Store.Food += (int)moved; break;
+            case TradeMaterial.Food: town.Store.Food += whole; break;
             case TradeMaterial.Wood:
-                BuildingMaterial.Take(ref deal.Seller.Store, BuildingMaterial.Wood, (int)moved); deal.Buyer.Store.Wood += (int)moved; break;
+                if (whole < 0) BuildingMaterial.Take(ref town.Store, BuildingMaterial.Wood, -whole); else town.Store.Wood += whole;
+                break;
             case TradeMaterial.Ore:
-                BuildingMaterial.Take(ref deal.Seller.Store, BuildingMaterial.Ore, (int)moved); deal.Buyer.Store.Ore += (int)moved; break;
-            case TradeMaterial.Luxury:
-                deal.Seller.Store.LuxuryResource -= (int)moved; deal.Buyer.Store.LuxuryResource += (int)moved; break;
-            case null:
-                deal.SellerRace.trades.MoveGood(deal.Seller, deal.BuyerRace.trades, deal.Buyer, item.Id, moved); break;
-            default:
-                deal.SellerRace.trades.MoveMaterial(deal.Seller, deal.BuyerRace.trades, deal.Buyer, item.Material, moved); break;
+                if (whole < 0) BuildingMaterial.Take(ref town.Store, BuildingMaterial.Ore, -whole); else town.Store.Ore += whole;
+                break;
+            case TradeMaterial.Luxury: town.Store.LuxuryResource += whole; break;
+            case null: race.trades.AddGood(town, item.Id, amount); break;
+            default: race.trades.AddMaterial(town, item.Material, amount); break;
         }
-        deal.Paid *= moved / deal.Amount;
-        deal.Amount = moved;
-        deal.Buyer.Wealth -= deal.Paid;
-        deal.Seller.Wealth += deal.Paid;
-        deal.BuyerRace.market.Record(year, deal);
-        if (deal.SellerRace != deal.BuyerRace) deal.SellerRace.market.Record(year, deal);
+    }
+
+    // What is on the road to a settlement of an item, bought and not yet delivered.
+    private static float Inbound(RaceManager race, Town town, Item item)
+    {
+        float sum = 0f;
+        foreach (Caravan c in race.market?.Caravans ?? Enumerable.Empty<Caravan>())
+        {
+            if (c.Delivered || c.Buyer != town) continue;
+            foreach (var (it, amount) in c.Goods) if (it.Id == item.Id) sum += amount;
+        }
+        return sum;
     }
 
     // What a settlement really holds of an item.
@@ -287,7 +387,7 @@ public static class Market
                     Race = race, Town = town, Order = parties.Count, People = census.GetValueOrDefault(town),
                     Carters = race.trades.CoverageIn(town, "carter"),
                     Purse = town.Wealth, Keep = town.WealthIncome,
-                    Standings = items.Select(i => StandingOf(race, town, i)).ToArray(),
+                    Standings = items.Select(i => WithInbound(StandingOf(race, town, i), Inbound(race, town, i))).ToArray(),
                     Bought = new bool[items.Count], Sold = new bool[items.Count],
                 };
                 parties.Add(party);
@@ -299,6 +399,14 @@ public static class Market
             }
         }
         return parties;
+    }
+
+    // Goods bought and on the road count towards supply, so a settlement doesn't buy them again
+    // (but it can't sell them before they arrive).
+    private static Standing WithInbound(Standing s, float inbound)
+    {
+        s.Supply += inbound;
+        return s;
     }
 
     // Who each settlement may buy from: its race's nearest, and (otherRaces) the nearest of each
@@ -436,5 +544,49 @@ public static class Market
                 }
             }
         }
+    }
+}
+
+// Carriers taking market goods between two of a race's settlements (see Market.Send): out to the
+// other settlement with the goods or the price, and home with the other.
+public class Caravan
+{
+    // Where the carriers live, and where they go.
+    public Town Home, Other;
+    // Whether the carriers are the seller's (taking the goods out, bringing the price back) or the
+    // buyer's (taking the price out, bringing the goods back).
+    public bool SellerCarries;
+    public readonly List<(Market.Item item, float amount)> Goods = new List<(Market.Item, float)>();
+    public float Price;
+    public readonly List<Character> Carriers = new List<Character>();
+    public readonly List<Job> Jobs = new List<Job>();
+    public int DepartDay, ArriveDay, HomeDay;
+    public bool Arrived, Delivered;
+
+    public Town Seller => SellerCarries ? Home : Other;
+    public Town Buyer => SellerCarries ? Other : Home;
+
+    // "40 ore, 120 tools"
+    public string Load => string.Join(", ", Goods.Select(g => $"{g.amount:N0} {g.item.Id.Replace('_', ' ')}"));
+
+    // Where the carriers are: along the straight line out, then back.
+    public (int x, int y) Position(int today)
+    {
+        float f = today < ArriveDay
+            ? (today - DepartDay) / (float)Math.Max(1, ArriveDay - DepartDay)
+            : 1f - (today - ArriveDay) / (float)Math.Max(1, HomeDay - ArriveDay);
+        f = Math.Clamp(f, 0f, 1f);
+        return ((int)Math.Round(Home.Location.x + (Other.Location.x - Home.Location.x) * f),
+                (int)Math.Round(Home.Location.y + (Other.Location.y - Home.Location.y) * f));
+    }
+
+    // "Carrying 40 ore to Ashford, at 120,44" / "Bringing 40 ore back from Ashford, at 118,44"
+    public string Describe(int today)
+    {
+        var (x, y) = Position(today);
+        string what = SellerCarries
+            ? (Arrived ? $"Bringing the price of {Load} back from {Other.Name}" : $"Carrying {Load} to {Other.Name} for the market")
+            : (Arrived ? $"Bringing {Load} back from {Other.Name}, bought at market" : $"Going to {Other.Name} to fetch {Load}, bought at market");
+        return $"{what}, at {x},{y}";
     }
 }

@@ -2,9 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 
 // What a race's settlements bought and sold on the market, this year and last (see Market,
-// docs/WEALTH.md). Trades between the race's own settlements count once, as bought.
+// docs/WEALTH.md), and the goods on the road. Trades between the race's own settlements count
+// once, as bought, when the carriers set out.
 public class MarketLedger
 {
+    public List<Caravan> Caravans { get; } = new List<Caravan>();
+
     public sealed class Year
     {
         public int Number = -1;

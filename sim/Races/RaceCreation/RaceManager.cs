@@ -286,6 +286,7 @@ public class RaceManager
         // them every day was a quarter of the simulation's time in big races.
 
         Founding.UpdateRuns(this);
+        Market.UpdateCaravans(this);
         foreach (Town town in buildingManager.AllTowns) buildingManager.ProgressBuilding(this, town);
     }
 }

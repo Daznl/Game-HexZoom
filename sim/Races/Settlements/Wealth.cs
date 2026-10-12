@@ -45,5 +45,6 @@ public static class Wealth
         town.Wealth += purse;
     }
 
-    public static float Total(RaceManager race) => race.buildingManager.AllTowns.Sum(t => t.Wealth);
+    // In the purses, and prices paid that have not yet reached the seller (set aside or on the road).
+    public static float Total(RaceManager race) => race.buildingManager.AllTowns.Sum(t => t.Wealth) + race.market.Caravans.Sum(c => c.SellerCarries || !c.Arrived ? c.Price : 0f);
 }

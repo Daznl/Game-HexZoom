@@ -66,6 +66,8 @@ public class Travel
             var (x, y) = run.Position(today, race);
             return $"Carrying supplies {(run.Delivered ? "back from" : "to")} {run.Site.town.Name}, at {x},{y}";
         }
+        Caravan caravan = race.market.Caravans.FirstOrDefault(r => r.Carriers.Contains(c));
+        if (caravan != null) return caravan.Describe(today);
         if (!Away.TryGetValue(c, out var w)) return $"In {Settlements.HomeOf(c, race).Name}";
         if (!w.OnTheWay) return w.Site != null ? $"At the site of {w.Site.town.Name}" : $"In {w.Town.Name} ({w.Why})";
         var (px, py) = w.Position(today);

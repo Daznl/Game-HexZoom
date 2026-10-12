@@ -113,19 +113,17 @@ public class TradeManager
     public float MaterialWanted(Town town, string material) => Of(town).Wanted.GetValueOrDefault(material);
     public float GoodMade(Town town, string id) => Of(town).LastMade.GetValueOrDefault(id);
     public float GoodNeed(Town town, GoodDefinition good) => Need(Of(town), good);
-    // Goods, hides and wool sold on the market (see Market): from one settlement's shelves to
-    // another's, which may belong to another race.
-    public void MoveGood(Town from, TradeManager buyer, Town to, string id, float amount)
+    // Goods, hides and wool sold on the market (see Market): taken off a settlement's shelves when
+    // they set out (a negative amount), put on the buyer's when they arrive.
+    public void AddGood(Town town, string id, float amount)
     {
-        TownTrades seller = Of(from), receiver = buyer.Of(to);
-        seller.Goods[id] = Math.Max(0f, seller.Goods.GetValueOrDefault(id) - amount);
-        receiver.Goods[id] = receiver.Goods.GetValueOrDefault(id) + amount;
+        TownTrades t = Of(town);
+        t.Goods[id] = Math.Max(0f, t.Goods.GetValueOrDefault(id) + amount);
     }
-    public void MoveMaterial(Town from, TradeManager buyer, Town to, string material, float amount)
+    public void AddMaterial(Town town, string material, float amount)
     {
-        TownTrades seller = Of(from), receiver = buyer.Of(to);
-        seller.Materials[material] = Math.Max(0f, seller.Materials.GetValueOrDefault(material) - amount);
-        receiver.Materials[material] = receiver.Materials.GetValueOrDefault(material) + amount;
+        TownTrades t = Of(town);
+        t.Materials[material] = Math.Max(0f, t.Materials.GetValueOrDefault(material) + amount);
     }
     public int Workers(TradeDefinition trade) => All.Sum(t => t.Count(trade));
     public int Workers(string tradeId) => Catalogue.Trade(tradeId) is TradeDefinition t ? Workers(t) : 0;

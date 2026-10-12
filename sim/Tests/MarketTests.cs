@@ -103,6 +103,94 @@ public class MarketTests
     private static int Ore(Town town) => BuildingMaterial.Stock(town.Store, BuildingMaterial.Ore);
     private static int Wood(Town town) => BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood);
 
+    // Days pass until every market carrier is home.
+    private static void Carry(RaceManager race)
+    {
+        for (int day = 0; day < 1000 && race.market.Caravans.Count > 0; day++) Pass(race, 1);
+    }
+
+    private static void Pass(RaceManager race, int days)
+    {
+        for (int i = 0; i < days; i++)
+        {
+            race.timeCounter.totalDays++;
+            Market.UpdateCaravans(race);
+        }
+    }
+
+    [Fact]
+    public void Goods_and_the_price_travel_with_the_carriers()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Store.Ore = 5000;
+            Town camp = Camp(race, "Ashford", 8);
+            camp.Wealth = 1000;
+            Site(camp);
+
+            Market.Run(race);
+
+            // The capital (the larger) sends its own carriers with the ore; the camp has paid.
+            Caravan caravan = Assert.Single(race.market.Caravans);
+            Assert.True(caravan.SellerCarries);
+            Assert.Equal(capital, caravan.Home);
+            int people = Settlements.Census(race)[capital];
+            Assert.InRange(caravan.Carriers.Count, 1, Math.Max(1, (int)(Market.CarrierShare * people)));
+            Assert.All(caravan.Carriers, c => Assert.Contains(c, race.aliveCharacters.OnExpedition));
+            Assert.StartsWith("Carrying", race.travel.Describe(caravan.Carriers[0]));
+            int sent = 5000 - Ore(capital);
+            Assert.True(sent > 0);
+            Assert.True(sent * 0.5f <= caravan.Carriers.Count * Founding.Load(race, false), "no more than they can carry");
+            Assert.Equal(0, Ore(camp));
+            float paid = 1000 - camp.Wealth;
+            Assert.True(paid > 0f);
+            Assert.Equal(0f, capital.Wealth);
+            Assert.Equal(paid, Wealth.Total(race) - camp.Wealth, 2);
+
+            // The ore arrives after the walk; the price reaches the capital when they are home.
+            Pass(race, caravan.ArriveDay - race.timeCounter.totalDays);
+            Assert.Equal(sent, Ore(camp));
+            Assert.Equal(0f, capital.Wealth);
+            Assert.StartsWith("Bringing", race.travel.Describe(caravan.Carriers[0]));
+            Carry(race);
+            Assert.Equal(paid, capital.Wealth, 2);
+            Assert.Empty(race.market.Caravans);
+            Assert.DoesNotContain(caravan.Carriers[0], race.aliveCharacters.OnExpedition);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
+    public void A_buyer_larger_than_the_seller_fetches_the_goods_itself()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            // Nobody lives at the granary, so the capital's own people go for the food.
+            RaceManager race = Race();
+            Town capital = race.buildingManager.StartingTown;
+            capital.Wealth = 1000;
+            Town granary = Camp(race, "Granary", 6);
+            granary.Store.Food = 100000;
+
+            Market.Run(race);
+
+            Caravan caravan = Assert.Single(race.market.Caravans);
+            Assert.False(caravan.SellerCarries);
+            Assert.Equal(capital, caravan.Home);
+            Assert.True(granary.Store.Food < 100000, "the food is set aside when they set out");
+            Pass(race, caravan.ArriveDay - race.timeCounter.totalDays);
+            Assert.True(granary.Wealth > 0f, "paid when the carriers get there");
+            Assert.Equal(0, capital.Store.Food);
+            Carry(race);
+            Assert.Equal(100000 - granary.Store.Food, capital.Store.Food);
+        }
+        finally { Debug.Sink = previous; }
+    }
+
     [Fact]
     public void Ore_goes_to_a_stalled_site_and_wealth_goes_back()
     {
@@ -117,6 +205,7 @@ public class MarketTests
             Site(camp);
 
             Market.Run(race);
+            Carry(race);
 
             int bought = Ore(camp);
             Assert.True(bought > 0);
@@ -148,6 +237,7 @@ public class MarketTests
             desperate.Wealth = 1000;
             Site(desperate);
             Market.Run(race);
+            Carry(race);
             Assert.True(Ore(desperate) > 0, "the desperate camp buys");
             Assert.True(Ore(capital) > 0, "the capital keeps some for itself");
 
@@ -161,6 +251,7 @@ public class MarketTests
             Site(comfortable);
             comfortable.Store.Ore = 250;
             Market.Run(again);
+            Carry(again);
             Assert.Equal(250, Ore(comfortable));
             Assert.Equal(300, Ore(capital2));
         }
@@ -181,6 +272,7 @@ public class MarketTests
             near.Store.Ore = far.Store.Ore = 2000;
 
             Market.Run(race);
+            Carry(race);
 
             Assert.True(2000 - Ore(near) > 2000 - Ore(far));
             Assert.True(Ore(capital) > 0);
@@ -202,6 +294,7 @@ public class MarketTests
             Site(camp);
 
             Market.Run(race);
+            Carry(race);
 
             Assert.True(Ore(camp) > 0);
             Assert.True(Ore(camp) < 40, $"bought {Ore(camp)}");   // 10 wealth at 0.25 or more a unit
@@ -223,6 +316,7 @@ public class MarketTests
             granary.Store.Food = 100000;
 
             Market.Run(race);
+            Carry(race);
 
             Assert.True(capital.Store.Food > 0);
             Assert.Equal(100000 - capital.Store.Food, granary.Store.Food);
@@ -247,6 +341,7 @@ public class MarketTests
             Town camp = Camp(race, "Woodhall", 40);
             camp.Store.Wood = 20000;
             Market.Run(race);
+            Carry(race);
             Assert.Equal(50, Wood(capital));
 
             // With Trails and both on the road, it is worth it.
@@ -260,6 +355,7 @@ public class MarketTests
             again.technology.Learn(Roads.Tech, 0);
             capital2.OnRoad = camp2.OnRoad = true;
             Market.Run(again);
+            Carry(again);
             Assert.True(Wood(capital2) > 50);
         }
         finally { Debug.Sink = previous; }

@@ -217,16 +217,7 @@ public static class Founding
         var run = new SupplyRun { Site = site, From = from, DepartDay = today };
         for (int i = 0; i < porters; i++)
         {
-            Character porter = race.aliveCharacters.UnEmployed.FirstOrDefault(c => !race.aliveCharacters.OnExpedition.Contains(c) && Settlements.HomeOf(c, race) == from)
-                ?? race.jobManager.TakeWorkerFrom(race, j => !JobManager.IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer, from)
-                ?? race.jobManager.TakeWorkerFrom(race, j => JobManager.IsFood(j.ResourceType), from);
-            if (porter == null) break;
-            var job = new Job("Carry supplies", GameResource.Explorer, 0, 0, null) { Town = from };
-            race.jobManager.AddJob(job);
-            race.jobManager.AssignJob(race, porter, job);
-            race.aliveCharacters.OnExpedition.Add(porter);
-            run.Porters.Add(porter);
-            run.Jobs.Add(job);
+            if (!TakePorter(race, from, "Carry supplies", run.Porters, run.Jobs)) break;
         }
         if (run.Porters.Count == 0) return;
         int days = Math.Max(1, (int)Math.Ceiling(RouteDays(race, from.Location.x, from.Location.y, site.location.x, site.location.y)));
@@ -243,6 +234,40 @@ public static class Founding
         run.HomeDay = today + 2 * days;
         race.buildingManager.SupplyRuns.Add(run);
         site.RunsSent++;
+    }
+
+    // Takes someone at home in the settlement off their work to carry (idle people first, then work
+    // other than food, then food work) and gives them a carrying job; false when nobody can go.
+    public static bool TakePorter(RaceManager race, Town from, string jobName, List<Character> porters, List<Job> jobs)
+    {
+        Character porter = race.aliveCharacters.UnEmployed.FirstOrDefault(c => !race.aliveCharacters.OnExpedition.Contains(c) && Settlements.HomeOf(c, race) == from)
+            ?? race.jobManager.TakeWorkerFrom(race, j => !JobManager.IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer, from)
+            ?? race.jobManager.TakeWorkerFrom(race, j => JobManager.IsFood(j.ResourceType), from);
+        if (porter == null) return false;
+        var job = new Job(jobName, GameResource.Explorer, 0, 0, null) { Town = from };
+        race.jobManager.AddJob(job);
+        race.jobManager.AssignJob(race, porter, job);
+        race.aliveCharacters.OnExpedition.Add(porter);
+        porters.Add(porter);
+        jobs.Add(job);
+        return true;
+    }
+
+    // Porters who died on the way are struck off (what they carried goes on with the others).
+    public static void StrikeOffDead(RaceManager race, List<Character> porters)
+    {
+        foreach (Character c in porters.Where(c => c.Data.deathCause != DeathCause.None).ToList())
+        {
+            porters.Remove(c);
+            race.aliveCharacters.OnExpedition.Remove(c);
+        }
+    }
+
+    // Porters home again: their carrying jobs end and they look for work.
+    public static void ReleasePorters(RaceManager race, List<Character> porters, List<Job> jobs)
+    {
+        foreach (Job job in jobs) race.jobManager.RemoveJob(race, job);
+        foreach (Character c in porters) race.aliveCharacters.OnExpedition.Remove(c);
     }
 
     // Whether anyone at home in the settlement could carry: someone idle, or on work a porter may be taken from.
@@ -264,11 +289,7 @@ public static class Founding
         int today = race.timeCounter.totalDays;
         foreach (SupplyRun run in race.buildingManager.SupplyRuns.ToList())
         {
-            foreach (Character c in run.Porters.Where(c => c.Data.deathCause != DeathCause.None).ToList())
-            {
-                run.Porters.Remove(c);
-                race.aliveCharacters.OnExpedition.Remove(c);
-            }
+            StrikeOffDead(race, run.Porters);
             if (!run.Delivered && today >= run.ArriveDay)
             {
                 run.Delivered = true;
@@ -288,8 +309,7 @@ public static class Founding
                 run.Site.Delivered[TradeMaterial.Food] = run.Site.Delivered.GetValueOrDefault(TradeMaterial.Food) + run.Food;
             }
             if (today < run.HomeDay) continue;
-            foreach (Job job in run.Jobs) race.jobManager.RemoveJob(race, job);
-            foreach (Character c in run.Porters) race.aliveCharacters.OnExpedition.Remove(c);
+            ReleasePorters(race, run.Porters, run.Jobs);
             race.buildingManager.SupplyRuns.Remove(run);
         }
     }

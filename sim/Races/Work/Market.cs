@@ -288,6 +288,7 @@ public static class Market
         // Their own food for the road there and back comes out of their store.
         int road = Math.Min(Math.Max(0, home.Store.Food), 2 * days * caravan.Carriers.Count * Math.Max(1, race.raceProperties.FoodConsumption));
         home.Store.Food -= road;
+        Ledger.Out(race, TradeMaterial.Food, Ledger.Eaten, road);
         caravan.DepartDay = today;
         caravan.ArriveDay = today + days;
         caravan.HomeDay = today + 2 * days;

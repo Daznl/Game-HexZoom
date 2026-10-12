@@ -98,6 +98,13 @@ public class TradeManager
     public float Modifier(string effect) => modifiers.GetValueOrDefault(effect);
     public float GoodStock(string id) => All.Sum(t => t.Goods.GetValueOrDefault(id));
     public float GoodStock(Town town, string id) => Of(town).Goods.GetValueOrDefault(id);
+    // Everything in the settlement's workshops and on its shelves: hides, wool and the like, and goods (Ledger).
+    public IEnumerable<(string id, float amount)> Holdings(Town town)
+    {
+        TownTrades t = Of(town);
+        foreach (var (id, amount) in t.Materials) yield return (id, amount);
+        foreach (var (id, amount) in t.Goods) yield return (id, amount);
+    }
     public float MaterialStock(string id) => All.Sum(t => t.Materials.GetValueOrDefault(id));
     // What came in of a material last month (all settlements, or one).
     public float Income(string material) => All.Sum(t => t.LastIncome.GetValueOrDefault(material));
@@ -155,7 +162,9 @@ public class TradeManager
             AddIncome(t, TradeMaterial.Luxury, store.LuxuryResourceProductionRate);
             int hunting = hunters.GetValueOrDefault(t.Town), herding = herders.GetValueOrDefault(t.Town);
             AddMaterial(t, TradeMaterial.Hides, hunting * HidesPerHunter + herding * HidesPerHerder);
+            Ledger.FromNothing(race, TradeMaterial.Hides, "hunters and herds", hunting * HidesPerHunter + herding * HidesPerHerder);
             AddMaterial(t, TradeMaterial.Wool, herding * WoolPerHerder);
+            Ledger.FromNothing(race, TradeMaterial.Wool, "herds", herding * WoolPerHerder);
 
             foreach (var (trade, list) in t.Jobs)
             {
@@ -171,10 +180,11 @@ public class TradeManager
                 float working = workers;
                 foreach (var (material, amount) in trade.Inputs) working = Math.Min(working, (float)Math.Floor(Available(t, material) / amount));
                 if (working <= 0) continue;
-                foreach (var (material, amount) in trade.Inputs) Take(t, material, working * amount);
+                foreach (var (material, amount) in trade.Inputs) Ledger.Out(race, material, $"used: {trade.Id}", Take(t, material, working * amount));
                 if (trade.IsCraft)
                 {
                     t.Goods[trade.Makes] = t.Goods.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
+                    Ledger.In(race, trade.Makes, $"made: {trade.Id}", working * trade.PerDay);
                     t.MonthMade[trade.Makes] = t.MonthMade.GetValueOrDefault(trade.Makes) + working * trade.PerDay;
                 }
                 t.WorkedDays[trade] = t.WorkedDays.GetValueOrDefault(trade) + working;
@@ -205,17 +215,21 @@ public class TradeManager
         };
     }
 
-    private static void Take(TownTrades t, string material, float amount)
+    // Takes a trade's materials from the store (whole units of store materials); returns what was taken.
+    private static float Take(TownTrades t, string material, float amount)
     {
         ref ResourceStruct store = ref t.Town.Store;
         int whole = (int)Math.Ceiling(amount);
         switch (material)
         {
-            case TradeMaterial.Food: store.Food -= whole; break;
-            case TradeMaterial.Wood: BuildingMaterial.Take(ref store, BuildingMaterial.Wood, whole); break;
-            case TradeMaterial.Ore: BuildingMaterial.Take(ref store, BuildingMaterial.Ore, whole); break;
-            case TradeMaterial.Luxury: store.LuxuryResource -= whole; break;
-            default: t.Materials[material] = Math.Max(0f, t.Materials.GetValueOrDefault(material) - amount); break;
+            case TradeMaterial.Food: store.Food -= whole; return whole;
+            case TradeMaterial.Wood: BuildingMaterial.Take(ref store, BuildingMaterial.Wood, whole); return whole;
+            case TradeMaterial.Ore: BuildingMaterial.Take(ref store, BuildingMaterial.Ore, whole); return whole;
+            case TradeMaterial.Luxury: store.LuxuryResource -= whole; return whole;
+            default:
+                float had = t.Materials.GetValueOrDefault(material);
+                t.Materials[material] = Math.Max(0f, had - amount);
+                return had - t.Materials[material];
         }
     }
 
@@ -360,7 +374,9 @@ public class TradeManager
             float stock = t.Goods.GetValueOrDefault(good.Id);
             if (stock <= 0) continue;
             float inUse = Math.Min(stock, Need(t, good));
-            t.Goods[good.Id] = Math.Max(0f, stock - inUse / good.LifeMonths);
+            float worn = Math.Min(stock, inUse / good.LifeMonths);
+            t.Goods[good.Id] = stock - worn;
+            Ledger.Out(race, good.Id, "worn out", worn);
         }
     }
 

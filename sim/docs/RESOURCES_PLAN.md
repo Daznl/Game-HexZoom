@@ -3,7 +3,8 @@
 **Status:** branch `resources` (on `workers-in-place`). **Phases 0 and 1 built** (2026-10-12):
 `ResourceMonitor`; every worked tile keeps its stock (`TileStock`, `Land`), shown in the tile
 inspector; runs byte-identical. **Phase 2 built:** forests kept, worked hard or cleared by each
-settlement's needs; woodland foraged, not farmed. Next: the world ledger (nothing from nothing), then phase 3.
+settlement's needs; woodland foraged, not farmed. **The world ledger built:** every flow booked,
+checked monthly; what still comes from nothing is listed. Next: phase 3.
 
 ## Owner's brief
 
@@ -186,6 +187,34 @@ names the material and the month. Leaks not yet fixed are booked under their own
 | Field food appears daily | it is growth (booked as grown) until phase 5 grows it on the field |
 
 **Processing chains** (timber, metal, flour) come after the ledger holds (owner: ledger first).
+
+**Built** (2026-10-12): `WorldLedger` (Core, `GameManager.Ledger`) and `Ledger` (Races/Settlements:
+booking, `Held`, `Mismatches`, `Report`). Every flow is booked where it happens: a tile's opening
+stock, regrowth, the first band's food, field food (grown), game and fish taken and the food made
+from them, eating (stores, sites, scouts, food packed for the road), rotting, wood burnt clearing,
+materials built into buildings (paid in step with the work; a building's materials leave
+circulation), materials used and goods made by trades, goods worn out, food left at abandoned
+sites or lost with the dead or lost scouts. `LedgerTests` runs the bundled world 150 years and
+checks every month that what the world holds matches its books (within 1 in 10,000: settlements
+keep goods and hides as single-precision numbers, which drift; move them to doubles in phase 4).
+Tile stocks are doubles.
+
+Fixed on the way: the first band arrives with a season's food (10 people x 90 days = 900) booked
+as gathered from the land, not 20,000 from nothing; builders at a founding site fell from the
+forests round it; households moving house share their food in whole units (the remainder used to
+vanish); scouts pack whole food; food left at an abandoned site is gone (builders walking home
+used to pack food from it after the books had written it off); a traveller who dies on the road
+loses the food they carried. Scouts' foraging is wild food eaten where it grows (neither in nor out).
+
+**Still from nothing** (bundled world, seed 1, 150 years): herds' food 19.9 million (16 % of all food),
+herds' wool 10.7 million, hides 4.6 million (hunters and herds), ore 9.6 million of the 10.3 million
+mined (beyond what the seams hold), rare stones 1.8 million of 1.9 million. Phases 3 and 4 remove
+these. Also seen: fish 3.5 million caught against 2.6 million regrown (waters fished down), food
+eaten 127 million against 21 million rotted.
+
+**Measured** (Aethelgard, seeds 1-5, Y150, against phase 2): people 124,182 -> 123,576, settlements
+435 -> 439; one race extinct (seed 5, Khaszarans, 1,038 people in phase 2; possibly the smaller
+starting store, not checked), while seed 5's Icarites went 45 -> 387.
 
 ### Wealth: barter, then coins (a stage after the ledger)
 

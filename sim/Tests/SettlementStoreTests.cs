@@ -295,7 +295,9 @@ public class SettlementStoreTests
         race.jobManager.RemoveJob(race, job);
         race.travel.Day();
         Assert.True(race.travel.Away[builder].Home);
-        for (int i = 0; i <= days && race.travel.IsAway(builder); i++)
+        // The way back can cross other ground than the way there (the route steps differ).
+        int back = (int)Math.Ceiling(Founding.RouteDays(race, small.Location.x, small.Location.y, big.Location.x, big.Location.y));
+        for (int i = 0; i <= back && race.travel.IsAway(builder); i++)
         {
             race.timeCounter.totalDays++;
             race.travel.Day();

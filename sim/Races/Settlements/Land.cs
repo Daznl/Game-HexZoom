@@ -39,8 +39,14 @@ public static class Land
         stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
         stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * GamePerPoint;
         stock.Fish = stock.FishFull = block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
-                                    : ExpeditionManager.IsWater(block) ? SeaFish : 0f;
+                                    : ExpeditionManager.IsWater(block) ? SeaFish : 0;
         gm.Land.Tiles[(x, y)] = stock;
+        // The land's stuff enters the books when the tile is first worked.
+        gm.Ledger.In(TradeMaterial.Wood, Ledger.Opening, stock.WoodFull);
+        gm.Ledger.In(TradeMaterial.Ore, Ledger.Opening, stock.OreFull);
+        gm.Ledger.In(TradeMaterial.Luxury, Ledger.Opening, stock.StoneFull);
+        gm.Ledger.In(Ledger.Game, Ledger.Opening, stock.GameFull);
+        gm.Ledger.In(Ledger.Fish, Ledger.Opening, stock.FishFull);
         return stock;
     }
 
@@ -52,68 +58,78 @@ public static class Land
     // holds (four clearers, under a year); the woodcutters carry home only their day's load.
     public const float ClearingWorkerDays = 1000f;
 
-    public static float WoodFloor(TileStock stock) => stock.Forest switch
+    public static double WoodFloor(TileStock stock) => stock.Forest switch
     {
         Forestry.Kept => KeptFloor * stock.WoodFull,
         Forestry.WorkedHard => HardFloor * stock.WoodFull,
-        _ => 0f,
+        _ => 0,
     };
 
-    // A day's gathering taken from the tile: what there is to take (wood down to its floor).
-    // Returns what was taken.
-    public static float Take(LandStocks land, TileStock stock, GameResource resource, float amount)
+    // A day's gathering taken from the tile, in whole units: what there is to take (wood down to
+    // its floor). Returns what was taken; wood burnt in clearing is booked as burnt.
+    public static float Take(LandStocks land, TileStock stock, GameResource resource, float wanted, WorldLedger ledger = null)
     {
+        double amount = Math.Floor(wanted);
         switch (resource)
         {
             case GameResource.MainWood: case GameResource.BonusWood:
                 if (stock.Forest == Forestry.Clearing)
                 {
-                    float felled = Math.Min(stock.Wood, Math.Max(amount, stock.WoodFull / ClearingWorkerDays));
+                    double felled = Math.Floor(Math.Min(stock.Wood, Math.Max(amount, stock.WoodFull / ClearingWorkerDays)));
                     stock.Wood -= felled;
                     stock.WoodTaken += felled;
                     amount = Math.Min(amount, felled);
+                    ledger?.Out(TradeMaterial.Wood, "burnt clearing for fields", felled - amount);
                     break;
                 }
-                amount = Math.Clamp(stock.Wood - WoodFloor(stock), 0f, amount); stock.Wood -= amount; stock.WoodTaken += amount; break;
+                amount = Math.Floor(Math.Clamp(stock.Wood - WoodFloor(stock), 0, amount)); stock.Wood -= amount; stock.WoodTaken += amount; break;
             case GameResource.MainOre: case GameResource.BonusOre:
-                amount = Math.Min(amount, stock.Ore); stock.Ore -= amount; stock.OreTaken += amount; return amount;
+                amount = Math.Floor(Math.Min(amount, stock.Ore)); stock.Ore -= amount; stock.OreTaken += amount; return (float)amount;
             case GameResource.LuxuryResource:
-                amount = Math.Min(amount, stock.Stone); stock.Stone -= amount; stock.StoneTaken += amount; return amount;
+                amount = Math.Floor(Math.Min(amount, stock.Stone)); stock.Stone -= amount; stock.StoneTaken += amount; return (float)amount;
             case GameResource.BonusFood:
-                amount = Math.Min(amount, stock.Game); stock.Game -= amount; stock.GameTaken += amount; break;
+                amount = Math.Floor(Math.Min(amount, stock.Game)); stock.Game -= amount; stock.GameTaken += amount; break;
             case GameResource.Fish:
-                amount = Math.Min(amount, stock.Fish); stock.Fish -= amount; stock.FishTaken += amount; break;
-            default: return amount;
+                amount = Math.Floor(Math.Min(amount, stock.Fish)); stock.Fish -= amount; stock.FishTaken += amount; break;
+            default: return (float)amount;
         }
-        if (amount > 0f) land.Regrowing.Add(stock);
-        return amount;
+        if (amount > 0) land.Regrowing.Add(stock);
+        return (float)amount;
     }
 
     // Whether the store gets only what the land gave (a resource whose phase is built), rather than
     // the job's full yield (see the plan's phases): wood since phase 2.
     public static bool Limits(GameResource resource) => resource is GameResource.MainWood or GameResource.BonusWood;
 
-    // Monthly: wood, game and fish grow back on the tiles below full.
-    public static void Month(LandStocks land)
+    // Monthly: wood, game and fish grow back on the tiles below full (booked as grown).
+    public static void Month(LandStocks land, WorldLedger ledger = null)
     {
         if (land.Regrowing.Count == 0) return;
+        double wood = 0, game = 0, fish = 0;
         foreach (TileStock s in land.Regrowing.ToList())
         {
             // Fields on cleared land, and a forest being cut down, don't grow back.
-            if (s.Forest is Forestry.Kept or Forestry.WorkedHard) s.Wood = Grow(s.Wood, s.WoodFull, WoodGrowth);
-            s.Game = Grow(s.Game, s.GameFull, GameGrowth);
-            s.Fish = Grow(s.Fish, s.FishFull, FishGrowth);
+            if (s.Forest is Forestry.Kept or Forestry.WorkedHard) wood += Grow(ref s.Wood, s.WoodFull, WoodGrowth);
+            game += Grow(ref s.Game, s.GameFull, GameGrowth);
+            fish += Grow(ref s.Fish, s.FishFull, FishGrowth);
             bool woodDone = s.Wood >= s.WoodFull || s.Forest is Forestry.Clearing or Forestry.Cleared;
             if (woodDone && s.Game >= s.GameFull && s.Fish >= s.FishFull) land.Regrowing.Remove(s);
         }
+        ledger?.In(TradeMaterial.Wood, Ledger.Grown, wood);
+        ledger?.In(Ledger.Game, Ledger.Grown, game);
+        ledger?.In(Ledger.Fish, Ledger.Grown, fish);
     }
 
-    private static float Grow(float now, float full, float rate)
+    // A month's growth along the logistic curve; returns what grew.
+    private static double Grow(ref double now, double full, double rate)
     {
-        if (full <= 0f || now >= full) return full > 0f ? full : now;
-        float from = Math.Max(now, Seed * full);
-        float next = now + rate / 12f * from * (1f - from / full);
+        if (full <= 0 || now >= full) return 0;
+        double from = Math.Max(now, Seed * full);
+        double next = now + rate / 12 * from * (1 - from / full);
         // The curve only nears full; close enough is full, so the tile leaves the regrowing list.
-        return next >= Full * full ? full : next;
+        if (next >= Full * full) next = full;
+        double grown = next - now;
+        now = next;
+        return grown;
     }
 }

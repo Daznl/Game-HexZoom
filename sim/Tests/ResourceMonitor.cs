@@ -54,15 +54,15 @@ public class ResourceMonitor
             // The land its jobs work (each tile once).
             foreach (TileStock st in race.jobManager.Jobs.Where(j => j.Stock != null).Select(j => j.Stock)) stocks.Add(st);
         }
-        float Share(Func<TileStock, float> now, Func<TileStock, float> full)
+        double Share(Func<TileStock, double> now, Func<TileStock, double> full)
         {
             // Cleared land no longer counts as forest.
             var counted = stocks.Where(st => st.Forest != Forestry.Cleared).ToList();
-            float f = counted.Sum(full);
-            return f <= 0f ? 100f : 100f * counted.Sum(now) / f;
+            double f = counted.Sum(full);
+            return f <= 0 ? 100 : 100 * counted.Sum(now) / f;
         }
-        int spent = stocks.Count(st => st.OreFull > 0f && st.Ore <= 0f);
-        int Forest(Forestry f) => stocks.Count(st => st.WoodFull > 0f && st.Forest == f);
+        int spent = stocks.Count(st => st.OreFull > 0 && st.Ore <= 0);
+        int Forest(Forestry f) => stocks.Count(st => st.WoodFull > 0 && st.Forest == f);
         string reasons = string.Join(" ", Reasons.Select(r => $"{why[r],3}"));
         return $"{label,-12} | {people,7} | {towns,5} | {reasons} | {hungry,6} | {woodIn,6} {wood,8} | {oreIn,5} {ore,8} | {cutters,7} {miners,6} | "
                + $"{Share(st => st.Wood, st => st.WoodFull),5:0}% {Share(st => st.Ore, st => st.OreFull),4:0}% {spent,5} {Share(st => st.Game, st => st.GameFull),4:0}% {Share(st => st.Fish, st => st.FishFull),4:0}% | "

@@ -15,10 +15,19 @@ public class ResourceManager
     // Until the race has its first settlement (and in tests without a race), the manager's own store.
     private ResourceStruct ownStore;
 
+    // A race's first band arrives with a season's food, gathered from the land round where it
+    // settles (owner: nothing from nothing; it used to be 20,000 from nowhere, five years' food).
+    public const int StartingBand = 10, StartingFoodDays = 90;
+
     // Hands the starting store to the race's first settlement.
     public void Attach(RaceManager race)
     {
         this.race = race;
+        if (race.gameManager?.Ledger != null)
+        {
+            ownStore.Food = StartingBand * StartingFoodDays * Math.Max(1, race.raceProperties.FoodConsumption);
+            Ledger.In(race, TradeMaterial.Food, "gathered by the first band", ownStore.Food);
+        }
         race.buildingManager.StartingTown.Store = ownStore;
     }
 
@@ -184,6 +193,7 @@ public class ResourceManager
         foreach (Town town in towns) todaysWork[town] = new int[ResourceKinds];
 
         LandStocks land = raceManager.gameManager?.Land;
+        WorldLedger ledger = raceManager.gameManager?.Ledger;
         // The bonuses are the same for every job of a kind, so look them up once a day.
         var bonuses = new float?[ResourceKinds];
         foreach (Job job in raceManager.jobManager.activeJobs)
@@ -197,11 +207,22 @@ public class ResourceManager
                 gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
             }
             // What is gathered comes off the tile (Land); for what the land limits, only what it gave.
+            // The books (Ledger): wood moves tile to store; game and fish become food; ore, rare
+            // stone and anything gathered off the map still come partly from nothing.
             if (job.Stock != null)
             {
-                float taken = Land.Take(land, job.Stock, job.ResourceType, gathered);
+                float taken = Land.Take(land, job.Stock, job.ResourceType, gathered, ledger);
                 if (Land.Limits(job.ResourceType)) gathered = (int)taken;
+                else if (ledger != null)
+                {
+                    string material = Ledger.MaterialOf(job.ResourceType);
+                    if (material == Ledger.Game) ledger.Out(Ledger.Game, "hunted", taken);
+                    else if (material == Ledger.Fish) ledger.Out(Ledger.Fish, "fished", taken);
+                    else if (material != TradeMaterial.Food) Ledger.FromNothing(raceManager, material, "mined beyond the seam", gathered - taken);
+                }
             }
+            else if (ledger != null && Ledger.MaterialOf(job.ResourceType) is string m && m != TradeMaterial.Food && m != Ledger.Game && m != Ledger.Fish)
+                Ledger.FromNothing(raceManager, m, "gathered off the map", gathered);
             Town town = job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital;
             todaysWork[town][kind] += gathered;
         }
@@ -229,6 +250,16 @@ public class ResourceManager
             ref ResourceStruct store = ref town.Store;
             // Overcrowded settlements walk further to their fields and bring in less (see Settlements).
             int grown = (int)Math.Round((food.CropFood * HarvestFactor + food.HerdFood * herdFactor + fishAndGame) * season * food.CrowdingFoodFactor);
+            // The books: field food grows on the land; herds' food still comes from nothing (until
+            // herds are animals); the rest is made from the game and fish taken above.
+            if (ledger != null && grown != 0)
+            {
+                int crop = (int)Math.Round(food.CropFood * HarvestFactor * season * food.CrowdingFoodFactor);
+                int herd = (int)Math.Round(food.HerdFood * herdFactor * season * food.CrowdingFoodFactor);
+                ledger.In(TradeMaterial.Food, "grown: fields", crop);
+                Ledger.FromNothing(raceManager, TradeMaterial.Food, "herds", herd);
+                ledger.In(TradeMaterial.Food, "made from game and fish", grown - crop - herd);
+            }
             store = store.SetAllResourceProductionRates(grown, work[(int)GameResource.MainWood], work[(int)GameResource.MainOre], 0,
                 work[(int)GameResource.BonusWood], work[(int)GameResource.BonusOre], work[(int)GameResource.LuxuryResource]);
             store.AddResource();
@@ -243,7 +274,18 @@ public class ResourceManager
             food.MonthNeeded += fullNeed;
             int eaten = Math.Min(store.Food, store.FoodConsumptionRate);
             food.UnfedFraction = fullNeed > 0 ? Math.Max(0f, 1f - eaten / (float)fullNeed) : 0f;
+            ResourceStruct before = store;
             store.ConsumeResource();
+            if (ledger != null)
+            {
+                int ate = Math.Max(0, Math.Min(before.Food, before.FoodConsumptionRate));
+                ledger.Out(TradeMaterial.Food, Ledger.Eaten, ate);
+                // A store that had gone below nothing is set back to nothing: booked, so it shows.
+                Ledger.FromNothing(raceManager, TradeMaterial.Food, "store below zero", store.Food + store.BonusFood - before.Food - before.BonusFood + ate);
+                Ledger.FromNothing(raceManager, TradeMaterial.Wood, "store below zero", store.Wood + store.BonusWood - before.Wood - before.BonusWood);
+                Ledger.FromNothing(raceManager, TradeMaterial.Ore, "store below zero", store.Ore + store.BonusOre - before.Ore - before.BonusOre);
+                Ledger.FromNothing(raceManager, TradeMaterial.Luxury, "store below zero", store.LuxuryResource - before.LuxuryResource);
+            }
 
             people += food.People;
             unfed += (long)Math.Round(food.UnfedFraction * food.People * 1000f);
@@ -303,7 +345,9 @@ public class ResourceManager
             TownFood food = town.FoodState;
             int here = census.GetValueOrDefault(town);
             food.StorageCapacity = StorageCapacityFor(here, raceManager.raceProperties.FoodConsumption, storageYears, raceManager.timeCounter.daysInYear);
+            int unspoiled = town.Store.Food;
             ApplySpoilage(ref town.Store, spoilage, food.StorageCapacity);
+            Ledger.Out(raceManager, TradeMaterial.Food, Ledger.Rotted, unspoiled - town.Store.Food);
             DetermineFoodState(raceManager, town, here);
 
             capacity += food.StorageCapacity;

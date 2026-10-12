@@ -132,17 +132,18 @@ public static class Founding
         int eat = Math.Max(1, race.raceProperties.FoodConsumption);
         int fed = Math.Min(onSite, Math.Max(0, site.Stock.Food) / eat);
         site.Stock.Food -= fed * eat;
+        Ledger.Out(race, TradeMaterial.Food, Ledger.Eaten, fed * eat);
         site.Eaten += fed * eat;
         site.HungryBuilders = onSite - fed;
         if (fed == 0) return;
 
         int work = fed * race.raceProperties.Stamina;
-        int done = Pay(site, work);
+        int done = Pay(site, work, race.gameManager?.Ledger);
         if (done < work && site.Stock.Wood <= 0 && ForestNear(race, site))
         {
-            // Nothing to build with: those idle fell trees round the site.
+            // Nothing to build with: those idle fell trees round the site (from its forests).
             int idle = (work - done) / Math.Max(1, race.raceProperties.Stamina);
-            site.Stock.Wood += idle * FellPerDay;
+            site.Stock.Wood += Fell(race, site, idle * FellPerDay);
         }
         site.WaitingForMaterials = done < work;
         site.progress += done;
@@ -150,7 +151,7 @@ public static class Founding
     }
 
     // Wood is used in step with the work, as for a building (BuildingManager.PayForWork).
-    public static int Pay(TownConstruction site, int work)
+    public static int Pay(TownConstruction site, int work, WorldLedger ledger = null)
     {
         int labour = site.totalToConstruct;
         int paid = site.Paid.GetValueOrDefault(BuildingMaterial.Wood);
@@ -162,8 +163,29 @@ public static class Founding
         {
             site.Stock.Wood -= owed;
             site.Paid[BuildingMaterial.Wood] = paid + owed;
+            ledger?.Out(TradeMaterial.Wood, Ledger.Built, owed);
         }
         return target - site.progress;
+    }
+
+    // Wood felled from the forests within FellRadius of the site (as much as they give, down to
+    // each forest's floor); without a map, what was wanted.
+    private static int Fell(RaceManager race, TownConstruction site, int wanted)
+    {
+        var map = race.gameManager?.globalMap;
+        if (map == null) return wanted;
+        int got = 0;
+        for (int dx = -FellRadius; dx <= FellRadius && got < wanted; dx++)
+        {
+            for (int dy = -FellRadius; dy <= FellRadius && got < wanted; dy++)
+            {
+                int x = site.location.x + dx, y = site.location.y + dy;
+                if (!map.TryGetValue(new GenericCoordinate(x, y), out Block b) || !(b.hasWood || b.hasBonusWood)) continue;
+                TileStock stock = Land.Of(race, x, y);
+                if (stock != null) got += (int)Land.Take(race.gameManager.Land, stock, GameResource.MainWood, wanted - got, race.gameManager.Ledger);
+            }
+        }
+        return got;
     }
 
     private static bool ForestNear(RaceManager race, TownConstruction site)
@@ -224,6 +246,7 @@ public static class Founding
         // Their own food for the road there and back comes out of the store first.
         int road = Math.Min(Math.Max(0, from.Store.Food), 2 * days * run.Porters.Count * Math.Max(1, race.raceProperties.FoodConsumption));
         from.Store.Food -= road;
+        Ledger.Out(race, TradeMaterial.Food, Ledger.Eaten, road);
         // What they can carry, wood first (the work can't start without it).
         int room = run.Porters.Count * load;
         run.Wood = Math.Min(sendWood, room);

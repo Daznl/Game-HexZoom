@@ -90,7 +90,7 @@ public class BuildingManager
             }
             int work = (int)System.Math.Round(builders * raceManager.raceProperties.Stamina
                                               * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
-            int done = PayForWork(ref town.Store, construction, work);
+            int done = PayForWork(ref town.Store, construction, work, raceManager.gameManager?.Ledger);
             construction.waitingForMaterials = done < work;
             construction.progress += done;
 
@@ -119,6 +119,10 @@ public class BuildingManager
     public void AbandonTownConstruction(RaceManager raceManager, TownConstruction townConstruction)
     {
         townConstruction.Abandoned = true;
+        // What was carried there stays there, out of anyone's reach.
+        Ledger.Out(raceManager, TradeMaterial.Food, "left at an abandoned site", townConstruction.Stock.Food);
+        Ledger.Out(raceManager, TradeMaterial.Wood, "left at an abandoned site", townConstruction.Stock.Wood + townConstruction.Stock.BonusWood);
+        townConstruction.Stock = default;
         FoundingsGivenUp++;
         foreach (Job job in townConstruction.jobs) raceManager.jobManager.RemoveJob(raceManager, job);
         StartingTown.townConstructionInProgress.Remove(townConstruction);
@@ -128,7 +132,7 @@ public class BuildingManager
 
     // Materials are paid in step with the work: reaching progress p of a building costing C over
     // labour L has cost C * p / L in total. Returns how much of the work the store can pay for.
-    public static int PayForWork(ref ResourceStruct store, Construction construction, int work)
+    public static int PayForWork(ref ResourceStruct store, Construction construction, int work, WorldLedger ledger = null)
     {
         var cost = construction.building.Definition.Cost;
         int labour = construction.totalToConstruct;
@@ -150,6 +154,7 @@ public class BuildingManager
             if (owed <= 0) continue;
             BuildingMaterial.Take(ref store, material, owed);
             construction.paid[material] = construction.paid.GetValueOrDefault(material) + owed;
+            ledger?.Out(material, Ledger.Built, owed);
         }
         return target - construction.progress;
     }

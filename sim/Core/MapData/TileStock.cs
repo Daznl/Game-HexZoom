@@ -10,14 +10,14 @@ public enum Forestry { Kept, WorkedHard, Clearing, Cleared }
 public class TileStock
 {
     public int X, Y;
-    public float Wood, WoodFull, Ore, OreFull, Stone, StoneFull, Game, GameFull, Fish, FishFull;
+    public double Wood, WoodFull, Ore, OreFull, Stone, StoneFull, Game, GameFull, Fish, FishFull;
     // 1 = full strength; fields that are cropped every year tire (later phase).
-    public float Soil = 1f;
+    public double Soil = 1;
     // How the forest is managed, and the years it began being cleared and was cleared (-1: not).
     public Forestry Forest;
     public int ClearingYear = -1, ClearedYear = -1;
     // All the wood, ore, stone, game and fish ever taken.
-    public float WoodTaken, OreTaken, StoneTaken, GameTaken, FishTaken;
+    public double WoodTaken, OreTaken, StoneTaken, GameTaken, FishTaken;
 }
 
 // Every tile's stock, made as tiles are first worked, and the tiles below full that regrow.

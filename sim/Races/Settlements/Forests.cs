@@ -141,10 +141,10 @@ public class Forests
         TileStock best = null;
         float bestFertility = -1f;
         int bestDistance = int.MaxValue;
-        float allRegrowth = forests.Where(o => o.Forest != Forestry.Clearing).Sum(o => Land.WoodGrowth / 4f * o.WoodFull);
+        double allRegrowth = forests.Where(o => o.Forest != Forestry.Clearing).Sum(o => Land.WoodGrowth / 4f * o.WoodFull);
         foreach (TileStock s in forests.Where(s => s.Forest != Forestry.Clearing))
         {
-            float regrowth = allRegrowth - Land.WoodGrowth / 4f * s.WoodFull;
+            double regrowth = allRegrowth - Land.WoodGrowth / 4f * s.WoodFull;
             if (regrowth < yearly) continue;
             map.TryGetValue(new MapData.GenericCoordinate(s.X, s.Y), out MapData.Block block);
             if (ExpeditionManager.IsWater(block)) continue;

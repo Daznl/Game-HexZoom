@@ -226,8 +226,8 @@ public static class TileInspectorFormatter
         // What is left, once the tile has been worked (see TileStock).
         if (gameManager.Land?.At(x, y) is TileStock stock)
         {
-            string Left(string what, float now, float full, float taken, bool regrows) => full <= 0f ? null
-                : $"• {what}: {now:N0} of {full:N0} left{(now <= 0f ? ", worked out" : regrows && now < full ? ", regrowing" : "")} ({taken:N0} taken)";
+            string Left(string what, double now, double full, double taken, bool regrows) => full <= 0 ? null
+                : $"• {what}: {now:N0} of {full:N0} left{(now <= 0 ? ", worked out" : regrows && now < full ? ", regrowing" : "")} ({taken:N0} taken)";
             var left = new[]
             {
                 Left("Wood", stock.Wood, stock.WoodFull, stock.WoodTaken, true),
@@ -237,7 +237,7 @@ public static class TileInspectorFormatter
                 Left("Fish", stock.Fish, stock.FishFull, stock.FishTaken, true),
             }.Where(l => l != null).ToList();
             // How the forest is managed (see Forests).
-            if (stock.WoodFull > 0f)
+            if (stock.WoodFull > 0)
             {
                 string forest = stock.Forest switch
                 {

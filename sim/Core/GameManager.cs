@@ -16,6 +16,8 @@ public class GameManager
     public Dictionary<GenericCoordinate, Block> globalMap;
     // What is left on each worked tile (wood, ore, game, fish, soil; see TileStock).
     public LandStocks Land { get; private set; } = new LandStocks();
+    // The world's books: every unit of stuff that enters or leaves what the world holds.
+    public WorldLedger Ledger { get; private set; } = new WorldLedger();
     public int mapSize;
     public string mapName;
     public int numberOfTerritories;
@@ -147,6 +149,7 @@ public class GameManager
         int totalBlocks = gameMapBlocks.GetLength(0) * gameMapBlocks.GetLength(1);
         globalMap = new Dictionary<GenericCoordinate, Block>(totalBlocks);
         Land = new LandStocks();
+        Ledger = new WorldLedger();
         for (int x = 0; x < gameMapBlocks.GetLength(0); x++)
         {
             for (int y = 0; y < gameMapBlocks.GetLength(1); y++)

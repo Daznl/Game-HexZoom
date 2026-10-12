@@ -180,7 +180,11 @@ public class Travel
     public void Day()
     {
         int today = race.timeCounter.totalDays;
-        foreach (Character dead in Away.Keys.Where(c => c.Data.deathCause != DeathCause.None).ToList()) Leave(dead);
+        foreach (Character dead in Away.Keys.Where(c => c.Data.deathCause != DeathCause.None).ToList())
+        {
+            Ledger.Out(race, TradeMaterial.Food, "lost with the dead on the road", Away[dead].Food);
+            Leave(dead);
+        }
 
         // Where each builder's work is.
         var workAt = new Dictionary<Character, (Town town, TownConstruction site)>();
@@ -237,7 +241,8 @@ public class Travel
             // Their share of the store as it was, counting them among its people.
             int before = census.GetValueOrDefault(from) + people.Count;
             int share = (int)((long)Math.Max(0, from.Store.Food) * people.Count / Math.Max(1, before));
-            int carried = Math.Min(share, people.Count * yearEach);
+            // Whole food each, so none is lost in the sharing out.
+            int carried = Math.Min(share, people.Count * yearEach) / people.Count * people.Count;
             from.Store.Food -= carried;
             foreach (Character c in people)
             {
@@ -285,6 +290,7 @@ public class Travel
         int days = (int)Math.Ceiling(Founding.RouteDays(race, fromX, fromY, toX, toY));
         int road = Math.Min(Math.Max(0, store.Food), days * Eat);
         store.Food -= road;
+        Ledger.Out(race, TradeMaterial.Food, Ledger.Eaten, road);
         int stay = 0;
         if (site != null)
         {
@@ -328,6 +334,7 @@ public class Travel
         if (w.Site != null)
         {
             if (w.Site.Built) w.Site.town.Store.Food += w.Food;
+            else if (w.Site.Abandoned) Ledger.Out(race, TradeMaterial.Food, "left at an abandoned site", w.Food);
             else w.Site.Stock.Food += w.Food;
         }
         else w.Town.Store.Food += w.Food;

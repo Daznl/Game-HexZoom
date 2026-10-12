@@ -30,6 +30,10 @@ public class Job
     public bool OnTile => TileX >= 0;
     // What is left on that tile (Land), taken from as the job gathers; null off the map.
     public TileStock Stock;
+    // Closed by the settlement for now (it needs no more of what the job brings in, see Forests).
+    public bool Closed;
+    // Felling a forest being cleared for fields: planned work, ranked above everyday gathering.
+    public bool Clearing;
 
     // The holder's level on this job, asked for every working day (see ProfessionManager.LevelOn);
     // kept until the month, the holder, their experience or the work changes.
@@ -127,9 +131,85 @@ public class JobManager
         block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak && block.blockType != Blocktype.Snow
         && block.blockType != Blocktype.Swamp && block.blockType != Blocktype.Swamplowland;
 
-    // Whether the race can take this job yet.
-    public static bool IsOpen(Job job, RaceManager raceManager) =>
-        job.RequiresTech == null || raceManager.technology?.Knows(job.RequiresTech) == true;
+    // Whether the race can take this job yet, and its settlement hasn't closed it.
+    public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager);
+
+    // Whether the race knows what the job needs (closed or not).
+    public static bool Unlocked(Job job, RaceManager raceManager) =>
+        (job.RequiresTech == null || raceManager.technology?.Knows(job.RequiresTech) == true);
+
+    // ---- Forests (see Forests, docs/RESOURCES_PLAN.md phase 2) ----
+
+    // A tile with trees on it: no fields until it is cleared.
+    public static bool Wooded(Block block) => block != null && (block.hasWood || block.hasBonusWood);
+
+    // Extra woodcutters on a forest being cleared for fields.
+    // Below builders on a new settlement (Founding.BuilderPriority 40), above everyday work.
+    public const int ClearingPriority = 20;
+    public static readonly IReadOnlyList<(float yield, string tech)> ClearingSlots = new List<(float, string)> { (1f, null), (1f, null), (1f, null) };
+    private const string ClearingTag = "clearing";
+    // Woodland gives a little food to gatherers (nuts, berries, roots): one job, under a third of a
+    // first field. Clearing the tile replaces it with fields.
+    public static readonly IReadOnlyList<(float yield, string tech)> ForageSlots = new List<(float, string)> { (0.2f, null) };
+    private const string ForageTag = "forage";
+
+    // Closes a job for now (its worker, if any, looks for other work) or opens it again.
+    public void SetClosed(RaceManager raceManager, Job job, bool closed)
+    {
+        if (job.Closed == closed) return;
+        job.Closed = closed;
+        if (closed && job.AssignedCharacter != null) UnassignJob(raceManager, job.AssignedCharacter, job);
+    }
+
+    // A forest tile begins being cleared: more woodcutters can work it.
+    public void BeginClearing(RaceManager raceManager, int x, int y)
+    {
+        if (!workedTiles.TryGetValue((x, y), out WorkedTile tile) || tile.Work.Any(w => w.Tag == ClearingTag)) return;
+        tile.Work.Add(new TileWork { Resource = GameResource.MainWood, Tag = ClearingTag, Slots = ClearingSlots });
+        Refresh(raceManager, tile);
+    }
+
+    // A settlement stands in a clearing: the wooded tiles beside it start cleared, with fields.
+    private void ClearAround(RaceManager raceManager, int centreX, int centreY)
+    {
+        bool changed = false;
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            int x = centreX + dx, y = centreY + dy;
+            Block block = null;
+            raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
+            if (!Wooded(block) || !workedTiles.ContainsKey((x, y))) continue;
+            TileStock stock = Land.Of(raceManager, x, y);
+            if (stock == null) continue;
+            stock.Forest = Forestry.Cleared;
+            stock.ClearedYear = raceManager.timeCounter?.currentYear ?? 0;
+            ClearForest(raceManager, x, y);
+            changed = true;
+        }
+        if (changed) raceManager.gameManager?.UpdateLand();
+    }
+
+    // A forest tile cut bare: its woodcutting ends, the trees are gone from the map and it gets fields.
+    public void ClearForest(RaceManager raceManager, int x, int y)
+    {
+        if (!workedTiles.TryGetValue((x, y), out WorkedTile tile)) return;
+        foreach (TileWork work in tile.Work.Where(w => w.Resource is GameResource.MainWood or GameResource.BonusWood).ToList())
+        {
+            foreach (Job job in work.Jobs) RemoveJob(raceManager, job);
+            tile.Work.Remove(work);
+        }
+        Block block = null;
+        raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
+        if (block != null) block.hasWood = block.hasBonusWood = false;
+        foreach (TileWork forage in tile.Work.Where(w => w.Tag == ForageTag).ToList())
+        {
+            foreach (Job job in forage.Jobs) RemoveJob(raceManager, job);
+            tile.Work.Remove(forage);
+        }
+        if (!IsWater(block) && !tile.Work.Any(w => w.Resource == GameResource.MainFood))
+            tile.Work.Add(new TileWork { Resource = GameResource.MainFood, Tag = "food", Slots = FoodSlots, Fertility = Terrain.Fertility(raceManager, block) });
+        Refresh(raceManager, tile);
+    }
 
     // --- Walking to work (see docs/TRAVEL.md) ---
     // A worker has Stamina for the day. The walk out and the loaded walk home are paid first, and
@@ -226,6 +306,8 @@ public class JobManager
         return count;
     }
 
+    public const float WoodedSiteShare = 0.3f;
+
     // What a settlement here would open up, in flat-land tiles: each free tile in walking range
     // counts its fertility for this race (see Terrain), water a little for fishing.
     public float SiteValue(RaceManager raceManager, int centreX, int centreY)
@@ -243,7 +325,8 @@ public class JobManager
                 Block block = null;
                 map?.TryGetValue(new GenericCoordinate(centreX + x, centreY + y), out block);
                 if (block == null && map != null && map.Count > 0) continue; // off the map
-                value += IsWater(block) ? Terrain.WaterSiteValue : Terrain.Fertility(raceManager, block);
+                // Woodland counts for a share: it has to be cleared before it is farmed.
+                value += IsWater(block) ? Terrain.WaterSiteValue : Terrain.Fertility(raceManager, block) * (Wooded(block) ? WoodedSiteShare : 1f);
             }
         }
         return value;
@@ -262,6 +345,7 @@ public class JobManager
         centres.Add((centreX, centreY));
         centreTowns.Add(town);
         OpenLandAround(raceManager, centreX, centreY, town);
+        ClearAround(raceManager, centreX, centreY);
     }
 
     // Called when the race learns a technology that changes walking: every worked tile's jobs get
@@ -337,7 +421,9 @@ public class JobManager
         // Food grows on all land, best on flat land (see Terrain), and a tile can be worked
         // harder: each extra worker on it brings in less (see FoodSlots), and the later slots
         // need farming technology. Water is fished instead. (Without a map, every tile is land.)
-        Add(!water, GameResource.MainFood, "food", FoodSlots, Terrain.Fertility(raceManager, block));
+        // Woodland has no fields until it is cleared (see Forests), only a little foraging.
+        Add(!water && !Wooded(block), GameResource.MainFood, "food", FoodSlots, Terrain.Fertility(raceManager, block));
+        Add(!water && Wooded(block), GameResource.MainFood, ForageTag, ForageSlots, Terrain.Fertility(raceManager, block));
         Add(water, GameResource.Fish, "fish", WaterFishSlots);
         Add(!water && block != null && (block.isRiver || block.isCoast), GameResource.Fish, "fish", ShoreFishSlots);
         if (IsPasture(block)) Add(true, GameResource.Herd, "herd", IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots);
@@ -377,6 +463,7 @@ public class JobManager
                 if (amount == 0) break;
                 Job created = new Job(GatheringName(amount, tag, tile.X, tile.Y), work.Resource, amount, 0, null);
                 created.RequiresTech = work.Slots?[slot].tech;
+                created.Clearing = work.Tag == ClearingTag;
                 created.Town = tile.Town;
                 created.TileX = tile.X;
                 created.TileY = tile.Y;
@@ -514,6 +601,9 @@ public class JobManager
                 case GameResource.Herd:
                     job.Priority = (int)(job.ResourcesGathered * store.FoodPriority);
                     break;
+                case GameResource.MainWood when job.Clearing:
+                    job.Priority = ClearingPriority;
+                    break;
                 case GameResource.MainWood:
                     job.Priority = (int)(job.ResourcesGathered * store.WoodPriority);
                     break;
@@ -561,15 +651,16 @@ public class JobManager
     public void ReassignJobsBasedOnPriority(RaceManager raceManager)
     {
         // Bug #4 fix: move the worker on the *lowest*-priority job (was .Last(), the highest).
-        // Farmers are left alone; BalanceFoodWorkers decides how many the village needs.
+        // Food workers (farmers, fishers, herders, hunters) are left alone; BalanceFoodWorkers decides
+        // how many the village needs.
         // Up to one worker in 50 changes job a month, so new trades fill even when nobody is idle.
         // Each settlement on its own: its workers move to its own open work.
         var open = availableJobs.Where(j => IsOpen(j, raceManager)).OrderByDescending(j => j.Priority).ToList();
         foreach (Town town in raceManager.buildingManager.AllTowns)
         {
             var held = HeldIn(raceManager, town, j => true).ToList();
-            var movable = held.Where(j => j.ResourceType != GameResource.MainFood && j.ResourceType != GameResource.Fish
-                                          && j.ResourceType != GameResource.Herd && j.ResourceType != GameResource.Explorer)
+            var movable = held.Where(j => !IsFood(j.ResourceType)
+                                          && j.ResourceType != GameResource.Explorer)
                               .OrderBy(j => j.Priority).ToList();
             var openHere = open.Where(j => j.AssignedCharacter == null && Fits(j, town)).ToList();
             int moves = Math.Min(Math.Max(1, held.Count / 50), Math.Min(movable.Count, openHere.Count));
@@ -616,8 +707,8 @@ public class JobManager
         if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
         if (farmed >= target) return;
 
-        // Fields, fishing and herds, best first.
-        var fields = new Queue<Job>(availableJobs.Where(j => (j.ResourceType == GameResource.MainFood || j.ResourceType == GameResource.Fish || j.ResourceType == GameResource.Herd)
+        // Fields, fishing, herds and hunting, best first.
+        var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && IsOpen(j, raceManager))
                                                  .OrderByDescending(j => j.ResourcesGathered));
         while (farmed < target && fields.Count > 0)

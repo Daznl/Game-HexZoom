@@ -94,7 +94,10 @@ public class ResourceNeeds
             int jobs = 0, vacant = 0;
             foreach (Job job in race.jobManager.Jobs)
             {
-                if (!IsSource(material, job.ResourceType) || !JobManager.IsOpen(job, race)) continue;
+                if (!IsSource(material, job.ResourceType) || !JobManager.Unlocked(job, race)) continue;
+                // A job its settlement closed (it needed no more) is a source it could open again,
+                // unless its forest is resting (cut down to its floor; see Forests).
+                if (job.Closed && job.Stock != null && job.Stock.Wood - Land.HardFloor * job.Stock.WoodFull < 1f) continue;
                 jobs++;
                 if (job.AssignedCharacter == null) vacant++;
             }

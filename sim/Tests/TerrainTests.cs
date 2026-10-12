@@ -68,6 +68,8 @@ public class TerrainTests
                 {
                     map[c].blockType = type(c);
                     map[c].isRiver = false;
+                    // Open ground: woodland would have to be cleared before it is farmed.
+                    map[c].hasWood = map[c].hasBonusWood = false;
                 }
             }
             int tiles = Around(spot, reach).Count() - 1;

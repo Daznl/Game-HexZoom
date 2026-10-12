@@ -640,8 +640,9 @@ public class ExplorationManager
             if (ResourceSite(material) != null) return material;
         }
 
-        // The land is nearly all worked.
-        if (FoodLandTaken() >= LandFullShare)
+        // The land is nearly all worked, and no settlement is clearing forest for fields or could
+        // (clearing comes before founding; see Forests).
+        if (FoodLandTaken() >= LandFullShare && raceManager.forests?.Clearing != true)
         {
             return ExploreReason.Land;
         }

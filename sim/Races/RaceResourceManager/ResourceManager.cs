@@ -196,10 +196,14 @@ public class ResourceManager
                 bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
                 gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
             }
+            // What is gathered comes off the tile (Land); for what the land limits, only what it gave.
+            if (job.Stock != null)
+            {
+                float taken = Land.Take(land, job.Stock, job.ResourceType, gathered);
+                if (Land.Limits(job.ResourceType)) gathered = (int)taken;
+            }
             Town town = job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital;
             todaysWork[town][kind] += gathered;
-            // What is gathered comes off the tile (Land).
-            if (job.Stock != null) Land.Take(land, job.Stock, job.ResourceType, gathered);
         }
 
         float season = SeasonFoodMultiplier(CurrentSeason);
@@ -330,6 +334,8 @@ public class ResourceManager
         CloseFoodMonth(town);
         food.BirthModifier = BirthModifierFor(food.FoodOutlook);
 
+        // Hunting is food: game follows the food priority (it used to fall with the other
+        // gathering, so a starving band left its hunting for poor fields).
         // Food state is judged per person: how many days the stock would feed everyone at the
         // normal rate. (Fixed thresholds meant a big settlement counted as well fed on the same
         // stock that fed a small one.)
@@ -340,7 +346,7 @@ public class ResourceManager
         {
             food.DeathModifier = veryHigh;
             food.ConsumptionModifier = half;
-            store = store.SetAllResourcePriorities(2, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f);
+            store = store.SetAllResourcePriorities(2, 0.5f, 0.5f, 2, 0.5f, 0.5f, 0.5f);
         }
         else if (daysOfFood < 180)
         {
@@ -352,13 +358,13 @@ public class ResourceManager
         {
             food.DeathModifier = low;
             food.ConsumptionModifier = standard; // well-fed villages save the surplus for winter
-            store = store.SetAllResourcePriorities(0.75f, 1, 1, 1, 1, 1, 1);
+            store = store.SetAllResourcePriorities(0.75f, 1, 1, 0.75f, 1, 1, 1);
         }
         else
         {
             food.DeathModifier = half;
             food.ConsumptionModifier = 1.1f;
-            store = store.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f, 1.25f);
+            store = store.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 0.5f, 1.25f, 1.25f, 1.25f);
         }
     }
 }

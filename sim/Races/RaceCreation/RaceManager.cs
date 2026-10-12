@@ -99,6 +99,8 @@ public class RaceManager
     public MarketLedger market = new MarketLedger();
     public HealthManager health;
     public Travel travel;
+    // How each settlement manages its forests (see Forests).
+    public Forests forests;
     // Experience and callings of the race's workers (see ProfessionManager).
     public ProfessionManager professions;
 
@@ -170,6 +172,7 @@ public class RaceManager
         trades = new TradeManager(this);
         health = new HealthManager(this);
         travel = new Travel(this);
+        forests = new Forests(this);
         professions = new ProfessionManager(this);
 
         timeCounter.OnYearIncremented += OnYearIncremented;
@@ -225,6 +228,9 @@ public class RaceManager
         // what they are short of (see Wealth, Market).
         Wealth.Month(this);
         Market.Run(this);
+        // Each settlement opens or closes its woodcutting by what it needs, and clears forest for
+        // fields when its farmland is full (see Forests).
+        forests.Month();
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
         jobManager.CalculateJobPriority(this);

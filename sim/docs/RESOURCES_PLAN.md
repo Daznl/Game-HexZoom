@@ -2,7 +2,8 @@
 
 **Status:** branch `resources` (on `workers-in-place`). **Phases 0 and 1 built** (2026-10-12):
 `ResourceMonitor`; every worked tile keeps its stock (`TileStock`, `Land`), shown in the tile
-inspector; runs byte-identical. Next: phase 2.
+inspector; runs byte-identical. **Phase 2 built:** forests kept, worked hard or cleared by each
+settlement's needs; woodland foraged, not farmed. Next: phase 3.
 
 ## Owner's brief
 
@@ -88,6 +89,61 @@ based on needs; you cannot farm on wooded areas, so cutting the trees can open t
   for fields (Y92)", "Cleared land (Y95)".
 - **Risk:** taking fields off wooded tiles cuts farmland at first (more founding for land) until
   clearing makes it up. Measured against phase 1.
+
+**Built** (2026-10-12): `Forests` (Races/Settlements), monthly per settlement, before jobs are
+handed out; `Land.Take` cuts wood only down to the forest's floor and the store gets only what
+was cut; `JobManager`: no fields on wooded tiles, `Job.Closed`, `BeginClearing`, `ClearForest`.
+As built, with what the first runs taught:
+
+- **Wood a settlement wants on hand:** what its building sites owe, a year of its trades' use, and
+  2 a person (at least 100). Short of it, it opens enough woodcutting jobs to make it up in half a
+  year (best yields first) and works its forests hard; with enough, every woodcutting job is
+  closed. Closed jobs don't count as sources when the race weighs a wood shortage.
+- **Forest sizes:** 1,000 wood a point of richness (first guess 100 was far too little: races
+  founded for wood everywhere). A kept forest of richness 50 regrows about 1,400 a year at half,
+  about one woodcutter's work, so a kept tile keeps one woodcutter busy for good.
+- **Clearing** takes about 1,000 worker-days a tile, however much timber it holds (felled and
+  burnt; the woodcutters carry home their day's load): four clearers, under a year. Tied to the
+  timber at first, a rich forest took a small band decades. Clearing jobs rank as planned work
+  (`JobManager.ClearingPriority` 20, below a new settlement's builders at 40), else nobody took
+  them. One tile at a time per settlement, the most fertile then the nearest, as long as the
+  forests left regrow at least a year of its wood (`WoodPerPersonYear` 1 a person).
+- **A settlement stands in a clearing:** the wooded tiles beside it start cleared. **Woodland is
+  foraged:** a wooded tile has one foraging job (a fifth of a first field's yield, counted as a
+  poor field), replaced by fields when cleared. Without these, races that started in forest had
+  no food work at all and died out (seed 1, Aethelgard: 4 of 13 races extinct by Y150).
+- **Hunting is food** (two fixes of old behaviour that clearing exposed): game follows the food
+  priority in every food state (it fell with wood and ore when a settlement starved), and the
+  monthly reshuffle leaves hunters alone and food balancing fills hunting jobs too. Before, each
+  month one hunter went to a clearing job and was then pulled onto a poor field, until a forest
+  band had no hunters and starved (bundled world: Pellanor, extinct at Y62).
+- **Map:** a cleared tile loses `hasWood` and the map redraws its resources and minimap
+  (`GameManager.LandChanged`). The tile inspector says how each forest is managed.
+- **A wood shortage** sends settlers only when no forest could give more: a woodcutting job its
+  settlement closed counts as a source it could open again, unless its forest is resting. (At
+  first closed jobs didn't count, so every shortage looked unanswerable: 265 settlements founded
+  for wood on 5 seeds, against 9.)
+- Not built yet: cleared land left unworked growing back to forest (comes with phase 7's
+  abandoned settlements).
+
+**Measured** (Aethelgard, seeds 1-5, Y150, against phase 1):
+
+| | Phase 1 | Phase 2 |
+|---|---|---|
+| People | 122,205 | 124,182 (+2 %; by seed -2, +23, +14, -10, -3 %) |
+| Settlements | 402 | 435 (+8 %) |
+| Founded for farmland / crowding / ore / wood / rare stones | 231 / 66 / 29 / 9 / 2 | 116 / 200 / 23 / 21 / 10 |
+| Wood in store | 12-22 million | 0.2-0.3 million |
+| Forest tiles cleared (beside settlements and for fields) | 0 | 4,560 |
+| Races extinct | 0 | 0 |
+
+Farmland foundings halved (settlements clear first), but settlements then grow in place until
+overcrowded and found for crowding instead: the founding bar is phase 7's work. Miners rose
+(114-191 -> 139-220 on Aethelgard, ore in store 11-14 million): with woodcutting closed, idle
+people go to the mines, which still dig whether or not ore is needed (phase 3).
+Speed: the bundled world's 150 years take 93 s against 39 s, all from the larger population
+(SpeedProbe: the last decade 33.7 s for 11,700 people against 16.2 s for 7,700; the cost per
+person is unchanged).
 
 ### Phase 3: ore and rare stones
 

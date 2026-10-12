@@ -162,8 +162,10 @@ public class SettlementStoreTests
     [Fact]
     public void Two_people_on_the_same_tile_of_the_road_can_become_partners()
     {
-        RaceManager race = Grown.Value.First();
-        var singles = race.aliveCharacters.Adults.Where(c => !c.LinkManager.IsLinked && !race.aliveCharacters.OnExpedition.Contains(c)).ToList();
+        // A race with a single woman and a few single men at home.
+        List<Character> Singles(RaceManager r) => r.aliveCharacters.Adults.Where(c => !c.LinkManager.IsLinked && !r.aliveCharacters.OnExpedition.Contains(c)).ToList();
+        RaceManager race = Grown.Value.First(r => Singles(r).Count(c => c.Data.gender == Gender.Female) >= 1 && Singles(r).Count(c => c.Data.gender == Gender.Male) >= 3);
+        var singles = Singles(race);
         Character a = singles.First(c => c.Data.gender == Gender.Female);
         Character b = singles.First(c => c.Data.gender == Gender.Male && !a.FamilyRelations.Siblings.Contains(c)
                                          && !a.FamilyRelations.Parents.Contains(c) && !a.FamilyRelations.Children.Contains(c)

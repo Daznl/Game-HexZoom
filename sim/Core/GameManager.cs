@@ -83,6 +83,10 @@ public class GameManager
         roadLinks = new byte[mapSize, mapSize];
     }
 
+    // Raised when the land itself changes (a forest cleared): the map redraws its resources.
+    public event Action LandChanged;
+    public void UpdateLand() => LandChanged?.Invoke();
+
     public void UpdateBuildingOverlay()
     {
         BuildingOverlayChanged?.Invoke();

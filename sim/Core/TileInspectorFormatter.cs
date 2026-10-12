@@ -236,6 +236,19 @@ public static class TileInspectorFormatter
                 Left("Game", stock.Game, stock.GameFull, stock.GameTaken, true),
                 Left("Fish", stock.Fish, stock.FishFull, stock.FishTaken, true),
             }.Where(l => l != null).ToList();
+            // How the forest is managed (see Forests).
+            if (stock.WoodFull > 0f)
+            {
+                string forest = stock.Forest switch
+                {
+                    Forestry.WorkedHard => "Forest, worked hard (cut down to a quarter while its settlement is short of wood)",
+                    Forestry.Clearing => $"Being cleared for fields (since Y{stock.ClearingYear})",
+                    Forestry.Cleared => $"Cleared land (Y{stock.ClearedYear}), farmed",
+                    _ => "Forest, kept (cut only down to half, so it regrows)",
+                };
+                left.Insert(0, $"• {forest}");
+                if (stock.Forest == Forestry.Cleared) left.RemoveAll(l => l.StartsWith("• Wood"));
+            }
             if (left.Count > 0)
             {
                 sb.AppendLine("[b]Left on the land:[/b]");

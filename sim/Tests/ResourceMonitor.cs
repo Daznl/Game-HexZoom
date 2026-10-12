@@ -56,18 +56,22 @@ public class ResourceMonitor
         }
         float Share(Func<TileStock, float> now, Func<TileStock, float> full)
         {
-            float f = stocks.Sum(full);
-            return f <= 0f ? 100f : 100f * stocks.Sum(now) / f;
+            // Cleared land no longer counts as forest.
+            var counted = stocks.Where(st => st.Forest != Forestry.Cleared).ToList();
+            float f = counted.Sum(full);
+            return f <= 0f ? 100f : 100f * counted.Sum(now) / f;
         }
         int spent = stocks.Count(st => st.OreFull > 0f && st.Ore <= 0f);
+        int Forest(Forestry f) => stocks.Count(st => st.WoodFull > 0f && st.Forest == f);
         string reasons = string.Join(" ", Reasons.Select(r => $"{why[r],3}"));
         return $"{label,-12} | {people,7} | {towns,5} | {reasons} | {hungry,6} | {woodIn,6} {wood,8} | {oreIn,5} {ore,8} | {cutters,7} {miners,6} | "
-               + $"{Share(st => st.Wood, st => st.WoodFull),5:0}% {Share(st => st.Ore, st => st.OreFull),4:0}% {spent,5} {Share(st => st.Game, st => st.GameFull),4:0}% {Share(st => st.Fish, st => st.FishFull),4:0}%\n";
+               + $"{Share(st => st.Wood, st => st.WoodFull),5:0}% {Share(st => st.Ore, st => st.OreFull),4:0}% {spent,5} {Share(st => st.Game, st => st.GameFull),4:0}% {Share(st => st.Fish, st => st.FishFull),4:0}% | "
+               + $"{Forest(Forestry.WorkedHard),4} {Forest(Forestry.Clearing),5} {Forest(Forestry.Cleared),7}\n";
     }
 
     private static string Header(string first) =>
         $"{first,-12} | people | towns | {string.Join(" ", Reasons.Select(r => r.Substring(0, 3)))} | hungry | wood/day  stored | ore/day stored | cutters miners | "
-        + "left: wood   ore spent  game  fish\n";
+        + "left: wood   ore spent  game  fish | hard clear cleared\n";
 
     [Fact]
     public void Monitor_Resources()

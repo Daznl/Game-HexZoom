@@ -1,0 +1,150 @@
+# Resources that run out and grow back (plan)
+
+**Status:** planned 2026-10-12, branch `resources` (on `workers-in-place`). Nothing built yet.
+
+## Owner's brief
+
+"I would like less settlements, those are all quite high. But maybe this is a resourcing issue.
+Logging requires regrowth and ore can become depleted. Food needs time to grow back. Farms have
+cycles but still require the non-food stages to be processed. Realistically change the way
+resources work, just like in real life."
+
+The owner's answers (2026-10-12):
+
+- **Wood:** forests regrow slowly (decades); a tile cut bare becomes cleared land that can be farmed.
+- **Ore and rare stones:** finite; mining technologies reach deeper into what is left.
+- **Farming:** all four: sow, grow and harvest; grain must be processed before it is food; soil
+  tires (fallow and rotation); game and fish thin out and come back.
+- **Fewer settlements:** spent camps empty out; found only under real need; measure first, then
+  tune. A settlement that runs out can be abandoned and become a ruin, and clicking it says so
+  ("Ruins of Ashford: founded Y75 for ore; abandoned Y140, its ore seam worked out").
+
+## How it works today
+
+- Every worked tile gives the same yield every day, forever (`JobManager` makes the jobs, with
+  fixed `ResourcesGathered`; `ResourceManager.Day` adds them up). Forests never thin, seams never
+  run out, game and fish never get scarce.
+- Food comes in daily, times the season (spring 1.0, summer 1.3, autumn 1.6, winter 0.2) and the
+  year's harvest roll. Nothing needs processing.
+- A settlement stores a winter's food to begin with (0.25 years of need, up to about 0.7 with
+  technology); more rots at half a month (`FOOD.md`).
+- The map gives every resource tile a richness 0-100 (`Block.resourcesAmount`, from the
+  generator's `[x, y, amount]` lists); the simulation ignores it. Aethelgard: 22,951 wood tiles,
+  1,922 main ore, 4,450 bonus ore, 3,178 rare stone, 7,186 game.
+- Foundings (Aethelgard, seed 1, Y150): about half for farmland, then overcrowding, ore, wood and
+  rare stones. **Depletion alone could raise the count**: a race whose mine is spent founds
+  another mining camp. Hence phase 7.
+
+Everything below needs no change to the map generator or `DATA_CONTRACT.md`: the richness is the
+starting reserve, and all changes after that live in the simulation.
+
+## The plan
+
+### Phase 0: measure (no behaviour change)
+
+`ResourceMonitor` (diagnostic): per race per decade, settlements, foundings by reason, wood and
+ore income and stock, and (once built) tiles cut bare, seams spent, stocks of game and fish,
+fields resting, settlements abandoned. Baseline: Aethelgard seeds 1-5 and the bundled world
+seed 1 at Y150, from `workers-in-place`.
+
+### Phase 1: tiles remember (no behaviour change)
+
+Each worked tile (`JobManager.WorkedTile`) keeps its state: the standing wood, the ore or stone
+left, the game or fish, the soil's strength. Starting values from the map's richness. What is
+gathered each day is taken from the tile; once a month each worked tile regrows and its jobs'
+yields are set from its state. Only worked tiles are tracked and only monthly, so the daily
+simulation stays as it is (one subtraction per job a day). Runs byte-identical while every
+effect is off. Shown in the tile inspector ("Forest: 340 of 800 wood; regrowing").
+
+### Phase 2: forests
+
+- A forest tile holds `richness x WoodPerPoint` wood (about 8 years of one woodcutter at today's
+  yields for a richness-50 tile; tuned in phase 0's numbers). Cutting takes it down; a tile left
+  alone regrows along an S-curve, back to full in about 50 years (`tree_planting` faster).
+- A woodcutter's yield falls as the stand thins (less to cut within reach).
+- **Cut bare** (under a tenth of full): the tile is cleared land. It farms like open ground of its
+  terrain (forests now farm at forest fertility) and is walked like open ground; it is drawn
+  without trees (the map tile's `hasWood` goes off, `GameManager` redraws it). A cleared tile
+  left unworked for years grows back to forest (scrub first).
+- Settlements look for wood further out as the near forest goes (the existing wood shortage and
+  founding for wood).
+
+### Phase 3: ore and rare stones
+
+- A seam holds `richness x OrePerPoint` (rare stones `x LuxuryPerPoint`). Without mining
+  technology a race reaches the surface share only; `mining`, `bronze_working`, `iron_working`
+  and `steel` each reach deeper (for example 30 %, 50 %, 70 %, 85 %, 100 %).
+- Yield holds until the reachable ore is nearly gone, then falls; spent, the jobs close and the
+  tile shows a worked-out mine. A new technology reopens what is newly in reach.
+- The existing ore shortage then sends scouts and founds mining camps elsewhere (and phase 7
+  empties the old ones).
+
+### Phase 4: game and fish
+
+- Each game tile and fishing water has a stock (game from the map's richness; fish by water:
+  sea, lake, river). Hunting and fishing take from it; it regrows by births, fastest when about
+  half full (a logistic curve), so light hunting is sustainable and heavy hunting empties it for
+  years.
+- Yield follows the stock. Fish stocks are large (the sea is big); a lake or a shore worked by
+  a big town thins. `selective_breeding` does nothing here (that is herds).
+
+### Phase 5: the farming year
+
+- **Sow, grow, harvest.** Spring: farmers plough and sow (work, no food). Summer: they tend the
+  crop, which grows in the fields (a standing crop per settlement). Autumn: the harvest brings
+  it in, times the year's harvest roll and drought or blight. Winter: no field work (see
+  processing). Gathering (game, fish) and herds stay through the year, by season.
+- **The store must last to the next harvest.** Today's storage (0.25-0.7 years) was built for
+  food that arrives daily; grain in a barn keeps far better. So a settlement keeps **grain**
+  (raw, keeps at about 1 % a month, stored up to a year and a half of need with granaries) and
+  **food** (ready to eat, today's store and spoilage).
+- **Processing.** Grain is threshed and milled into food: farmers do it over the winter (and
+  through the year as it is needed), millers and `mills` do it faster (a miller grinds for many).
+  Food comes out of grain only as fast as the work allows, so a settlement with grain and nobody
+  to process it goes hungry. Game, fish and slaughtered stock are fresh food: they rot fast
+  unless dried or smoked (`food_drying`, smokers), which turns them into food that keeps.
+- Births and moving already follow the food outlook; with a yearly harvest it is the harvest
+  against a year's need.
+- **Risk:** the biggest change to how races grow. Built behind one switch and measured on its
+  own before the next phase.
+
+### Phase 6: tired soil
+
+- Each field's strength falls a little each year it is cropped and recovers when it rests.
+  Without technology, a field worked every year falls towards half; resting a year in two or
+  three keeps it near full. `plough` raises yields but tires the soil faster; `crop_rotation`
+  (three fields) and manure from herds (`husbandry`, herds on the land) slow the fall.
+- Settlements rest their weakest fields when they have land to spare (a share of fields fallow
+  each year), and work everything when short of food (and pay for it later).
+
+### Phase 7: settlements empty out and found less
+
+- **Spent camps empty out.** A settlement whose reason is gone (its seam spent, its forest cut,
+  its land worn out and not enough work left) loses households to its sisters through the
+  existing moving (`Settlements.Migrate`: people with no work move to where there is work).
+  When nobody lives there it is **abandoned**: it leaves the race's settlements, its buildings
+  stand empty, and its tile shows **ruins**. The tile inspector: "Ruins of Ashford (Elsie):
+  founded Y75 for ore; abandoned Y140, its ore seam worked out; at most 140 people (Y110)". The
+  event log and the timeline record it. A ruin can be resettled later (a founding on it starts
+  with its walls).
+- **Found only under real need.** Founding for farmland today fires when 85 % of the open food
+  jobs are taken or the best free field is poor (`ExplorationManager.FoodLandTaken`). Raise the
+  bar (for example 95 %, and only while the settlement's food outlook is short), then measure.
+- **Measure, then tune.** After phases 2-6, compare settlements per race at Y150 with phase 0's
+  baseline, and tune the founding thresholds with the owner.
+
+## Order and measuring
+
+Each phase on its own commit, tests passing, measured against the one before on Aethelgard
+seeds 1-5 and the bundled seed 1 (people, settlements and foundings by reason, hunger, wood and
+ore stocks). Phase 1 runs byte-identical. Phases 5 and 7 are the big ones for growth; the
+others mostly change where races work and why they found.
+
+Speed: tile state is kept only for worked tiles and updated monthly; the daily cost is one
+subtraction per job. Check with `SpeedProbe` after phases 1 and 5.
+
+## Questions for later
+
+- How long forests take to regrow (50 years proposed) and how many years a seam lasts.
+- Whether ruins can be resettled by other races (proposed: yes, any race).
+- Map pictures for cleared land, worked-out mines and ruins (the map art has none yet).

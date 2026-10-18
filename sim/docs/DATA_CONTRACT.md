@@ -98,8 +98,8 @@ enclosed, ≥ 150 tiles and has deep water; anything else is a Lake. See
 }
 ```
 A tile is in at most one feature of each type. Canyon blocks are the canyon floor (Sand) and
-the open tile at each mouth; Valley blocks are the tiles a river cut down (hill or higher made
-one or two levels lower, never below land height). See `map-generator/docs/JSON_FORMAT.md`.
+the open tile at each mouth; Valley blocks are the tiles a river cut down (one or two levels
+lower, never below lowland). See `map-generator/docs/JSON_FORMAT.md`.
 
 #### Territory
 ```jsonc

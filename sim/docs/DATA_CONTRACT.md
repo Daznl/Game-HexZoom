@@ -16,26 +16,26 @@ This document defines the formal boundary and data interchange contract between 
    - Race Progression core simulation is written in **C# .NET 8** (`Core/`, `Races/`).
 
 3. **Data Contract as the Single Source of Truth:**
-   - The two subsystems communicate solely via the **`godot-2d-map` (version 3)** data contract.
+   - The two subsystems communicate solely via the **`godot-2d-map` (version 4)** data contract.
    - Any modifications made to `map-generator` (algorithms, generation speed, noise, biomes, island generation, UI) **will not break** `race-progression` as long as the generated output conforms to this schema.
 
 ---
 
-## 2. JSON Schema: `godot-2d-map` (Version 3)
+## 2. JSON Schema: `godot-2d-map` (Version 4)
 
 Output format serialized by `map-generator/generator/serializer.gd` and deserialized by `race-progression/Core/Json.cs`:
 
 ```jsonc
 {
   "format": "godot-2d-map",
-  "version": 3,                         // 2 added waterBodies (optional when reading; version-1 files have none); 3 added Snow
+  "version": 4,                         // 2 added waterBodies (optional when reading; version-1 files have none); 3 added Snow; 4 added snow (cover)
   "mapName": "Galathia",
   "worldSize": 100,
   "seed": 42,
   "blockTypeNames": [
     "Nothing", "Water", "Shallowwater", "Deepwater", "Land", "Mountain",
     "Highland", "Hill", "Peak", "Sand", "Lowland", "DryLand", "Swamp", "Swamplowland", "Snow"
-  ],                                    // Snow (14, version 3): high snow round the peaks of Mountain-biome territories
+  ],                                    // Snow (14, version 3): snow-covered mountain round the peaks of Mountain-biome territories
   "blockTypes": [ [3, 3, ...], ... ],   // blockTypes[x][y] = index into blockTypeNames (x: 0..worldSize-1, y: 0..worldSize-1)
   "territories": [ Territory, ... ],
   "ocean": Area,
@@ -43,6 +43,7 @@ Output format serialized by `map-generator/generator/serializer.gd` and deserial
   "riverBlocks": [ RiverBlock, ... ],   // Sparse list of river tiles
   "forests": [],                        // Optional generic areas
   "waterBodies": [ WaterBody, ... ],    // Every body of water and its type (version 2+)
+  "snow": [[x, y], ...],                // Snow cover (version 4+, optional when reading): Land, Hill or Highland tiles under snow; they keep their type
   "resources": ResourceList             // All resources distributed across the world
 }
 ```

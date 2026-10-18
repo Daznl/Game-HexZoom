@@ -26,6 +26,17 @@ public static class MapData
         public bool isRiver { get; set; }
         // Snow lies on this land, hill or highland (contract version 4); the ground keeps its type.
         public bool isSnowCovered { get; set; }
+        // Map features on this tile (contract version 5), at most one of each type; null when none.
+        public List<MapFeature> features;
+
+        /// <summary>The feature of this type on this tile (MapFeature.Canyon, ...), or null.</summary>
+        public MapFeature Feature(string type)
+        {
+            if (features == null) return null;
+            foreach (var f in features)
+                if (f.type == type) return f;
+            return null;
+        }
 
         public RiverBlockData river;
         public bool isLake { get; set; }
@@ -244,6 +255,22 @@ public static class MapData
         public List<GenericCoordinate> blocks = new List<GenericCoordinate>();
     }
 
+    /// <summary>A named landform (canyon, ...) over the terrain (contract version 5).
+    /// Its blocks are every tile it covers.</summary>
+    public class MapFeature
+    {
+        public const string Canyon = "Canyon";
+
+        public int id;
+        public string type = "";
+        public string name = "";
+        public int territory = -1;
+        public int x;
+        public int y;
+        public List<GenericCoordinate> blocks = new List<GenericCoordinate>();
+        public List<GenericLocation> keyLocations = new List<GenericLocation>();
+    }
+
     public class World
     {
         public string mapName;
@@ -261,6 +288,8 @@ public static class MapData
         public List<WaterBody> waterBodies = new List<WaterBody>();
         // Snow cover per tile (version 4); null for older maps.
         public bool[,] snowCover;
+        // Named landforms (version 5); empty for older maps. features[i].id == i.
+        public List<MapFeature> features = new List<MapFeature>();
 
         /// <summary>The water body containing tile (x, y), or null.</summary>
         public WaterBody FindWaterBody(int x, int y)

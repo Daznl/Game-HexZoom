@@ -554,6 +554,26 @@ public class Json
             }
         }
 
+        // features (version 5+): named landforms, each with every tile it covers
+        world.features = new List<MapData.MapFeature>();
+        if (root["features"] is JArray features)
+        {
+            foreach (var fToken in features)
+            {
+                world.features.Add(new MapData.MapFeature
+                {
+                    id = world.features.Count,
+                    type = fToken["type"]?.ToString() ?? "",
+                    name = fToken["name"]?.ToString() ?? "",
+                    territory = fToken["territory"]?.Value<int>() ?? -1,
+                    x = fToken["x"]?.Value<int>() ?? 0,
+                    y = fToken["y"]?.Value<int>() ?? 0,
+                    blocks = ParseCoordinateList(fToken["blocks"] as JArray),
+                    keyLocations = ParseLocationList(fToken["keyLocations"] as JArray),
+                });
+            }
+        }
+
         // waterBodies (version 2+): every body of water and its type
         world.waterBodies = new List<MapData.WaterBody>();
         if (root["waterBodies"] is JArray waterBodies)

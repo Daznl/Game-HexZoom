@@ -49,6 +49,20 @@ public class BlockArrayCreator
             }
         }
 
+        // Name every tile of a map feature
+        if (world.features != null)
+        {
+            foreach (var feature in world.features)
+            {
+                foreach (var c in feature.blocks)
+                {
+                    if (c.x < 0 || c.x >= mapSize || c.y < 0 || c.y >= mapSize) continue;
+                    var block = loadedMapBlocks[c.x, c.y];
+                    (block.features ??= new List<MapFeature>()).Add(feature);
+                }
+            }
+        }
+
         // Assign territories and resources to blocks
         AssignTerritoriesToBlocks(world);
         AssignResourcesToBlocks(world);

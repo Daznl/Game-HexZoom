@@ -256,6 +256,24 @@ public class WorldImportTests
     }
 
     [Fact]
+    public void ParseWorldJson_NamesFeatureTiles()
+    {
+        World world = Json.ParseWorldJson(@"{""format"": ""godot-2d-map"", ""version"": 5, ""worldSize"": 3,
+            ""blockTypes"": [[11, 11, 11], [9, 9, 9], [11, 11, 11]], ""territories"": [], ""ocean"": {""blocks"": []},
+            ""rivers"": [], ""riverBlocks"": [], ""resources"": {},
+            ""features"": [{""id"": 0, ""type"": ""Canyon"", ""name"": ""Redwall Canyon"", ""territory"": 0,
+                ""x"": 1, ""y"": 1, ""blocks"": [[1, 0], [1, 1], [1, 2]], ""keyLocations"": []}]}");
+        Assert.Single(world.features);
+        Block[,] blocks = new BlockArrayCreator().CreateBlockArray(world);
+
+        // The canyon floor tiles know their canyon; the walls beside them are in no feature.
+        Assert.Equal("Redwall Canyon", blocks[1, 1].Feature(MapFeature.Canyon)?.name);
+        Assert.Equal(3, blocks[1, 2].Feature(MapFeature.Canyon).blocks.Count);
+        Assert.Null(blocks[0, 1].Feature(MapFeature.Canyon));
+        Assert.Null(blocks[0, 1].features);
+    }
+
+    [Fact]
     public void Maps_without_snow_have_no_snow_cover()
     {
         World world = Json.ParseWorldJson(@"{""format"": ""godot-2d-map"", ""version"": 3, ""worldSize"": 2,

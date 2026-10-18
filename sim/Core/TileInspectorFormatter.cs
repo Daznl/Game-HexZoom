@@ -39,6 +39,11 @@ public static class TileInspectorFormatter
         sb.AppendLine($"[b]Elevation Tier:[/b] {GetElevationTier(block.blockType)}");
 
         var geoFeatures = new List<string>();
+        if (block.features != null)
+        {
+            foreach (var feature in block.features)
+                geoFeatures.Add($"{feature.type}: [color=#d19a66]{feature.name}[/color] ({feature.blocks.Count} tiles)");
+        }
         var waterBody = world.FindWaterBody(x, y);
         if (waterBody != null)
         {

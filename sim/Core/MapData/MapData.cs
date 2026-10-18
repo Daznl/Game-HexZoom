@@ -261,6 +261,7 @@ public static class MapData
     {
         public const string Canyon = "Canyon";
         public const string Valley = "Valley";
+        public const string Gorge = "Gorge";
 
         public int id;
         public string type = "";

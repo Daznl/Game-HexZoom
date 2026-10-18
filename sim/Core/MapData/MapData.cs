@@ -260,6 +260,7 @@ public static class MapData
     public class MapFeature
     {
         public const string Canyon = "Canyon";
+        public const string Valley = "Valley";
 
         public int id;
         public string type = "";

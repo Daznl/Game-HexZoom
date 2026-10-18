@@ -89,7 +89,7 @@ enclosed, ≥ 150 tiles and has deep water; anything else is a Lake. See
 ```jsonc
 {
   "id": 0,                       // index in features
-  "type": "Canyon",              // "Canyon" (more to come: `map-generator/docs/MAP_FEATURES_PLAN.md`)
+  "type": "Canyon",              // "Canyon" | "Valley" (more to come: `map-generator/docs/MAP_FEATURES_PLAN.md`)
   "name": "Redwall Canyon",      // unique on the map
   "territory": 3,                // territory holding most of its tiles
   "x": 41, "y": 17,              // label point, one of its tiles
@@ -98,7 +98,8 @@ enclosed, ≥ 150 tiles and has deep water; anything else is a Lake. See
 }
 ```
 A tile is in at most one feature of each type. Canyon blocks are the canyon floor (Sand) and
-the open tile at each mouth. See `map-generator/docs/JSON_FORMAT.md`.
+the open tile at each mouth; Valley blocks are the tiles a river cut down (hill or higher made
+one or two levels lower, never below land height). See `map-generator/docs/JSON_FORMAT.md`.
 
 #### Territory
 ```jsonc

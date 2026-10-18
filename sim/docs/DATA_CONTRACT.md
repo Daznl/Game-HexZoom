@@ -16,19 +16,19 @@ This document defines the formal boundary and data interchange contract between 
    - Race Progression core simulation is written in **C# .NET 8** (`Core/`, `Races/`).
 
 3. **Data Contract as the Single Source of Truth:**
-   - The two subsystems communicate solely via the **`godot-2d-map` (version 4)** data contract.
+   - The two subsystems communicate solely via the **`godot-2d-map` (version 5)** data contract.
    - Any modifications made to `map-generator` (algorithms, generation speed, noise, biomes, island generation, UI) **will not break** `race-progression` as long as the generated output conforms to this schema.
 
 ---
 
-## 2. JSON Schema: `godot-2d-map` (Version 4)
+## 2. JSON Schema: `godot-2d-map` (Version 5)
 
 Output format serialized by `map-generator/generator/serializer.gd` and deserialized by `race-progression/Core/Json.cs`:
 
 ```jsonc
 {
   "format": "godot-2d-map",
-  "version": 4,                         // 2 added waterBodies (optional when reading; version-1 files have none); 3 added Snow; 4 added snow (cover)
+  "version": 5,                         // 2 added waterBodies (optional when reading; version-1 files have none); 3 added Snow; 4 added snow (cover); 5 added features
   "mapName": "Galathia",
   "worldSize": 100,
   "seed": 42,
@@ -44,6 +44,7 @@ Output format serialized by `map-generator/generator/serializer.gd` and deserial
   "forests": [],                        // Optional generic areas
   "waterBodies": [ WaterBody, ... ],    // Every body of water and its type (version 2+)
   "snow": [[x, y], ...],                // Snow cover (version 4+, optional when reading): Land, Hill or Highland tiles under snow; they keep their type
+  "features": [ Feature, ... ],         // Named landforms (version 5+, optional when reading): canyons, ...
   "resources": ResourceList             // All resources distributed across the world
 }
 ```
@@ -84,6 +85,21 @@ Type rules (in order): Ocean touches the map edge; Pond is enclosed and ≤ 8 ti
 enclosed, ≤ 40 tiles, has no deep water and is ≤ 2 land tiles from the ocean; Inland Sea is
 enclosed, ≥ 150 tiles and has deep water; anything else is a Lake. See
 `map-generator/docs/JSON_FORMAT.md`.
+#### Feature (version 5+)
+```jsonc
+{
+  "id": 0,                       // index in features
+  "type": "Canyon",              // "Canyon" (more to come: `map-generator/docs/MAP_FEATURES_PLAN.md`)
+  "name": "Redwall Canyon",      // unique on the map
+  "territory": 3,                // territory holding most of its tiles
+  "x": 41, "y": 17,              // label point, one of its tiles
+  "blocks": [[41, 17], ...],     // every tile of the feature (a tile's feature name comes from here)
+  "keyLocations": []             // named points in it
+}
+```
+A tile is in at most one feature of each type. Canyon blocks are the canyon floor (Sand) and
+the open tile at each mouth. See `map-generator/docs/JSON_FORMAT.md`.
+
 #### Territory
 ```jsonc
 {

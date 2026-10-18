@@ -21,6 +21,10 @@ public static class Terrain
     // Land on a river is a little richer (flood plains).
     public const float RiverBonus = 0.15f;
 
+    // Snow-covered land, hill or highland gives this share of what it would bare: a short,
+    // cold growing season.
+    public const float SnowCoverFertility = 0.5f;
+
     // A race's liking for a terrain (RacePreference, 5-100) lifts its fertility to at least this.
     public const float HomeFertility = 1f;      // liking 20 or more: its home terrain
     public const float LikedFertility = 0.85f;  // 10 or more
@@ -47,6 +51,7 @@ public static class Terrain
         else if (liking >= 10) fertility = Math.Max(fertility, LikedFertility);
         else if (liking >= 5) fertility = Math.Max(fertility, FamiliarFertility);
         if (block.isRiver) fertility += RiverBonus;
+        if (block.isSnowCovered) fertility *= SnowCoverFertility;
         return fertility;
     }
 }

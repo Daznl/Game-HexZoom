@@ -542,6 +542,18 @@ public class Json
         world.forests = ParseAreaList(root["forests"] as JArray);
         world.forestBlocks = new List<GenericCoordinate>();
 
+        // snow (version 4+): tiles of land, hill or highland under snow cover
+        if (root["snow"] is JArray snow)
+        {
+            world.snowCover = new bool[worldSize, worldSize];
+            foreach (var p in snow)
+            {
+                int x = p[0]?.Value<int>() ?? -1;
+                int y = p[1]?.Value<int>() ?? -1;
+                if (x >= 0 && x < worldSize && y >= 0 && y < worldSize) world.snowCover[x, y] = true;
+            }
+        }
+
         // waterBodies (version 2+): every body of water and its type
         world.waterBodies = new List<MapData.WaterBody>();
         if (root["waterBodies"] is JArray waterBodies)

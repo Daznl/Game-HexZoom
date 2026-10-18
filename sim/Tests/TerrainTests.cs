@@ -43,6 +43,27 @@ public class TerrainTests
     }
 
     [Fact]
+    public void Snow_cover_keeps_the_ground_but_halves_its_food_and_slows_travellers()
+    {
+        Block bareHill = Tile(Blocktype.Hill);
+        Block snowyHill = new Block { blockType = Blocktype.Hill, isSnowCovered = true };
+        Block snowyLand = new Block { blockType = Blocktype.Land, isSnowCovered = true };
+
+        Assert.Equal(Terrain.Fertility(Pref.Land, bareHill) * Terrain.SnowCoverFertility, Terrain.Fertility(Pref.Land, snowyHill), 3);
+        Assert.Equal(0.5f, Terrain.Fertility(Pref.Land, snowyLand), 3);
+        // Mountain folk farm snowy hills better than other races, but still worse than bare ones.
+        Assert.True(Terrain.Fertility(Pref.Mountain, snowyHill) < Terrain.Fertility(Pref.Mountain, bareHill));
+
+        // Slower and more dangerous than the bare ground, never worse than a mountain.
+        Assert.Equal(3f, ExpeditionManager.TerrainSlowness(snowyHill));
+        Assert.Equal(1.5f, ExpeditionManager.TerrainSlowness(snowyLand));
+        Assert.True(ExpeditionManager.TerrainDanger(snowyLand) > ExpeditionManager.TerrainDanger(Tile(Blocktype.Land)));
+        Assert.True(ExpeditionManager.TerrainDanger(snowyHill) <= ExpeditionManager.TerrainDanger(Tile(Blocktype.Mountain)));
+        Assert.True(ExpeditionManager.IsHigh(snowyHill));
+        Assert.False(ExpeditionManager.IsHigh(snowyLand));
+    }
+
+    [Fact]
     public void Mountain_fields_feed_a_plains_race_less_and_its_sites_are_worth_less()
     {
         var previous = Debug.Sink;

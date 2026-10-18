@@ -222,6 +222,50 @@ public class WorldImportTests
     }
 
     [Fact]
+    public void ParseWorldJson_ReadsSnowCover()
+    {
+        string godotMapJson = @"{
+            ""format"": ""godot-2d-map"",
+            ""version"": 4,
+            ""mapName"": ""Frostholm"",
+            ""worldSize"": 3,
+            ""blockTypes"": [
+                [3, 3, 3],
+                [3, 7, 4],
+                [3, 6, 3]
+            ],
+            ""territories"": [],
+            ""ocean"": {""name"": ""Ocean"", ""x"": 0, ""y"": 0, ""number"": -1, ""blocks"": [], ""keyLocations"": []},
+            ""rivers"": [],
+            ""riverBlocks"": [],
+            ""forests"": [],
+            ""snow"": [[1, 1], [2, 1]],
+            ""resources"": {}
+        }";
+
+        World world = Json.ParseWorldJson(godotMapJson);
+        Block[,] blocks = new BlockArrayCreator().CreateBlockArray(world);
+
+        // Snow lies on the hill and the highland, which keep their type; the land beside them is bare.
+        Assert.True(blocks[1, 1].isSnowCovered);
+        Assert.Equal(Blocktype.Hill, blocks[1, 1].blockType);
+        Assert.True(blocks[2, 1].isSnowCovered);
+        Assert.Equal(Blocktype.Highland, blocks[2, 1].blockType);
+        Assert.False(blocks[1, 2].isSnowCovered);
+        Assert.False(blocks[0, 0].isSnowCovered);
+    }
+
+    [Fact]
+    public void Maps_without_snow_have_no_snow_cover()
+    {
+        World world = Json.ParseWorldJson(@"{""format"": ""godot-2d-map"", ""version"": 3, ""worldSize"": 2,
+            ""blockTypes"": [[4, 4], [4, 4]], ""territories"": [], ""ocean"": {""blocks"": []}, ""rivers"": [], ""riverBlocks"": [], ""resources"": {}}");
+        Assert.Null(world.snowCover);
+        Block[,] blocks = new BlockArrayCreator().CreateBlockArray(world);
+        Assert.False(blocks[1, 1].isSnowCovered);
+    }
+
+    [Fact]
     public void LoadMap_BuildsBlocksFromGodot2DMap()
     {
         string godotMapJson = @"{

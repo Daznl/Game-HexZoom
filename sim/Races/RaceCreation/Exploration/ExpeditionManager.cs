@@ -144,6 +144,10 @@ public class ExpeditionManager
         block != null && (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland
                           || block.blockType == Blocktype.Mountain || block.blockType == Blocktype.Peak || block.blockType == Blocktype.Snow);
 
+    // Snow cover on land, hill or highland makes it this much slower and more dangerous, never
+    // worse than a mountain.
+    public const float SnowCoverHardship = 1.5f;
+
     // How much slower than open land a tile is to cross.
     public static float TerrainSlowness(Block block)
     {
@@ -151,9 +155,13 @@ public class ExpeditionManager
         switch (block.blockType)
         {
             case Blocktype.Mountain: case Blocktype.Peak: case Blocktype.Snow: return 3f;
-            case Blocktype.Hill: case Blocktype.Highland: case Blocktype.Swamp: case Blocktype.Swamplowland: return 2f;
         }
-        return block.hasWood || block.hasBonusWood ? 1.5f : 1f;
+        float slowness = block.blockType switch
+        {
+            Blocktype.Hill or Blocktype.Highland or Blocktype.Swamp or Blocktype.Swamplowland => 2f,
+            _ => block.hasWood || block.hasBonusWood ? 1.5f : 1f,
+        };
+        return block.isSnowCovered ? Math.Min(3f, slowness * SnowCoverHardship) : slowness;
     }
 
     // How much more dangerous than open land a tile is.
@@ -165,7 +173,8 @@ public class ExpeditionManager
             case Blocktype.Mountain: case Blocktype.Peak: case Blocktype.Snow: return 3f;
             case Blocktype.Swamp: case Blocktype.Swamplowland: case Blocktype.DryLand: case Blocktype.Sand: return 2f;
         }
-        return IsWater(block) ? 1.5f : 1f;
+        if (IsWater(block)) return 1.5f;
+        return block.isSnowCovered ? SnowCoverHardship : 1f;
     }
 
     // Whether the race's scouts can cross the tile: land always; lakes and coastal water with

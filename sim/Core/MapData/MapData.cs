@@ -24,6 +24,8 @@ public static class MapData
         public bool isOcean { get; set; }
         public int ocean { get; set; }
         public bool isRiver { get; set; }
+        // Snow lies on this land, hill or highland (contract version 4); the ground keeps its type.
+        public bool isSnowCovered { get; set; }
 
         public RiverBlockData river;
         public bool isLake { get; set; }
@@ -257,6 +259,8 @@ public static class MapData
         public ResourceList worldResources;
         // Every body of water and its type; empty for maps older than godot-2d-map version 2.
         public List<WaterBody> waterBodies = new List<WaterBody>();
+        // Snow cover per tile (version 4); null for older maps.
+        public bool[,] snowCover;
 
         /// <summary>The water body containing tile (x, y), or null.</summary>
         public WaterBody FindWaterBody(int x, int y)

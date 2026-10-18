@@ -30,7 +30,8 @@ public class BlockArrayCreator
                     isOcean = false,
                     ocean = -1,
                     isRiver = isBlockRiver,
-                    river = riverData
+                    river = riverData,
+                    isSnowCovered = world.snowCover != null && world.snowCover[i, j]
                 };
             }
         }

@@ -35,7 +35,7 @@ public static class TileInspectorFormatter
 
         // 1. Terrain & Elevation
         sb.AppendLine("[b][color=#61afef]═══ TERRAIN & GEOGRAPHY ═══[/color][/b]");
-        sb.AppendLine($"[b]Block Type:[/b] {FormatBlockTypeName(block.blockType)}");
+        sb.AppendLine($"[b]Block Type:[/b] {FormatBlockTypeName(block.blockType)}{(block.isSnowCovered ? " [color=#e0f2fe](under snow)[/color]" : "")}");
         sb.AppendLine($"[b]Elevation Tier:[/b] {GetElevationTier(block.blockType)}");
 
         var geoFeatures = new List<string>();

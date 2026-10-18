@@ -7,6 +7,18 @@ using static MapData;
 public class MapArtTests
 {
     [Fact]
+    public void SnowLayerCoversSnowAndSnowCoveredGround()
+    {
+        Assert.True(TerrainLayering.OnSnowLayer(Blocktype.Snow, false));
+        Assert.True(TerrainLayering.OnSnowLayer(Blocktype.Peak, false));
+        Assert.True(TerrainLayering.OnSnowLayer(Blocktype.Hill, true));
+        Assert.False(TerrainLayering.OnSnowLayer(Blocktype.Hill, false));
+        Assert.False(TerrainLayering.OnSnowLayer(Blocktype.Water, true));
+        Assert.Equal(15, TerrainLayering.CornerCode(true, true, true, true));
+        Assert.Equal(9, TerrainLayering.CornerCode(true, false, false, true));
+    }
+
+    [Fact]
     public void LandDrawsItsChainButNotOtherBranches()
     {
         Assert.True(TerrainLayering.OnChain(Blocktype.Land, Blocktype.Land));

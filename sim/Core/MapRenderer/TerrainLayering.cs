@@ -51,7 +51,15 @@ public static class TerrainLayering
     // The tile of a layer whose corners are these cells: NW*8 + NE*4 + SW*2 + SE*1 (1 = on).
     // 0 means nothing to draw, 15 the layer's full tile.
     public static int CornerCode(Blocktype layer, Blocktype nw, Blocktype ne, Blocktype sw, Blocktype se) =>
-        (OnChain(nw, layer) ? 8 : 0) + (OnChain(ne, layer) ? 4 : 0) + (OnChain(sw, layer) ? 2 : 0) + (OnChain(se, layer) ? 1 : 0);
+        CornerCode(OnChain(nw, layer), OnChain(ne, layer), OnChain(sw, layer), OnChain(se, layer));
+
+    public static int CornerCode(bool nw, bool ne, bool sw, bool se) =>
+        (nw ? 8 : 0) + (ne ? 4 : 0) + (sw ? 2 : 0) + (se ? 1 : 0);
+
+    // The Snow layer also lies over snow-covered land, hill and highland (drawn on top of their
+    // own layers, so the ground's edges stay underneath).
+    public static bool OnSnowLayer(Blocktype cell, bool snowCovered) =>
+        OnChain(cell, Blocktype.Snow) || (snowCovered && !IsWater(cell));
 
     // Ids of the territories with the Mountain biome; their mountains and highlands get snowy
     // symbols on the map.

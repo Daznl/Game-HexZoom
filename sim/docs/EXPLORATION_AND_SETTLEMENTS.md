@@ -226,6 +226,11 @@ well as plains, desert races dry land and sand, swamp races both swamps.
 dangerous to cross (x3), high ground, a place to get lost without Trails, no pasture. Mountain folk
 like it as much as mountains (20, so they farm it at 1), highland folk as little as peaks (5).
 
+**Snow cover** (map version 4) lies on land, hills and highland round those peaks; the ground keeps
+its type. It gives half the food the bare ground would (`Terrain.SnowCoverFertility`), and is x1.5
+slower and more dangerous to cross, never worse than a mountain (`ExpeditionManager.SnowCoverHardship`).
+The tile inspector says "(under snow)"; the map draws the snow layer over it.
+
 ## Settlement tiers
 
 A settlement rises when it has the people and the race the technology; it drops a tier after 5

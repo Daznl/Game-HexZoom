@@ -263,6 +263,7 @@ public static class MapData
         public const string Valley = "Valley";
         public const string Gorge = "Gorge";
         public const string MountainPass = "Mountain Pass";
+        public const string SeaCliff = "Sea Cliff";
 
         public int id;
         public string type = "";

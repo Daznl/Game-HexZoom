@@ -89,7 +89,7 @@ enclosed, ≥ 150 tiles and has deep water; anything else is a Lake. See
 ```jsonc
 {
   "id": 0,                       // index in features
-  "type": "Canyon",              // "Canyon" | "Valley" | "Gorge" | "Mountain Pass" (more to come: `map-generator/docs/MAP_FEATURES_PLAN.md`)
+  "type": "Canyon",              // "Canyon" | "Valley" | "Gorge" | "Mountain Pass" | "Sea Cliff" (more to come: `map-generator/docs/MAP_FEATURES_PLAN.md`)
   "name": "Redwall Canyon",      // unique on the map
   "territory": 3,                // territory holding most of its tiles
   "x": 41, "y": 17,              // label point, one of its tiles
@@ -101,7 +101,8 @@ A tile is in at most one feature of each type. Canyon blocks are the canyon floo
 the open tile at each mouth; Valley blocks are the tiles a river cut down (one or two levels
 lower, never below lowland); Gorge blocks are a gorge's floor (two levels below its walls); Mountain Pass blocks are the
 lowest route over the high ground between two territories, its one key location `Crossing` (the
-route's highest tile). See `map-generator/docs/JSON_FORMAT.md`.
+route's highest tile); Sea Cliff blocks are hill-or-higher land tiles on the sea shore (not lakes or
+ponds), one feature per touching run. See `map-generator/docs/JSON_FORMAT.md`.
 
 #### Territory
 ```jsonc

@@ -25,7 +25,7 @@ public static class Program
           path  <from> <to> [--by walk|sail|fly]
           set   <address> key=value ...         keys: biome altitude highlow land name note ("key=" clears one)
           clear <address>                       remove every edit on that hex
-          render --out map.png [--level N] [--size 1200] [--show land|height]    the whole planet, laid out flat
+          render --out map.png [--level N] [--size 1200] [--show land|height|temperature|rain]    the whole planet, laid out flat
           render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
@@ -122,16 +122,28 @@ public static class Program
         for (int level = 1; level <= world.Levels; level++) text.AppendLine($"  Level {level}: {world.Planet.CountAt(level):N0} hexes");
         WorldMap map = world.Map;
         int sim = WorldMap.SimLevel, count = map.Lands[sim].Length;
-        string[] winds = ["east", "north-east", "north-west", "west", "south-west", "south-east"];
         int land = map.Waters[sim].Count(w => w is WaterKind.None or WaterKind.DryLake);
-        text.AppendLine($"  Sea filled to cover {map.WaterShare}% of the rock: {land * 100 / count}% of level {sim} is land. The wind blows mostly {winds[map.Wind]}wards (on level 2's grid).");
+        text.AppendLine($"  Sea filled to cover {map.WaterShare}% of the rock: {land * 100 / count}% of level {sim} is land.");
         int[] heights = map.Heights[sim].Where((h, c) => map.Waters[sim][c] == WaterKind.None).OrderBy(h => h).ToArray();
         if (heights.Length > 0)
             text.AppendLine($"  Land heights: half below {heights[heights.Length / 2]:N0} m, a tenth above {heights[heights.Length * 9 / 10]:N0} m, highest {heights[^1]:N0} m. Deepest sea {map.Heights[sim].Min():N0} m.");
         int[] warm = map.Temperatures[sim].Where((t, c) => map.Waters[sim][c] == WaterKind.Ocean).OrderBy(t => t).ToArray();
         int[] landWarm = map.Temperatures[sim].Where((t, c) => map.Waters[sim][c] == WaterKind.None).OrderBy(t => t).ToArray();
         if (warm.Length > 0 && landWarm.Length > 0)
-            text.AppendLine($"  Sea surface from {warm[0] / 10.0:0.0} C to {warm[^1] / 10.0:0.0} C. On land, a tenth is below {landWarm[landWarm.Length / 10] / 10.0:0.0} C, half below {landWarm[landWarm.Length / 2] / 10.0:0.0} C.");
+        {
+            text.AppendLine($"  Sea surface from {warm[0] / 10.0:0.0} C to {warm[^1] / 10.0:0.0} C, {map.Lands[sim].Where((l, c) => l == Land.IceCap && map.Waters[sim][c] == WaterKind.Ocean).Count() * 100 / warm.Length}% of it frozen over. On land, a tenth is below {landWarm[landWarm.Length / 10] / 10.0:0.0} C, half below {landWarm[landWarm.Length / 2] / 10.0:0.0} C.");
+            text.Append("  By latitude (warmth at sea level; how much is land; rain on land; commonest land):");
+            for (int band = 0; band < 9; band++)
+            {
+                var inside = Enumerable.Range(0, count).Where(c => Math.Abs(map.Latitudes[c]) >= band * 100 && Math.Abs(map.Latitudes[c]) < band * 100 + 100 + (band == 8 ? 1 : 0)).ToArray();
+                var dry = inside.Where(c => map.Waters[sim][c] == WaterKind.None).ToArray();
+                string most = dry.Length == 0 ? "-" : dry.GroupBy(c => map.Lands[sim][c]).OrderByDescending(g => g.Count()).First().Key.ToString();
+                int seaLevel = inside.Length == 0 ? 0 : (int)inside.Average(c => map.Temperatures[sim][c] + 65 * Math.Max(map.Surfaces[sim][c], 0) / 1000);
+                int rain = dry.Length == 0 ? 0 : (int)dry.Average(c => map.Rains[sim][c]);
+                text.Append($"\n    {band * 10,2}-{band * 10 + 10} deg: {seaLevel / 10.0,5:0.0} C, {dry.Length * 100 / Math.Max(1, inside.Length),2}% land, {rain,5:N0} mm, mostly {most}");
+            }
+            text.AppendLine();
+        }
         int rivers = Enumerable.Range(0, count).Count(c => map.Rivers[sim][c] != 0 && map.Waters[sim][c] != WaterKind.Ocean);
         text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins ({map.Waters[sim].Count(w => w == WaterKind.Lake):N0} level {sim} hexes of lake), {rivers:N0} with a river");
         text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
@@ -154,7 +166,7 @@ public static class Program
         if (terrain.HighLow != null) text.Append($", {terrain.HighLow} ground");
         text.AppendLine(")");
         Ground ground = world.GroundAt(at);
-        text.AppendLine(Describe(ground, at.Level, cell, planet));
+        text.AppendLine(Describe(ground, terrain.Land, at.Level, cell, planet));
         if (world.EditAt(at) is { } edit) text.AppendLine($"Edit: {Describe(edit)}");
 
         for (HexAddress? up = at.Parent; up != null; up = up.Parent)
@@ -354,14 +366,14 @@ public static class Program
         int level = Number(options, "level", Math.Max(at?.Level ?? 1, Math.Min(4, world.Levels)), at?.Level ?? 1, world.Levels);
         int size = Number(options, "size", at == null ? 1200 : 900, 64, 4000);
         string show = options.GetValueOrDefault("show", "land");
-        if (show is not ("land" or "height")) throw new UsageException("--show must be land or height.");
-        bool height = show == "height";
-        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size, height));
+        if (show is not ("land" or "height" or "temperature" or "rain"))
+            throw new UsageException("--show must be land, height, temperature or rain.");
+        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size, show));
         else
         {
             double reach = Math.PI / 2 * world.Planet.BallRadius;
             if (options.ContainsKey("radius")) reach = Math.Min(reach, (Number(options, "radius", 1, 0, 200) + 0.6) / Math.Pow(7, (at.Level - 1) / 2.0));
-            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size, height));
+            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size, show));
         }
         return $"Drew level {level} to {Path.GetFullPath(path)}";
     }
@@ -390,11 +402,14 @@ public static class Program
         : Word<T>(text, out var value) ? value
         : throw new UsageException($"'{text}' isn't one of: {string.Join(", ", Enum.GetNames<T>())}");
 
-    private static string Describe(Ground ground, int level, PlanetCell cell, Planet planet)
+    private static string Describe(Ground ground, Land land, int level, PlanetCell cell, Planet planet)
     {
-        var text = new StringBuilder();
+        int latitude = planet.Latitude(cell);
+        var text = new StringBuilder($"Latitude {Math.Abs(latitude) / 10.0:0.0} {(latitude >= 0 ? "N" : "S")}. ");
         text.Append(ground.Water switch
         {
+            WaterKind.Ocean when land == Land.IceCap => $"Frozen sea, {-ground.Height:N0} m deep",
+            WaterKind.Lake when land == Land.IceCap => $"Frozen lake, {ground.Surface - ground.Height:N0} m deep, its surface {ground.Surface:N0} m above the sea",
             WaterKind.Ocean => $"Sea, {-ground.Height:N0} m deep",
             WaterKind.Lake => $"Lake, {ground.Surface - ground.Height:N0} m deep, its surface {ground.Surface:N0} m above the sea",
             WaterKind.DryLake => $"Dry lake bed, {ground.Height:N0} m above the sea",

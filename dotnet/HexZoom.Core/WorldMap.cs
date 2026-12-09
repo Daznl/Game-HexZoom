@@ -64,8 +64,8 @@ namespace HexZoom
         public List<Plate> Plates { get; } = new List<Plate>();
         /// <summary>How much of the planet the sea was filled to cover, as a percentage.</summary>
         public int WaterShare { get; private set; }
-        /// <summary>The direction the wind mostly blows towards, 0 to 5 on the level 2 grid.</summary>
-        public int Wind { get; private set; }
+        /// <summary>Each level 3 hex's latitude, in tenths of a degree (below 0 is south). See Planet.Latitude.</summary>
+        public int[] Latitudes => _latitude3;
         public int OpenLakes { get; private set; }
         public int SaltLakes { get; private set; }
 
@@ -81,6 +81,8 @@ namespace HexZoom
         private readonly int[] _tectonic, _fromEdge; // what a plate edge did to each hex, and how far that edge is
         private readonly bool[] _hotspot;
         // The weather and the water
+        private readonly int[] _latitude2, _latitude3; // tenths of a degree
+        private readonly Hex _period2, _period3; // the way the belts run, on the level 2 and 3 grids
         private readonly int[] _warmth; // tenths of a degree at sea level
         private readonly int[] _rain;
         private readonly bool[] _ocean;
@@ -131,6 +133,10 @@ namespace HexZoom
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
             _warmth = new int[_n];
+            _latitude2 = LatitudesOn(planet, 2);
+            _latitude3 = LatitudesOn(planet, 3);
+            _period2 = planet.Period(2);
+            _period3 = planet.Period(3);
             _rain = new int[_n];
             _ocean = new bool[_n];
             _flow = new long[_n];
@@ -455,18 +461,76 @@ namespace HexZoom
         /// <summary>Tenths of a degree at a height, from the warmth at sea level: 6.5 degrees colder for every kilometre up.</summary>
         private static int Temperature(int warmth, int height) => warmth - 65 * Math.Max(height, 0) / 1000;
 
+        // Every 10 degrees of latitude from the equator to the pole (and once more, so 90 can be looked up):
+        // the average warmth at sea level in tenths of a degree, as on Earth,
+        private static readonly int[] WarmthByLatitude = { 265, 260, 240, 195, 140, 75, 5, -80, -160, -230, -230 };
+        // and how readily the air lets its water fall, per thousand: rising air at the equator and round 60 degrees rains,
+        // sinking air round 30 degrees (the great deserts) and at the poles doesn't.
+        private static readonly int[] LiftByLatitude = { 2600, 1700, 350, 80, 500, 1300, 1200, 800, 450, 350, 350 };
+        private const int SeaIce = -60; // the sea freezes over where it's colder than -6 degrees on average
+
+        private static int[] LatitudesOn(Planet planet, int level)
+        {
+            int[] turns = planet.TurnsOn(level);
+            long count = planet.CountAt(level);
+            var latitudes = new int[turns.Length];
+            for (int n = 0; n < turns.Length; n++) latitudes[n] = Planet.Latitude(turns[n], count);
+            return latitudes;
+        }
+
+        private static int ByLatitude(int[] table, int latitude)
+        {
+            int a = Math.Abs(latitude), i = a / 100;
+            return table[i] + (table[i + 1] - table[i]) * (a % 100) / 100;
+        }
+
         /// <summary>
-        /// Warm and cold regions come from smooth noise (the map has no poles). The wind blows mostly one way, bending a little
-        /// from place to place. Over the sea it picks up water, more where it's warm. Over land it drops some as rain or snow,
-        /// much more where it has to climb, so mountains are wet on the windward side and dry behind. Worked out on level 2.
+        /// How far a wind blowing (east, north) (along the belts and across them, per thousand) goes in each hex direction on
+        /// a grid whose belts run along period. Only the sizes compared with each other matter.
+        /// </summary>
+        private static long[] Along(Hex period, int east, int north)
+        {
+            var along = new long[6];
+            for (int d = 0; d < 6; d++)
+            {
+                Hex step = default(Hex).Neighbor((HexDirection)d);
+                long dot2 = 2L * period.Q * step.Q + 2L * period.R * step.R + (long)period.Q * step.R + (long)period.R * step.Q;
+                long cross = (long)period.Q * step.R - (long)period.R * step.Q; // times sqrt(3)/2
+                along[d] = east * dot2 * 1000 + north * cross * 1732;
+            }
+            return along;
+        }
+
+        /// <summary>
+        /// The sun. Warmth at sea level comes from latitude, with a little noise for ocean currents. The sea evens it out,
+        /// so the middle of a continent is hotter in the tropics and colder near the poles than its coasts.
+        /// The wind blows in belts, as on Earth: trade winds towards the west and the equator in the tropics, westerlies
+        /// towards the east and the pole in the middle latitudes, and easterlies off the poles, bent a little from place to
+        /// place. It picks up water over the sea, more where it's warm, and none off ice. Over land it drops some as rain or
+        /// snow, more where the air rises (the equator, round 60 degrees) and less where it sinks (round 30 degrees, the
+        /// poles), and much more where it has to climb, so mountains are wet on the windward side and dry behind.
+        /// Worked out on level 2.
         /// </summary>
         private void MakeWeather(int[] height)
         {
-            int[] warmth = Noise(WarmthSalt, 2200, 900, 0);
-            for (int c = 0; c < _n; c++) _warmth[c] = 145 + warmth[c] * 2 / 11;
-
             int[] nb2 = Neighbours[2];
             int n2 = _n / 7;
+            var seaShare = new int[n2];
+            for (int x = 0; x < n2; x++)
+            {
+                int wet = 0;
+                for (int p = 0; p < 7; p++) if (height[x * 7 + p] <= 0) wet++;
+                seaShare[x] = wet * 1000 / 7;
+            }
+            for (int i = 0; i < 4; i++) seaShare = Blur(seaShare, nb2);
+            int[] currents = Noise(WarmthSalt, 2200, 900, 0);
+            for (int c = 0; c < _n; c++)
+            {
+                int latitude = _latitude3[c], inland = 1000 - seaShare[c / 7];
+                _warmth[c] = ByLatitude(WarmthByLatitude, latitude) + inland * (30 - Math.Abs(latitude) * 130 / 900) / 1000
+                    + currents[c] / 30;
+            }
+
             var high = new int[n2];
             var heat = new int[n2];
             var sea = new bool[n2];
@@ -484,10 +548,30 @@ namespace HexZoom
                 heat[x] = warm / 7;
                 sea[x] = wet >= 4;
             }
-            Wind = _dice.Below(6);
+
+            // Where the air comes from: each upwind neighbour, weighted by how straight upwind it is. up2 is the most
+            // upwind on level 2 and up3 the same on level 3, whose grid is turned.
             int[] bend = Noise(WindSalt, 1000, 400);
-            var wind = new int[n2];
-            for (int x = 0; x < n2; x++) wind[x] = (Wind + (bend[x] < -60 ? 5 : bend[x] > 60 ? 1 : 0)) % 6;
+            var weights = new long[n2 * 6];
+            var up2 = new int[n2];
+            var up3 = new int[n2];
+            var lift = new int[n2];
+            for (int x = 0; x < n2; x++)
+            {
+                int latitude = _latitude2[x], a = Math.Abs(latitude), pole = latitude >= 0 ? 1 : -1;
+                bool westerly = a >= 300 && a < 600;
+                int east = westerly ? 900 : -900, north = (westerly ? 400 : -400) * pole;
+                if (bend[x] > 60) (east, north) = ((east * 866 - north * 500) / 1000, (east * 500 + north * 866) / 1000);
+                else if (bend[x] < -60) (east, north) = ((east * 866 + north * 500) / 1000, (north * 866 - east * 500) / 1000);
+                long[] from2 = Along(_period2, -east, -north), from3 = Along(_period3, -east, -north);
+                for (int d = 0; d < 6; d++)
+                {
+                    weights[x * 6 + d] = Math.Max(0, from2[d] / 10000);
+                    if (from2[d] > from2[up2[x]]) up2[x] = d;
+                    if (from3[d] > from3[up3[x]]) up3[x] = d;
+                }
+                lift[x] = ByLatitude(LiftByLatitude, latitude);
+            }
 
             var water = new int[n2];
             var fallen = new int[n2];
@@ -496,30 +580,37 @@ namespace HexZoom
                 var next = new int[n2];
                 for (int x = 0; x < n2; x++)
                 {
-                    int w = wind[x];
-                    int up = nb2[x * 6 + (w + 3) % 6];
-                    int inflow = (2 * water[up] + water[nb2[x * 6 + (w + 2) % 6]] + water[nb2[x * 6 + (w + 4) % 6]]) / 4;
+                    long carried = 0, total = 0;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        long w = weights[x * 6 + d];
+                        carried += w * water[nb2[x * 6 + d]];
+                        total += w;
+                    }
+                    int inflow = (int)(carried / Math.Max(total, 1));
+                    int holds = Math.Clamp(1500 + 15 * heat[x], 500, 6000); // warm air holds more water than cold
                     if (sea[x])
                     {
-                        next[x] = Math.Min(6000, inflow + 300 + 3 * Math.Max(heat[x], 0));
+                        next[x] = Math.Min(holds, inflow + (heat[x] < SeaIce ? 50 : 300 + 3 * Math.Max(heat[x], 0)));
                         fallen[x] = 0;
                         continue;
                     }
+                    int up = nb2[x * 6 + up2[x]];
                     int climb = Math.Max(0, high[x] - Math.Max(high[up], 0));
-                    int share = Math.Min(900, 120 + climb * 1000 / 2500 + (heat[x] < 0 ? 80 : 0));
-                    int rain = inflow * share / 1000;
-                    next[x] = inflow - rain + rain * 350 / 1000; // plants and lakes give some back
+                    int share = Math.Min(900, (120 + (heat[x] < 0 ? 80 : 0)) * lift[x] / 1000 + climb * 1000 / 2500);
+                    int rain = Math.Max(inflow * share / 1000, inflow - holds); // and air that cools drops what it can't hold
+                    next[x] = inflow - rain + rain * Math.Clamp(400 + heat[x] * 3 / 2, 400, 800) / 1000; // plants and lakes give some back, more where it's warm
                     fallen[x] = rain;
                 }
                 water = next;
             }
 
             // Down to level 3: smooth it a little, then more where the ground climbs into the wind.
-            for (int c = 0; c < _n; c++) _rain[c] = fallen[c / 7] * 2;
+            for (int c = 0; c < _n; c++) _rain[c] = fallen[c / 7] * 3;
             int[] smooth = Blur(_rain, _nb);
             for (int c = 0; c < _n; c++)
             {
-                int up = _nb[c * 6 + (wind[c / 7] + 3) % 6];
+                int up = _nb[c * 6 + up3[c / 7]];
                 int climb = Math.Max(0, height[c] - Math.Max(height[up], 0));
                 _rain[c] = height[c] > 0 ? smooth[c] * (1000 + Math.Min(climb, 2000) * 400 / 1000) / 1000 : 0;
             }
@@ -798,14 +889,15 @@ namespace HexZoom
         private static Land Classify(int height, WaterKind water, int surface, int temperature, int rain, int rugged, long flow,
             bool coast, bool summit, int scale, ulong hash)
         {
+            if ((water == WaterKind.Ocean || water == WaterKind.Lake) && temperature < SeaIce) return Land.IceCap; // frozen over
             if (water == WaterKind.Ocean) return height > -150 ? Land.ShallowWater : height > -1800 ? Land.Water : Land.DeepWater;
             if (water == WaterKind.Lake) return surface - height < 60 ? Land.ShallowWater : Land.Water;
             if (water == WaterKind.DryLake) return Land.Sand; // salt flats
             int steep = rugged * 1000 / scale;
-            if ((temperature < -60 && rain >= 150) || temperature < -120) return Land.IceCap;
+            if ((temperature < -130 && rain >= 300) || temperature < -200) return Land.IceCap;
             if (height >= 4400 || (height >= 3000 && summit)) return Land.Peak;
             if (height >= 2200 || (height >= 1300 && steep >= 900)) return Land.Mountain;
-            if (temperature < -20) return Land.Tundra;
+            if (temperature < -70) return Land.Tundra;
             if (height >= 1000) return steep >= 500 ? Land.Hill : Land.HighLand;
             if (steep >= 400 || (height >= 700 && steep >= 200)) return Land.Hill;
 
@@ -996,7 +1088,7 @@ namespace HexZoom
                 int most = 0;
                 for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[most]) most = i;
                 Land land = (Land)most;
-                bool wet = land <= Land.ShallowWater;
+                bool wet = land <= Land.ShallowWater || (land == Land.IceCap && lake + ocean > span / 2); // or frozen over
                 Lands[level][x] = land;
                 // A water hex's height is the average bottom of the water in it, a land hex's of everything in it.
                 Heights[level][x] = wet && lake + ocean > 0 ? (int)(wetHeight / (lake + ocean)) : (int)(height / span);

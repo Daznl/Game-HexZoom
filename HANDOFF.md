@@ -1,40 +1,52 @@
-# Handoff: Hex Zoom worlds built from the rock up
+# Handoff: Hex Zoom worlds built from the rock up, warmed by the sun
 
 **Written:** 2026-12-09, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `altitude-world`, branched from `keys-zoom` (the controls and look stage, itself still not merged into `main`:
-the owner hasn't said whether to fast-forward `main` to it). Neither is pushed. Per the owner's rules, `main` only gets
-finished stages.
+**Branch:** `cleanup`, branched from `main` after the rock-up world stage (`altitude-world`) and the controls stage
+(`keys-zoom`) were finished and pushed to `main`. Per the owner's rules, `main` only gets finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
 ## 0. Where this stage got to
 
-The owner asked for the world to be made the way a real one is: **altitude first**, a world built "with the intention
-of filling it with water", resources placed at that stage, then a water system (rain and snow, rivers cutting valleys,
-pooling in lakes, reaching the sea), with land types decided from the result. The plan was agreed before building
-(simulate on level 3; no poles, so cold comes from climate zones and altitude; the 10 rock resources; the owner's world
-gets new land under its old edits). Done, in both versions, matching exactly:
+**Done and on `main`:** worlds are made the way a real one is: plates and rock first, filled with water, resources
+by the rock, weather, rivers cutting valleys into lakes and the sea, then land types from all that (section 5).
 
-- `WorldMap` (.NET) / `world_map.gd` (Godot) were rewritten: plates, continents, tectonic uplift, hotspots, sea level,
-  resources, wind and rain, 6 passes of river erosion with silting, lakes and salt flats, rivers, land classification,
-  level 4 detail, level 1-2 summaries. Section 5 has the steps.
-- `Land` gained `Jungle` and `Tundra` (the spare art is now used). New `Resource`, `WaterKind` and `Ground` types.
-- `hexzoom`: `info` sums up the world (sea share, heights, temperatures, lakes, rivers, land and resource counts,
-  plates); `look` adds height, weather, river and resource; `find` finds resources; `list` adds surface height, river
-  and resource columns; `render --show height` draws a shaded height map. Rivers are drawn on every render.
-- The game draws rivers (centre to each side they cross, wider when bigger, fading on tiny hexes), resource markers on
-  levels 3-4, and shades slopes from real heights instead of a height per land type. The click panel shows height or
-  depth, temperature, rain or snow, river and resource. Brush buttons are 56 px so 16 lands fit.
-- **Every world changed, including the owner's** (`..\HexZoomWorld\world.json`): its seed, names, notes and paints are
-  kept, but the land under them is new. Nothing in the file was touched.
+**This stage, on `cleanup` (the owner approved the plan before it was built): the sun.** It makes the poles, and with
+them the hot and cold belts, the wind belts and the rain belts:
 
-Verified: `dotnet test` 36/36 (new tests: rivers always run downhill to water, every river side meets its neighbour's,
-neighbour tables match the planet, the world has seas, mountains, lakes, forests and 8+ resources), `py
-godot/tests/parity.py` all 504,400 hexes match on 5 worlds (land, surface height, river and resource), `tests/drive.gd`
-ALL PASSED. Godot loads a radius 20 world in about 3.6 s (was about 3 s); `hexzoom` makes one in about 0.6 s.
+- **Latitude** (`Planet.TurnOf`, `TurnsOn`, `Latitude`; `planet.gd` the same). The map can't have two pole points
+  (it's a flat map with opposite edges joined), so it has one **equator ring** and one **pole ring**, both running
+  along the period (the way from one copy of the map to the next, the only straight lines that join up all the way
+  round), about 15 level 1 hexes apart at radius 20. Going north you reach the pole ring and come back to the equator
+  from the south. Latitude spreads like a real ball's: the share of hexes within a latitude is its sine, so the polar
+  belts are as small as Earth's. All whole numbers, so both versions agree.
+- **Warmth** comes from latitude (27 C at the equator to -23 C at the poles, at sea level, Earth's averages), a little
+  noise for ocean currents (about +-4 C), and the sea's evening out: inland is up to 3 C hotter in the tropics and up
+  to 10 C colder near the poles. Height still cools 6.5 C per km.
+- **Wind belts:** trade winds (towards the west and the equator) below 30 degrees, westerlies (east and poleward)
+  from 30 to 60, polar easterlies above, bent 30 degrees here and there. Water is carried from each upwind neighbour,
+  weighted by how straight upwind it is.
+- **Rain belts:** rising air rains (the equator, round 60 degrees), sinking air doesn't (round 25-30 degrees: the
+  deserts; the poles: cold deserts). Warm air holds more water than cold, so air moving to cooler places drops it.
+  Warm, wet land gives more back. Mountains still make rain shadows.
+- **Ice:** sea and lakes colder than -6 C freeze (shown as Ice cap, still sea underneath; the panel says "Frozen
+  sea"). Ice caps on land below -20 C, or -13 C with 300 mm of snow; tundra below -7 C.
+- **The game** turns the view by `planet.belt_angle` (29 degrees at radius 20) so the belts lie flat and up the screen
+  is north; each hex's picture still turns with its hex. **T** cycles land / temperature / rain views, with a key at
+  the bottom left. The status line shows the latitude under the mouse; the panel shows the latitude.
+- **hexzoom:** `render --show temperature` and `--show rain`; `info` has a table by latitude band (warmth, land share,
+  rain, commonest land) and the share of sea frozen over; `look` gives latitude and frozen seas. `Wind` is gone from
+  `WorldMap` (the wind is per hex now); `WorldMap.Latitudes` gives level 3's.
+- **Every world changed again**, including the owner's: same seed, names and paints, new land under them.
 
-Not yet seen by the owner in the game.
+Typical result (seeds 7, 42, 99, 1234 at radius 20): jungle at 0-10 degrees, savanna and grass to 20, steppe and
+dunes round 20-35, forest from 40 to 60, tundra 60-70, ice beyond; about 10 % of the sea frozen.
+
+Verified: `dotnet test` 40/40 (new: the sun makes hot tropics, cold poles, sea ice only near the poles, jungle only in
+the warm belts and a wetter equator than the subtropics; latitude joins up across the map's edges and matches on every
+level), `py godot/tests/parity.py` all hexes match on 5 worlds, `tests/drive.gd` ALL PASSED. Godot loads a radius 20
+world in about 3.9 s.
 
 ## 1. The project in one paragraph
 
@@ -153,10 +165,14 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    trailing behind its plate.
 4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0.
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
-6. **Weather** (`MakeWeather`): warmth at sea level 145 + noise (tenths of a degree, about -10 to 33 C), 6.5 C colder
-   per km. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where
-   noise says; sea adds water (more when warm), land rains 12 % plus more the more the air climbs, giving back 35 %.
-   Rain goes down to level 3, blurred once, more where the ground climbs into the wind.
+6. **Weather** (`MakeWeather`), from the sun (section 0): warmth at sea level from `WarmthByLatitude`, the sea's
+   evening out (the share of sea round each level 2 hex, blurred 4 times) and noise / 30; 6.5 C colder per km. On level
+   2, 48 rounds of wind carrying water, from upwind neighbours weighted by `Along` (wind direction in the belt frame
+   against each hex direction, whole numbers with sqrt(3) as 1732/1000). The sea adds 300 + 3 per tenth of a degree
+   (50 if frozen), up to what the air holds (1500 + 15 per tenth, 500 to 6000). Land rains (120, +80 below 0 C) x
+   `LiftByLatitude` per thousand, plus more the more the air climbs, and at least what the air can't hold; it gives
+   back 40-80 % (more when warm). Rain (x3) goes down to level 3, blurred once, more where the ground climbs into the
+   wind (the most upwind level 3 direction, which differs from level 2's as the grids are turned).
 7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (last in,
    first out within a height, which both versions must keep), add up rain downstream, lower each hex towards its
    downstream neighbour by `sqrt(flow) * 12 / 100` per thousand (doubled under ice), implicitly from the sea up, never
@@ -203,8 +219,8 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
    and silting (50), lake depth (25 m), evaporation, wind, the Classify thresholds, river size thresholds. Seeds 7,
    42, 99 and 1234 at radius 20 were looked at; `hexzoom info` shows the balance. Deserts can be large on some seeds;
    swamps are rare.
-2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
-   carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
+2. **Generator ideas not done:** no seasons (an axis tilt moving the belts through the year), no day and night;
+   no ocean currents beyond noise (warm and cold currents along coasts); no monsoons; no sediment carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
 3. **Territory names** (the 2D project has name lists in `assets/names`). Territories no longer exist; plates or
    river basins could carry names instead.

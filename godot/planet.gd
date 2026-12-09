@@ -11,6 +11,10 @@ var levels: int
 var period: Vector2 # how far apart copies of the map are
 var ball: float # how big a ball to show it on, so that you see half of it at a time
 var periods: Array[Vector2i] = [] # the same, on each level's own grid
+var belt_angle: float # the way the sun's belts of warm and cold run, from the map's east, in radians
+
+# The arcsine of 0, 0.05, 0.1 ... 1, in tenths of a degree.
+const ASIN: Array[int] = [0, 29, 57, 86, 115, 145, 175, 205, 236, 267, 300, 334, 369, 405, 444, 486, 531, 582, 642, 718, 900]
 
 
 static func count_at(of_radius: int, level: int) -> int:
@@ -24,6 +28,7 @@ func _init(of_radius: int, of_levels: int) -> void:
 		periods.append(Vector2i(radius + 1, radius) if level == 1 else Hex.child(periods[-1], 0))
 	period = Hex.position(periods[0])
 	ball = 0.2364 * period.length()
+	belt_angle = period.angle()
 
 
 func count(level: int) -> int:
@@ -106,6 +111,53 @@ func neighbour_tables(deepest: int) -> Array[PackedInt32Array]:
 		table = next
 		tables.append(table)
 	return tables
+
+
+# ---- The sun ----
+# As in Planet.cs: the belts run along the period, north is anticlockwise from it, and a hex's turn is how far north it
+# is in count(level)ths of the way round (0 the equator, half way the pole ring).
+
+func turn_of(hex: Vector2i) -> int:
+	return _turn(hex.y, hex_of(hex))
+
+
+func _turn(level: int, h: Vector2i) -> int:
+	var p := periods[level - 1]
+	var n := count(level)
+	var turn := (p.x * h.y - p.y * h.x) % n
+	return turn + n if turn < 0 else turn
+
+
+## Every hex's turn on a level, by number. A child's is 7 times its parent's plus its petal's.
+@warning_ignore("integer_division")
+func turns_on(level: int) -> PackedInt32Array:
+	var turns := PackedInt32Array()
+	turns.resize(count(1))
+	for n in count(1): turns[n] = _turn(1, Hex.from_spiral_index(n))
+	for l in range(2, level + 1):
+		var n_all := count(l)
+		var petal: Array[int] = []
+		for p in 7: petal.append(_turn(l, Hex.PETALS[p]))
+		var next := PackedInt32Array()
+		next.resize(n_all)
+		for n in n_all: next[n] = (7 * turns[n / 7] + petal[n % 7]) % n_all
+		turns = next
+	return turns
+
+
+## Latitude in tenths of a degree: 0 on the equator, 900 on the pole ring, below 0 south of the equator.
+func latitude(hex: Vector2i) -> int:
+	return latitude_of(turn_of(hex), count(hex.y))
+
+
+@warning_ignore("integer_division")
+static func latitude_of(turn: int, of_count: int) -> int:
+	var north := 2 * turn <= of_count
+	var away := turn if north else of_count - turn
+	var share := away * 2000 / of_count
+	var i := share / 50
+	var lat := 900 if i >= 20 else ASIN[i] + (ASIN[i + 1] - ASIN[i]) * (share % 50) / 50
+	return lat if north else -lat
 
 
 ## "9-364" -> Vector2i(number, 4), or Vector2i.ZERO if there's no such hex.

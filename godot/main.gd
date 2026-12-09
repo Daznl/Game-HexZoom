@@ -1,6 +1,7 @@
 extends Control
 ## Hex Zoom: E and Q to go down and up the levels, scroll to zoom, drag to roll the planet, click to inspect,
-## pick a land to paint.
+## pick a land to paint, T for the climate.
+## The view is turned so the sun's belts of warm and cold lie flat: up the screen is north.
 ## Hexes are Vector2i(number, level), as in Planet.
 
 const ROOT7 := 2.6457513
@@ -14,6 +15,7 @@ var cam := Vector2.ZERO # what's in the middle of the screen: level 1 hexes east
 var px := 300.0 # the ball's radius in pixels
 var level := 1 # the level shown. Only E and Q change it: zooming doesn't.
 var brush := LOOK
+var climate := 0 # 0 shows the land, 1 the temperature, 2 the rain
 var hover := Vector2i.ZERO
 var selected := Vector2i.ZERO
 
@@ -40,6 +42,16 @@ var _name := LineEdit.new()
 var _brushes := {}
 var _lands: Array[ImageTexture] = [] # each level's land texture, then their river and resource ones, then their heights
 var _sent_map: WorldMap = null
+var _legend := PanelContainer.new()
+var _legend_title := Label.new()
+var _legend_bar := TextureRect.new()
+var _legend_ends: Array[Label] = [Label.new(), Label.new()]
+
+# The climate view's colours: temperature in tenths of a degree, rain in mm a year. The same as hexzoom render's.
+const WARMTHS := [[-300, Color8(40, 60, 170)], [-100, Color8(120, 170, 245)], [0, Color8(235, 240, 245)],
+	[100, Color8(140, 205, 110)], [200, Color8(245, 215, 80)], [300, Color8(215, 60, 40)]]
+const RAINS := [[0, Color8(215, 180, 120)], [250, Color8(230, 215, 130)], [600, Color8(150, 200, 100)],
+	[1200, Color8(60, 160, 110)], [2500, Color8(50, 110, 210)], [4000, Color8(70, 50, 170)]]
 
 
 func _ready() -> void:
@@ -97,19 +109,24 @@ func _upload() -> void:
 		var sides: PackedByteArray = world.map.rivers[i + 1]
 		var found: PackedByteArray = world.map.resources[i + 1]
 		var tops: PackedInt32Array = world.map.surfaces[i + 1]
+		var warmths: PackedInt32Array = world.map.temperatures[i + 1]
+		var rains: PackedInt32Array = world.map.rains[i + 1]
 		var extra := PackedByteArray()
 		extra.resize(rows * WIDE * 2)
 		var heights := PackedByteArray()
-		heights.resize(rows * WIDE * 2)
+		heights.resize(rows * WIDE * 4)
 		for n in size:
 			extra[n * 2] = sides[n]
 			extra[n * 2 + 1] = found[n]
 			var raised := clampi(tops[n] + 32768, 0, 65535)
-			heights[n * 2] = raised >> 8
-			heights[n * 2 + 1] = raised & 255
+			heights[n * 4] = raised >> 8
+			heights[n * 4 + 1] = raised & 255
+			heights[n * 4 + 2] = clampi(warmths[n] / 5 + 128, 0, 255)
+			heights[n * 4 + 3] = clampi(rains[n] / 16, 0, 255)
 		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RG8, extra))
-		_send("height%d" % (i + 1), 2 * planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RG8, heights))
+		_send("height%d" % (i + 1), 2 * planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, heights))
 	_material.set_shader_parameter("radius", planet.radius)
+	_material.set_shader_parameter("turn", Vector2.from_angle(planet.belt_angle))
 	_material.set_shader_parameter("period_hex", planet.periods[0])
 	_material.set_shader_parameter("period", planet.period)
 	_material.set_shader_parameter("ball", planet.ball)
@@ -139,12 +156,12 @@ func to_map(screen: Vector2) -> Vector2:
 	var out := p.length()
 	if out >= 1.0: return Vector2.INF
 	var curve := asin(out) / out if out > 0.001 else 1.0
-	return cam + Vector2(p.x, -p.y) * curve * world.planet.ball
+	return cam + Vector2(p.x, -p.y).rotated(world.planet.belt_angle) * curve * world.planet.ball
 
 
 ## Where a spot is on the screen. z is above 0 if it's on our side of the planet.
 func to_screen(spot: Vector2) -> Vector3:
-	var away := world.planet.way(cam, spot) / world.planet.ball
+	var away := (world.planet.way(cam, spot) / world.planet.ball).rotated(-world.planet.belt_angle)
 	var angle := away.length()
 	if angle > PI / 2: return Vector3(0, 0, -1)
 	var flat := size / 2.0 + Vector2(away.x, -away.y) * (sin(angle) / angle if angle > 0.001 else 1.0) * px
@@ -189,7 +206,7 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(px, _target_px):
 		px = exp(lerpf(log(px), log(_target_px), 1.0 - exp(-12.0 * delta)))
 		bring(_anchor_at, _anchor)
-	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
+	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0).rotated(world.planet.belt_angle))
 
 	if not _name.has_focus():
 		var push := Vector2(
@@ -200,12 +217,15 @@ func _process(delta: float) -> void:
 	hover = hex_under(_mouse) if _mouse_over else Vector2i.ZERO
 
 	var settings := {
-		"size": size, "px": px, "cam": cam, "level": level, "fade": 0.0,
+		"size": size, "px": px, "cam": cam, "level": level, "fade": 0.0, "climate": climate,
 		"hover": hover, "hover_parent": world.planet.parent_of(hover).x if hover.y > 1 else -1, "selected": selected}
 	for key: String in settings: _material.set_shader_parameter(key, settings[key])
 	_overlay.queue_redraw()
 
 	_status.text = "Level %d of %d" % [level, world.planet.levels]
+	if hover.y > 0:
+		var latitude := world.planet.latitude(hover)
+		_status.text += "     %d° %s" % [roundi(absi(latitude) / 10.0), "N" if latitude >= 0 else "S"]
 	if hover.y > 0:
 		_status.text += "     %s  %s" % [world.planet.address_of(hover), _spaced(HexWorld.LANDS[world.lands[hover.y - 1][hover.x]])]
 
@@ -213,7 +233,7 @@ func _process(delta: float) -> void:
 ## Rolls the planet as if its surface had been pushed by some pixels.
 func _turn(by: Vector2) -> void:
 	_spinning = false
-	cam = world.planet.way(Vector2.ZERO, cam - Vector2(by.x, -by.y) / px * world.planet.ball)
+	cam = world.planet.way(Vector2.ZERO, cam - Vector2(by.x, -by.y).rotated(world.planet.belt_angle) / px * world.planet.ball)
 	_anchor_at = to_map(_anchor)
 
 
@@ -254,6 +274,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
 	elif event.keycode == KEY_E: change_level(1)
 	elif event.keycode == KEY_Q: change_level(-1)
+	elif event.keycode == KEY_T: show_climate((climate + 1) % 3)
 	elif event.keycode == KEY_ESCAPE:
 		_pick_brush(LOOK)
 		selected = Vector2i.ZERO
@@ -314,7 +335,7 @@ func _show_selected() -> void:
 	var lines: Array[String] = [_spaced(HexWorld.LANDS[state[6]]), "%s biome" % HexWorld.BIOMES[state[1]]]
 	if state[2] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state[2]])
 	if state[3] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state[3]])
-	lines.append_array(_describe(world.ground(selected)))
+	lines.append_array(_describe(world.ground(selected), state[6], world.planet.latitude(selected)))
 	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
 		var inside := world.planet.address_of(outer)
@@ -327,13 +348,14 @@ func _show_selected() -> void:
 
 
 ## What the generator worked out about a hex, as lines for the panel.
-static func _describe(ground: Dictionary) -> Array[String]:
-	var lines: Array[String] = []
+static func _describe(ground: Dictionary, land: int, latitude: int) -> Array[String]:
+	var lines: Array[String] = ["%.1f degrees %s" % [absi(latitude) / 10.0, "north" if latitude >= 0 else "south"]]
 	var height: int = ground["height"]
 	var surface: int = ground["surface"]
+	var frozen := "Frozen " if land == WorldMap.ICE_CAP else ""
 	match ground["water"]:
-		WorldMap.OCEAN: lines.append("Sea, %s m deep" % _thousands(-height))
-		WorldMap.LAKE: lines.append("Lake, %s m deep, %s m up" % [_thousands(surface - height), _thousands(surface)])
+		WorldMap.OCEAN: lines.append("%s, %s m deep" % ["Frozen sea" if frozen else "Sea", _thousands(-height)])
+		WorldMap.LAKE: lines.append("%s, %s m deep, %s m up" % ["Frozen lake" if frozen else "Lake", _thousands(surface - height), _thousands(surface)])
 		WorldMap.DRY_LAKE: lines.append("Dry lake bed, %s m up" % _thousands(height))
 		_: lines.append("%s m above the sea" % _thousands(height))
 	var warmth: int = ground["temperature"]
@@ -401,7 +423,7 @@ func _build_ui() -> void:
 	_status.add_theme_font_size_override("font_size", 20)
 	var help := Label.new()
 	help.position = Vector2(16, 42)
-	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo"
+	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   T for the climate   Ctrl+Z to undo"
 	help.add_theme_font_size_override("font_size", 14)
 	for label: Label in [_status, help]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -442,6 +464,47 @@ func _build_ui() -> void:
 	bar.position.y -= 14
 	add_child(bar)
 	_pick_brush(LOOK)
+	_build_legend()
+
+
+## Shows the land (0), the temperature (1) or the rain (2), with a key for the colours.
+func show_climate(which: int) -> void:
+	climate = which
+	_legend.visible = climate > 0
+	if climate == 0: return
+	var stops: Array = WARMTHS if climate == 1 else RAINS
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array()
+	gradient.colors = PackedColorArray()
+	var low: int = stops[0][0]
+	var high: int = stops[-1][0]
+	for stop: Array in stops: gradient.add_point(float(stop[0] - low) / (high - low), stop[1])
+	var texture := GradientTexture1D.new()
+	texture.gradient = gradient
+	_legend_bar.texture = texture
+	_legend_title.text = "Average temperature (T for rain)" if climate == 1 else "Rain and snow a year (T for the land)"
+	_legend_ends[0].text = "%d C" % (low / 10) if climate == 1 else "0 mm"
+	_legend_ends[1].text = "%d C" % (high / 10) if climate == 1 else "%s mm" % _thousands(high)
+
+
+func _build_legend() -> void:
+	_legend.add_theme_stylebox_override("panel", _box())
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	_legend_bar.custom_minimum_size = Vector2(260, 16)
+	_legend_bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_legend_bar.stretch_mode = TextureRect.STRETCH_SCALE
+	var ends := HBoxContainer.new()
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for part: Control in [_legend_ends[0], gap, _legend_ends[1]]: ends.add_child(part)
+	for part: Control in [_legend_title, _legend_bar, ends]: column.add_child(part)
+	_legend.add_child(column)
+	_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_legend.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_legend.position += Vector2(16, -110)
+	_legend.visible = false
+	add_child(_legend)
 
 
 func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -> void:

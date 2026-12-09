@@ -21,12 +21,14 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - Addresses: `9-364` is level 1 hex 9, then petals 3, 6, 4. A shared prefix means "inside the same hex".
 - Every hex is an identical hexagon with 6 neighbours, which the user insists on. A true sphere can't do that (it needs
   12 pentagons), so it's a flat map with opposite edges joined, only drawn as a ball. Don't reintroduce pentagons.
+- The sun gives it one equator ring and one pole ring, running along the map's period (`Planet.Latitude`). The game
+  turns the view by `planet.belt_angle` so they lie flat and north is up; T shows temperature and rain.
 
 ## Changing the code
 
 - `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
 - A world file is only a seed, a radius and edits. `WorldMap.cs` makes the whole world on level 3, rock first (plates,
-  sea level, resources, weather, rivers cutting valleys, lakes), then land types from height and climate; level 4 adds
+  sea level, resources, the sun's weather belts, rivers cutting valleys, lakes), then land types from height and climate; level 4 adds
   detail and levels 1-2 sum up. `HexWorld.TerrainAt` applies edits. Changing any of that, the hashing, the tables in
   `Terrain.cs` or the numbering in `Planet` changes every existing world.
 - The Godot game has its own copy of the planet, generator and terrain (`planet.gd`, `world_map.gd`, `hex_world.gd`).
@@ -37,7 +39,8 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
   per hex. The shader works numbers out per pixel and reads each level's lands from a texture by number.
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), one picture per land.
 - Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
-- `hexzoom render --show height --out h.png` draws the height map with rivers; `look` gives height, weather, river, resource.
+- `hexzoom render --show height|temperature|rain --out h.png` draws those maps with rivers; `look` gives latitude, height,
+  weather, river, resource; `info` has a table by latitude.
 - Next ideas, not done yet: the tilting camera with tiles that really stand up (see HANDOFF.md), tuning the generator.
 
 ## Running the game

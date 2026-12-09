@@ -40,9 +40,13 @@ and neighbours are simple sums.
 3. **Resources** where those rocks are: copper, gold and silver in volcanoes; iron, tin, gems and marble where continents
    crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old
    continent hearts; salt on dry lake beds.
-4. **Weather.** Warm and cold regions (there are no poles), 6.5 degrees colder per kilometre up. The wind blows mostly one
-   way per world. It picks up water over warm sea and drops it as rain or snow, most where it climbs, so mountains have a
-   wet side and a dry rain shadow.
+4. **The sun and the weather.** The map has one equator and one pole, each a ring running all the way round (see
+   `Planet.Latitude`). Warmth comes from latitude, as on Earth, and the sea evens it out, so continents' middles are
+   hotter in the tropics and colder near the poles; it's 6.5 degrees colder per kilometre up. The wind blows in belts:
+   trade winds in the tropics, westerlies in the middle latitudes, easterlies off the poles. It picks up water over warm
+   sea and drops it as rain or snow, most where the air rises (the equator, round 60 degrees) and least where it sinks
+   (round 30 degrees, where the deserts are, and the poles), and where it climbs, so mountains have a wet side and a dry
+   rain shadow. Polar seas freeze.
 5. **Rivers.** Six times over: every hex drains downhill (hollows fill to their rim and spill), the rain upstream is
    added up, and running water (and ice, twice as hard) cuts each hex down towards where it drains, so valleys deepen
    and cut back into the mountains. Mud fills the hollows a little each time. Then deep hollows become lakes: full ones

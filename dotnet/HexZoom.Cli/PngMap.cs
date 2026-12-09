@@ -58,11 +58,36 @@ public static class PngMap
         return Tints[^1].Colour;
     }
 
+    // Temperature in tenths of a degree, and rain in mm a year, as colours. The same as the game's climate view.
+    private static readonly (int At, (byte R, byte G, byte B) Colour)[] Warmths =
+    {
+        (-300, (40, 60, 170)), (-100, (120, 170, 245)), (0, (235, 240, 245)), (100, (140, 205, 110)), (200, (245, 215, 80)),
+        (300, (215, 60, 40)),
+    };
+    private static readonly (int At, (byte R, byte G, byte B) Colour)[] Rains =
+    {
+        (0, (215, 180, 120)), (250, (230, 215, 130)), (600, (150, 200, 100)), (1200, (60, 160, 110)), (2500, (50, 110, 210)),
+        (4000, (70, 50, 170)),
+    };
+
+    private static (byte R, byte G, byte B) Ramp((int At, (byte R, byte G, byte B) Colour)[] stops, int value)
+    {
+        if (value <= stops[0].At) return stops[0].Colour;
+        for (int i = 1; i < stops.Length; i++)
+        {
+            if (value > stops[i].At) continue;
+            double t = (value - stops[i - 1].At) / (double)(stops[i].At - stops[i - 1].At);
+            var (a, b) = (stops[i - 1].Colour, stops[i].Colour);
+            return ((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+        }
+        return stops[^1].Colour;
+    }
+
     /// <summary>The whole planet laid out flat. Opposite edges are really joined.</summary>
-    public static byte[] Flat(HexWorld world, int level, int size, bool height)
+    public static byte[] Flat(HexWorld world, int level, int size, string show)
     {
         double scale = (2 * world.Radius + 1.6) / size;
-        return Draw(world, level, size, size, height, 1 / scale, (x, y) =>
+        return Draw(world, level, size, size, show, 1 / scale, (x, y) =>
         {
             var spot = new Complex((x - size / 2.0) * scale, (size / 2.0 - y) * scale);
             Hex hex = Hex.At(spot * Complex.Pow(new Hex(2, 1).Position, level - 1));
@@ -71,10 +96,10 @@ public static class PngMap
     }
 
     /// <summary>The planet on a ball, showing this far from a spot.</summary>
-    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size, bool height)
+    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size, string show)
     {
         double ball = world.Planet.BallRadius, half = ball * Math.Sin(reach / ball) * 1.04;
-        return Draw(world, level, size, size, height, size / 2.0 / half, (x, y) =>
+        return Draw(world, level, size, size, show, size / 2.0 / half, (x, y) =>
         {
             var seen = new Complex((x / size * 2 - 1) * half, (1 - y / size * 2) * half);
             double across = seen.Magnitude / ball;
@@ -85,7 +110,8 @@ public static class PngMap
     private sealed record Look((byte R, byte G, byte B) Colour, PlanetCell[] Chain, int River);
 
     /// <summary>scale is how many pixels a level 1 hex is across, near the middle.</summary>
-    private static byte[] Draw(HexWorld world, int level, int width, int height, bool heights, double scale,
+    /// <summary>show is land, height, temperature or rain.</summary>
+    private static byte[] Draw(HexWorld world, int level, int width, int height, string show, double scale,
         Func<double, double, Complex?> spotAt)
     {
         WorldMap map = world.Map;
@@ -108,7 +134,14 @@ public static class PngMap
             {
                 Ground ground = map.GroundAt(level, number);
                 river = ground.RiverSides == 0 || land <= Land.ShallowWater ? 0 : map.Rivers[level][number];
-                if (heights)
+                if (show is "temperature" or "rain")
+                {
+                    bool sea = ground.Water is WaterKind.Ocean or WaterKind.Lake;
+                    (byte R, byte G, byte B) tint = show == "temperature" ? Ramp(Warmths, ground.Temperature) : sea ? ((byte)40, (byte)45, (byte)60) : Ramp(Rains, ground.Rain);
+                    double light = sea && show == "temperature" ? 0.75 : 1;
+                    colour = ((byte)(tint.R * light), (byte)(tint.G * light), (byte)(tint.B * light));
+                }
+                else if (show == "height")
                 {
                     // Lit from the upper left of the level's own grid: darker where the ground rises that way.
                     int n = (int)number;

@@ -13,11 +13,13 @@ uniform ivec2 hover;           // hex number, level. Level 0 means none.
 uniform int hover_parent = -1;
 uniform ivec2 selected;
 
+uniform vec2 turn = vec2(1.0, 0.0); // the view is turned this way (as a complex number) so the sun's belts lie flat
+uniform int climate = 0;       // 0 the land, 1 the temperature, 2 the rain
 uniform int radius = 5;         // rings of level 1 hexes round hex 0
 uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
 // Every hex, by number: hex n is at (n % 2048, n / 2048). landN is its land. In extraN, red is its river (bits 0-5 the
 // sides it runs through, bits 6-7 how big) and green its resource. In heightN, red and green are the height of its surface
-// in metres, plus 32768.
+// in metres, plus 32768, blue its average temperature (tenths of a degree / 5 + 128) and alpha its rain (mm a year / 16).
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
 uniform sampler2D land3 : filter_nearest, repeat_disable;
@@ -134,6 +136,38 @@ ivec2 extra_of(int number, int on) {
 	return ivec2(v * 255.0 + 0.5);
 }
 
+// Its temperature in tenths of a degree and rain in mm a year.
+vec2 climate_of(int number, int on) {
+	ivec2 t = ivec2(number % WIDE, number / WIDE);
+	vec2 v;
+	if (on == 1) v = texelFetch(height1, t, 0).ba;
+	else if (on == 2) v = texelFetch(height2, t, 0).ba;
+	else if (on == 3) v = texelFetch(height3, t, 0).ba;
+	else v = texelFetch(height4, t, 0).ba;
+	v = floor(v * 255.0 + 0.5);
+	return vec2((v.x - 128.0) * 5.0, v.y * 16.0);
+}
+
+// The climate view's colours, the same as main.gd's key and hexzoom render's.
+const float WARMTH_AT[6] = { -300.0, -100.0, 0.0, 100.0, 200.0, 300.0 };
+const vec3 WARMTH_COLOUR[6] = { vec3(0.157, 0.235, 0.667), vec3(0.471, 0.667, 0.961), vec3(0.922, 0.941, 0.961),
+	vec3(0.549, 0.804, 0.431), vec3(0.961, 0.843, 0.314), vec3(0.843, 0.235, 0.157) };
+const float RAIN_AT[6] = { 0.0, 250.0, 600.0, 1200.0, 2500.0, 4000.0 };
+const vec3 RAIN_COLOUR[6] = { vec3(0.843, 0.706, 0.471), vec3(0.902, 0.843, 0.51), vec3(0.588, 0.784, 0.392),
+	vec3(0.235, 0.627, 0.431), vec3(0.196, 0.431, 0.824), vec3(0.275, 0.196, 0.667) };
+
+vec3 warmth_colour(float t) {
+	vec3 c = WARMTH_COLOUR[0];
+	for (int i = 1; i < 6; i++) c = mix(c, WARMTH_COLOUR[i], clamp((t - WARMTH_AT[i - 1]) / (WARMTH_AT[i] - WARMTH_AT[i - 1]), 0.0, 1.0));
+	return c;
+}
+
+vec3 rain_colour(float r) {
+	vec3 c = RAIN_COLOUR[0];
+	for (int i = 1; i < 6; i++) c = mix(c, RAIN_COLOUR[i], clamp((r - RAIN_AT[i - 1]) / (RAIN_AT[i] - RAIN_AT[i - 1]), 0.0, 1.0));
+	return c;
+}
+
 // Metres above sea level of the surface: the ground, or the water on it.
 float height_of(int number, int on) {
 	ivec2 t = ivec2(number % WIDE, number / WIDE);
@@ -151,7 +185,7 @@ int up(int number, int levels) {
 }
 
 vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
-	vec2 sun = normalize(vec2(-1.0, 1.0)); // from the upper left, like the light on the ball. Turned with each level.
+	vec2 sun = times(normalize(vec2(-1.0, 1.0)), turn); // from the upper left of the screen. Turned with each level.
 	for (int i = 1; i < on; i++) {
 		p = times(p, ZOOM);
 		sun = times(sun, ZOOM / ROOT7);
@@ -219,8 +253,18 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	}
 	// Hexes only a few pixels across would be all border, so the borders fade out as they get that small.
 	float seen = smoothstep(3.0, 10.0, hex_px);
-	colour *= (1.0 - shadow * seen) * (1.0 - line * seen) * mix(1.0, light, seen);
+	float shade = (1.0 - shadow * seen) * (1.0 - line * seen) * mix(1.0, light, seen);
+	colour *= shade;
 	if (land > 2) colour *= 0.9 + 0.03 * clamp(height_of(number, on) / 1000.0, 0.0, 5.0); // high ground a little brighter
+
+	// The climate view tints each hex by its temperature or rain, keeping its borders and slopes.
+	if (climate > 0) {
+		vec2 weather = climate_of(number, on);
+		bool wet = land <= 2 || (land == 11 && weather.y == 0.0); // water, or sea ice (the sea has no rain)
+		vec3 tint = climate == 1 ? warmth_colour(weather.x) * (wet ? 0.8 : 1.0)
+			: wet ? vec3(0.16, 0.18, 0.24) : rain_colour(weather.y);
+		colour = mix(colour, tint * shade, 0.8);
+	}
 
 	// Rivers run from the middle of the hex to the middle of each side they cross, wider for bigger ones.
 	if ((river & 63) != 0 && land > 2) {
@@ -288,7 +332,7 @@ void fragment() {
 		float depth = sqrt(max(0.0, 1.0 - from_middle * from_middle));
 		// Lay the flat map over the ball: straight out from the middle of the screen, measured along the ball's surface.
 		float curve = from_middle < 0.001 ? 1.0 : asin(min(from_middle, 1.0)) / from_middle;
-		vec2 spot = cam + p * curve * ball;
+		vec2 spot = cam + times(p, turn) * curve * ball;
 		spot -= times(centre(hex_at(over(spot, period))), period);
 		float hex_px = px / ball / curve;
 		colour = draw_level(spot, hex_px, level, TIME);

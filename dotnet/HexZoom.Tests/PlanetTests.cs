@@ -141,10 +141,64 @@ public class WorldTests
             Land[] lands = world.LandsOn(level);
             Assert.Equal(map.Lands[level], lands);
         }
-        // Sea is water, land isn't, on every level.
+        // Sea is water (or ice, frozen over), land isn't, on every level.
         for (int level = 1; level <= WorldMap.Deepest; level++)
             for (int n = 0; n < map.Lands[level].Length; n++)
-                Assert.Equal(map.Waters[level][n] is WaterKind.Ocean or WaterKind.Lake, map.Lands[level][n] <= Land.ShallowWater);
+            {
+                bool wet = map.Waters[level][n] is WaterKind.Ocean or WaterKind.Lake;
+                Land land = map.Lands[level][n];
+                Assert.True(wet ? land <= Land.ShallowWater || land == Land.IceCap : land > Land.ShallowWater);
+            }
+    }
+
+    [Fact]
+    public void The_sun_makes_hot_tropics_and_cold_poles()
+    {
+        var world = new HexWorld { Radius = 20, Seed = 5 };
+        WorldMap map = world.Map;
+        int sim = WorldMap.SimLevel;
+        int[] latitudes = map.Latitudes;
+        double Average(Func<int, bool> where, Func<int, int> what) =>
+            Enumerable.Range(0, latitudes.Length).Where(where).Select(what).DefaultIfEmpty(0).Average();
+        bool Tropics(int c) => Math.Abs(latitudes[c]) < 150;
+        bool Polar(int c) => Math.Abs(latitudes[c]) > 700;
+        bool Ocean(int c) => map.Waters[sim][c] == WaterKind.Ocean;
+        Assert.True(Average(c => Tropics(c) && Ocean(c), c => map.Temperatures[sim][c]) > 240);
+        Assert.True(Average(c => Polar(c) && Ocean(c), c => map.Temperatures[sim][c]) < -100);
+        // Sea ice near the poles and none in the tropics; jungle only in the warm belts.
+        Assert.Contains(Enumerable.Range(0, latitudes.Length), c => Polar(c) && Ocean(c) && map.Lands[sim][c] == Land.IceCap);
+        Assert.DoesNotContain(Enumerable.Range(0, latitudes.Length), c => Tropics(c) && Ocean(c) && map.Lands[sim][c] == Land.IceCap);
+        Assert.DoesNotContain(Enumerable.Range(0, latitudes.Length), c => Math.Abs(latitudes[c]) > 450 && map.Lands[sim][c] == Land.Jungle);
+        // The rising air at the equator rains more than the sinking air round 25 degrees.
+        bool Dry(int c) => map.Waters[sim][c] == WaterKind.None;
+        Assert.True(Average(c => Tropics(c) && Dry(c), c => map.Rains[sim][c])
+            > 2 * Average(c => Dry(c) && Math.Abs(latitudes[c]) is >= 200 and < 350, c => map.Rains[sim][c]));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(20)]
+    public void Latitude_joins_up_and_matches_on_every_level(int radius)
+    {
+        var planet = new Planet(radius);
+        for (int level = 1; level <= 4; level++)
+        {
+            int[] turns = planet.TurnsOn(level);
+            long count = planet.CountAt(level);
+            foreach (var (_, cell) in planet.AllAt(level).Where((_, i) => i % 7 == 0))
+            {
+                Assert.Equal(planet.TurnOf(cell), turns[planet.NumberOf(cell)]);
+                // Neighbours are never far apart in latitude: the belts join up across the map's edges.
+                foreach (PlanetCell next in planet.Neighbors(cell))
+                {
+                    long apart = Math.Abs(planet.TurnOf(next) - planet.TurnOf(cell));
+                    Assert.True(Math.Min(apart, count - apart) * 4 * radius <= count * 3, $"{cell.Hex} to {next.Hex}");
+                }
+            }
+            Assert.Equal(0, Planet.Latitude(0, count));
+            Assert.Equal(Enumerable.Range(0, (int)count).Max(t => Planet.Latitude(t, count)), Planet.Latitude(count / 2, count)); // furthest north half way round
+        }
     }
 
     [Theory]

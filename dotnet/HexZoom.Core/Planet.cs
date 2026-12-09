@@ -23,7 +23,8 @@ namespace HexZoom
     /// <summary>
     /// A planet made only of identical hexagons. No ball can be: Euler's formula demands 12 pentagons. So this is a
     /// hexagon-shaped flat map whose opposite edges are joined, which is only ever shown on a ball. Go far enough in any
-    /// direction and you come back to where you started, and there are no edges, poles or odd ones out.
+    /// direction and you come back to where you started, and there are no edges or odd ones out. The sun still makes
+    /// an equator and a pole: see Latitude.
     /// Copies of the map tile the plane, so "wrapping" a hex means finding which copy it's in and sliding it back.
     /// </summary>
     public sealed class Planet
@@ -58,6 +59,64 @@ namespace HexZoom
             Hex copy = guess.Within(1).First(c => (root - c.Times(_periods[1])).Length <= Radius);
             return new PlanetCell(level, hex - copy.Times(_periods[level]));
         }
+
+        // ---- The sun ----
+        // A ball's warm and cold belts run round it east to west. Here they run along the period, the way from one copy of
+        // the map to the next: the only straight lines that join up all the way round. North is anticlockwise from it.
+        // Walking north you cross one belt of cold (the pole, here a ring) and come back to the equator from the south.
+        // A hex's "turn" is how far north it is, in CountAt(level)ths of the way round: 0 is on the equator, half way is
+        // on the pole ring. Latitude spreads the turn as on a real ball, where there is less ground near the poles: the
+        // share of hexes between the equator and a latitude is its sine, as on Earth.
+
+        /// <summary>How far apart copies of the map are, on a level's own grid. The belts of warm and cold run this way.</summary>
+        public Hex Period(int level) => _periods[level];
+
+        /// <summary>The angle the belts run at, from the map's east, in radians.</summary>
+        public double BeltAngle => Math.Atan2(_periods[1].Position.Imaginary, _periods[1].Position.Real);
+
+        public long TurnOf(PlanetCell cell) => TurnOf(cell.Level, cell.Hex);
+
+        private long TurnOf(int level, Hex hex)
+        {
+            Hex p = _periods[level];
+            long count = CountAt(level);
+            long turn = ((long)p.Q * hex.R - (long)p.R * hex.Q) % count;
+            return turn < 0 ? turn + count : turn;
+        }
+
+        /// <summary>Every hex's turn on a level, by number. A child's is 7 times its parent's plus its petal's.</summary>
+        public int[] TurnsOn(int level)
+        {
+            var turns = new int[CountAt(1)];
+            for (int n = 0; n < turns.Length; n++) turns[n] = (int)TurnOf(1, Hex.FromSpiralIndex(n));
+            for (int l = 2; l <= level; l++)
+            {
+                long count = CountAt(l);
+                var petal = new long[7];
+                for (int p = 0; p < 7; p++) petal[p] = TurnOf(l, default(Hex).Child(p));
+                var next = new int[count];
+                for (int n = 0; n < next.Length; n++) next[n] = (int)((7L * turns[n / 7] + petal[n % 7]) % count);
+                turns = next;
+            }
+            return turns;
+        }
+
+        /// <summary>Latitude in tenths of a degree: 0 on the equator, 900 on the pole ring, below 0 south of the equator.</summary>
+        public int Latitude(PlanetCell cell) => Latitude(TurnOf(cell), CountAt(cell.Level));
+
+        public static int Latitude(long turn, long count)
+        {
+            bool north = 2 * turn <= count;
+            long away = north ? turn : count - turn;
+            int share = (int)(away * 2000 / count); // 0 on the equator to 1000 on the pole ring
+            int i = share / 50;
+            int latitude = i >= 20 ? 900 : Asin[i] + (Asin[i + 1] - Asin[i]) * (share % 50) / 50;
+            return north ? latitude : -latitude;
+        }
+
+        // The arcsine of 0, 0.05, 0.1 ... 1, in tenths of a degree.
+        private static readonly int[] Asin =
+            { 0, 29, 57, 86, 115, 145, 175, 205, 236, 267, 300, 334, 369, 405, 444, 486, 531, 582, 642, 718, 900 };
 
         public IEnumerable<PlanetCell> Neighbors(PlanetCell cell) =>
             Enumerable.Range(0, 6).Select(d => Wrap(cell.Level, cell.Hex.Neighbor((HexDirection)d)));

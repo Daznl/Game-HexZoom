@@ -98,7 +98,7 @@ var resources: Array[PackedByteArray] = []
 ## One per plate: {"id", "heading", "speed", "grow", "size", "continental"}
 var plates: Array[Dictionary] = []
 var water_share := 0
-var wind := 0
+var latitudes := PackedInt32Array() # each level 3 hex's, in tenths of a degree (below 0 is south)
 var open_lakes := 0
 var salt_lakes := 0
 var downstream := PackedInt32Array() # for each level 3 hex, where its river goes, or -1
@@ -114,6 +114,9 @@ var _tectonic := PackedInt32Array()
 var _from_edge := PackedInt32Array()
 var _hotspot := PackedByteArray()
 var _warmth := PackedInt32Array()
+var _latitude2 := PackedInt32Array()
+var _period2 := Vector2i.ZERO
+var _period3 := Vector2i.ZERO
 var _rain := PackedInt32Array()
 var _ocean := PackedByteArray()
 var _flow := PackedInt64Array()
@@ -141,6 +144,10 @@ func _init(world_seed: int, planet: Planet) -> void:
 		for list: Array in [heights, surfaces, temperatures, rains]: list.append(ints.duplicate())
 	for packed in [_plate, _from_sea, _tectonic, _from_edge, _warmth, _rain, downstream, _down_side, _group]:
 		packed.resize(_n)
+	_latitude2 = _latitudes_on(planet, 2)
+	latitudes = _latitudes_on(planet, SIM_LEVEL)
+	_period2 = planet.periods[1]
+	_period3 = planet.periods[2]
 	_continental.resize(_n)
 	_hotspot.resize(_n)
 	_ocean.resize(_n)
@@ -388,12 +395,55 @@ static func _temperature(warmth: int, height: int) -> int:
 	return warmth - 65 * maxi(height, 0) / 1000
 
 
-func _make_weather(height: PackedInt32Array) -> void:
-	var warmth := _noise(WARMTH_SALT, [2200, 900, 0])
-	for c in _n: _warmth[c] = 145 + warmth[c] * 2 / 11
+const WARMTH_BY_LATITUDE: Array[int] = [265, 260, 240, 195, 140, 75, 5, -80, -160, -230, -230]
+const LIFT_BY_LATITUDE: Array[int] = [2600, 1700, 350, 80, 500, 1300, 1200, 800, 450, 350, 350]
+const SEA_ICE := -60
 
+
+static func _latitudes_on(planet: Planet, level: int) -> PackedInt32Array:
+	var turns := planet.turns_on(level)
+	var n_all := planet.count(level)
+	for n in turns.size(): turns[n] = Planet.latitude_of(turns[n], n_all)
+	return turns
+
+
+@warning_ignore("integer_division")
+static func _by_latitude(table: Array[int], latitude: int) -> int:
+	var a := absi(latitude)
+	var i := a / 100
+	return table[i] + (table[i + 1] - table[i]) * (a % 100) / 100
+
+
+## For each hex direction, [twice its dot product with period, its cross product over sqrt(3)/2], times 1000 and 1732, so
+## a wind (east, north) goes east * [0] + north * [1] that way. The same sums as WorldMap.Along.
+static func _along(period: Vector2i) -> PackedInt64Array:
+	var along := PackedInt64Array()
+	for d in 6:
+		var step: Vector2i = Hex.PETALS[d + 1]
+		along.append((2 * period.x * step.x + 2 * period.y * step.y + period.x * step.y + period.y * step.x) * 1000)
+		along.append((period.x * step.y - period.y * step.x) * 1732)
+	return along
+
+
+@warning_ignore("integer_division")
+func _make_weather(height: PackedInt32Array) -> void:
 	var nb2 := neighbours[2]
 	var n2 := _n / 7
+	var sea_share := PackedInt32Array()
+	sea_share.resize(n2)
+	for x in n2:
+		var wet := 0
+		for p in 7:
+			if height[x * 7 + p] <= 0: wet += 1
+		sea_share[x] = wet * 1000 / 7
+	for i in 4: sea_share = _blur(sea_share, nb2)
+	var currents := _noise(WARMTH_SALT, [2200, 900, 0])
+	for c in _n:
+		var latitude := latitudes[c]
+		var inland := 1000 - sea_share[c / 7]
+		_warmth[c] = _by_latitude(WARMTH_BY_LATITUDE, latitude) + inland * (30 - absi(latitude) * 130 / 900) / 1000 \
+			+ currents[c] / 30
+
 	var high := PackedInt32Array()
 	high.resize(n2)
 	var heat := PackedInt32Array()
@@ -412,11 +462,63 @@ func _make_weather(height: PackedInt32Array) -> void:
 		high[x] = total / 7
 		heat[x] = warm / 7
 		sea[x] = 1 if wet >= 4 else 0
-	wind = _below(6)
+
 	var bend := _noise(WIND_SALT, [1000, 400])
-	var winds := PackedInt32Array()
-	winds.resize(n2)
-	for x in n2: winds[x] = (wind + (5 if bend[x] < -60 else 1 if bend[x] > 60 else 0)) % 6
+	var weights := PackedInt64Array()
+	weights.resize(n2 * 6)
+	var up2 := PackedInt32Array()
+	up2.resize(n2)
+	var up3 := PackedInt32Array()
+	up3.resize(n2)
+	var lift := PackedInt32Array()
+	lift.resize(n2)
+	var along2 := _along(_period2)
+	var along3 := _along(_period3)
+	for x in n2:
+		var latitude := _latitude2[x]
+		var a := absi(latitude)
+		var pole := 1 if latitude >= 0 else -1
+		var westerly := a >= 300 and a < 600
+		var east := 900 if westerly else -900
+		var north := (400 if westerly else -400) * pole
+		if bend[x] > 60:
+			var e := (east * 866 - north * 500) / 1000
+			north = (east * 500 + north * 866) / 1000
+			east = e
+		elif bend[x] < -60:
+			var e := (east * 866 + north * 500) / 1000
+			north = (north * 866 - east * 500) / 1000
+			east = e
+		var best2 := -east * along2[0] - north * along2[1]
+		var best3 := -east * along3[0] - north * along3[1]
+		weights[x * 6] = maxi(0, best2 / 10000)
+		for d in range(1, 6):
+			var from2 := -east * along2[d * 2] - north * along2[d * 2 + 1]
+			var from3 := -east * along3[d * 2] - north * along3[d * 2 + 1]
+			weights[x * 6 + d] = maxi(0, from2 / 10000)
+			if from2 > best2:
+				best2 = from2
+				up2[x] = d
+			if from3 > best3:
+				best3 = from3
+				up3[x] = d
+		lift[x] = _by_latitude(LIFT_BY_LATITUDE, latitude)
+
+	# Only the upwind neighbours, listed once: hex x's are from[start[x]] to from[start[x + 1] - 1].
+	var start := PackedInt32Array()
+	var from := PackedInt32Array()
+	var weight := PackedInt64Array()
+	var totals := PackedInt64Array()
+	totals.resize(n2)
+	for x in n2:
+		start.append(from.size())
+		for d in 6:
+			var w := weights[x * 6 + d]
+			if w == 0: continue
+			from.append(nb2[x * 6 + d])
+			weight.append(w)
+			totals[x] += w
+	start.append(from.size())
 
 	var water := PackedInt32Array()
 	water.resize(n2)
@@ -426,26 +528,28 @@ func _make_weather(height: PackedInt32Array) -> void:
 	next.resize(n2)
 	for round in 48:
 		for x in n2:
-			var w := winds[x]
-			var up := nb2[x * 6 + (w + 3) % 6]
-			var inflow := (2 * water[up] + water[nb2[x * 6 + (w + 2) % 6]] + water[nb2[x * 6 + (w + 4) % 6]]) / 4
+			var carried := 0
+			for i in range(start[x], start[x + 1]): carried += weight[i] * water[from[i]]
+			var inflow := carried / maxi(totals[x], 1)
+			var holds := clampi(1500 + 15 * heat[x], 500, 6000)
 			if sea[x]:
-				next[x] = mini(6000, inflow + 300 + 3 * maxi(heat[x], 0))
+				next[x] = mini(holds, inflow + (50 if heat[x] < SEA_ICE else 300 + 3 * maxi(heat[x], 0)))
 				fallen[x] = 0
 				continue
+			var up := nb2[x * 6 + up2[x]]
 			var climb := maxi(0, high[x] - maxi(high[up], 0))
-			var share := mini(900, 120 + climb * 1000 / 2500 + (80 if heat[x] < 0 else 0))
-			var rain := inflow * share / 1000
-			next[x] = inflow - rain + rain * 350 / 1000
+			var share := mini(900, (120 + (80 if heat[x] < 0 else 0)) * lift[x] / 1000 + climb * 1000 / 2500)
+			var rain := maxi(inflow * share / 1000, inflow - holds)
+			next[x] = inflow - rain + rain * clampi(400 + heat[x] * 3 / 2, 400, 800) / 1000
 			fallen[x] = rain
 		var swap := water
 		water = next
 		next = swap
 
-	for c in _n: _rain[c] = fallen[c / 7] * 2
+	for c in _n: _rain[c] = fallen[c / 7] * 3
 	var smooth := _blur(_rain, _nb)
 	for c in _n:
-		var up := _nb[c * 6 + (winds[c / 7] + 3) % 6]
+		var up := _nb[c * 6 + up3[c / 7]]
 		var climb := maxi(0, height[c] - maxi(height[up], 0))
 		_rain[c] = smooth[c] * (1000 + mini(climb, 2000) * 400 / 1000) / 1000 if height[c] > 0 else 0
 
@@ -675,14 +779,15 @@ static func _river_size(flow: int) -> int:
 
 static func _classify(height: int, water: int, surface: int, temperature: int, rain: int, rugged: int, flow: int,
 		coast: bool, summit: bool, scale: int, key: int) -> int:
+	if (water == OCEAN or water == LAKE) and temperature < SEA_ICE: return ICE_CAP # frozen over
 	if water == OCEAN: return SHALLOW_WATER if height > -150 else WATER if height > -1800 else DEEP_WATER
 	if water == LAKE: return SHALLOW_WATER if surface - height < 60 else WATER
 	if water == DRY_LAKE: return SAND
 	var steep := rugged * 1000 / scale
-	if (temperature < -60 and rain >= 150) or temperature < -120: return ICE_CAP
+	if (temperature < -130 and rain >= 300) or temperature < -200: return ICE_CAP
 	if height >= 4400 or (height >= 3000 and summit): return PEAK
 	if height >= 2200 or (height >= 1300 and steep >= 900): return MOUNTAIN
-	if temperature < -20: return TUNDRA
+	if temperature < -70: return TUNDRA
 	if height >= 1000: return HILL if steep >= 500 else HIGH_LAND
 	if steep >= 400 or (height >= 700 and steep >= 200): return HILL
 
@@ -821,6 +926,9 @@ func _add_detail() -> void:
 		# The water is most of the planet, so it's done here rather than in _classify, which gives the same answers.
 		var kind := water[c]
 		var h := height[c]
+		if (kind == OCEAN or kind == LAKE) and warm[c] < SEA_ICE:
+			out[c] = ICE_CAP
+			continue
 		if kind == OCEAN:
 			out[c] = SHALLOW_WATER if h > -150 else WATER if h > -1800 else DEEP_WATER
 			continue
@@ -898,8 +1006,9 @@ func _sum_up(level: int) -> void:
 		for i in range(1, LAND_COUNT):
 			if counts[i] > counts[most]: most = i
 		out[x] = most
-		height[x] = wet_h / (lake + ocean) if most <= SHALLOW_WATER and lake + ocean > 0 else h / span
-		water[x] = 0 if most > SHALLOW_WATER else LAKE if lake > ocean else OCEAN
+		var is_wet := most <= SHALLOW_WATER or (most == ICE_CAP and lake + ocean > span / 2) # or frozen over
+		height[x] = wet_h / (lake + ocean) if is_wet and lake + ocean > 0 else h / span
+		water[x] = 0 if not is_wet else LAKE if lake > ocean else OCEAN
 		surface[x] = 0 if water[x] == OCEAN else maxi(s / span, 1)
 		warm[x] = t / span
 		wet[x] = r / span

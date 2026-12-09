@@ -9,6 +9,35 @@ Microsoft Store stub).
 
 ## 0. Where this stage got to
 
+> **STATUS: THE OWNER IS NOT HAPPY WITH THE SUN STAGE.** After seeing the two-point-pole version in the game they
+> asked for this handoff with the words "not happy", and gave no reason. **Start the next session by asking them what
+> is wrong and what they want instead. Don't build anything until they've said and approved a plan** (their standing
+> rule: "Do not build, tell me what you are doing, I will tell you if that is a good plan").
+>
+> What they have seen and said, in order:
+> 1. Approved plan: the sun makes poles, temperature belts, wind belts, rain belts, sea ice, a T climate view. The plan
+>    said plainly the pole would be a ring, not a point. Built (commit `2383f36`).
+> 2. Seeing it: "That does not make any sense at all, a single strip down the middle? it is a sphere".
+> 3. Approved: one north pole and one south pole, each a point, hemispheres as triangles meeting at one point in open
+>    sea. Built (commit `c2c5672`), shown in the game on their world.
+> 4. "handoff to the next session not happy".
+>
+> Things that may be behind it (guesses to ask about, not facts):
+> - The ball still isn't a sphere: rolling it, the poles drift anywhere on screen instead of sitting top and bottom, and
+>   going "north" doesn't lead somewhere fixed. The view rolls freely in every direction; there is no axis.
+> - The triangle hemispheres and the meeting point, or the climate looking wrong somewhere (e.g. the large hot area
+>   round the meeting point, ice caps too big, too little land in the tropics on some seeds).
+> - The whole world changing again (their world's land is regenerated each time the generator changes).
+> - Something unrelated in how it looks or plays.
+>
+> The real limit: every hex is an identical hexagon (the owner's rule, no pentagons), so the planet is a flat map with
+> opposite edges joined (a torus), only drawn as a ball. A true sphere of hexes needs 12 pentagons. Any sphere-like
+> behaviour has to be faked on top of that; say so plainly when proposing, and picture the result on the ball.
+>
+> Ways back: `cleanup` is `main` plus the two sun commits (and this handoff). `git reset --hard 720d600` on `cleanup`
+> (= `main`) drops the sun entirely; `2383f36` alone is the ring version. Nothing of the sun is on `main` or pushed.
+> The owner's world file was never changed by any of it (only the land generated under it).
+
 **Done and on `main`:** worlds are made the way a real one is: plates and rock first, filled with water, resources
 by the rock, weather, rivers cutting valleys into lakes and the sea, then land types from all that (section 5).
 

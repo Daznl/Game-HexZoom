@@ -66,6 +66,9 @@ namespace HexZoom
         public int WaterShare { get; private set; }
         /// <summary>Each level 3 hex's latitude, in tenths of a degree (below 0 is south). See PlacePoles.</summary>
         public int[] Latitudes => _latitude;
+        /// <summary>The level 3 hexes the poles are in: the one furthest north and the one furthest south.</summary>
+        public int NorthPole { get; private set; }
+        public int SouthPole { get; private set; }
 
         /// <summary>
         /// A hex's latitude on any level: its level 3 hex's, or for a bigger hex the level 3 hex in its middle.
@@ -528,6 +531,8 @@ namespace HexZoom
                 order[c] = ((1L << 32) - _north[c]) << 24 | (long)c; // furthest north first, then by number
             }
             Array.Sort(order);
+            NorthPole = (int)(order[0] & 0xFFFFFF);
+            SouthPole = (int)(order[_n - 1] & 0xFFFFFF);
             for (int rank = 0; rank < _n; rank++)
                 _latitude[(int)(order[rank] & 0xFFFFFF)] = Asin(1000 - (int)((2L * rank + 1) * 1000 / _n));
         }

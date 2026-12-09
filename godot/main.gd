@@ -376,18 +376,17 @@ static func _thousands(n: int) -> String:
 
 # ---- Drawing and layout ----
 
-func _draw_places() -> void:
+## Marks the north and south poles (the middle of the level 3 hex each is in).
+func _draw_poles() -> void:
 	var font := get_theme_default_font()
-	for address: String in world.data.get("Edits", {}):
-		var called: String = world.edit_at(address).get("Name", "")
-		var hex := world.planet.find(address)
-		if called == "" or hex.y == 0: continue
-		var on_screen := to_screen(world.planet.position_of(hex))
+	for pole in [[world.map.north_pole, "North pole"], [world.map.south_pole, "South pole"]]:
+		var called: String = pole[1]
+		var on_screen := to_screen(world.planet.position_of(Vector2i(pole[0], WorldMap.SIM_LEVEL)))
 		var clear := smoothstep(0.0, 0.2, on_screen.z) # fade out as it goes over the horizon
 		if clear <= 0.0: continue
 		var spot := Vector2(on_screen.x, on_screen.y)
-		_overlay.draw_circle(spot, 7.0, Color(Color.WHITE, clear), true, -1.0, true)
-		_overlay.draw_circle(spot, 4.5, Color(0.86, 0.16, 0.2, clear), true, -1.0, true)
+		_overlay.draw_circle(spot, 8.0, Color(Color.WHITE, clear), true, -1.0, true)
+		_overlay.draw_circle(spot, 5.5, Color(0.2, 0.45, 0.95, clear), true, -1.0, true)
 		var start := spot + Vector2(12, 6)
 		_overlay.draw_string_outline(font, start, called, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(0, 0, 0, 0.85 * clear))
 		_overlay.draw_string(font, start, called, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(Color.WHITE, clear))
@@ -409,7 +408,7 @@ func _build_map() -> void:
 
 	var map := ColorRect.new()
 	map.material = _material
-	_overlay.draw.connect(_draw_places)
+	_overlay.draw.connect(_draw_poles)
 	for layer: Control in [map, _overlay]:
 		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE

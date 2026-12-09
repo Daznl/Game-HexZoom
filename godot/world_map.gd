@@ -99,6 +99,8 @@ var resources: Array[PackedByteArray] = []
 var plates: Array[Dictionary] = []
 var water_share := 0
 var latitudes := PackedInt32Array() # each level 3 hex's, in tenths of a degree (below 0 is south)
+var north_pole := 0 # the level 3 hex furthest north
+var south_pole := 0 # and furthest south
 var open_lakes := 0
 var salt_lakes := 0
 var downstream := PackedInt32Array() # for each level 3 hex, where its river goes, or -1
@@ -445,6 +447,8 @@ func _place_poles(planet: Planet, height: PackedInt32Array) -> void:
 		_north[c] = _apart(a - south_a, b - south_b, period) - _apart(a - north_a, b - north_b, period)
 		order[c] = ((1 << 32) - _north[c]) << 24 | c
 	order.sort()
+	north_pole = order[0] & 0xFFFFFF
+	south_pole = order[_n - 1] & 0xFFFFFF
 	for rank in _n: latitudes[order[rank] & 0xFFFFFF] = _asin(1000 - (2 * rank + 1) * 1000 / _n)
 
 

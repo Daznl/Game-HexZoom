@@ -184,9 +184,11 @@ public static class PngMap
                 Put(x, y, colour);
             }
 
-        foreach (var (key, edit) in world.Edits)
+        // The poles: blue in the north, purple in the south, each in the middle of its level 3 hex.
+        foreach (var (pole, middle) in new[] { (world.Map.NorthPole, ((byte)40, (byte)90, (byte)230)), (world.Map.SouthPole, ((byte)150, (byte)60, (byte)200)) })
         {
-            if (edit.Name == null || !HexAddress.TryParse(key, out HexAddress? address) || world.Planet.Find(address!) is not { } cell) continue;
+            var address = new HexAddress(pole / 49, $"{pole / 7 % 7}{pole % 7}");
+            if (world.Planet.Find(address) is not { } cell) continue;
             Complex place = world.Planet.Position(cell);
             int best = -1;
             double nearest = 1 / Math.Pow(7, (level - 1) / 2.0);
@@ -195,7 +197,7 @@ public static class PngMap
             if (best < 0) continue;
             for (int y = -8; y <= 8; y++)
                 for (int x = -8; x <= 8; x++)
-                    if (x * x + y * y <= 64) Put(best % width + x, best / width + y, x * x + y * y <= 30 ? ((byte)220, (byte)40, (byte)50) : ((byte)255, (byte)255, (byte)255));
+                    if (x * x + y * y <= 64) Put(best % width + x, best / width + y, x * x + y * y <= 30 ? middle : ((byte)255, (byte)255, (byte)255));
         }
         return Encode(pixels, width, height);
     }

@@ -114,7 +114,7 @@ var _tectonic := PackedInt32Array()
 var _from_edge := PackedInt32Array()
 var _hotspot := PackedByteArray()
 var _warmth := PackedInt32Array()
-var _sun := PackedInt32Array() # how high the sun stands: the poles are the top and bottom
+var _north := PackedInt32Array() # how much nearer the north pole than the south pole: only its order matters
 var _rain := PackedInt32Array()
 var _ocean := PackedByteArray()
 var _flow := PackedInt64Array()
@@ -143,7 +143,7 @@ func _init(world_seed: int, planet: Planet) -> void:
 	for packed in [_plate, _from_sea, _tectonic, _from_edge, _warmth, _rain, downstream, _down_side, _group]:
 		packed.resize(_n)
 	latitudes.resize(_n)
-	_sun.resize(_n)
+	_north.resize(_n)
 	_continental.resize(_n)
 	_hotspot.resize(_n)
 	_ocean.resize(_n)
@@ -418,17 +418,6 @@ static func _asin(thousandths: int) -> int:
 	return -angle if thousandths < 0 else angle
 
 
-@warning_ignore("integer_division")
-static func _sine(turn: int, count: int) -> int:
-	var x := 2 * ((turn % count + count) % count)
-	var flip := 1
-	if x >= count:
-		x -= count
-		flip = -1
-	var p := x * (count - x)
-	return flip * 16 * p * 1000000 / (5 * count * count - 4 * p)
-
-
 ## See WorldMap.PlacePoles.
 @warning_ignore("integer_division")
 func _place_poles(planet: Planet, height: PackedInt32Array) -> void:
@@ -441,15 +430,35 @@ func _place_poles(planet: Planet, height: PackedInt32Array) -> void:
 	var meet := 0
 	for c in _n:
 		if far[c] > far[meet]: meet = c
+	# In thirds of a turn: the north pole is a third of the way along both periods from the meeting point, the south
+	# pole two thirds.
+	var period := 3 * _n
+	var north_a := 3 * along[meet] + _n
+	var north_b := 3 * across[meet] + _n
+	var south_a := north_a + _n
+	var south_b := north_b + _n
 	var order := PackedInt64Array()
 	order.resize(_n)
 	for c in _n:
-		var a := along[c] - along[meet]
-		var b := across[c] - across[meet]
-		_sun[c] = _sine(a, _n) + _sine(b, _n) - _sine(a + b, _n)
-		order[c] = (4000000 - _sun[c]) << 24 | c
+		var a := 3 * along[c]
+		var b := 3 * across[c]
+		_north[c] = _apart(a - south_a, b - south_b, period) - _apart(a - north_a, b - north_b, period)
+		order[c] = ((1 << 32) - _north[c]) << 24 | c
 	order.sort()
 	for rank in _n: latitudes[order[rank] & 0xFFFFFF] = _asin(1000 - (2 * rank + 1) * 1000 / _n)
+
+
+## See WorldMap.Apart.
+static func _apart(a: int, b: int, period: int) -> int:
+	a = (a % period + period) % period
+	b = (b % period + period) % period
+	var best := -1
+	for i in 4:
+		var x := a if i & 1 == 0 else a - period
+		var y := b if i & 2 == 0 else b - period
+		var d := x * x + x * y + y * y
+		if best < 0 or d < best: best = d
+	return _isqrt(best)
 
 
 @warning_ignore("integer_division")
@@ -515,7 +524,7 @@ func _make_weather(height: PackedInt32Array) -> void:
 		var nx := 0
 		var ny := 0
 		for d in 6:
-			var rise := _sun[_nb[middle * 6 + d]] - _sun[middle]
+			var rise := _north[_nb[middle * 6 + d]] - _north[middle]
 			nx += rise * SIDE_X[d]
 			ny += rise * SIDE_Y[d]
 		var length := _isqrt(nx * nx + ny * ny)

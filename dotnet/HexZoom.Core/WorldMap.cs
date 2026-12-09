@@ -92,7 +92,7 @@ namespace HexZoom
         private readonly bool[] _hotspot;
         // The weather and the water
         private readonly int[] _latitude; // tenths of a degree
-        private readonly int[] _sun; // how high the sun stands, which only matters in order: the poles are the top and bottom
+        private readonly int[] _north; // how much nearer the north pole than the south pole: only its order matters
         private readonly int[] _warmth; // tenths of a degree at sea level
         private readonly int[] _rain;
         private readonly bool[] _ocean;
@@ -144,7 +144,7 @@ namespace HexZoom
             _hotspot = new bool[_n];
             _warmth = new int[_n];
             _latitude = new int[_n];
-            _sun = new int[_n];
+            _north = new int[_n];
             _rain = new int[_n];
             _ocean = new bool[_n];
             _flow = new long[_n];
@@ -490,31 +490,22 @@ namespace HexZoom
             return thousandths < 0 ? -angle : angle;
         }
 
-        /// <summary>The sine of turn / count of a whole turn, in millionths (Bhaskara's approximation, in whole numbers).</summary>
-        private static long Sine(long turn, long count)
-        {
-            long x = 2 * ((turn % count + count) % count), sign = 1;
-            if (x >= count)
-            {
-                x -= count;
-                sign = -1;
-            }
-            long p = x * (count - x);
-            return sign * 16 * p * 1000000 / (5 * count * count - 4 * p);
-        }
-
         // The six hex directions of level 2's grid, seen on level 3's (turned 19.1 degrees), times 100.
         private static readonly int[] Side2X = { 94, 19, -76, -94, -19, 76 }, Side2Y = { 33, 98, 65, -33, -98, -65 };
 
         /// <summary>
-        /// The sun gives the planet a north pole and a south pole, each one point with half the planet round it, as on a
-        /// ball. A flat map whose opposite edges join can't be cut into two round halves, though: the smoothest way splits
-        /// it into two triangles, the north half and the south half, with a pole in the middle of each. The equator runs
-        /// along their edges, and all three corners of both meet at one point, where north and south take turns round it.
-        /// That point is put in the open sea furthest from land.
-        /// How high the sun stands is the sum of three waves across the copies of the map, at its highest at one corner
-        /// of the triangles and lowest at the other. Latitude comes from its order, so that, as on a ball, the share of
-        /// the planet north of a latitude is (1 - its sine) / 2: the polar caps are as small as Earth's.
+        /// The sun gives the planet a north pole and a south pole, as on a ball. Think of a twin of the map: a sphere with an
+        /// axis through its middle, the poles where the axis comes out and parallel slices from the equator to each pole. Each
+        /// hex has a place on that sphere, its latitude, and reads its climate from there.
+        /// A flat map whose opposite edges join has no single point opposite a hex: its corners fold into two points, so every
+        /// hex has two that are furthest away. The north pole, the south pole and a third point are all equally far apart.
+        /// That third point is equally far from both poles, so it lies on the equator, and the equator runs through it three
+        /// times, splitting the map into two triangles, the north half and the south half, with a pole in the middle of each
+        /// (no map like this can be split into two halves by one ring). It is put in the open sea furthest from land.
+        /// How far north a hex is is how much nearer it is to the north pole than to the south pole, measured straight across
+        /// the map (by its turns along the map's two periods, whose copies make a grid of equilateral triangles).
+        /// Latitude comes from its order, so that, as on a ball, the share of the planet north of a latitude is
+        /// (1 - its sine) / 2: the polar caps are as small as Earth's.
         /// </summary>
         private void PlacePoles(Planet planet, int[] height)
         {
@@ -525,16 +516,37 @@ namespace HexZoom
             int meet = 0;
             for (int c = 0; c < _n; c++) if (far[c] > far[meet]) meet = c;
 
+            // In thirds of a turn: the north pole is a third of the way along both periods from the meeting point, the
+            // south pole two thirds.
+            long period = 3L * _n, northA = 3L * along[meet] + _n, northB = 3L * across[meet] + _n;
+            long southA = northA + _n, southB = northB + _n;
             var order = new long[_n];
             for (int c = 0; c < _n; c++)
             {
-                long a = along[c] - along[meet], b = across[c] - across[meet];
-                _sun[c] = (int)(Sine(a, _n) + Sine(b, _n) - Sine(a + b, _n));
-                order[c] = (4000000L - _sun[c]) << 24 | (long)c; // highest sun first, then by number
+                long a = 3L * along[c], b = 3L * across[c];
+                _north[c] = (int)(Apart(a - southA, b - southB, period) - Apart(a - northA, b - northB, period));
+                order[c] = ((1L << 32) - _north[c]) << 24 | (long)c; // furthest north first, then by number
             }
             Array.Sort(order);
             for (int rank = 0; rank < _n; rank++)
                 _latitude[(int)(order[rank] & 0xFFFFFF)] = Asin(1000 - (int)((2L * rank + 1) * 1000 / _n));
+        }
+
+        /// <summary>
+        /// How far apart two places are, straight across the map, from the difference of their turns along the two periods
+        /// (a full turn is period). The nearest copy is one of the four corners of the period's rhombus round the difference.
+        /// </summary>
+        private static long Apart(long a, long b, long period)
+        {
+            a = (a % period + period) % period;
+            b = (b % period + period) % period;
+            long best = long.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                long x = (i & 1) == 0 ? a : a - period, y = (i & 2) == 0 ? b : b - period;
+                best = Math.Min(best, x * x + x * y + y * y);
+            }
+            return Isqrt(best);
         }
 
         private static int ByLatitude(int[] table, int latitude)
@@ -602,11 +614,11 @@ namespace HexZoom
             {
                 int middle = x * 7, latitude = _latitude[middle], a = Math.Abs(latitude), pole = latitude >= 0 ? 1 : -1;
                 lift[x] = ByLatitude(LiftByLatitude, latitude);
-                // Which way is north here: the way the sun climbs fastest, on level 3's grid, as thousandths.
+                // Which way is north here: the way that gets nearer the north pole fastest, on level 3's grid, as thousandths.
                 long nx = 0, ny = 0;
                 for (int d = 0; d < 6; d++)
                 {
-                    long rise = _sun[_nb[middle * 6 + d]] - _sun[middle];
+                    long rise = _north[_nb[middle * 6 + d]] - _north[middle];
                     nx += rise * SideX[d];
                     ny += rise * SideY[d];
                 }

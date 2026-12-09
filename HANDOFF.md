@@ -9,32 +9,40 @@ Microsoft Store stub).
 
 ## 0. Where this stage got to
 
-> **STATUS: THE OWNER IS NOT HAPPY WITH THE SUN STAGE.** After seeing the two-point-pole version in the game they
-> asked for this handoff with the words "not happy", and gave no reason. **Start the next session by asking them what
-> is wrong and what they want instead. Don't build anything until they've said and approved a plan** (their standing
-> rule: "Do not build, tell me what you are doing, I will tell you if that is a good plan").
+> **STATUS: the owner chose "plan A" for the poles and it is built; waiting for their verdict in the game.**
 >
 > What they have seen and said, in order:
 > 1. Approved plan: the sun makes poles, temperature belts, wind belts, rain belts, sea ice, a T climate view. The plan
 >    said plainly the pole would be a ring, not a point. Built (commit `2383f36`).
 > 2. Seeing it: "That does not make any sense at all, a single strip down the middle? it is a sphere".
 > 3. Approved: one north pole and one south pole, each a point, hemispheres as triangles meeting at one point in open
->    sea. Built (commit `c2c5672`), shown in the game on their world.
-> 4. "handoff to the next session not happy".
+>    sea. Built (commit `c2c5672`), shown in the game on their world. Then: "not happy".
+> 4. Next session they asked why picking two cold points is so hard. Answer given: on this map every hex has **two**
+>    furthest points (the hexagon's 6 corners fold into 2 places), so the north pole, the south pole and a third
+>    point X are all equally far apart. X is equally far from both poles, so it is on the equator and, being the
+>    furthest equator point from both, becomes the middle of a huge hot area (about a quarter of their planet was
+>    28 C ocean). The equator is three lines crossing at X; no map like this can be split in two by one ring.
+> 5. They proposed slicing a real sphere (axis, equator plane, parallel slices). Answer: that is what latitude is; the
+>    catch is that hexes have no fixed seat on a sphere (the ball view is redrawn round the camera, and a map joined
+>    like this is doughnut-shaped). Offered **A** (latitude from distances to the two poles, on this map) or **B** (a
+>    real globe: the map wraps only east-west, its top and bottom edges are the poles pinched to points on a fixed,
+>    spinning globe; exact slicing, no X, poles stay top and bottom, but squeezed hexes near the poles seen from afar,
+>    no walking over a pole, ragged deeper levels at the edge, a big rewrite, every world changes).
+> 6. They chose **A**, adding: "we can use the sphere as a twin of the actual map. We can set the variables on it and
+>    the hexagon just checks against its location on that sphere to get its values". Latitude is that location now;
+>    a longitude (for day/night or seasons) could be added the same way later. **B is still open** if A doesn't satisfy.
 >
-> Things that may be behind it (guesses to ask about, not facts):
-> - The ball still isn't a sphere: rolling it, the poles drift anywhere on screen instead of sitting top and bottom, and
->   going "north" doesn't lead somewhere fixed. The view rolls freely in every direction; there is no axis.
-> - The triangle hemispheres and the meeting point, or the climate looking wrong somewhere (e.g. the large hot area
->   round the meeting point, ice caps too big, too little land in the tropics on some seeds).
-> - The whole world changing again (their world's land is regenerated each time the generator changes).
-> - Something unrelated in how it looks or plays.
->
+> A, as built: how far north a hex is = its straight-line distance to the south pole minus to the north pole
+> (`WorldMap.Apart`, exact: it matches true map distance on 20,000 random pairs), then ranked into latitudes as before.
+> Belts are even in width; seen from a pole the cap and belts are round rings. The hot area round X shrank but can't
+> go: within 6 level 1 hexes of X, 62 % is within 10 degrees of the equator (92 % with the old waves); everything
+> there is still tropical, which the geometry forces.
+
 > The real limit: every hex is an identical hexagon (the owner's rule, no pentagons), so the planet is a flat map with
 > opposite edges joined (a torus), only drawn as a ball. A true sphere of hexes needs 12 pentagons. Any sphere-like
 > behaviour has to be faked on top of that; say so plainly when proposing, and picture the result on the ball.
 >
-> Ways back: `cleanup` is `main` plus the two sun commits (and this handoff). `git reset --hard 720d600` on `cleanup`
+> Ways back: `cleanup` is `main` plus the sun commits (ring, two points, then plan A) and handoffs. `git reset --hard 720d600` on `cleanup`
 > (= `main`) drops the sun entirely; `2383f36` alone is the ring version. Nothing of the sun is on `main` or pushed.
 > The owner's world file was never changed by any of it (only the land generated under it).
 
@@ -49,17 +57,17 @@ them the hot and cold belts, the wind belts and the rain belts:
   **south pole**, each a point with half the planet round it. A flat map whose opposite edges join can't be split into
   two round halves, so the smoothest split is used: two triangles, one per hemisphere, pole in the middle, equator
   along the edges, and all three corners of both meeting at one point (north and south take turns round it: maths
-  forces at least one such point on this kind of map). That point is put in the open sea furthest from land. How high
-  the sun stands is three waves across the copies of the map (`Sine`, a whole-number Bhaskara sine of the hex's turns
-  along the two period directions, measured from the meeting point); latitude comes from its rank, so the share of
+  forces at least one such point on this kind of map). That point is put in the open sea furthest from land. How far
+  north a hex is = its distance to the south pole minus to the north pole, straight across the map (`Apart`, from
+  the hex's turns along the two period directions); latitude comes from its rank, so the share of
   the planet north of a latitude is (1 - sin) / 2, as on a ball. `WorldMap.Latitudes` (level 3), `LatitudeAt(level, n)`.
-  The view is no longer turned; north differs from hex to hex, so the winds find it from the sun's slope.
+  The view is no longer turned; north differs from hex to hex, so the winds find it from that slope.
 - **Warmth** comes from latitude (27 C at the equator to -23 C at the poles, at sea level, Earth's averages), a little
   noise for ocean currents (about +-4 C), and the sea's evening out: inland is up to 3 C hotter in the tropics and up
   to 10 C colder near the poles. Height still cools 6.5 C per km.
 - **Wind belts:** trade winds (towards the west and the equator) below 30 degrees, westerlies (east and poleward)
-  from 30 to 60, polar easterlies above, bent 30 degrees here and there. North at each level 2 hex is the way the sun
-  climbs fastest (from its level 3 middle's neighbours); still air at the poles and the meeting point. Water is carried
+  from 30 to 60, polar easterlies above, bent 30 degrees here and there. North at each level 2 hex is the way that
+  nears the north pole fastest (from its level 3 middle's neighbours); still air at the poles and the meeting point. Water is carried
   from each upwind neighbour, weighted by how straight upwind it is.
 - **Rain belts:** rising air rains (the equator, round 60 degrees), sinking air doesn't (round 25-30 degrees: the
   deserts; the poles: cold deserts). Warm air holds more water than cold, so air moving to cooler places drops it.

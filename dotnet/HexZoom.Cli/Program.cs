@@ -166,7 +166,7 @@ public static class Program
         if (terrain.HighLow != null) text.Append($", {terrain.HighLow} ground");
         text.AppendLine(")");
         Ground ground = world.GroundAt(at);
-        text.AppendLine(Describe(ground, terrain.Land, at.Level, cell, planet));
+        text.AppendLine(Describe(ground, terrain.Land, world.Map, at.Level, cell, planet));
         if (world.EditAt(at) is { } edit) text.AppendLine($"Edit: {Describe(edit)}");
 
         for (HexAddress? up = at.Parent; up != null; up = up.Parent)
@@ -402,9 +402,9 @@ public static class Program
         : Word<T>(text, out var value) ? value
         : throw new UsageException($"'{text}' isn't one of: {string.Join(", ", Enum.GetNames<T>())}");
 
-    private static string Describe(Ground ground, Land land, int level, PlanetCell cell, Planet planet)
+    private static string Describe(Ground ground, Land land, WorldMap map, int level, PlanetCell cell, Planet planet)
     {
-        int latitude = planet.Latitude(cell);
+        int latitude = map.LatitudeAt(level, planet.NumberOf(cell));
         var text = new StringBuilder($"Latitude {Math.Abs(latitude) / 10.0:0.0} {(latitude >= 0 ? "N" : "S")}. ");
         text.Append(ground.Water switch
         {

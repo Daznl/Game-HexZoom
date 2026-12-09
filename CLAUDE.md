@@ -21,8 +21,8 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - Addresses: `9-364` is level 1 hex 9, then petals 3, 6, 4. A shared prefix means "inside the same hex".
 - Every hex is an identical hexagon with 6 neighbours, which the user insists on. A true sphere can't do that (it needs
   12 pentagons), so it's a flat map with opposite edges joined, only drawn as a ball. Don't reintroduce pentagons.
-- The sun gives it one equator ring and one pole ring, running along the map's period (`Planet.Latitude`). The game
-  turns the view by `planet.belt_angle` so they lie flat and north is up; T shows temperature and rain.
+- The sun gives it a north pole and a south pole, each a point (the user wants it to behave like a sphere; a pole as a
+  strip or ring was rejected). See `WorldMap.PlacePoles`. T in the game shows temperature and rain.
 
 ## Changing the code
 

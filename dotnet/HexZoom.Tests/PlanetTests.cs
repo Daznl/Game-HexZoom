@@ -179,26 +179,59 @@ public class WorldTests
     [InlineData(1)]
     [InlineData(3)]
     [InlineData(20)]
-    public void Latitude_joins_up_and_matches_on_every_level(int radius)
+    public void Turns_match_on_every_level_and_wrap_round(int radius)
     {
         var planet = new Planet(radius);
-        for (int level = 1; level <= 4; level++)
-        {
-            int[] turns = planet.TurnsOn(level);
-            long count = planet.CountAt(level);
-            foreach (var (_, cell) in planet.AllAt(level).Where((_, i) => i % 7 == 0))
+        for (int axis = 0; axis < 2; axis++)
+            for (int level = 1; level <= 4; level++)
             {
-                Assert.Equal(planet.TurnOf(cell), turns[planet.NumberOf(cell)]);
-                // Neighbours are never far apart in latitude: the belts join up across the map's edges.
-                foreach (PlanetCell next in planet.Neighbors(cell))
+                int[] turns = planet.TurnsOn(level, axis);
+                long count = planet.CountAt(level);
+                foreach (var (_, cell) in planet.AllAt(level).Where((_, i) => i % 7 == 0))
                 {
-                    long apart = Math.Abs(planet.TurnOf(next) - planet.TurnOf(cell));
-                    Assert.True(Math.Min(apart, count - apart) * 4 * radius <= count * 3, $"{cell.Hex} to {next.Hex}");
+                    Assert.Equal(planet.TurnOf(cell, axis), turns[planet.NumberOf(cell)]);
+                    // Neighbours are never far apart, even across the map's edges.
+                    foreach (PlanetCell next in planet.Neighbors(cell))
+                    {
+                        long apart = Math.Abs(planet.TurnOf(next, axis) - planet.TurnOf(cell, axis));
+                        Assert.True(Math.Min(apart, count - apart) * 4 * radius <= count * 3, $"{cell.Hex} to {next.Hex}");
+                    }
                 }
             }
-            Assert.Equal(0, Planet.Latitude(0, count));
-            Assert.Equal(Enumerable.Range(0, (int)count).Max(t => Planet.Latitude(t, count)), Planet.Latitude(count / 2, count)); // furthest north half way round
+    }
+
+    [Theory]
+    [InlineData(5, 3)]
+    [InlineData(20, 5)]
+    [InlineData(20, 42)]
+    public void There_is_one_north_pole_and_one_south_pole(int radius, int seed)
+    {
+        var world = new HexWorld { Radius = radius, Seed = seed };
+        WorldMap map = world.Map;
+        int[] latitudes = map.Latitudes, nb = map.Neighbours[WorldMap.SimLevel];
+        Assert.True(latitudes.Max() >= 890 && latitudes.Min() <= -890);
+        // Half the planet is north, and the caps are as small as on a ball: 1 - sin(60) of each half is beyond 60 degrees.
+        Assert.InRange(latitudes.Count(l => l > 0) / (double)latitudes.Length, 0.49, 0.51);
+        Assert.InRange(latitudes.Count(l => l > 600) / (double)latitudes.Length, 0.06, 0.075);
+        // Each polar cap is one patch, not a strip broken into pieces or a ring round the planet.
+        foreach (int pole in new[] { 1, -1 })
+        {
+            bool Cap(int c) => latitudes[c] * pole > 600;
+            var seen = new HashSet<int> { Enumerable.Range(0, latitudes.Length).First(Cap) };
+            var queue = new Queue<int>(seen);
+            while (queue.Count > 0)
+            {
+                int c = queue.Dequeue();
+                for (int d = 0; d < 6; d++)
+                    if (Cap(nb[c * 6 + d]) && seen.Add(nb[c * 6 + d])) queue.Enqueue(nb[c * 6 + d]);
+            }
+            Assert.Equal(latitudes.Count(l => l * pole > 600), seen.Count);
         }
+        // Latitude changes smoothly from hex to hex.
+        if (radius >= 20)
+            for (int c = 0; c < latitudes.Length; c++)
+                for (int d = 0; d < 6; d++)
+                    Assert.True(Math.Abs(latitudes[c] - latitudes[nb[c * 6 + d]]) <= 120, $"{c}: {latitudes[c]} next to {latitudes[nb[c * 6 + d]]}");
     }
 
     [Theory]

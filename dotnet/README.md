@@ -40,8 +40,8 @@ and neighbours are simple sums.
 3. **Resources** where those rocks are: copper, gold and silver in volcanoes; iron, tin, gems and marble where continents
    crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old
    continent hearts; salt on dry lake beds.
-4. **The sun and the weather.** The map has one equator and one pole, each a ring running all the way round (see
-   `Planet.Latitude`). Warmth comes from latitude, as on Earth, and the sea evens it out, so continents' middles are
+4. **The sun and the weather.** The planet has a north pole and a south pole, each a point with half the planet round it
+   (see `WorldMap.PlacePoles` for how that fits a map whose edges join). Warmth comes from latitude, as on Earth, and the sea evens it out, so continents' middles are
    hotter in the tropics and colder near the poles; it's 6.5 degrees colder per kilometre up. The wind blows in belts:
    trade winds in the tropics, westerlies in the middle latitudes, easterlies off the poles. It picks up water over warm
    sea and drops it as rain or snow, most where the air rises (the equator, round 60 degrees) and least where it sinks

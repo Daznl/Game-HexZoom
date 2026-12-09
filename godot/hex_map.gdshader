@@ -13,7 +13,6 @@ uniform ivec2 hover;           // hex number, level. Level 0 means none.
 uniform int hover_parent = -1;
 uniform ivec2 selected;
 
-uniform vec2 turn = vec2(1.0, 0.0); // the view is turned this way (as a complex number) so the sun's belts lie flat
 uniform int climate = 0;       // 0 the land, 1 the temperature, 2 the rain
 uniform int radius = 5;         // rings of level 1 hexes round hex 0
 uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
@@ -185,7 +184,7 @@ int up(int number, int levels) {
 }
 
 vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
-	vec2 sun = times(normalize(vec2(-1.0, 1.0)), turn); // from the upper left of the screen. Turned with each level.
+	vec2 sun = normalize(vec2(-1.0, 1.0)); // from the upper left, like the light on the ball. Turned with each level.
 	for (int i = 1; i < on; i++) {
 		p = times(p, ZOOM);
 		sun = times(sun, ZOOM / ROOT7);
@@ -332,7 +331,7 @@ void fragment() {
 		float depth = sqrt(max(0.0, 1.0 - from_middle * from_middle));
 		// Lay the flat map over the ball: straight out from the middle of the screen, measured along the ball's surface.
 		float curve = from_middle < 0.001 ? 1.0 : asin(min(from_middle, 1.0)) / from_middle;
-		vec2 spot = cam + times(p, turn) * curve * ball;
+		vec2 spot = cam + p * curve * ball;
 		spot -= times(centre(hex_at(over(spot, period))), period);
 		float hex_px = px / ball / curve;
 		colour = draw_level(spot, hex_px, level, TIME);

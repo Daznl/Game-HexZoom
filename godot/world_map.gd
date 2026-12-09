@@ -114,9 +114,7 @@ var _tectonic := PackedInt32Array()
 var _from_edge := PackedInt32Array()
 var _hotspot := PackedByteArray()
 var _warmth := PackedInt32Array()
-var _latitude2 := PackedInt32Array()
-var _period2 := Vector2i.ZERO
-var _period3 := Vector2i.ZERO
+var _sun := PackedInt32Array() # how high the sun stands: the poles are the top and bottom
 var _rain := PackedInt32Array()
 var _ocean := PackedByteArray()
 var _flow := PackedInt64Array()
@@ -144,10 +142,8 @@ func _init(world_seed: int, planet: Planet) -> void:
 		for list: Array in [heights, surfaces, temperatures, rains]: list.append(ints.duplicate())
 	for packed in [_plate, _from_sea, _tectonic, _from_edge, _warmth, _rain, downstream, _down_side, _group]:
 		packed.resize(_n)
-	_latitude2 = _latitudes_on(planet, 2)
-	latitudes = _latitudes_on(planet, SIM_LEVEL)
-	_period2 = planet.periods[1]
-	_period3 = planet.periods[2]
+	latitudes.resize(_n)
+	_sun.resize(_n)
 	_continental.resize(_n)
 	_hotspot.resize(_n)
 	_ocean.resize(_n)
@@ -158,6 +154,7 @@ func _init(world_seed: int, planet: Planet) -> void:
 	var height := _raise()
 	height = _fill_with_water(height)
 	_place_resources(height)
+	_place_poles(planet, height)
 	_make_weather(height)
 	_find_ocean(height)
 	for i in EROSION_PASSES: height = _erode(height)
@@ -400,11 +397,59 @@ const LIFT_BY_LATITUDE: Array[int] = [2600, 1700, 350, 80, 500, 1300, 1200, 800,
 const SEA_ICE := -60
 
 
-static func _latitudes_on(planet: Planet, level: int) -> PackedInt32Array:
-	var turns := planet.turns_on(level)
-	var n_all := planet.count(level)
-	for n in turns.size(): turns[n] = Planet.latitude_of(turns[n], n_all)
-	return turns
+const ASIN_TABLE: Array[int] = [0, 29, 57, 86, 115, 145, 175, 205, 236, 267, 300, 334, 369, 405, 444, 486, 531, 582, 642, 718, 900]
+const SIDE2_X: Array[int] = [94, 19, -76, -94, -19, 76]
+const SIDE2_Y: Array[int] = [33, 98, 65, -33, -98, -65]
+
+
+## A hex's latitude on any level: its level 3 hex's, or for a bigger hex the level 3 hex in its middle.
+@warning_ignore("integer_division")
+func latitude_at(level: int, number: int) -> int:
+	for l in range(level, SIM_LEVEL, -1): number /= 7
+	for l in range(level, SIM_LEVEL): number *= 7
+	return latitudes[number]
+
+
+@warning_ignore("integer_division")
+static func _asin(thousandths: int) -> int:
+	var a := absi(thousandths)
+	var i := a / 50
+	var angle := 900 if i >= 20 else ASIN_TABLE[i] + (ASIN_TABLE[i + 1] - ASIN_TABLE[i]) * (a % 50) / 50
+	return -angle if thousandths < 0 else angle
+
+
+@warning_ignore("integer_division")
+static func _sine(turn: int, count: int) -> int:
+	var x := 2 * ((turn % count + count) % count)
+	var flip := 1
+	if x >= count:
+		x -= count
+		flip = -1
+	var p := x * (count - x)
+	return flip * 16 * p * 1000000 / (5 * count * count - 4 * p)
+
+
+## See WorldMap.PlacePoles.
+@warning_ignore("integer_division")
+func _place_poles(planet: Planet, height: PackedInt32Array) -> void:
+	var along := planet.turns_on(SIM_LEVEL, 0)
+	var across := planet.turns_on(SIM_LEVEL, 1)
+	var land := PackedByteArray()
+	land.resize(_n)
+	for c in _n: land[c] = 1 if height[c] > 0 else 0
+	var far := _distances(land, _n)
+	var meet := 0
+	for c in _n:
+		if far[c] > far[meet]: meet = c
+	var order := PackedInt64Array()
+	order.resize(_n)
+	for c in _n:
+		var a := along[c] - along[meet]
+		var b := across[c] - across[meet]
+		_sun[c] = _sine(a, _n) + _sine(b, _n) - _sine(a + b, _n)
+		order[c] = (4000000 - _sun[c]) << 24 | c
+	order.sort()
+	for rank in _n: latitudes[order[rank] & 0xFFFFFF] = _asin(1000 - (2 * rank + 1) * 1000 / _n)
 
 
 @warning_ignore("integer_division")
@@ -412,17 +457,6 @@ static func _by_latitude(table: Array[int], latitude: int) -> int:
 	var a := absi(latitude)
 	var i := a / 100
 	return table[i] + (table[i + 1] - table[i]) * (a % 100) / 100
-
-
-## For each hex direction, [twice its dot product with period, its cross product over sqrt(3)/2], times 1000 and 1732, so
-## a wind (east, north) goes east * [0] + north * [1] that way. The same sums as WorldMap.Along.
-static func _along(period: Vector2i) -> PackedInt64Array:
-	var along := PackedInt64Array()
-	for d in 6:
-		var step: Vector2i = Hex.PETALS[d + 1]
-		along.append((2 * period.x * step.x + 2 * period.y * step.y + period.x * step.y + period.y * step.x) * 1000)
-		along.append((period.x * step.y - period.y * step.x) * 1732)
-	return along
 
 
 @warning_ignore("integer_division")
@@ -472,12 +506,24 @@ func _make_weather(height: PackedInt32Array) -> void:
 	up3.resize(n2)
 	var lift := PackedInt32Array()
 	lift.resize(n2)
-	var along2 := _along(_period2)
-	var along3 := _along(_period3)
 	for x in n2:
-		var latitude := _latitude2[x]
+		var middle := x * 7
+		var latitude := latitudes[middle]
 		var a := absi(latitude)
 		var pole := 1 if latitude >= 0 else -1
+		lift[x] = _by_latitude(LIFT_BY_LATITUDE, latitude)
+		var nx := 0
+		var ny := 0
+		for d in 6:
+			var rise := _sun[_nb[middle * 6 + d]] - _sun[middle]
+			nx += rise * SIDE_X[d]
+			ny += rise * SIDE_Y[d]
+		var length := _isqrt(nx * nx + ny * ny)
+		if length == 0:
+			for d in 6: weights[x * 6 + d] = 1
+			continue
+		nx = nx * 1000 / length
+		ny = ny * 1000 / length
 		var westerly := a >= 300 and a < 600
 		var east := 900 if westerly else -900
 		var north := (400 if westerly else -400) * pole
@@ -489,20 +535,21 @@ func _make_weather(height: PackedInt32Array) -> void:
 			var e := (east * 866 + north * 500) / 1000
 			north = (north * 866 - east * 500) / 1000
 			east = e
-		var best2 := -east * along2[0] - north * along2[1]
-		var best3 := -east * along3[0] - north * along3[1]
-		weights[x * 6] = maxi(0, best2 / 10000)
+		var wx := (east * ny + north * nx) / 1000
+		var wy := (north * ny - east * nx) / 1000
+		var best2 := -(wx * SIDE2_X[0] + wy * SIDE2_Y[0])
+		var best3 := -(wx * SIDE_X[0] + wy * SIDE_Y[0])
+		weights[x * 6] = maxi(0, best2)
 		for d in range(1, 6):
-			var from2 := -east * along2[d * 2] - north * along2[d * 2 + 1]
-			var from3 := -east * along3[d * 2] - north * along3[d * 2 + 1]
-			weights[x * 6 + d] = maxi(0, from2 / 10000)
+			var from2 := -(wx * SIDE2_X[d] + wy * SIDE2_Y[d])
+			var from3 := -(wx * SIDE_X[d] + wy * SIDE_Y[d])
+			weights[x * 6 + d] = maxi(0, from2)
 			if from2 > best2:
 				best2 = from2
 				up2[x] = d
 			if from3 > best3:
 				best3 = from3
 				up3[x] = d
-		lift[x] = _by_latitude(LIFT_BY_LATITUDE, latitude)
 
 	# Only the upwind neighbours, listed once: hex x's are from[start[x]] to from[start[x + 1] - 1].
 	var start := PackedInt32Array()

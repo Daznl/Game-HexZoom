@@ -1,7 +1,6 @@
 extends Control
 ## Hex Zoom: E and Q to go down and up the levels, scroll to zoom, drag to roll the planet, click to inspect,
 ## pick a land to paint, T for the climate.
-## The view is turned so the sun's belts of warm and cold lie flat: up the screen is north.
 ## Hexes are Vector2i(number, level), as in Planet.
 
 const ROOT7 := 2.6457513
@@ -126,7 +125,6 @@ func _upload() -> void:
 		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RG8, extra))
 		_send("height%d" % (i + 1), 2 * planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, heights))
 	_material.set_shader_parameter("radius", planet.radius)
-	_material.set_shader_parameter("turn", Vector2.from_angle(planet.belt_angle))
 	_material.set_shader_parameter("period_hex", planet.periods[0])
 	_material.set_shader_parameter("period", planet.period)
 	_material.set_shader_parameter("ball", planet.ball)
@@ -156,12 +154,12 @@ func to_map(screen: Vector2) -> Vector2:
 	var out := p.length()
 	if out >= 1.0: return Vector2.INF
 	var curve := asin(out) / out if out > 0.001 else 1.0
-	return cam + Vector2(p.x, -p.y).rotated(world.planet.belt_angle) * curve * world.planet.ball
+	return cam + Vector2(p.x, -p.y) * curve * world.planet.ball
 
 
 ## Where a spot is on the screen. z is above 0 if it's on our side of the planet.
 func to_screen(spot: Vector2) -> Vector3:
-	var away := (world.planet.way(cam, spot) / world.planet.ball).rotated(-world.planet.belt_angle)
+	var away := world.planet.way(cam, spot) / world.planet.ball
 	var angle := away.length()
 	if angle > PI / 2: return Vector3(0, 0, -1)
 	var flat := size / 2.0 + Vector2(away.x, -away.y) * (sin(angle) / angle if angle > 0.001 else 1.0) * px
@@ -206,7 +204,7 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(px, _target_px):
 		px = exp(lerpf(log(px), log(_target_px), 1.0 - exp(-12.0 * delta)))
 		bring(_anchor_at, _anchor)
-	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0).rotated(world.planet.belt_angle))
+	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
 
 	if not _name.has_focus():
 		var push := Vector2(
@@ -224,7 +222,7 @@ func _process(delta: float) -> void:
 
 	_status.text = "Level %d of %d" % [level, world.planet.levels]
 	if hover.y > 0:
-		var latitude := world.planet.latitude(hover)
+		var latitude := world.map.latitude_at(hover.y, hover.x)
 		_status.text += "     %d° %s" % [roundi(absi(latitude) / 10.0), "N" if latitude >= 0 else "S"]
 	if hover.y > 0:
 		_status.text += "     %s  %s" % [world.planet.address_of(hover), _spaced(HexWorld.LANDS[world.lands[hover.y - 1][hover.x]])]
@@ -233,7 +231,7 @@ func _process(delta: float) -> void:
 ## Rolls the planet as if its surface had been pushed by some pixels.
 func _turn(by: Vector2) -> void:
 	_spinning = false
-	cam = world.planet.way(Vector2.ZERO, cam - Vector2(by.x, -by.y).rotated(world.planet.belt_angle) / px * world.planet.ball)
+	cam = world.planet.way(Vector2.ZERO, cam - Vector2(by.x, -by.y) / px * world.planet.ball)
 	_anchor_at = to_map(_anchor)
 
 
@@ -335,7 +333,7 @@ func _show_selected() -> void:
 	var lines: Array[String] = [_spaced(HexWorld.LANDS[state[6]]), "%s biome" % HexWorld.BIOMES[state[1]]]
 	if state[2] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state[2]])
 	if state[3] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state[3]])
-	lines.append_array(_describe(world.ground(selected), state[6], world.planet.latitude(selected)))
+	lines.append_array(_describe(world.ground(selected), state[6], world.map.latitude_at(selected.y, selected.x)))
 	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
 		var inside := world.planet.address_of(outer)

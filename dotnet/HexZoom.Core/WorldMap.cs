@@ -64,8 +64,18 @@ namespace HexZoom
         public List<Plate> Plates { get; } = new List<Plate>();
         /// <summary>How much of the planet the sea was filled to cover, as a percentage.</summary>
         public int WaterShare { get; private set; }
-        /// <summary>Each level 3 hex's latitude, in tenths of a degree (below 0 is south). See Planet.Latitude.</summary>
-        public int[] Latitudes => _latitude3;
+        /// <summary>Each level 3 hex's latitude, in tenths of a degree (below 0 is south). See PlacePoles.</summary>
+        public int[] Latitudes => _latitude;
+
+        /// <summary>
+        /// A hex's latitude on any level: its level 3 hex's, or for a bigger hex the level 3 hex in its middle.
+        /// </summary>
+        public int LatitudeAt(int level, long number)
+        {
+            for (int l = level; l > SimLevel; l--) number /= 7;
+            for (int l = level; l < SimLevel; l++) number *= 7;
+            return _latitude[number];
+        }
         public int OpenLakes { get; private set; }
         public int SaltLakes { get; private set; }
 
@@ -81,8 +91,8 @@ namespace HexZoom
         private readonly int[] _tectonic, _fromEdge; // what a plate edge did to each hex, and how far that edge is
         private readonly bool[] _hotspot;
         // The weather and the water
-        private readonly int[] _latitude2, _latitude3; // tenths of a degree
-        private readonly Hex _period2, _period3; // the way the belts run, on the level 2 and 3 grids
+        private readonly int[] _latitude; // tenths of a degree
+        private readonly int[] _sun; // how high the sun stands, which only matters in order: the poles are the top and bottom
         private readonly int[] _warmth; // tenths of a degree at sea level
         private readonly int[] _rain;
         private readonly bool[] _ocean;
@@ -133,10 +143,8 @@ namespace HexZoom
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
             _warmth = new int[_n];
-            _latitude2 = LatitudesOn(planet, 2);
-            _latitude3 = LatitudesOn(planet, 3);
-            _period2 = planet.Period(2);
-            _period3 = planet.Period(3);
+            _latitude = new int[_n];
+            _sun = new int[_n];
             _rain = new int[_n];
             _ocean = new bool[_n];
             _flow = new long[_n];
@@ -161,6 +169,7 @@ namespace HexZoom
             int[] height = Raise();
             FillWithWater(height);
             PlaceResources(height);
+            PlacePoles(planet, height);
             MakeWeather(height);
             FindOcean(height);
             for (int pass = 0; pass < ErosionPasses; pass++) Erode(height);
@@ -469,13 +478,63 @@ namespace HexZoom
         private static readonly int[] LiftByLatitude = { 2600, 1700, 350, 80, 500, 1300, 1200, 800, 450, 350, 350 };
         private const int SeaIce = -60; // the sea freezes over where it's colder than -6 degrees on average
 
-        private static int[] LatitudesOn(Planet planet, int level)
+        // The arcsine of 0, 0.05, 0.1 ... 1, in tenths of a degree.
+        private static readonly int[] AsinTable =
+            { 0, 29, 57, 86, 115, 145, 175, 205, 236, 267, 300, 334, 369, 405, 444, 486, 531, 582, 642, 718, 900 };
+
+        /// <summary>The arcsine of a number from -1000 to 1000 (thousandths), in tenths of a degree.</summary>
+        private static int Asin(int thousandths)
         {
-            int[] turns = planet.TurnsOn(level);
-            long count = planet.CountAt(level);
-            var latitudes = new int[turns.Length];
-            for (int n = 0; n < turns.Length; n++) latitudes[n] = Planet.Latitude(turns[n], count);
-            return latitudes;
+            int a = Math.Abs(thousandths), i = a / 50;
+            int angle = i >= 20 ? 900 : AsinTable[i] + (AsinTable[i + 1] - AsinTable[i]) * (a % 50) / 50;
+            return thousandths < 0 ? -angle : angle;
+        }
+
+        /// <summary>The sine of turn / count of a whole turn, in millionths (Bhaskara's approximation, in whole numbers).</summary>
+        private static long Sine(long turn, long count)
+        {
+            long x = 2 * ((turn % count + count) % count), sign = 1;
+            if (x >= count)
+            {
+                x -= count;
+                sign = -1;
+            }
+            long p = x * (count - x);
+            return sign * 16 * p * 1000000 / (5 * count * count - 4 * p);
+        }
+
+        // The six hex directions of level 2's grid, seen on level 3's (turned 19.1 degrees), times 100.
+        private static readonly int[] Side2X = { 94, 19, -76, -94, -19, 76 }, Side2Y = { 33, 98, 65, -33, -98, -65 };
+
+        /// <summary>
+        /// The sun gives the planet a north pole and a south pole, each one point with half the planet round it, as on a
+        /// ball. A flat map whose opposite edges join can't be cut into two round halves, though: the smoothest way splits
+        /// it into two triangles, the north half and the south half, with a pole in the middle of each. The equator runs
+        /// along their edges, and all three corners of both meet at one point, where north and south take turns round it.
+        /// That point is put in the open sea furthest from land.
+        /// How high the sun stands is the sum of three waves across the copies of the map, at its highest at one corner
+        /// of the triangles and lowest at the other. Latitude comes from its order, so that, as on a ball, the share of
+        /// the planet north of a latitude is (1 - its sine) / 2: the polar caps are as small as Earth's.
+        /// </summary>
+        private void PlacePoles(Planet planet, int[] height)
+        {
+            int[] along = planet.TurnsOn(SimLevel, 0), across = planet.TurnsOn(SimLevel, 1);
+            var land = new bool[_n];
+            for (int c = 0; c < _n; c++) land[c] = height[c] > 0;
+            int[] far = Distances(land, null, _n);
+            int meet = 0;
+            for (int c = 0; c < _n; c++) if (far[c] > far[meet]) meet = c;
+
+            var order = new long[_n];
+            for (int c = 0; c < _n; c++)
+            {
+                long a = along[c] - along[meet], b = across[c] - across[meet];
+                _sun[c] = (int)(Sine(a, _n) + Sine(b, _n) - Sine(a + b, _n));
+                order[c] = (4000000L - _sun[c]) << 24 | (long)c; // highest sun first, then by number
+            }
+            Array.Sort(order);
+            for (int rank = 0; rank < _n; rank++)
+                _latitude[(int)(order[rank] & 0xFFFFFF)] = Asin(1000 - (int)((2L * rank + 1) * 1000 / _n));
         }
 
         private static int ByLatitude(int[] table, int latitude)
@@ -485,24 +544,7 @@ namespace HexZoom
         }
 
         /// <summary>
-        /// How far a wind blowing (east, north) (along the belts and across them, per thousand) goes in each hex direction on
-        /// a grid whose belts run along period. Only the sizes compared with each other matter.
-        /// </summary>
-        private static long[] Along(Hex period, int east, int north)
-        {
-            var along = new long[6];
-            for (int d = 0; d < 6; d++)
-            {
-                Hex step = default(Hex).Neighbor((HexDirection)d);
-                long dot2 = 2L * period.Q * step.Q + 2L * period.R * step.R + (long)period.Q * step.R + (long)period.R * step.Q;
-                long cross = (long)period.Q * step.R - (long)period.R * step.Q; // times sqrt(3)/2
-                along[d] = east * dot2 * 1000 + north * cross * 1732;
-            }
-            return along;
-        }
-
-        /// <summary>
-        /// The sun. Warmth at sea level comes from latitude, with a little noise for ocean currents. The sea evens it out,
+        /// The weather. Warmth at sea level comes from latitude, with a little noise for ocean currents. The sea evens it out,
         /// so the middle of a continent is hotter in the tropics and colder near the poles than its coasts.
         /// The wind blows in belts, as on Earth: trade winds towards the west and the equator in the tropics, westerlies
         /// towards the east and the pole in the middle latitudes, and easterlies off the poles, bent a little from place to
@@ -526,7 +568,7 @@ namespace HexZoom
             int[] currents = Noise(WarmthSalt, 2200, 900, 0);
             for (int c = 0; c < _n; c++)
             {
-                int latitude = _latitude3[c], inland = 1000 - seaShare[c / 7];
+                int latitude = _latitude[c], inland = 1000 - seaShare[c / 7];
                 _warmth[c] = ByLatitude(WarmthByLatitude, latitude) + inland * (30 - Math.Abs(latitude) * 130 / 900) / 1000
                     + currents[c] / 30;
             }
@@ -558,19 +600,46 @@ namespace HexZoom
             var lift = new int[n2];
             for (int x = 0; x < n2; x++)
             {
-                int latitude = _latitude2[x], a = Math.Abs(latitude), pole = latitude >= 0 ? 1 : -1;
+                int middle = x * 7, latitude = _latitude[middle], a = Math.Abs(latitude), pole = latitude >= 0 ? 1 : -1;
+                lift[x] = ByLatitude(LiftByLatitude, latitude);
+                // Which way is north here: the way the sun climbs fastest, on level 3's grid, as thousandths.
+                long nx = 0, ny = 0;
+                for (int d = 0; d < 6; d++)
+                {
+                    long rise = _sun[_nb[middle * 6 + d]] - _sun[middle];
+                    nx += rise * SideX[d];
+                    ny += rise * SideY[d];
+                }
+                long length = Isqrt(nx * nx + ny * ny);
+                if (length == 0)
+                {
+                    for (int d = 0; d < 6; d++) weights[x * 6 + d] = 1; // a pole, or where the halves meet: still air
+                    continue;
+                }
+                nx = nx * 1000 / length;
+                ny = ny * 1000 / length;
                 bool westerly = a >= 300 && a < 600;
                 int east = westerly ? 900 : -900, north = (westerly ? 400 : -400) * pole;
                 if (bend[x] > 60) (east, north) = ((east * 866 - north * 500) / 1000, (east * 500 + north * 866) / 1000);
                 else if (bend[x] < -60) (east, north) = ((east * 866 + north * 500) / 1000, (north * 866 - east * 500) / 1000);
-                long[] from2 = Along(_period2, -east, -north), from3 = Along(_period3, -east, -north);
+                // East is a quarter turn clockwise from north.
+                long wx = (east * ny + north * nx) / 1000, wy = (north * ny - east * nx) / 1000;
+                long best2 = long.MinValue, best3 = long.MinValue;
                 for (int d = 0; d < 6; d++)
                 {
-                    weights[x * 6 + d] = Math.Max(0, from2[d] / 10000);
-                    if (from2[d] > from2[up2[x]]) up2[x] = d;
-                    if (from3[d] > from3[up3[x]]) up3[x] = d;
+                    long from2 = -(wx * Side2X[d] + wy * Side2Y[d]), from3 = -(wx * SideX[d] + wy * SideY[d]);
+                    weights[x * 6 + d] = Math.Max(0, from2);
+                    if (from2 > best2)
+                    {
+                        best2 = from2;
+                        up2[x] = d;
+                    }
+                    if (from3 > best3)
+                    {
+                        best3 = from3;
+                        up3[x] = d;
+                    }
                 }
-                lift[x] = ByLatitude(LiftByLatitude, latitude);
             }
 
             var water = new int[n2];

@@ -15,26 +15,30 @@ by the rock, weather, rivers cutting valleys into lakes and the sea, then land t
 **This stage, on `cleanup` (the owner approved the plan before it was built): the sun.** It makes the poles, and with
 them the hot and cold belts, the wind belts and the rain belts:
 
-- **Latitude** (`Planet.TurnOf`, `TurnsOn`, `Latitude`; `planet.gd` the same). The map can't have two pole points
-  (it's a flat map with opposite edges joined), so it has one **equator ring** and one **pole ring**, both running
-  along the period (the way from one copy of the map to the next, the only straight lines that join up all the way
-  round), about 15 level 1 hexes apart at radius 20. Going north you reach the pole ring and come back to the equator
-  from the south. Latitude spreads like a real ball's: the share of hexes within a latitude is its sine, so the polar
-  belts are as small as Earth's. All whole numbers, so both versions agree.
+- **Two poles** (`WorldMap.PlacePoles`, `Planet.TurnsOn`; the same in Godot). A first try made the pole a ring (a
+  straight strip across the ball); the owner rejected it: "it is a sphere". Now there is one **north pole** and one
+  **south pole**, each a point with half the planet round it. A flat map whose opposite edges join can't be split into
+  two round halves, so the smoothest split is used: two triangles, one per hemisphere, pole in the middle, equator
+  along the edges, and all three corners of both meeting at one point (north and south take turns round it: maths
+  forces at least one such point on this kind of map). That point is put in the open sea furthest from land. How high
+  the sun stands is three waves across the copies of the map (`Sine`, a whole-number Bhaskara sine of the hex's turns
+  along the two period directions, measured from the meeting point); latitude comes from its rank, so the share of
+  the planet north of a latitude is (1 - sin) / 2, as on a ball. `WorldMap.Latitudes` (level 3), `LatitudeAt(level, n)`.
+  The view is no longer turned; north differs from hex to hex, so the winds find it from the sun's slope.
 - **Warmth** comes from latitude (27 C at the equator to -23 C at the poles, at sea level, Earth's averages), a little
   noise for ocean currents (about +-4 C), and the sea's evening out: inland is up to 3 C hotter in the tropics and up
   to 10 C colder near the poles. Height still cools 6.5 C per km.
 - **Wind belts:** trade winds (towards the west and the equator) below 30 degrees, westerlies (east and poleward)
-  from 30 to 60, polar easterlies above, bent 30 degrees here and there. Water is carried from each upwind neighbour,
-  weighted by how straight upwind it is.
+  from 30 to 60, polar easterlies above, bent 30 degrees here and there. North at each level 2 hex is the way the sun
+  climbs fastest (from its level 3 middle's neighbours); still air at the poles and the meeting point. Water is carried
+  from each upwind neighbour, weighted by how straight upwind it is.
 - **Rain belts:** rising air rains (the equator, round 60 degrees), sinking air doesn't (round 25-30 degrees: the
   deserts; the poles: cold deserts). Warm air holds more water than cold, so air moving to cooler places drops it.
   Warm, wet land gives more back. Mountains still make rain shadows.
 - **Ice:** sea and lakes colder than -6 C freeze (shown as Ice cap, still sea underneath; the panel says "Frozen
   sea"). Ice caps on land below -20 C, or -13 C with 300 mm of snow; tundra below -7 C.
-- **The game** turns the view by `planet.belt_angle` (29 degrees at radius 20) so the belts lie flat and up the screen
-  is north; each hex's picture still turns with its hex. **T** cycles land / temperature / rain views, with a key at
-  the bottom left. The status line shows the latitude under the mouse; the panel shows the latitude.
+- **The game:** **T** cycles land / temperature / rain views, with a key at the bottom left. The status line shows the
+  latitude under the mouse; the panel shows the latitude. Roll onto a pole to see its ice cap and the rings round it.
 - **hexzoom:** `render --show temperature` and `--show rain`; `info` has a table by latitude band (warmth, land share,
   rain, commonest land) and the share of sea frozen over; `look` gives latitude and frozen seas. `Wind` is gone from
   `WorldMap` (the wind is per hex now); `WorldMap.Latitudes` gives level 3's.
@@ -43,10 +47,10 @@ them the hot and cold belts, the wind belts and the rain belts:
 Typical result (seeds 7, 42, 99, 1234 at radius 20): jungle at 0-10 degrees, savanna and grass to 20, steppe and
 dunes round 20-35, forest from 40 to 60, tundra 60-70, ice beyond; about 10 % of the sea frozen.
 
-Verified: `dotnet test` 40/40 (new: the sun makes hot tropics, cold poles, sea ice only near the poles, jungle only in
-the warm belts and a wetter equator than the subtropics; latitude joins up across the map's edges and matches on every
-level), `py godot/tests/parity.py` all hexes match on 5 worlds, `tests/drive.gd` ALL PASSED. Godot loads a radius 20
-world in about 3.9 s.
+Verified: `dotnet test` 43/43 (new: the sun makes hot tropics, cold poles, sea ice only near the poles, jungle only in
+the warm belts and a wetter equator than the subtropics; one north and one south polar cap, each a single patch of the
+right size, latitude smooth from hex to hex; turns match on every level), `py godot/tests/parity.py` all hexes match on
+5 worlds, `tests/drive.gd` ALL PASSED. Godot loads a radius 20 world in about 4.1 s.
 
 ## 1. The project in one paragraph
 
@@ -165,10 +169,10 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    trailing behind its plate.
 4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0.
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
-6. **Weather** (`MakeWeather`), from the sun (section 0): warmth at sea level from `WarmthByLatitude`, the sea's
+6. **Poles** (`PlacePoles`, section 0), then **weather** (`MakeWeather`): warmth at sea level from `WarmthByLatitude`, the sea's
    evening out (the share of sea round each level 2 hex, blurred 4 times) and noise / 30; 6.5 C colder per km. On level
-   2, 48 rounds of wind carrying water, from upwind neighbours weighted by `Along` (wind direction in the belt frame
-   against each hex direction, whole numbers with sqrt(3) as 1732/1000). The sea adds 300 + 3 per tenth of a degree
+   2, 48 rounds of wind carrying water, from upwind neighbours weighted by how straight upwind they are (the wind's
+   east and north turned to the local north, against each direction as `SideX/Y` or `Side2X/Y` times 100). The sea adds 300 + 3 per tenth of a degree
    (50 if frozen), up to what the air holds (1500 + 15 per tenth, 500 to 6000). Land rains (120, +80 below 0 C) x
    `LiftByLatitude` per thousand, plus more the more the air climbs, and at least what the air can't hold; it gives
    back 40-80 % (more when warm). Rain (x3) goes down to level 3, blurred once, more where the ground climbs into the

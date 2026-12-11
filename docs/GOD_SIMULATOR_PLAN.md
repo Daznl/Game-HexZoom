@@ -1,6 +1,8 @@
 # Plan: the god simulator on the hex planet
 
-**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Nothing is built. Waiting for the owner's answers (last section).
+**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stage 0 done 2026-12-11 on branch `god-0-groundwork` (see below); nothing of
+the simulation is built yet. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
+`docs/GOD_BUILD_RULES.md`.
 **Where from:** `C:\Users\danie\Desktop\Gamemaker\God-Simulator-Rebuilt`, branch `detailed-terrain` (`8998d86`), which holds every stage
 so far, including the ones that never reached its `main`.
 
@@ -18,9 +20,11 @@ God Simulator Rebuilt is two programs:
 | `map-generator/` (GDScript) | Makes flat square maps | **Not needed.** Hex Zoom makes the world |
 | `race-progression/Core` and `Races` (C#, 15,800 lines) | The whole simulation: people and families, jobs, food, housing, disease, technology, scouts, sailing, settlements, roads, trade, wealth | **Brought over.** It doesn't use Godot, so it can run anywhere |
 | `race-progression/Game` (C#, 4,600 lines) | Flat map drawing, and the Races, Technology and People panels | Panels brought over, map drawing dropped |
-| `race-progression/Tests` (186 tests) | Checks on all of it | **Brought over.** They prove the move breaks nothing |
+| `race-progression/Tests` (186 written; ~200 run) | Checks on all of it | **Brought over.** They prove the move breaks nothing |
 
-Checked on a copy: its 181 fast tests pass.
+Checked on a copy: its fast tests pass. The counts don't agree yet: 186 tests are written on `detailed-terrain`, a theory can run
+several times, and its own handoff reports 195 and then 200 passing. Stage 2 measures the number actually run on `8998d86` once, and
+that number becomes its target.
 
 ### What fits well
 
@@ -59,15 +63,22 @@ Checked on a copy: its 181 fast tests pass.
 
 Each is its own branch, shown to the owner before it goes to `main`. Sizes: S about a session, M a few, L many.
 
-### Stage 0: close what's open (S)
-- The owner looks at the rivers, and `river-directions` goes to `main`.
-- The answers to the questions below.
+### Stage 0: close what's open (S) - done 2026-12-11, branch `god-0-groundwork`
+- `docs/GOD_BUILD_RULES.md`: the standing rules for every later session. `docs/DECISIONS.md`: what was chosen and how to change it.
+- The questions below: the suggestions taken (nothing pushed; one game; radius 30 in `..\HexZoomWorld\god-world.json`, with
+  `world.json` left as it is).
+- `river-directions` is in `god-simulator` but still waits for the owner's look, so `main` is unchanged.
+- A baseline of the tests before anything moves: `docs/DECISIONS.md`, "Baseline".
 
 ### Stage 1: one engine (M)
 *You see: the same game, loading in about a second or two instead of eleven.*
-- Move the game to Godot .NET. `Play.cmd` and the launcher point at it.
-- Let the game use the C# planet. It makes the same world in 0.3 s that the GDScript copy takes about 10 s over. That copy
+- Move the game to Godot .NET (`C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64`). `Play.cmd` lives outside this repo, in
+  `..\HexZoomWorld\`, and starts whatever `godot` is on the PATH (the standard build); it and the launcher must point at the .NET one.
+- Let the game use the C# planet. It is far quicker than the GDScript copy (about 10 s), but how quick isn't settled: this plan said
+  0.3 s, `dotnet/README.md` says about a second for radius 30. Measure both at the start of the stage. That copy
   (`world_map.gd`, and the terrain rules in `hex_world.gd`) and the double work of keeping both the same can then go.
+- When it goes, update what describes it: `CLAUDE.md` (the generator kept in both, `parity.py`, `STANDS`), `HANDOFF.md` section 7 rule 1
+  and sections 2, 4, 5 and 8, and rule 11 of `docs/GOD_BUILD_RULES.md`.
 - **Done when:** for the 7 parity worlds the game shows exactly the same hexes before the old copy is deleted, painting is as quick as now, and `drive.gd` passes.
 
 ### Stage 2: bring the simulation in, still on squares (M)
@@ -75,7 +86,7 @@ Each is its own branch, shown to the owner before it goes to `main`. Sizes: S ab
 - Copy in `Core`, `Races`, `Tests` and the docs, with their git history, as `sim/`.
 - Put every bit of square-grid maths behind one **grid**: how far, which neighbours, everything within reach, the next step towards,
   which compass direction. The first grid is the old square one.
-- **Done when:** all 186 tests pass, and a 150-year history is the same to the last byte as before the move (the old project's own test for
+- **Done when:** all the tests pass (as many as measured on `8998d86` at the start of the stage), and a 150-year history is the same to the last byte as before the move (the old project's own test for
   "nothing changed").
 
 ### Stage 3: the planet as their world (L)
@@ -136,6 +147,9 @@ Its slow parts too (the daily death rolls take 40-50 % of a late run).
 | Settlements, roads, rivers and resources crowd a hex | Pictures of the real map shown to the owner in stage 4 before it's finished |
 
 ## Questions for the owner
+
+Settled in stage 0 by taking each suggestion, except that Hex Zoom's visibility is the owner's to change on GitHub: until then nothing
+is pushed. Details and how to change each: `docs/DECISIONS.md`.
 
 1. **The code's home.** God Simulator Rebuilt is **private** on GitHub and Hex Zoom is **public**, so pushing this would publish the
    simulation. *Suggested: make Hex Zoom private.* Nothing with simulation code in it is pushed until this is answered.

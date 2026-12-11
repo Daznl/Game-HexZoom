@@ -2,8 +2,9 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `map-art`. The owner approved this stage ("Looks good"), so `main` was fast-forwarded to it and pushed. Per
-the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
+**Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
+for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`) and its stage branches `god-*`.
+Per the owner's rules, `main` only gets finished stages. God simulator work follows `docs/GOD_BUILD_RULES.md`: never pushed, never on `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -46,7 +47,8 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything is approved and on `main`, pushed.
+**Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator is being built on `god-simulator` (stage 0 done:
+rules, decisions, `..\HexZoomWorld\god-world.json`, a test baseline). Everything else is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -324,7 +326,8 @@ $G --path godot -s tests/shot.gd -- --world COPY.json --out FOLDER peaks:206-030
 Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by the sea, the best for heights), and the zone middles
 332 (jungle), 2070 (desert and mountains), 1459 (ice) and 2545 (mild, snowy ranges).
 
-**The owner's world:** `..\HexZoomWorld\world.json` (`Play.cmd` opens it). Named places Greenhollow 4-000, Eastmark
+**The owner's world:** `..\HexZoomWorld\world.json`. `..\HexZoomWorld\Play.cmd` (outside this repo) opens it with whatever `godot` is on the PATH,
+the standard build. The god simulator's planet is `..\HexZoomWorld\god-world.json` (radius 30, the same names and edits); never change `world.json`. Named places Greenhollow 4-000, Eastmark
 1-000, Old Watch 0-250. Never run the drive test on it (it paints and renames): copy it first.
 
 ## 3. Controls and drawing (Godot, `main.gd` + `hex_map.gdshader`)

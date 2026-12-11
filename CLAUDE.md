@@ -7,6 +7,10 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
 - `godot/` - the playable game (Godot 4.6, GDScript). Shares world files with `hexzoom`, and shows edits made
   with `hexzoom set` within a second while it's running.
 
+**Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
+(never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in
+`docs/DECISIONS.md`.
+
 ## Using the world (dotnet/)
 
 ```

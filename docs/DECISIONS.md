@@ -406,3 +406,22 @@ coast (land beside the sea) %               5.4         9.1        17.4        1
   common (8-10 % against 1.8, the big ones 1.5-2.6 %), which decision 28 answers for the starting scores only.
 - **Tests:** `dotnet test dotnet/HexZoom.Net.sln -c Release`: HexZoom 49 passed (the fingerprints: no world changed, `HexZoom.Core` untouched), the sim 257 passed (218 before, 17 `HexGridTests`,
   22 `PlanetWorldTests`). `sim/reference/compare.ps1`: **all 4 histories identical**, all 12 files byte for byte.
+
+### 36. How many races a planet gets, and where they start (stage 3, second part)
+
+- One race to every 2,900 tiles of land that isn't ice (`PlanetTuning.LandPerRace`): 13 on the radius 30 planet (37,430 tiles), fewer on smaller ones, never more than 16, and none for a world with under 300 tiles of land.
+- A stretch of connected land under 35 % of the average homeland is left to sailors (4,730 tiles on `god-world`); a stretch over 60 % of it gets a race; the rest is shared by size, the largest remainders last.
+- Each race starts at the best tile on its stretch by food, water, wood, climate and room, with the land it likes counting 40 % (`AffinityWeight`), and seeds at least 75 % of a homeland's radius apart. Races with the rarest land to like (swamp, desert, mountain) choose first.
+- Why: the plan wanted every race to begin on good ground in its own corner. How to change it: the numbers are all in `PlanetTuning`.
+
+### 37. Homeland borders fall where land is dear to cross
+
+- Every territory grows from its seed at the same pace through one queue of whole numbers (step 10; mountain +40, peak +80, highland +8, hill +4, swamp +10, desert +6, big river +30, great river +60, snow cover +4), a tile going to whoever reaches it cheapest, then to the lowest territory. So borders follow mountains, big rivers and swamp, and a tile cut off from every seed stays nobody's.
+- Seas, lakes and ice are never in a territory. Nothing in `Homelands` rolls the simulation's dice, so the same planet always gives the same homelands (`PlanetHistoryTests`).
+- It plugs in through `IHomelands` in `CreateRaces`, used only on a planet, so the four square-map histories stay byte identical.
+
+### 38. `hexzoom history` and what the first 150-year run showed (`god-world.json`, seed 1, 466 s)
+
+- 13 races, 0 extinct, 37,374 people, 128 settlements, no city yet, 4 first contacts (2 pairs), 24 plagues, 117 famines. Every race reached the Classical era with 41 to 50 techs.
+- The picture (`--pictures no` to skip it) shows each race's land in its own colour with its settlements and roads; none stands in water, and the sailors' islands are left empty by design (some settle overseas, e.g. Dalia's Elarmoor, 47 tiles away).
+- Seen, and left for the balance step: disease is by far the main death (e.g. 14,597 of Alice's), the 4 races at the smallest homelands stay at 2-4 settlements, only 2 pairs meet in 150 years, and it takes about 8 minutes (the tests use 25 and 50 years).

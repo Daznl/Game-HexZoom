@@ -1,0 +1,4 @@
+# Kept byte for byte: compare.ps1 checks these against new runs.
+*.csv -text
+*.txt -text
+*.sha256 -text

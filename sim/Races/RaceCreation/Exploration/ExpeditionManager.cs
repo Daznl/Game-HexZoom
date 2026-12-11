@@ -162,7 +162,10 @@ public class ExpeditionManager
             Blocktype.Hill or Blocktype.Highland or Blocktype.Swamp or Blocktype.Swamplowland => 2f,
             _ => block.hasWood || block.hasBonusWood ? 1.5f : 1f,
         };
-        return block.isSnowCovered ? Math.Min(3f, slowness * SnowCoverHardship) : slowness;
+        if (block.isSnowCovered) slowness = Math.Min(3f, slowness * SnowCoverHardship);
+        // A big river on a planet slows the crossing (square maps have no sizes, so nothing changes there).
+        if (block.isRiver && block.riverSize > 1) slowness = Math.Min(3f, slowness * Terrain.RiverDrag(block));
+        return slowness;
     }
 
     // How much more dangerous than open land a tile is.

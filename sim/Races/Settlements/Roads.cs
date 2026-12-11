@@ -64,7 +64,7 @@ public static class Roads
     {
         if (ExpeditionManager.IsWater(block) || block.blockType == Blocktype.Peak) return null;
         if (onRoad) return RoadCost;
-        return ExpeditionManager.TerrainSlowness(block) + (block.isRiver ? RiverCost : 0f);
+        return ExpeditionManager.TerrainSlowness(block) + (block.isRiver ? RiverCost * Terrain.CrossingFactor(block) : 0f);
     }
 
     // A* over each tile's neighbours.

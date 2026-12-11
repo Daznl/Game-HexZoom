@@ -39,6 +39,14 @@ public static class MapData
         }
 
         public RiverBlockData river;
+        // Rivers on the planet (not set on the square maps, whose rivers are just isRiver): the sides of the tile the
+        // river crosses (bit d for side d), how big it is (0 a stream, 1 a river, 2 a big river, 3 a great river; -1 unknown),
+        // and how much water it carries (Hex Zoom's flow code). isRiver is true from size 1 up.
+        public int riverSides;
+        public int riverSize = -1;
+        public int riverFlow;
+        // What the water or the shore holds to fish, when the map says (a planet's); -1 gives the old fixed amounts.
+        public int fishStock = -1;
         public bool isLake { get; set; }
         public int Lake { get; set; }
         public bool isTerritory { get; set; }

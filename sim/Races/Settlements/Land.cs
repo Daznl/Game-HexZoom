@@ -38,7 +38,8 @@ public static class Land
         stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
         stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
         stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * GamePerPoint;
-        stock.Fish = stock.FishFull = block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
+        stock.Fish = stock.FishFull = block.fishStock >= 0 ? block.fishStock
+                                    : block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
                                     : ExpeditionManager.IsWater(block) ? SeaFish : 0;
         gm.Land.Tiles[(x, y)] = stock;
         // The land's stuff enters the books when the tile is first worked.

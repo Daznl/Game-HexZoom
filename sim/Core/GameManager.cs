@@ -124,6 +124,20 @@ public class GameManager
         MapLoaded?.Invoke();
     }
 
+    // Loads a world that isn't a square map file: the grid it is on and a block for every tile. The world holds
+    // what the map says of whole regions (territories, water bodies); its square arrays are empty. This is how a
+    // planet comes in (sim/Planet).
+    public void LoadMap(MapData.World world, IGrid grid, TileLayer<Block> blocks)
+    {
+        LoadedWorld = world;
+        UpdateMapInformation(world);
+        Grid = grid;
+        gameMapBlocks = blocks;
+        InitialiseGlobalMap();
+        Debug.Log("Setting up game/RenderMap");
+        MapLoaded?.Invoke();
+    }
+
     public void LoadWorld()
     {
         LoadWorld("world1");

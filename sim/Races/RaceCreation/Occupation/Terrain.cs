@@ -18,8 +18,18 @@ public static class Terrain
         { Blocktype.Mountain, 0.25f }, { Blocktype.Peak, 0.1f }, { Blocktype.Snow, 0.1f },
     };
 
-    // Land on a river is a little richer (flood plains).
+    // Land on a river is a little richer (flood plains). On a planet the bigger rivers (size 2 and 3) leave more:
+    // half as much again, then twice.
     public const float RiverBonus = 0.15f;
+
+    // A river that counts for where a race starts. On a planet a tile holds many more rivers than a flat map's did (8-10 % of land
+    // against 1.8 %, so one is nearly always in reach); only the big ones count there (2.0-2.6 %). Square maps have no sizes.
+    public static bool IsMajorRiver(Block block) => block.isRiver && (block.riverSize < 0 || block.riverSize >= 2);
+
+    // What a river does to going over it. Square maps have no sizes (riverSize -1): a river is a river. On a planet a big
+    // river (2) costs twice as much to bridge and slows a crossing by a quarter, a great river (3) four times and by half.
+    public static float CrossingFactor(Block block) => block.riverSize switch { 2 => 2f, 3 => 4f, _ => 1f };
+    public static float RiverDrag(Block block) => block.riverSize switch { 2 => 1.25f, 3 => 1.5f, _ => 1f };
 
     // Snow-covered land, hill or highland gives this share of what it would bare: a short,
     // cold growing season.
@@ -50,7 +60,7 @@ public static class Terrain
         if (liking >= 20) fertility = Math.Max(fertility, HomeFertility);
         else if (liking >= 10) fertility = Math.Max(fertility, LikedFertility);
         else if (liking >= 5) fertility = Math.Max(fertility, FamiliarFertility);
-        if (block.isRiver) fertility += RiverBonus;
+        if (block.isRiver) fertility += block.riverSize > 1 ? RiverBonus * (1f + 0.5f * (block.riverSize - 1)) : RiverBonus;
         if (block.isSnowCovered) fertility *= SnowCoverFertility;
         return fertility;
     }

@@ -28,7 +28,7 @@ public class SpawnPointFilterFunctions
 
         foreach (var (x, y) in gameManager.Grid.WithinBox(block.x, block.y, checkRange))
         {
-            if (gameManager.gameMapBlocks[x, y].isRiver) return true; // River found near block
+            if (Terrain.IsMajorRiver(gameManager.gameMapBlocks[x, y])) return true; // River found near block
         }
 
         return false;

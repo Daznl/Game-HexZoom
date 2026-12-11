@@ -10,6 +10,7 @@ public class FindSpawnPointsByPreference
     public SpawnPointFilterFunctions S;
     // Set for a planet (CreateRaces.Homelands); square maps keep their old spawn choice.
     public bool RequireWoodAtStart;
+    public float MinStartFertility;
     public GameManager gameManager;
 
     public void initialize(GameManager inGameManager)
@@ -109,6 +110,12 @@ public class FindSpawnPointsByPreference
         {
             var withWood = spawnPoints.Where(sp => S.HasWoodInReach(new GenericCoordinate(sp.x, sp.y))).ToList();
             if (withWood.Count > 0) spawnPoints = withWood;
+        }
+
+        if (MinStartFertility > 0f)
+        {
+            var farmed = spawnPoints.Where(sp => S.FertilityInReach(new GenericCoordinate(sp.x, sp.y)) >= MinStartFertility).ToList();
+            if (farmed.Count > 0) spawnPoints = farmed;
         }
 
         // Only keep top 50 for detailed evaluation

@@ -47,6 +47,8 @@ namespace SimPlanet
         public const int SeedApartShare = 75, LivableQuality = 25;
         // A start needs at least this many trees within 3 steps (a race with none sends its whole first band for wood and starves).
         public const int MinWoodAtStart = 3;
+        // And at least this much farming within 3 steps of where a race spawns, in flat fields (the 37 tiles hold 17 to 30 on most starts; below 24 a start was twice as likely to starve).
+        public const float MinStartFertility = 24f;
         // How much the land a race likes counts against how good a place to live it is, in per cent.
         public const int AffinityWeight = 40;
         // What entering a tile costs while the land is shared out: a step, and what rough land, big rivers and swamp add.

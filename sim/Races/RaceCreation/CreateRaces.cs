@@ -95,7 +95,8 @@ public class CreateRaces
         territoryAllocate.AllocateTerritoriesBasedOnPreferences(sortedRaceManagers, world);
 
         //creates a list of spawn points for every race inside every territory
-        findSpawnPoints.F.RequireWoodAtStart = Homelands != null;
+        findSpawnPoints.F.RequireWoodAtStart = Homelands?.RequireWoodAtStart ?? false;
+        findSpawnPoints.F.MinStartFertility = Homelands?.MinStartFertility ?? 0f;
         findSpawnPoints.FindSpawnPointsForEachTerritory();
 
         assignSpawnPointsToRaces.AssignSpawnPoints(gameManager, raceDataHolder.raceManagersList);

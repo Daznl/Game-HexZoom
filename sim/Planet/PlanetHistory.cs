@@ -173,22 +173,31 @@ namespace SimPlanet
 
         // ---- The report ----
 
-        private static string Report(HistoryOptions o, PlanetWorld planet, Homelands homelands, List<RaceManager> races, TimelineRecorder recorder, TimeCounter clock, TimeSpan elapsed)
+        // planet and homelands are null for a square map (Aethelgard, in PlanetStartMonitor), which has neither to describe.
+        public static string Report(HistoryOptions o, PlanetWorld planet, Homelands homelands, List<RaceManager> races, TimelineRecorder recorder, TimeCounter clock, TimeSpan elapsed)
         {
             var inv = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
             string tierName(int level) => Settlements.Tiers[Math.Clamp(level, 1, Settlements.Tiers.Count) - 1].Name;
             var tracks = recorder.Tracks.ToDictionary(t => t.Source);
 
-            sb.AppendLine($"HISTORY of {Path.GetFileName(o.WorldFile)} (seed {planet.Source.Seed}, radius {planet.Source.Radius}), {o.Years} years, simulation seed {o.Seed}");
-            sb.AppendLine($"{races.Count} races on {homelands.UsableLand:N0} tiles of land (not counting ice); ran in {elapsed.TotalSeconds:0.0} s");
-            sb.AppendLine();
+            if (planet == null)
+            {
+                sb.AppendLine($"HISTORY of {Path.GetFileName(o.WorldFile)}, {o.Years} years, simulation seed {o.Seed}; {races.Count} races; ran in {elapsed.TotalSeconds:0.0} s");
+                sb.AppendLine();
+            }
+            else
+            {
+                sb.AppendLine($"HISTORY of {Path.GetFileName(o.WorldFile)} (seed {planet.Source.Seed}, radius {planet.Source.Radius}), {o.Years} years, simulation seed {o.Seed}");
+                sb.AppendLine($"{races.Count} races on {homelands.UsableLand:N0} tiles of land (not counting ice); ran in {elapsed.TotalSeconds:0.0} s");
+                sb.AppendLine();
 
-            sb.AppendLine("HOMELANDS");
-            foreach (string note in homelands.Notes) sb.AppendLine("  " + note);
-            int unowned = Enumerable.Range(0, planet.Grid.Count).Count(n => !ExpeditionManager.IsWater(planet.Blocks[n]) && planet.Blocks[n].blockType != MapData.Blocktype.Snow && !planet.Blocks[n].isTerritory);
-            sb.AppendLine($"  land with no homeland (islands too small to start a race, left to sailors): {unowned:N0} tiles");
-            sb.AppendLine();
+                sb.AppendLine("HOMELANDS");
+                foreach (string note in homelands.Notes) sb.AppendLine("  " + note);
+                int unowned = Enumerable.Range(0, planet.Grid.Count).Count(n => !ExpeditionManager.IsWater(planet.Blocks[n]) && planet.Blocks[n].blockType != MapData.Blocktype.Snow && !planet.Blocks[n].isTerritory);
+                sb.AppendLine($"  land with no homeland (islands too small to start a race, left to sailors): {unowned:N0} tiles");
+                sb.AppendLine();
+            }
 
             sb.AppendLine($"AFTER {o.Years} YEARS");
             sb.AppendLine("  race (likes)                  start   people  camps villages towns cities  settlements  techs  era                  contacts  fate");

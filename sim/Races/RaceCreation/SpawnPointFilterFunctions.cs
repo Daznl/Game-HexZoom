@@ -33,6 +33,18 @@ public class SpawnPointFilterFunctions
         return false;
     }
 
+    // How much farming the land in reach holds, in flat fields: each tile's fertility for ordinary land, water at its site value.
+    public float FertilityInReach(GenericCoordinate block)
+    {
+        float sum = 0f;
+        foreach (var (x, y) in gameManager.Grid.WithinBox(block.x, block.y, 3))
+        {
+            var b = gameManager.gameMapBlocks[x, y];
+            sum += ExpeditionManager.IsWater(b) ? Terrain.WaterSiteValue : Terrain.Fertility(RacePreference.RaceLandPreference.Land, b);
+        }
+        return sum;
+    }
+
     public bool IsRiverBlock(GenericCoordinate block)
     {
         int checkRange = 3; // Define the range to check around the block

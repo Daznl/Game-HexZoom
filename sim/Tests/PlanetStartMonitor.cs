@@ -36,11 +36,55 @@ public class PlanetStartMonitor
                     var t = gm.BlockAt(x, y);
                     if (ExpeditionManager.IsWater(t)) { water++; fert += Terrain.WaterSiteValue; } else { fert += Terrain.Fertility(RacePreference.RaceLandPreference.Land, t); land++; if (t.hasFood) food++; if (t.hasWood) wood++; if (t.hasBonusFood) game++; }
                 }
+                int okWood = 0, okFarm = 0, okBoth = 0;
+                foreach (var c in race.allocatedTerritory.blocks)
+                {
+                    var tb = gm.BlockAt(c.x, c.y);
+                    if (ExpeditionManager.IsWater(tb)) continue;
+                    bool w = false; double f = 0;
+                    foreach (var (x, y) in gm.Grid.WithinBox(c.x, c.y, 3))
+                    {
+                        var t = gm.BlockAt(x, y);
+                        if (t.hasWood || t.hasBonusWood) w = true;
+                        f += ExpeditionManager.IsWater(t) ? Terrain.WaterSiteValue : Terrain.Fertility(RacePreference.RaceLandPreference.Land, t);
+                    }
+                    if (w) okWood++; if (f >= 24) okFarm++; if (w && f >= 24) okBoth++;
+                }
                 bool alive = race.aliveCharacters != null && race.aliveCharacters.Characters.Count > 0;
-                sb.AppendLine($"  {race.raceProperties.RaceName,-12} likes {race.raceProperties.LandPreference,-8} on {b.blockType,-10} land {land,2} water {water,2} fert {fert,5:0.0} game {game,2} wood {wood,2} territory {race.allocatedTerritory?.blocks.Count,5} -> {(alive ? race.aliveCharacters.Characters.Count + " people" : "DEAD")}");
+                sb.AppendLine($"  {race.raceProperties.RaceName,-12} likes {race.raceProperties.LandPreference,-8} on {b.blockType,-10} land {land,2} water {water,2} fert {fert,5:0.0} game {game,2} wood {wood,2} territory {race.allocatedTerritory?.blocks.Count,5} (wood ok {okWood}, farm ok {okFarm}, both {okBoth}) -> {(alive ? race.aliveCharacters.Characters.Count + " people" : "DEAD")}");
             }
         }
         output.WriteLine(sb.ToString());
         System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "planet-starts.txt"), sb.ToString());
+    }
+
+    // The same report for Aethelgard (the old square map): AETH_WORLD=<Aethelgard.json> AETH_OUT=<folder> AETH_YEARS=150
+    [Fact]
+    public void Aethelgard_figures()
+    {
+        string world = System.Environment.GetEnvironmentVariable("AETH_WORLD"), outDir = System.Environment.GetEnvironmentVariable("AETH_OUT");
+        if (string.IsNullOrEmpty(world) || string.IsNullOrEmpty(outDir)) return;
+        int years = int.Parse(System.Environment.GetEnvironmentVariable("AETH_YEARS") ?? "150");
+        RaceProgression.Compat.Rng.InitState(1);
+        var previous = RaceProgression.Compat.Debug.Sink;
+        RaceProgression.Compat.Debug.Sink = (l, m) => { };
+        try
+        {
+            var gm = TestWorld.CreateGameManager();
+            gm.LoadWorld(world);
+            gm.LoadMap();
+            var clock = new TimeCounter();
+            var races = new RaceSystem(gm, clock);
+            races.CreateRaces.CreateRacesStart();
+            var recorder = new TimelineRecorder(clock, races.RaceDataHolder.raceManagersList);
+            clock.Update(true, 1.0 / 60);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.totalDays < years * clock.daysInYear) clock.Update(false, 1.0 / 60);
+            var list = races.RaceDataHolder.raceManagersList.OrderBy(r => r.raceProperties.RaceStart).ToList();
+            string text = PlanetHistory.Report(new HistoryOptions { Years = years, Seed = 1, WorldFile = world }, null, null, list, recorder, clock, watch.Elapsed);
+            System.IO.Directory.CreateDirectory(outDir);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(outDir, "history.txt"), text);
+        }
+        finally { RaceProgression.Compat.Debug.Sink = previous; }
     }
 }

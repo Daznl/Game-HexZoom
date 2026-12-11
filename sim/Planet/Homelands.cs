@@ -22,6 +22,7 @@ namespace SimPlanet
         private readonly int count;
 
         private readonly bool[] usable;      // land that can be someone's: not water, not ice
+        private readonly int[] farmNear;     // farming within 3 steps, in hundredths of a flat field
         private readonly int[] woodNear;     // tiles with trees within 3 steps
         private readonly int[] quality;      // how good a place to start, 0-100, for usable tiles
         private int usableCount;
@@ -29,6 +30,9 @@ namespace SimPlanet
         public int[] Owner { get; private set; }           // each tile's territory (race order), or -1
         public List<int> Seeds { get; } = new List<int>(); // each territory's starting tile
         public List<string> Notes { get; } = new List<string>();
+
+        public float MinStartFertility => PlanetTuning.MinStartFertility;
+        public bool RequireWoodAtStart => true;
 
         public Homelands(PlanetWorld planet)
         {
@@ -39,6 +43,7 @@ namespace SimPlanet
             usable = new bool[count];
             quality = new int[count];
             woodNear = new int[count];
+            farmNear = new int[count];
             Owner = new int[count];
             Array.Fill(Owner, -1);
             for (int n = 0; n < count; n++)
@@ -91,6 +96,7 @@ namespace SimPlanet
                 int roomScore = room * 100 / 127;
                 int climate = ClimateScore(planet.Grounds[n]);
                 woodNear[n] = wooded;
+                farmNear[n] = food;
                 quality[n] = (foodScore * 3 + waterScore * 2 + woodScore + climate * 2 + roomScore * 2) / 10;
             }
         }
@@ -276,8 +282,8 @@ namespace SimPlanet
                 int minApart = apart * (4 - Math.Min(relax, 4)) / 4;
                 for (int n = 0; n < count; n++)
                 {
-                    if (!usable[n] || quality[n] < LivableQuality || quotas[landmass[n]] <= 0) continue;
-                    if (relax < 3 && woodNear[n] < MinWoodAtStart) continue;
+                    if (!usable[n] || quality[n] < LivableQuality || (relax < 2 && quotas[landmass[n]] <= 0)) continue;
+                    if (relax < 5 && (woodNear[n] < MinWoodAtStart || farmNear[n] < MinStartFertility * 100)) continue;
                     if (blocks[n].blockType == Blocktype.Peak || blocks[n].blockType == Blocktype.Mountain) continue;
                     int score = quality[n] * (100 - AffinityWeight) + Affinity(n, want) * AffinityWeight;
                     if (score <= bestScore) continue;
@@ -291,7 +297,7 @@ namespace SimPlanet
                     if (crowded) continue;
                     best = n; bestScore = score;
                 }
-                if (best >= 0) return best;
+                if (best >= 0) { if (relax >= 5) Notes.Add($"(seed for {want} chosen at relax {relax})"); return best; }
                 if (relax > 8) throw new InvalidOperationException("No place left to start a race.");
             }
         }

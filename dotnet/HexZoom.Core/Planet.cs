@@ -65,7 +65,7 @@ namespace HexZoom
         /// <summary>
         /// Every hex's 6 neighbours on levels 1 to deepest, by number: on level L, hex n's neighbour in direction d is
         /// tables[L][6n + d] (tables[0] is empty). A hex's neighbour is either one of its siblings or a child of its parent's
-        /// neighbour, so only level 1 needs the map's wrapping. The same as Planet.neighbours_on in the Godot game.
+        /// neighbour, so only level 1 needs the map's wrapping.
         /// </summary>
         public int[][] NeighbourTables(int deepest)
         {

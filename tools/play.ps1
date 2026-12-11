@@ -1,13 +1,12 @@
 # Builds the game's C# (and Core), then opens Hex Zoom in the .NET Godot on the visible desktop. A window started from an
 # agent's shell can otherwise open on a hidden desktop.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World C:\path\world.json [-Source old] [-Wait] [-Script tests/drive.gd] [-Extra '...']
+#   powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World C:\path\world.json [-Wait] [-Script tests/drive.gd] [-Extra '...']
 #
-# -Source old runs the game on the GDScript copy of the planet, for comparing. -Wait returns only when the window closes.
+# -Wait returns only when the window closes.
 # -Script runs a test script instead of the game (drive.gd, shot.gd); -Extra adds arguments after the world's.
 param(
     [string]$World = "",
-    [ValidateSet("new", "old")][string]$Source = "new",
     [string]$Script = "",
     [string]$Extra = "",
     [switch]$Wait,
@@ -27,7 +26,7 @@ $arguments = "--path `"$project`""
 if ($Script -ne "") { $arguments += " -s $Script" }
 $arguments += " --"
 if ($World -ne "") { $arguments += " --world `"$((Resolve-Path $World).Path)`"" }
-$arguments += " --source $Source $Extra"
+$arguments += " $Extra"
 
 $typeSource = @"
 using System;
@@ -75,6 +74,6 @@ public class HexZoomDesktopRunner {
 "@
 if (-not ([System.Management.Automation.PSTypeName]'HexZoomDesktopRunner').Type) { Add-Type -TypeDefinition $typeSource }
 
-Write-Host "Opening Hex Zoom ($Source source)..."
+Write-Host "Opening Hex Zoom..."
 $code = [HexZoomDesktopRunner]::Run($Godot, "`"$Godot`" $arguments", $project, $Wait.IsPresent)
 exit $code

@@ -25,6 +25,8 @@ public class ShownWorldTests
                 Assert.True(shown.Tallest[level] >= ground.Surface, $"level {level}: tallest {shown.Tallest[level]} under {ground.Surface}");
             }
         }
+        // Worked out again only where edits changed, the tallest tops are still exactly what working out everything gives.
+        Assert.Equal(new ShownWorld(world, shown.Levels).Tallest, shown.Tallest);
         if (shown.Levels < 3) return;
         int[] around = world.Map.Neighbours[2];
         for (int level = 3; level <= shown.Levels; level++)
@@ -108,7 +110,7 @@ public class ShownWorldTests
         foreach (var (a, cell) in world.Planet.AllAt(4))
             if (world.Planet.NumberOf(cell) == sea) address = a.ToString();
         world.Edits[address] = new HexEdit { Land = Land.Peak };
-        shown.Update(new[] { address });
+        Assert.Equal(4, shown.Update(new[] { address })); // only level 4 can have changed
         Assert.Equal((byte)Land.Peak, shown.Lands[4][sea]);
         Assert.Equal(4500, shown.Tops[4][sea]);
         Assert.True(shown.Roofs[sea / 49] >= 4500);

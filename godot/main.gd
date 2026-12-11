@@ -105,7 +105,7 @@ func _finish_reload() -> bool:
 		if not world.changed or world.planet == null:
 			_fail("%s isn't a world file." % world.path)
 			return false
-		print("Made the planet (%s source) in %d ms" % [world.source, world.build_ms])
+		print("Made the planet in %d ms" % world.build_ms)
 		loaded = true
 		_map.visible = true
 		_upload()

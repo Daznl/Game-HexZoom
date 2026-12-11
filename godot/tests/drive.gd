@@ -19,8 +19,8 @@ func _initialize() -> void:
 func _play() -> void:
 	var began := Time.get_ticks_msec()
 	while not main.loaded: await process_frame
-	print("      the game was ready %d ms after it started (%s source, the planet itself %d ms)" % [
-		Time.get_ticks_msec() - began, main.world.source, main.world.build_ms])
+	print("      the game was ready %d ms after it started (the planet itself %d ms)" % [
+		Time.get_ticks_msec() - began, main.world.build_ms])
 	await wait(0.5)
 	check(main.size == Vector2(1280, 800), "window size is %s" % main.size)
 	var facing: Vector2 = main.cam
@@ -141,6 +141,12 @@ func _play() -> void:
 	started = Time.get_ticks_usec()
 	main.world.set_edit(last, main.world.edit_at(last).duplicate())
 	print("      working out and saving a painted hex takes %.1f ms" % ((Time.get_ticks_usec() - started) / 1000.0))
+	started = Time.get_ticks_usec()
+	main._change(last, {"Land": "Hill"})
+	print("      a whole paint (working out, saving, redrawing) takes %.1f ms" % ((Time.get_ticks_usec() - started) / 1000.0))
+	started = Time.get_ticks_usec()
+	main._undo_last()
+	print("      a whole undo takes %.1f ms" % ((Time.get_ticks_usec() - started) / 1000.0))
 	for i in painted: key(KEY_Z, true)
 	await wait(0.2)
 	check(saved() == original, "undo put everything back")

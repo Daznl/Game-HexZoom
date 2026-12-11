@@ -80,7 +80,6 @@ namespace HexZoom
 
     /// <summary>
     /// What each biome looks like. For water, Low is the deep ocean and High the shallows by the shore.
-    /// The Godot game has a copy of these tables in hex_world.gd.
     /// </summary>
     public static class TerrainRules
     {

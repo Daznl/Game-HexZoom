@@ -52,9 +52,9 @@ namespace HexZoom
     /// rain or snow, most of all where air climbs mountains. Then the rivers: every hex drains downhill, the water adds up,
     /// and rivers cut valleys into the land. Waves cut cliffs and bays into the coasts and spread the sand along them. Hollows fill into lakes, and lakes in dry places never fill enough to overflow.
     /// Land types come last, from the height, the ruggedness, the warmth and the rain. Level 4 adds detail to level 3, and
-    /// levels 1 and 2 sum it up. Every number is whole, so the Godot game gets exactly the same world.
+    /// levels 1 and 2 sum it up. Every number is whole, so every machine makes exactly the same world from a seed.
     ///
-    /// The Godot game has a line-for-line copy in world_map.gd. Both must use the dice in exactly the same order.
+    /// The Godot game uses this too (godot/WorldBridge.cs). FingerprintTests notices any change to the worlds it makes.
     /// </summary>
     public sealed class WorldMap
     {

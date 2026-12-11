@@ -39,6 +39,7 @@ namespace HexZoom
         private readonly bool[][] _edited; // a biome, altitude or high/low edit applies, so the land is rolled from those
         private readonly Dictionary<int, HexEdit>[] _edits;
         private readonly int[] _peaks; // each level's highest top before any edits
+        private readonly SortedSet<(int Top, int Number)>[] _reshaped; // each level's hexes whose top suits an edit's land, by top
         private readonly byte[] _unsmoothed = Array.Empty<byte>(), _first = Array.Empty<byte>(); // level 4 before smoothing, after one pass
         private readonly int[] _around = Array.Empty<int>(); // level 4's neighbours
 
@@ -54,6 +55,7 @@ namespace HexZoom
             Tallest = new int[count];
             Lowest = new int[count];
             _peaks = new int[count];
+            _reshaped = new SortedSet<(int, int)>[count];
             _random = new ulong[count][];
             _biome = new byte[count][];
             _altitude = new byte[count][];
@@ -75,6 +77,7 @@ namespace HexZoom
                 _rolled[level] = new byte[size];
                 _painted[level] = new byte[size];
                 _edited[level] = new bool[size];
+                _reshaped[level] = new SortedSet<(int, int)>();
                 int lowest = int.MaxValue, highest = int.MinValue;
                 foreach (int top in Map.Surfaces[level])
                 {
@@ -94,19 +97,29 @@ namespace HexZoom
             IndexEdits();
             WorkOutAll();
             FindRoofs();
-            RaiseAll();
+            RaiseAll(1);
         }
 
         /// <summary>
         /// Works out again what's inside edits that changed in <see cref="HexWorld.Edits"/> (added, removed or different), by
         /// their addresses. The seed and radius must be the same: for another planet make a new ShownWorld.
+        /// Returns the shallowest level that can have changed: an edit only changes its own level and those below it. More
+        /// than Levels if none.
         /// </summary>
-        public void Update(ICollection<string> changed)
+        public int Update(ICollection<string> changed)
         {
             IndexEdits();
-            if (changed.Count > MostChanges) WorkOutAll();
-            else foreach (string address in changed) WorkOutInside(address);
-            RaiseAll();
+            int from = Levels + 1;
+            if (changed.Count > MostChanges)
+            {
+                WorkOutAll();
+                RaiseAll(1);
+                return 1;
+            }
+            foreach (string address in changed)
+                from = Math.Min(from, WorkOutInside(address));
+            for (int level = from; level <= Levels; level++) FindTallest(level);
+            return from;
         }
 
         /// <summary>Works everything out again from the edits, as when it was made.</summary>
@@ -114,7 +127,7 @@ namespace HexZoom
         {
             IndexEdits();
             WorkOutAll();
-            RaiseAll();
+            RaiseAll(1);
         }
 
         public Land LandOf(int level, int number) => (Land)Lands[level][number];
@@ -171,10 +184,14 @@ namespace HexZoom
             Smooth(everything, everything);
         }
 
-        private void WorkOutInside(string text)
+        /// <summary>
+        /// Works out again what's inside one hex, and the tops of every hex whose land that can change. Returns its level, or
+        /// more than Levels if there's no such hex.
+        /// </summary>
+        private int WorkOutInside(string text)
         {
-            if (!HexAddress.TryParse(text, out HexAddress? address) || address!.Level > Levels) return;
-            if (!(Planet.Find(address) is { } cell)) return;
+            if (!HexAddress.TryParse(text, out HexAddress? address) || address!.Level > Levels) return Levels + 1;
+            if (!(Planet.Find(address) is { } cell)) return Levels + 1;
             long number = Planet.NumberOf(cell);
             long span = 1;
             for (int level = address.Level; level <= Levels; level++)
@@ -186,10 +203,15 @@ namespace HexZoom
                     var inside = new List<int>();
                     for (long n = number * span; n < (number + 1) * span; n++) inside.Add((int)n);
                     int[] one = Spread(inside);
-                    Smooth(one, Spread(one));
+                    int[] two = Spread(one);
+                    Smooth(one, two);
+                    foreach (int n in two) Raise(level, n);
                 }
+                else
+                    for (long n = number * span; n < (number + 1) * span; n++) Raise(level, (int)n);
                 span *= 7;
             }
+            return address.Level;
         }
 
         /// <summary>Works out hexes from to to - 1 on a level. Their parents must be worked out already.</summary>
@@ -307,27 +329,41 @@ namespace HexZoom
 
         /// <summary>
         /// Works out how high every hex stands: where the generator put it, or wherever suits the land an edit shows instead
-        /// (<see cref="TerrainRules.Reshape"/>).
+        /// (<see cref="TerrainRules.Reshape"/>), on every level from from down.
         /// </summary>
-        private void RaiseAll()
+        private void RaiseAll(int from)
         {
-            for (int level = 1; level <= Levels; level++)
+            for (int level = Math.Max(1, from); level <= Levels; level++)
             {
-                int[] top = (int[])Map.Surfaces[level].Clone();
-                int most = _peaks[level];
+                Tops[level] = (int[])Map.Surfaces[level].Clone();
+                _reshaped[level].Clear();
                 Land[] made = Map.Lands[level];
                 byte[] shown = Lands[level];
-                for (int n = 0; n < top.Length; n++)
-                {
-                    if ((byte)made[n] == shown[n] || shown[n] <= (byte)Land.ShallowWater) continue;
-                    top[n] = TerrainRules.Reshape(Map.GroundAt(level, n), made[n], (Land)shown[n]).Surface;
-                    most = Math.Max(most, top[n]);
-                    if (level >= 3) LiftRoof(n / (level == 3 ? 7 : 49), top[n]);
-                }
-                Tops[level] = top;
-                Tallest[level] = most;
+                for (int n = 0; n < shown.Length; n++)
+                    if ((byte)made[n] != shown[n] && shown[n] > (byte)Land.ShallowWater) Raise(level, n);
+                FindTallest(level);
             }
         }
+
+        /// <summary>Works out one hex's top again, for the land it shows now.</summary>
+        private void Raise(int level, int n)
+        {
+            int[] top = Tops[level];
+            _reshaped[level].Remove((top[n], n));
+            Land made = Map.Lands[level][n];
+            byte shown = Lands[level][n];
+            if ((byte)made == shown || shown <= (byte)Land.ShallowWater)
+            {
+                top[n] = Map.Surfaces[level][n];
+                return;
+            }
+            top[n] = TerrainRules.Reshape(Map.GroundAt(level, n), made, (Land)shown).Surface;
+            _reshaped[level].Add((top[n], n));
+            if (level >= 3) LiftRoof(n / (level == 3 ? 7 : 49), top[n]);
+        }
+
+        private void FindTallest(int level) =>
+            Tallest[level] = _reshaped[level].Count == 0 ? _peaks[level] : Math.Max(_peaks[level], _reshaped[level].Max.Top);
 
         private void FindRoofs()
         {
@@ -347,8 +383,8 @@ namespace HexZoom
         }
 
         /// <summary>
-        /// Makes room for a painted hex in level 2 hex x, there and all round it. (hex_world.gd stopped early when x's own roof
-        /// was high enough, so a neighbour's could stay too low.)
+        /// Makes room for a painted hex in level 2 hex x, there and all round it. (The game's old GDScript copy stopped early
+        /// when x's own roof was high enough, so a neighbour's could stay too low.)
         /// </summary>
         private void LiftRoof(int x, int top)
         {

@@ -36,6 +36,7 @@ public partial class WorldBridge : RefCounted
     private HexWorld? _world;
     private ShownWorld? _shown;
     private string _digest = "";
+    private int _changedFrom = 1; // the shallowest level changed since TakeChangedFrom was last asked
 
     // ---- The file ----
 
@@ -81,11 +82,12 @@ public partial class WorldBridge : RefCounted
             _world = world;
             BuildMilliseconds = (int)timer.ElapsedMilliseconds;
             Generation++;
+            _changedFrom = 1;
             return true;
         }
         List<string> changed = ShownWorld.Differences(_world.Edits, read);
         _world.Edits = read;
-        _shown.Update(changed);
+        _changedFrom = Math.Min(_changedFrom, _shown.Update(changed));
         return true;
     }
 
@@ -119,12 +121,27 @@ public partial class WorldBridge : RefCounted
             edits[address] = edit;
             _world.Edits[address] = ReadEdit(edit);
         }
-        _shown.Update(new[] { address });
+        _changedFrom = Math.Min(_changedFrom, _shown.Update(new[] { address }));
         return Save();
     }
 
     /// <summary>Works everything out again from the edits. Only for checking that SetEdit's shortcut gives the same.</summary>
-    public void UpdateAll() => _shown?.UpdateAll();
+    public void UpdateAll()
+    {
+        _shown?.UpdateAll();
+        _changedFrom = 1;
+    }
+
+    /// <summary>
+    /// The shallowest level whose lands or tops have changed since this was last asked (more than Levels if none), so only
+    /// those need copying again. An edit only changes its own level and those below it.
+    /// </summary>
+    public int TakeChangedFrom()
+    {
+        int from = _changedFrom;
+        _changedFrom = MaxLevels + 1;
+        return from;
+    }
 
     private static Dictionary<string, HexEdit> ReadEdits(GDictionary edits)
     {

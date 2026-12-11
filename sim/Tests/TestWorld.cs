@@ -2,21 +2,24 @@ using System;
 using System.IO;
 using RaceProgression.Compat;
 
-// Shared setup: points the loaders at the Godot project's bundled data (Game/Data).
+// Shared setup: points the loaders at the bundled data (sim/Data; Game/Data in God Simulator Rebuilt).
 public static class TestWorld
 {
     public static readonly string DataDirectory = FindDataDirectory();
+
+    // The folder holding Core, Races, Tests and Data (diagnostics/ is written here).
+    public static readonly string SimDirectory = Path.GetFullPath(Path.Combine(DataDirectory, ".."));
 
     private static string FindDataDirectory()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null)
         {
-            string candidate = Path.Combine(dir.FullName, "Game", "Data");
+            string candidate = Path.Combine(dir.FullName, "Data");
             if (File.Exists(Path.Combine(candidate, "world1.json"))) return candidate;
             dir = dir.Parent;
         }
-        throw new DirectoryNotFoundException("Could not find Game/Data/world1.json above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("Could not find Data/world1.json above " + AppContext.BaseDirectory);
     }
 
     // A GameManager whose save directory is empty, so LoadWorld falls back to the bundled world1.json.

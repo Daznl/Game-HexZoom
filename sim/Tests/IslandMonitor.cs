@@ -139,7 +139,7 @@ public class IslandMonitor
         }
         finally { Debug.Sink = previousSink; }
 
-        string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
+        string dir = Path.GetFullPath(Path.Combine(TestWorld.SimDirectory, "diagnostics"));
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"islands-seed{seed}.txt"), sb.ToString());
         output.WriteLine(sb.ToString());

@@ -72,7 +72,7 @@ public class MarketMonitor
         }
         finally { Debug.Sink = previousSink; Wealth.PerPerson = wealthBefore; }
 
-        string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
+        string dir = Path.GetFullPath(Path.Combine(TestWorld.SimDirectory, "diagnostics"));
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"market-seed{seed}.txt"), sb.ToString());
         output.WriteLine(sb.ToString());

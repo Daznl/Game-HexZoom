@@ -22,7 +22,7 @@ public class CodeReferenceTests
     [Fact]
     public void Every_technology_named_in_the_code_exists()
     {
-        string root = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", ".."));
+        string root = TestWorld.SimDirectory;
         var files = new[] { "Races", "Game", "Core", "Tests" }
             .Select(d => Path.Combine(root, d))
             .Where(Directory.Exists)

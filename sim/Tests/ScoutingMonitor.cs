@@ -100,7 +100,7 @@ public class ScoutingMonitor
                              $"firstFounding={Median(firsts)} secondFounding={Median(seconds)} racesNeverFounded={spawned.Count - firsts.Count} " +
                              $"trips={trips} found={Share(found, trips)} lost={lost} scoutDeaths={deaths} surveys={surveys} shortOfFood={hungry} winterTrips={winter} daysLost={lostDays}";
             string report = $"Scouting, seed {seed}, year {years}\n{summary}\n(founding years are median years after the race spawned)\n" + body;
-            string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
+            string dir = Path.GetFullPath(Path.Combine(TestWorld.SimDirectory, "diagnostics"));
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, $"scouting-seed{seed}.txt"), report);
             output.WriteLine(report);

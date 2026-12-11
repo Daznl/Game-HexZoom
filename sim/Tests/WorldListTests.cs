@@ -23,7 +23,7 @@ public class WorldListTests
         foreach (string dir in new[]
                  {
                      Path.Combine(appData, "Godot", "app_userdata", "God Simulator Rebuilt", "worlds"),
-                     Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "..", "map-generator", "out")),
+                     Path.GetFullPath(Path.Combine(TestWorld.SimDirectory, "..", "map-generator", "out")),
                  })
         {
             if (!Directory.Exists(dir)) continue;

@@ -49,7 +49,7 @@ public class TimelineMonitor
             };
             string report = TimelineReport.Render(recorder, options);
 
-            string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
+            string dir = Path.GetFullPath(Path.Combine(TestWorld.SimDirectory, "diagnostics"));
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "timeline.txt"), report);
             File.WriteAllText(Path.Combine(dir, "timeline.csv"), TimelineReport.Csv(recorder));

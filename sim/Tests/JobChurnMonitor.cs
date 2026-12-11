@@ -56,7 +56,7 @@ public class JobChurnMonitor
             foreach (var t in trackers.Where(t => t.Workers > 0)) sb.Append(t.Report());
             string report = sb.ToString();
 
-            string dir = Path.GetFullPath(Path.Combine(TestWorld.DataDirectory, "..", "..", "diagnostics"));
+            string dir = Path.GetFullPath(Path.Combine(TestWorld.SimDirectory, "diagnostics"));
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, $"job-churn-seed{seed}.txt"), report);
             output.WriteLine(report);

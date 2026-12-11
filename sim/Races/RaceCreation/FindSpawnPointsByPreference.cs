@@ -8,6 +8,8 @@ using static RacePreference;
 public class FindSpawnPointsByPreference
 {
     public SpawnPointFilterFunctions S;
+    // Set for a planet (CreateRaces.Homelands); square maps keep their old spawn choice.
+    public bool RequireWoodAtStart;
     public GameManager gameManager;
 
     public void initialize(GameManager inGameManager)
@@ -100,6 +102,14 @@ public class FindSpawnPointsByPreference
         List<CoordinateWithAmount> spawnPoints = territory.Where(block => IsLand(blocks[block.x, block.y].blockType)).Select(block =>
             new CoordinateWithAmount(block.x, block.y, CalculateInitialScore(block, landScores, waterScores))
         ).ToList();
+
+        // On a planet a race must start with trees in walking reach: with none, its first act is a wood expedition that takes
+        // the whole starting band away from its fields, and the home starves (an extinction on the seeds this was found on).
+        if (RequireWoodAtStart)
+        {
+            var withWood = spawnPoints.Where(sp => S.HasWoodInReach(new GenericCoordinate(sp.x, sp.y))).ToList();
+            if (withWood.Count > 0) spawnPoints = withWood;
+        }
 
         // Only keep top 50 for detailed evaluation
         var topSpawnPoints = spawnPoints.OrderByDescending(sp => sp.amount).Take(50).ToList();

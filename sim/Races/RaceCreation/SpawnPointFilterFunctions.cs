@@ -22,6 +22,17 @@ public class SpawnPointFilterFunctions
         if (IsCoastBlock(block)) waterScore += scores.CoastScore;
         return waterScore;
     }
+    // Trees within the same walking reach the spawn's resource score looks over.
+    public bool HasWoodInReach(GenericCoordinate block)
+    {
+        foreach (var (x, y) in gameManager.Grid.WithinBox(block.x, block.y, 3))
+        {
+            var b = gameManager.gameMapBlocks[x, y];
+            if (b.hasWood || b.hasBonusWood) return true;
+        }
+        return false;
+    }
+
     public bool IsRiverBlock(GenericCoordinate block)
     {
         int checkRange = 3; // Define the range to check around the block

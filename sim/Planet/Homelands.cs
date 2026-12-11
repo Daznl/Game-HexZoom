@@ -22,6 +22,7 @@ namespace SimPlanet
         private readonly int count;
 
         private readonly bool[] usable;      // land that can be someone's: not water, not ice
+        private readonly int[] woodNear;     // tiles with trees within 3 steps
         private readonly int[] quality;      // how good a place to start, 0-100, for usable tiles
         private int usableCount;
 
@@ -37,6 +38,7 @@ namespace SimPlanet
             count = grid.Count;
             usable = new bool[count];
             quality = new int[count];
+            woodNear = new int[count];
             Owner = new int[count];
             Array.Fill(Owner, -1);
             for (int n = 0; n < count; n++)
@@ -88,6 +90,7 @@ namespace SimPlanet
                 foreach (int t in Disc(n, 6)) if (usable[t]) room++;
                 int roomScore = room * 100 / 127;
                 int climate = ClimateScore(planet.Grounds[n]);
+                woodNear[n] = wooded;
                 quality[n] = (foodScore * 3 + waterScore * 2 + woodScore + climate * 2 + roomScore * 2) / 10;
             }
         }
@@ -274,6 +277,7 @@ namespace SimPlanet
                 for (int n = 0; n < count; n++)
                 {
                     if (!usable[n] || quality[n] < LivableQuality || quotas[landmass[n]] <= 0) continue;
+                    if (relax < 3 && woodNear[n] < MinWoodAtStart) continue;
                     if (blocks[n].blockType == Blocktype.Peak || blocks[n].blockType == Blocktype.Mountain) continue;
                     int score = quality[n] * (100 - AffinityWeight) + Affinity(n, want) * AffinityWeight;
                     if (score <= bestScore) continue;

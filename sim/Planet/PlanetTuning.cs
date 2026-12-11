@@ -45,6 +45,8 @@ namespace SimPlanet
         public const int SmallestLandShare = 35, WorthASeedShare = 60;
         // How far apart homelands start, as a share (per cent) of a homeland's radius; and how good a place must be (0-100) to start on.
         public const int SeedApartShare = 75, LivableQuality = 25;
+        // A start needs at least this many trees within 3 steps (a race with none sends its whole first band for wood and starves).
+        public const int MinWoodAtStart = 3;
         // How much the land a race likes counts against how good a place to live it is, in per cent.
         public const int AffinityWeight = 40;
         // What entering a tile costs while the land is shared out: a step, and what rough land, big rivers and swamp add.

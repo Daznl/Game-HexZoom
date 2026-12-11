@@ -72,6 +72,8 @@ Each is its own branch, shown to the owner before it goes to `main`. Sizes: S ab
 
 ### Stage 1: one engine (M)
 *You see: the same game, loading in about a second or two instead of eleven.*
+**First half done 2026-12-12, branch `god-1-one-engine`:** the game runs on Godot .NET with the C# planet (half a second at
+radius 30), and on the GDScript copy with `--source old` for comparing. Left: delete that copy and update the docs that describe it.
 - Move the game to Godot .NET (`C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64`). `Play.cmd` lives outside this repo, in
   `..\HexZoomWorld\`, and starts whatever `godot` is on the PATH (the standard build); it and the launcher must point at the .NET one.
 - Let the game use the C# planet. It is far quicker than the GDScript copy (about 10 s), but how quick isn't settled: this plan said

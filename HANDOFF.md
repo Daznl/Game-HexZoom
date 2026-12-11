@@ -5,7 +5,8 @@
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
 for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`) and its stage branches `god-*`.
 Per the owner's rules, `main` only gets finished stages. God simulator work follows `docs/GOD_BUILD_RULES.md`: never pushed, never on `main`.
-**Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
+**Engines:** Godot 4.6.3 .NET at `C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64` (since god simulator stage 1; the standard build
+in `C:\Tools\Godot` can't run the game any more), .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
 **How the owner works:** they say what they want, Claude explains and proposes a plan, they approve it, then Claude
@@ -302,20 +303,23 @@ $HZ compare --world w.json                               # its figures beside th
 py dotnet/earth/earth.py FOLDER                          # the Earth in our hexes and colours, FOLDER/earth.png (downloads 130 MB once)
 $HZ find Peak --level 2 --near 94 --world w.json         # where the mountains are
 
-py godot/tests/parity.py                                 # Godot vs hexzoom, 7 worlds, ~2 min
-G=/c/Tools/Godot/godot_console.exe
+py godot/tests/parity.py                                 # Godot vs hexzoom, 7 worlds, both sources, ~5 min (--source new: ~1 min)
+dotnet build godot/HexZoomGame.sln                       # the game's C#: before running Godot by hand
+G=/c/Tools/Godot-dotnet/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable_mono_win64_console.exe
 $G --headless --path godot --import                      # after adding scripts or art
 $G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game; needs a display, not headless
 ```
 
-**Showing the game to the owner:** a Godot window started from an agent shell can open on a hidden desktop. Use the
-2D project's launcher, as a background task (it returns when the window closes):
+**Showing the game to the owner:** a Godot window started from an agent shell can open on a hidden desktop. Use
+`tools\play.ps1`: it builds the C#, then opens the .NET Godot on the visible desktop (with `-Wait`, as a background task, it
+returns when the window closes):
 
 ```powershell
-powershell -File C:\Users\danie\Desktop\Gamemaker\2d-map-generator\godot-2d-map-generate\tools\launch_desktop.ps1 `
-  -ProjectPath C:\Users\danie\Desktop\Gamemaker\HexZoom\godot `
-  -ExtraArgs '-- --world "C:\Users\danie\Desktop\Gamemaker\HexZoomWorld\world.json"'
+powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World C:\Users\danie\Desktop\Gamemaker\HexZoomWorld\world.json
 ```
+
+**Old and new source:** the game gets its planet from `HexZoom.Core` (`WorldBridge.cs`). `--source old` after `--` (or
+`-Source old` for `play.ps1`) runs it on the GDScript copy instead (`world_map.gd`, `hex_world_old.gd`), until that copy is deleted.
 
 **Screenshots for checking the look:** `godot/tests/shot.gd` saves the real game from chosen places and times the frames:
 
@@ -326,8 +330,9 @@ $G --path godot -s tests/shot.gd -- --world COPY.json --out FOLDER peaks:206-030
 Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by the sea, the best for heights), and the zone middles
 332 (jungle), 2070 (desert and mountains), 1459 (ice) and 2545 (mild, snowy ranges).
 
-**The owner's world:** `..\HexZoomWorld\world.json`. `..\HexZoomWorld\Play.cmd` (outside this repo) opens it with whatever `godot` is on the PATH,
-the standard build. The god simulator's planet is `..\HexZoomWorld\god-world.json` (radius 30, the same names and edits); never change `world.json`. Named places Greenhollow 4-000, Eastmark
+**The owner's world:** `..\HexZoomWorld\world.json`. `..\HexZoomWorld\Play.cmd` (outside this repo) opens it through `tools\play.ps1`
+in the .NET Godot (`PlayGod.cmd` beside it opens `god-world.json`; `Play.cmd.bak` is the old one, for the standard build, and
+both fall back to that when `tools\play.ps1` isn't there, as on `main`). The god simulator's planet is `..\HexZoomWorld\god-world.json` (radius 30, the same names and edits); never change `world.json`. Named places Greenhollow 4-000, Eastmark
 1-000, Old Watch 0-250. Never run the drive test on it (it paints and renames): copy it first.
 
 ## 3. Controls and drawing (Godot, `main.gd` + `hex_map.gdshader`)
@@ -370,13 +375,17 @@ dotnet/HexZoom.Core/            netstandard2.1, C# 9, no packages (must still dr
   WorldMap.cs                   the generator (section 5): Lands/Heights/Surfaces/Waters/Temperatures/Rains/Rivers/
                                 Resources for levels 1-4, Plates, Downstream; LandAt/GroundAt for any level
   HexWorld.cs                   TerrainAt (edits over the map), GroundAt, LandsOn(level), BiomeAt, Vote (smoothing)
+  ShownWorld.cs                 every level's shown land, tops, tallest/lowest and roofs in arrays; Update redoes only inside changed edits
   Terrain.cs                    Biome/Land/Resource/WaterKind enums, Ground, BiomeOf/AltitudeOf, Overview and Weights
   Pathfinder.cs                 paths over TerrainAt
 dotnet/HexZoom.Cli/             hexzoom command; list/find/render read whole levels through LandsOn
 godot/
-  planet.gd                     number-based, stores nothing per hex; neighbour_tables(deepest) for every level
-  world_map.gd                  line-for-line copy of WorldMap.cs
-  hex_world.gd                  edits over the map, level by level, into packed arrays; ground(hex); _smooth/_vote
+  HexZoomGame.csproj, .sln      the game's C# (Godot.NET.Sdk 4.6.3, net9.0), references HexZoom.Core (built Release)
+  WorldBridge.cs                the world file, WorldMap and ShownWorld, handed over a whole level at a time as packed arrays
+  hex_world.gd                  wraps WorldBridge (or, with --source old, hex_world_old.gd); loads on a thread
+  planet.gd                     number-based, stores nothing per hex; the screen maths. neighbour_tables(deepest) for the old source
+  world_map.gd                  line-for-line copy of WorldMap.cs (the old source, until stage 1 deletes it)
+  hex_world_old.gd              edits over the map, level by level, into packed arrays; ground(hex); _smooth/_vote (the old source)
   hex_map.gdshader              the whole map, per pixel (see section 3)
   main.gd                       view, input, UI; uploads land, river/resource and height textures
   art/*.png                     PixelLab set, 4 per land; art/icons the resources (made by art-source/make_art.py)
@@ -500,7 +509,8 @@ that sits a little below its shore, the sea floor seen through water, saving the
    river basins could carry names instead.
 4. **More art:** use the settings of the sheets in the map art stage (64 px, hex_pointy, top-down, outline_mode segmentation). The first set,
    `633a0a8c-f95a-4a84-8e21-fb819038d246`, was louder and is no longer used.
-5. **Load time:** ~11 s for a radius 30 world in Godot: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
+5. **Load time:** about 0.5 s for a radius 30 world since the game uses `HexZoom.Core` (god simulator stage 1). With `--source old`,
+   ~11 s: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
    rest of the generator ~4 s, edits and smoothing ~1.5 s. The worlds could be cached, or the level 4 pass made lazier.
 6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 30 (`MAX_HEXES = 1000000`); above that
    `world_map.gd` skips level 4 (`deepest`).

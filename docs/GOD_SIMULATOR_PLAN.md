@@ -97,6 +97,8 @@ See `docs/DECISIONS.md` 16-23.
   "nothing changed").
 
 ### Stage 3: the planet as their world (L)
+**Part 1 done 2026-12-12, branch `god-3-planet-world`:** the hex grid and the bridge (`sim/Planet/`: `HexGrid`, `PlanetWorld`), land, rivers, wood, game, fish,
+ore and stones, names, and a table of what each planet holds beside Aethelgard's (`docs/DECISIONS.md` 24-35). Homelands, `hexzoom history` and the balance are still to do.
 *You see: a picture of your planet after 150 years, with settlements, roads and borders on it.*
 - The **hex grid**: 6 neighbours, wrapping all the way round. Tests that a walk round the planet comes home.
 - **Land:** each level 3 hex becomes a tile. Forest and jungle become ground of the right height with trees on it; ice and tundra

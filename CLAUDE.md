@@ -10,6 +10,8 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
   `docs/GOD_SIMULATOR_PLAN.md`). Its projects are in `dotnet/HexZoom.Net.sln`; `sim/reference/compare.ps1` proves a change left it alone.
   Everything about where tiles are (distance, neighbours, reach, steps, compass) goes through one grid: `sim/Core/Grid/` (`IGrid`,
   `SquareGrid`, `TileLayer<T>`), reached as `race.Grid`. Never write square maths in `Core` or `Races`: `GridUseTests` fails on it.
+  `sim/Planet/` (stage 3) is the bridge to the planet: `HexGrid` (the hex `IGrid`) and `PlanetWorld` (a block for every level 3 hex, from
+  `HexZoom.Core`, which knows nothing of races). Its numbers are in `PlanetTuning`; `docs/DECISIONS.md` 24-34 say how land becomes tiles.
 
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in

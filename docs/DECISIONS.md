@@ -294,3 +294,115 @@ varies by a few ms from run to run (mostly saving the file).
   `OnBearing` turns a map bearing into the level's frame the same way. Checked against `Planet.Position` and `Planet.Way` independently.
   `SquareGrid.Compass` (north at -y) and its test `Compass_points_with_north_still_at_minus_y` are untouched, so the square reference
   histories stay identical.
+
+### 27. What each Hex Zoom land becomes (`sim/Planet/PlanetWorld.cs`, one tile per level 3 hex)
+Land and ground are read through `ShownWorld` (so painted land counts: `Reshape` lifts or sinks the ground to suit it). Water is what the
+shown land says: a sea hex is `isOcean`, any other water `isLake`.
+| Hex Zoom | Sim `Blocktype` | Also |
+|---|---|---|
+| DeepWater, Water, ShallowWater | `Deepwater`, `Water`, `Shallowwater` | water; sea or lake as above |
+| Sand: beach, coast, salt flat (dry lake) | `Sand` | |
+| Dunes | `Sand` | |
+| Sand: bare inland desert | `DryLand` | so desert races have a home (their liking: `DryLand` 100, `Sand` 20) |
+| LowLand | `Lowland` | |
+| Land | `Land`, or `DryLand` if warm (8° up) and rain under half what the warmth dries up | |
+| Hill, HighLand | `Hill`, `Highland` | `isSnowCovered` if colder than -6° (Tundra's own line) |
+| Mountain, Peak | `Mountain`, `Peak` | |
+| IceCap | `Snow` | no game, no wood |
+| Tundra | `Land` + `isSnowCovered` | a deviation from the plan's "tundra becomes snow": herders can live on it, at half fertility and 1.5 times slower; a `Snow` tile would be as hard as a peak |
+| Forest, Jungle | `Lowland` under 250 m, else `Land` | trees on it (decision 29); the sim already refuses fields on a wooded tile until cleared |
+| Swamp | `Swamp` | `Swamplowland` is not used |
+- `isCoast` is a land tile with a sea neighbour. `Block.ocean` is the body of water's number + 1, `Block.Lake` the lake's.
+- **To change it:** `LandType` in `PlanetWorld.cs`; `Each_land_becomes_the_sim_type_it_should` and `Every_land_type_painted_is_understood` say what moved.
+
+### 28. Rivers carry sides, size and flow
+- **Decision:** `Block.riverSides` (bit d for side d), `riverSize` (0 stream, 1 river, 2 big, 3 great; -1 where the map has no sizes, i.e. every
+  square map) and `riverFlow` (Hex Zoom's flow code), on land tiles. `isRiver` is a land tile with a river of size 1 or more
+  (`PlanetTuning.RiverFromSize`); a stream stays on the tile's sides and in its fish. In the sim, only where a size is known:
+  fertility +0.15 for a river, half as much again for a big one, twice for a great one (`Terrain.Fertility`); bridging costs
+  `RiverCost` x 1, 2, 4 for sizes 1, 2, 3 (`Roads.Cost`, `Terrain.CrossingFactor`); crossing a big river slows a scout by a quarter, a great one by
+  half, never past a mountain's 3 (`ExpeditionManager.TerrainSlowness`, `Terrain.RiverDrag`).
+- **Near a river** (the spawn finder's +100 within 3 tiles): on a planet, only big rivers count (`Terrain.IsMajorRiver`). Why: rivers are
+  8-10 % of planet land against 1.8 % of Aethelgard's; with a 37-tile disc that makes "a river within reach" true for 97 % of tiles, where
+  Aethelgard's 49 squares made it true for about 59 %. Big and great rivers are 1.5-2.6 %, which gives about 53 %.
+- **Why the size is kept:** the road bending of stage 4 and bridges need it, and "water, fishing, travel and crossings" asked for it.
+- **To change it:** `RiverFromSize`, `CrossingFactor`, `RiverDrag`, `IsMajorRiver`. Square maps cannot change: `riverSize` is -1 for them and every
+  new line is guarded by it (`ExpeditionManager`, `Roads`, `Terrain`; the four reference histories are compared byte for byte).
+
+### 29. Wood and game: whole-number hashes of the tile, by land, warmth and rain
+- Wetness is the generator's own: rain x 100 / (350 + 4 x warmth over 0).
+- **Wood** (richness 1-100; the sim turns a point into 1,000 timber): forest and jungle 15 at the driest (wetness 90), +1 for every 2 points
+  wetter up to +50, +15 from 20° up, -15 below freezing, +/-10 by dice; jungle +10 and also bonus wood of 25-45. Open woodland on Land, LowLand, Hill,
+  HighLand and Swamp that isn't forest by the land rules: from wetness 50, 5 in a thousand per point (at most 450), richness 15-45, none under 0° or over 2,200 m.
+- **Game** (bonus food; richness 1-100): a chance in a thousand by land (Land 100, Forest 90, LowLand 80, Jungle 80, Hill 70, HighLand 55, Tundra 50,
+  Swamp 45, Mountain 15, Sand 10, Dunes 5, none on peaks or ice), a quarter of that where wetness is under 25, none under -15°; richness 5 + rain up to 20 + dice up to 20.
+- **Why these numbers:** wood 28-37 % of land and game 5.8-6.6 % come out beside Aethelgard's 31.2 and 6.3; the richness of a wooded or game tile was
+  brought down to Aethelgard's too (first try 40-44 and 57, against 31 and 29). All in `PlanetTuning`.
+- **Hashes** are SplitMix64 of the tile number and a salt (`Names.Mix`, the same maths as `HexWorld.Mix`, which is internal), never floats.
+
+### 30. Fish by kind of water, warmth and neighbours
+- `Block.fishStock` (-1 on square maps, which keep the sim's old 5,000 / 2,000 / 1,000): sea 5,000 on the shelf (shallow), 3,500, 1,500 deep; lake 2,000
+  shallow, 1,600 deep; times a warmth share (30 % under -10°, 60 % under 0°, 100 % to 15°, 90 % to 25°, 75 % hotter), +25 % beside land, +25 % beside a big river's
+  mouth. A coast tile 1,000 and a river tile 300 / 600 / 1,000 / 1,500 by size, same warmth. Land with neither: 0 (as before). `Land.Of` uses it when it is set.
+- **To change it:** `PlanetTuning` and `Warmth`.
+
+### 31. Ore, stones and oil
+- Iron and copper are main ore, tin and coal bonus ore (main ore is what scouts look for and what the spawn finder weighs most); gold, silver, gems, marble and
+  salt are rare stones (the sim's luxury). Only on land: under the sea a deposit is kept in `PlanetWorld.Deposits` and ignored. Oil is in `PlanetWorld.Oil` (richness
+  30-90) and in no flag, until it has a use (stage 9).
+- **Richness from the rock's story:** the kind's base (iron 45, copper 40, tin 35, coal 40, gold 20, silver 25, gems 15, marble 35, salt 40), + 0-39 by dice,
+  + 8 for each of the 6 neighbours holding the same rock, since ore lies in belts (collisions, rifts, chains of volcanoes). `OreScale` and `StoneScale` (per cent) are
+  the knobs for the balance step.
+- **Scarcer than Aethelgard's** (1.7 % of land has ore, against 6.1; stones 1.1 against 2.7), as the plan said; richer per tile (61 against 36). Not tuned yet.
+
+### 32. Names
+- `World.waterBodies` (every sea and lake, typed as the contract: Ocean from 2,000 tiles, Inland Sea from 150 with deep water, Lagoon 40 or under with none, Pond 8
+  or under, else Lake), `World.ocean`, and `PlanetWorld.Landmasses` (connected land, with Isle under 400 tiles). Syllable names from the seed and the body's first tile, unique.
+- The owner's names stay: `PlanetWorld.PlaceNames` maps a tile to its name; a name on a level 3 or 4 hex is on its level 3 tile, on a bigger hex on every tile inside it.
+- **To change it:** `Names.cs`. Territory names come with the homelands.
+
+### 33. Painted land
+- A paint on a level 1-3 hex changes the tiles under it, exactly as `ShownWorld` shows. A paint on a level 4 hex is inside a tile and leaves the tile's own land alone
+  (level 4 is for showing a place; stage 8 will use it). The sim sees the planet as it is when the world is built; changes while it runs are stage 7.
+
+### 34. The sim's blocks and the square references
+- `Block` got `riverSides`, `riverSize` (-1), `riverFlow` and `fishStock` (-1); `GameManager.LoadMap(world, grid, blocks)` takes a world that isn't a square file. Every
+  new line in `Races` is guarded by the new fields' square-map values, so the four reference histories must stay byte identical (`sim/reference/compare.ps1`).
+
+### 35. Measurements (stage 3, first part)
+
+What each planet holds beside Aethelgard (`dotnet test sim/Tests -c Release --filter PlanetCensus`, written to `sim/diagnostics/planet-census.txt`). Radius 30, seeds as named; `god-world` is the owner's planet (seed 42 with its edits). Shares are of the land unless said.
+
+```
+                                     Aethelgard      seed 7     seed 42     seed 99   seed 1234      seed 5   seed 2024   god-world
+tiles                                    160000      136759      136759      136759      136759      136759      136759      136759
+land share of the map %                    50.3        33.3        28.4        29.7        34.1        33.3        29.8        28.4
+water share of the map %                   49.7        66.7        71.6        70.3        65.9        66.7        70.2        71.6
+  of which lakes (of the water) %           5.0         3.5         0.6         1.8         0.8         1.5         2.6         0.6
+desert (sand + dry land) %                 10.0        12.4         9.5         9.8         7.7        10.5        11.4         9.5
+snow (snow tiles) %                         0.7         8.3         3.7         8.4         9.0         5.4         7.3         3.7
+under snow cover %                          6.1         1.2         1.7         0.9         5.0         4.7         6.4         1.7
+mountain + peak %                           1.6         9.4         7.5        10.9         7.4         8.2         6.2         7.5
+hill + highland %                          24.7        24.2        26.3        26.9        25.7        26.8        26.8        26.3
+land + lowland %                           48.2        44.4        51.3        43.3        49.7        48.6        46.3        51.3
+swamp %                                    14.9         1.3         1.7         0.7         0.6         0.6         2.1         1.7
+wood (tiles with trees) %                  31.2        27.9        36.6        30.6        29.9        28.1        28.2        36.6
+  richness of a wooded tile                30.9        33.7        37.2        35.2        33.8        33.5        36.1        37.2
+game %                                      6.3         5.8         6.6         5.8         6.1         6.4         6.5         6.6
+  richness of a game tile                  28.7        32.0        32.9        32.8        32.4        31.9        31.3        32.9
+river tiles %                               1.8        10.0         8.3         9.8         9.5         8.4         8.5         8.3
+  of which big or great rivers %            n/a         2.5         1.5         2.2         2.6         1.8         2.0         1.5
+ore (iron, copper, tin, coal) %             6.1         1.7         1.8         1.6         1.6         1.7         1.7         1.8
+  of which main ore %                       1.8         0.8         0.7         0.8         0.8         0.8         0.7         0.7
+  richness of an ore tile                  36.2        61.5        61.4        61.6        62.3        61.9        60.7        61.4
+rare stones %                               2.7         1.0         1.1         1.2         1.1         1.1         1.0         1.1
+  richness of a stone tile                 29.1        48.3        47.8        46.6        47.4        46.9        46.4        47.8
+coast (land beside the sea) %               5.4         9.1        17.4        12.5        10.0        11.8        11.3        17.4
+```
+
+- **Matches:** wood, game, desert, hills and highlands, lakes. **Differs on purpose or by the generator's design:** the planet is 66-72 % sea (Aethelgard 50 %), has ice
+  caps (4-9 % snow tiles against 0.7), more mountains and almost no swamp (known: `HANDOFF.md` 6.2), and a longer coast.
+- **Not matched, left for the balance step:** ore (1.7 % of land against 6.1, 61 richness against 36) and rare stones (1.1 against 2.7), as the plan expected; rivers are 5 times as
+  common (8-10 % against 1.8, the big ones 1.5-2.6 %), which decision 28 answers for the starting scores only.
+- **Tests:** `dotnet test dotnet/HexZoom.Net.sln -c Release`: HexZoom 49 passed (the fingerprints: no world changed, `HexZoom.Core` untouched), the sim 257 passed (218 before, 17 `HexGridTests`,
+  22 `PlanetWorldTests`). `sim/reference/compare.ps1`: **all 4 histories identical**, all 12 files byte for byte.

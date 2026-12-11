@@ -37,7 +37,7 @@ public class ScoutingTests
                 var exploration = race.explorationManager;
                 Town home = race.buildingManager.StartingTown;
                 // Let the race see a wide ring of land it hasn't explored, some of it too far to use.
-                ExplorationManager.AddCircle(home.Location.x, home.Location.y, 45, exploration.accessibleBlocks.SeenBlocks, exploration.Map);
+                ExplorationManager.AddCircle(race.Grid, home.Location.x, home.Location.y, 45, exploration.accessibleBlocks.SeenBlocks);
                 foreach (ExploreReason reason in new[] { ExploreReason.Ore, ExploreReason.Wood, ExploreReason.Land })
                 {
                     for (int i = 0; i < 5; i++)
@@ -66,7 +66,7 @@ public class ScoutingTests
             race.technology.Learn("horseback_riding", 0);
             var exploration = race.explorationManager;
             Town home = race.buildingManager.StartingTown;
-            ExplorationManager.AddCircle(home.Location.x, home.Location.y, 30, exploration.accessibleBlocks.SeenBlocks, exploration.Map);
+            ExplorationManager.AddCircle(race.Grid, home.Location.x, home.Location.y, 30, exploration.accessibleBlocks.SeenBlocks);
             double need = Enumerable.Range(0, 20).Select(_ => exploration.PickTarget(ExploreReason.Land, home))
                 .Where(t => t != null && !exploration.LastPickWasVoyage).Average(t => Distance(t.Value.x, t.Value.y, home.Location.x, home.Location.y));
             double curious = Enumerable.Range(0, 20).Select(_ => exploration.PickTarget(ExploreReason.Curiosity, home))
@@ -267,9 +267,9 @@ public class ScoutingTests
         Assert.Equal("a few", ScoutReports.Amount(3));
         Assert.Equal("about a dozen", ScoutReports.Amount(12));
         Assert.Equal("a great many", ScoutReports.Amount(100));
-        Assert.Equal("east", ScoutReports.Direction(5, 0));
-        Assert.Equal("north", ScoutReports.Direction(0, -5)); // y grows southwards
-        Assert.Equal("south-west", ScoutReports.Direction(-4, 4));
+        Assert.Equal("east", SquareGrid.Unbounded.Compass(0, 0, 5, 0));
+        Assert.Equal("north", SquareGrid.Unbounded.Compass(0, 0, 0, -5)); // y grows southwards
+        Assert.Equal("south-west", SquareGrid.Unbounded.Compass(0, 0, -4, 4));
     }
 
     // A forest shows from afar: a race that has only seen it (not walked it) knows where wood
@@ -313,14 +313,14 @@ public class ScoutingTests
             // A party that walked round the seam, just home.
             var party = new Expedition { Goal = ExploreReason.Ore, Home = home, X = home.Location.x, Y = home.Location.y,
                                          TargetX = seam.Coordinate.x, TargetY = seam.Coordinate.y, StartYear = 3 };
-            ExplorationManager.AddCircle(seam.Coordinate.x, seam.Coordinate.y, 4, party.Explored, gameManager.globalMap);
-            ExplorationManager.AddCircle(seam.Coordinate.x, seam.Coordinate.y, 6, party.Seen, gameManager.globalMap);
+            ExplorationManager.AddCircle(gameManager.Grid, seam.Coordinate.x, seam.Coordinate.y, 4, party.Explored);
+            ExplorationManager.AddCircle(gameManager.Grid, seam.Coordinate.x, seam.Coordinate.y, 6, party.Seen);
             var newOre = party.Explored.Where(c => gameManager.globalMap[c].hasMainOre && !exploration.IsExplored(c.x, c.y)).ToList();
             ScoutReport report = ScoutReports.Make(race, party, new List<GenericCoordinate>(), newOre, new List<GenericCoordinate>(), new List<GenericCoordinate>(), new List<string>());
             Assert.StartsWith(newOre.Count == 1 ? "an ore seam" : $"{ScoutReports.Amount(newOre.Count)} ore seams", report.Text);
             ScoutReport.Find find = report.Finds.Single();
             Assert.Contains(newOre, c => c.x == find.X && c.y == find.Y);
-            Assert.Contains($"{Distance(find.X, find.Y, home.Location.x, home.Location.y)} tiles {ScoutReports.Direction(find.X - home.Location.x, find.Y - home.Location.y)} of {home.Name}", report.Text);
+            Assert.Contains($"{Distance(find.X, find.Y, home.Location.x, home.Location.y)} tiles {gameManager.Grid.Compass(home.Location.x, home.Location.y, find.X, find.Y)} of {home.Name}", report.Text);
             Assert.StartsWith("Y3 ore ", report.Short);
 
             exploration.AddReport(report);

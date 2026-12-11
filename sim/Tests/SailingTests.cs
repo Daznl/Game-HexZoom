@@ -159,7 +159,7 @@ public class SailingTests
 
         // Scouts land there.
         var voyage = new Expedition { Home = home, Voyage = true };
-        ExplorationManager.AddCircle(shore.Coordinate.x, shore.Coordinate.y, 6, voyage.Explored, gameManager.globalMap);
+        ExplorationManager.AddCircle(gameManager.Grid, shore.Coordinate.x, shore.Coordinate.y, 6, voyage.Explored);
         exploration.NoteLandfalls(voyage);
         Assert.NotNull(Assert.Single(exploration.Landfalls).YearLanded);
         Assert.True(exploration.CanSettle(shore.Coordinate, shore, towns, others, out _));

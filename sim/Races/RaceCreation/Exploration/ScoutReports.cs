@@ -42,32 +42,22 @@ public static class ScoutReports
     public static string Amount(int n) =>
         n <= 1 ? "one" : n <= 3 ? "a few" : n <= 8 ? "several" : n <= 16 ? "about a dozen" : n <= 40 ? "dozens of" : "a great many";
 
-    // Eight compass points; y grows southwards on the map.
-    public static string Direction(int dx, int dy)
-    {
-        if (dx == 0 && dy == 0) return "";
-        double angle = Math.Atan2(-dy, dx) * 180 / Math.PI; // 0 = east, 90 = north
-        string[] names = { "east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east" };
-        int i = (int)Math.Round(((angle + 360) % 360) / 45) % 8;
-        return names[i];
-    }
-
     private static readonly Dictionary<string, string> ShortDirection = new Dictionary<string, string>
     {
         ["east"] = "E", ["north-east"] = "NE", ["north"] = "N", ["north-west"] = "NW",
         ["west"] = "W", ["south-west"] = "SW", ["south"] = "S", ["south-east"] = "SE", [""] = "",
     };
 
-    public static string Where(int x, int y, Town home)
+    public static string Where(IGrid grid, int x, int y, Town home)
     {
-        int d = Math.Abs(x - home.Location.x) + Math.Abs(y - home.Location.y);
-        return d <= 1 ? $"by {home.Name}" : $"{d} tiles {Direction(x - home.Location.x, y - home.Location.y)} of {home.Name}";
+        int d = grid.Steps(x, y, home.Location.x, home.Location.y);
+        return d <= 1 ? $"by {home.Name}" : $"{d} tiles {grid.Compass(home.Location.x, home.Location.y, x, y)} of {home.Name}";
     }
 
-    private static string ShortWhere(int x, int y, Town home)
+    private static string ShortWhere(IGrid grid, int x, int y, Town home)
     {
-        int d = Math.Abs(x - home.Location.x) + Math.Abs(y - home.Location.y);
-        return $"{d}{ShortDirection[Direction(x - home.Location.x, y - home.Location.y)]}";
+        int d = grid.Steps(x, y, home.Location.x, home.Location.y);
+        return $"{d}{ShortDirection[grid.Compass(home.Location.x, home.Location.y, x, y)]}";
     }
 
     // The report of a party just home. newWood: forest tiles the race had never seen; newOre,
@@ -78,18 +68,18 @@ public static class ScoutReports
                                    List<Sighting> seen = null)
     {
         Town home = e.Home ?? race.buildingManager.StartingTown;
+        IGrid grid = race.Grid;
         var report = new ScoutReport { Year = e.StartYear, Goal = e.Goal, Home = home.Name };
         void Add(ExploreReason kind, List<GenericCoordinate> tiles, Func<int, string> words, string shortName)
         {
             if (tiles.Count == 0) return;
             // Where most of it lies: the tile nearest the middle of what was found.
-            double mx = tiles.Average(c => c.x), my = tiles.Average(c => c.y);
-            GenericCoordinate at = tiles.OrderBy(c => Math.Abs(c.x - mx) + Math.Abs(c.y - my)).First();
+            GenericCoordinate at = grid.Central(tiles);
             report.Finds.Add(new ScoutReport.Find
             {
                 Kind = kind, X = at.x, Y = at.y,
-                Text = $"{words(tiles.Count)} {Where(at.x, at.y, home)}",
-                Short = $"{shortName} {ShortWhere(at.x, at.y, home)}",
+                Text = $"{words(tiles.Count)} {Where(grid, at.x, at.y, home)}",
+                Short = $"{shortName} {ShortWhere(grid, at.x, at.y, home)}",
             });
         }
         Add(ExploreReason.Ore, newOre, n => n == 1 ? "an ore seam" : $"{Amount(n)} ore seams", "ore");
@@ -104,9 +94,9 @@ public static class ScoutReports
         var parts = report.Finds.Select(f => f.Text).Concat(met.Select(m => $"met the {m}")).ToList();
         // Other races' settlements in sight, the biggest first.
         foreach (Sighting s in (seen ?? new List<Sighting>()).OrderByDescending(s => s.People).Take(2))
-            parts.Add($"saw {s.Name}, a {s.Race.raceProperties.RaceName} {s.Size} of {Sightings.RoughPeople(s.People)}, {Where(s.X, s.Y, home)}");
+            parts.Add($"saw {s.Name}, a {s.Race.raceProperties.RaceName} {s.Size} of {Sightings.RoughPeople(s.People)}, {Where(grid, s.X, s.Y, home)}");
         bool missed = !e.Survey && e.Goal != ExploreReason.Curiosity && report.Finds.All(f => f.Kind != sought);
-        string direction = Direction(e.TargetX - home.Location.x, e.TargetY - home.Location.y);
+        string direction = grid.Compass(home.Location.x, home.Location.y, e.TargetX, e.TargetY);
         string none = $"no {(sought == ExploreReason.Land ? "good farmland" : ExpeditionManager.Describe(sought))}{(direction == "" ? "" : $" to the {direction}")}";
         if (missed) parts.Insert(0, none);
         report.Text = parts.Count == 0 ? $"nothing of note {(direction == "" ? "nearby" : $"to the {direction}")}" : string.Join(", ", parts);
@@ -115,8 +105,8 @@ public static class ScoutReports
 
         if (e.Survey)
         {
-            report.Text = $"surveyed the site {Where(e.TargetX, e.TargetY, home)}" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : ", nothing new");
-            report.Short = $"Y{report.Year} survey {ShortWhere(e.TargetX, e.TargetY, home)}";
+            report.Text = $"surveyed the site {Where(grid, e.TargetX, e.TargetY, home)}" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : ", nothing new");
+            report.Short = $"Y{report.Year} survey {ShortWhere(grid, e.TargetX, e.TargetY, home)}";
             return report;
         }
         ScoutReport.Find main = report.Finds.FirstOrDefault();
@@ -128,13 +118,13 @@ public static class ScoutReports
     }
 
     // The latest report of a find of this kind close to (x, y), if any.
-    public static ScoutReport.Find Cited(IEnumerable<ScoutReport> reports, ExploreReason kind, int x, int y, out ScoutReport report)
+    public static ScoutReport.Find Cited(IGrid grid, IEnumerable<ScoutReport> reports, ExploreReason kind, int x, int y, out ScoutReport report)
     {
         report = null;
         if (kind == ExploreReason.Crowding) kind = ExploreReason.Land;
         foreach (ScoutReport r in reports.Reverse())
         {
-            ScoutReport.Find f = r.Finds.FirstOrDefault(f => f.Kind == kind && Math.Abs(f.X - x) + Math.Abs(f.Y - y) <= CiteDistance);
+            ScoutReport.Find f = r.Finds.FirstOrDefault(f => f.Kind == kind && grid.Steps(f.X, f.Y, x, y) <= CiteDistance);
             if (f == null) continue;
             report = r;
             return f;

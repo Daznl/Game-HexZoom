@@ -123,6 +123,8 @@ public class ExplorationManager
     }
 
     public Dictionary<GenericCoordinate, Block> Map => gameManager?.globalMap;
+    // The map's shape: every distance, neighbour and reach is asked of it.
+    private IGrid Grid => raceManager.Grid;
     public bool HasMap => Map != null && Map.Count > 0;
 
     public void Log(string text)
@@ -136,21 +138,14 @@ public class ExplorationManager
 
     public void ExploreAround(int x, int y, int radius)
     {
-        AddCircle(x, y, radius, accessibleBlocks.ExploredBlocks, Map);
-        AddCircle(x, y, radius + SeenBeyond, accessibleBlocks.SeenBlocks, Map);
+        AddCircle(Grid, x, y, radius, accessibleBlocks.ExploredBlocks);
+        AddCircle(Grid, x, y, radius + SeenBeyond, accessibleBlocks.SeenBlocks);
     }
 
-    public static void AddCircle(int x, int y, int radius, HashSet<GenericCoordinate> into, Dictionary<GenericCoordinate, Block> map)
+    // Adds the tiles seen from (x, y) out to a radius that exist (without a map, all of them).
+    public static void AddCircle(IGrid grid, int x, int y, int radius, HashSet<GenericCoordinate> into)
     {
-        for (int dx = -radius; dx <= radius; dx++)
-        {
-            for (int dy = -radius; dy <= radius; dy++)
-            {
-                if (dx * dx + dy * dy > radius * radius + radius) continue;
-                var c = new GenericCoordinate(x + dx, y + dy);
-                if (map == null || map.ContainsKey(c)) into.Add(c);
-            }
-        }
+        foreach (var (cx, cy) in grid.WithinCircle(x, y, radius)) into.Add(new GenericCoordinate(cx, cy));
     }
 
     // Without a map (some tests) everything counts as explored.
@@ -317,9 +312,9 @@ public class ExplorationManager
         foreach (GenericCoordinate c in accessibleBlocks.SeenBlocks)
         {
             if (accessibleBlocks.ExploredBlocks.Contains(c)) continue;
-            int distance = Math.Abs(c.x - home.Location.x) + Math.Abs(c.y - home.Location.y);
+            int distance = Grid.Steps(c.x, c.y, home.Location.x, home.Location.y);
             if (distance > range) continue;
-            if (need && !towns.Any(t => Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y) <= usable)) continue;
+            if (need && !towns.Any(t => Grid.Steps(t.Location.x, t.Location.y, c.x, c.y) <= usable)) continue;
             Block block = BlockAt(c.x, c.y);
             if (block == null || !ExpeditionManager.Passable(block, raceManager.technology)) continue;
 
@@ -341,7 +336,7 @@ public class ExplorationManager
                 case ExploreReason.Crowding:
                     if (block.blockType == Blocktype.Land || block.blockType == Blocktype.Lowland) score += 3f;
                     else if (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland) score += 1f;
-                    if (towns.All(t => Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y) >= MinTownSpacing)) score += 2f;
+                    if (towns.All(t => Grid.Steps(t.Location.x, t.Location.y, c.x, c.y) >= MinTownSpacing)) score += 2f;
                     break;
                 default:
                     score += distance * 0.1f; // the unknown far off
@@ -396,11 +391,12 @@ public class ExplorationManager
             bool afloat = false;
             for (int t = 1; t <= range; t++)
             {
-                int x = home.Location.x + (int)Math.Round(t * Math.Cos(angle));
-                int y = home.Location.y + (int)Math.Round(t * Math.Sin(angle));
-                // No further than the party can go (it moves side to side and up and down).
-                if (Math.Abs(x - home.Location.x) + Math.Abs(y - home.Location.y) > range) break;
-                if (!Map.TryGetValue(new GenericCoordinate(x, y), out Block block) || !ExpeditionManager.Passable(block, tech)) break;
+                var (x, y) = Grid.OnBearing(home.Location.x, home.Location.y, angle, t);
+                // No further than the party can go (it moves from tile to tile).
+                if (Grid.Steps(x, y, home.Location.x, home.Location.y) > range) break;
+                if (!Grid.Contains(x, y)) break;
+                Block block = BlockAt(x, y);
+                if (!ExpeditionManager.Passable(block, tech)) break;
                 bool water = ExpeditionManager.IsWater(block);
                 if (!afloat && !water && t >= ShoreDistance) break; // no shore this way
                 // Aimed at the furthest tile along it the race has never seen.
@@ -499,14 +495,9 @@ public class ExplorationManager
     {
         if (!HasMap) return true;
         int reach = JobManager.Reach(raceManager);
-        for (int dx = -reach; dx <= reach; dx++)
+        foreach (var (x, y) in Grid.Within(site.x, site.y, reach))
         {
-            int span = reach - Math.Abs(dx);
-            for (int dy = -span; dy <= span; dy++)
-            {
-                var c = new GenericCoordinate(site.x + dx, site.y + dy);
-                if (Map.ContainsKey(c) && !accessibleBlocks.ExploredBlocks.Contains(c)) return false;
-            }
+            if (!accessibleBlocks.ExploredBlocks.Contains(new GenericCoordinate(x, y))) return false;
         }
         return true;
     }
@@ -517,7 +508,7 @@ public class ExplorationManager
     {
         if (!HasMap || raceManager.aliveCharacters.Workers.Count < MinWorkersToSurvey) return false;
         Town from = raceManager.buildingManager.AllTowns
-            .OrderBy(t => Math.Abs(t.Location.x - site.x) + Math.Abs(t.Location.y - site.y)).First();
+            .OrderBy(t => Grid.Steps(t.Location.x, t.Location.y, site.x, site.y)).First();
         bool voyage = !SameLandmass(from, site.x, site.y);
         Survey = expeditionManager.Send(raceManager, reason, from, (site.x, site.y), SurveySize, voyage: voyage, survey: true);
         if (Survey == null) return false;
@@ -533,15 +524,15 @@ public class ExplorationManager
         if (others.Count == 0) return surveyed != null ? $" Settled{after}." : "";
         var towns = raceManager.buildingManager.AllTowns;
         string Where(CoordinateWithAmount s) =>
-            ScoutReports.Where(s.x, s.y, towns.OrderBy(t => Math.Abs(t.Location.x - s.x) + Math.Abs(t.Location.y - s.y)).First());
+            ScoutReports.Where(Grid, s.x, s.y, towns.OrderBy(t => Grid.Steps(t.Location.x, t.Location.y, s.x, s.y)).First());
         return $" Chosen over {others.Count} other {(others.Count == 1 ? "site" : "sites")} ({string.Join("; ", others.Select(Where))}){after}.";
     }
 
     // Keeps the best ShortlistSize sites, best first, one per place (a site next to a better one
     // is the same place).
-    private static void Shortlist(List<(CoordinateWithAmount site, float score)> best, CoordinateWithAmount site, float score)
+    private void Shortlist(List<(CoordinateWithAmount site, float score)> best, CoordinateWithAmount site, float score)
     {
-        int same = best.FindIndex(b => Math.Abs(b.site.x - site.x) + Math.Abs(b.site.y - site.y) < MinTownSpacing);
+        int same = best.FindIndex(b => Grid.Steps(b.site.x, b.site.y, site.x, site.y) < MinTownSpacing);
         if (same >= 0)
         {
             if (score <= best[same].score) return;
@@ -574,16 +565,12 @@ public class ExplorationManager
         if (resource)
         {
             var sources = new List<int>();
-            for (int dx = -ResourceReach; dx <= ResourceReach; dx++)
+            foreach (var (x, y) in Grid.Within(site.x, site.y, ResourceReach))
             {
-                for (int dy = -ResourceReach; dy <= ResourceReach; dy++)
-                {
-                    int d = Math.Abs(dx) + Math.Abs(dy);
-                    var c = new GenericCoordinate(site.x + dx, site.y + dy);
-                    if (d > ResourceReach || !KnownFor(reason).Contains(c)) continue;
-                    Block b = BlockAt(c.x, c.y);
-                    if (b != null && ResourceNeeds.Has(reason, b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y)) sources.Add(d);
-                }
+                var c = new GenericCoordinate(x, y);
+                if (!KnownFor(reason).Contains(c)) continue;
+                Block b = BlockAt(c.x, c.y);
+                if (b != null && ResourceNeeds.Has(reason, b) && raceManager.jobManager.IsFree(raceManager, c.x, c.y)) sources.Add(Grid.Steps(site.x, site.y, x, y));
             }
             if (sources.Count > 0)
                 here.Add($"{sources.Count} known {what} {(sources.Count == 1 ? "tile" : "tiles")} within {ResourceReach} tiles ({(sources.Min() == 0 ? "one on the site itself" : $"the nearest {sources.Min()} away")})");
@@ -594,10 +581,10 @@ public class ExplorationManager
         if (centre != null && Terrain.Liking(raceManager.raceProperties.LandPreference, centre.blockType) > 0)
             here.Add($"on {centre.blockType.ToString().ToLowerInvariant()}, which they like");
         Town nearest = raceManager.buildingManager.AllTowns
-            .OrderBy(t => Math.Abs(t.Location.x - site.x) + Math.Abs(t.Location.y - site.y)).FirstOrDefault();
+            .OrderBy(t => Grid.Steps(t.Location.x, t.Location.y, site.x, site.y)).FirstOrDefault();
         if (nearest != null)
         {
-            int dist = Math.Abs(nearest.Location.x - site.x) + Math.Abs(nearest.Location.y - site.y);
+            int dist = Grid.Steps(nearest.Location.x, nearest.Location.y, site.x, site.y);
             string via = SameLandmass(nearest, site.x, site.y) ? "" : " (overseas)";
             here.Add($"{dist} tiles from {nearest.Name}{via}");
         }
@@ -605,7 +592,7 @@ public class ExplorationManager
         string because = char.ToUpperInvariant(need[0]) + need.Substring(1);
         string story = $"For {what}, Y{raceManager.timeCounter.currentYear}. {because}. This site: {string.Join("; ", here)}.";
         // The scout report it relied on, if scouts found what drew the race here.
-        ScoutReport.Find cited = ScoutReports.Cited(Reports, reason, site.x, site.y, out ScoutReport report);
+        ScoutReport.Find cited = ScoutReports.Cited(Grid, Reports, reason, site.x, site.y, out ScoutReport report);
         if (cited != null) story += $" Scouts reported {cited.Text} in Y{report.Year}.";
         return story;
     }
@@ -673,7 +660,7 @@ public class ExplorationManager
     // favoured once it is full).
     public const int IslandSize = 2000;
 
-    public int LandmassAt(int x, int y) => Landmasses.Of(Map, x, y);
+    public int LandmassAt(int x, int y) => Landmasses.Of(Grid, Map, x, y);
     public int HomeLandmass => raceManager.spawnPoint == null ? -1 : LandmassAt(raceManager.spawnPoint.x, raceManager.spawnPoint.y);
 
     public bool SameLandmass(Town town, int x, int y)
@@ -691,7 +678,7 @@ public class ExplorationManager
     {
         if (!HasMap || e.Home == null) return;
         var ours = raceManager.buildingManager.AllTowns.Select(t => LandmassAt(t.Location.x, t.Location.y)).ToHashSet();
-        int Dist(GenericCoordinate c) => Math.Abs(c.x - e.Home.Location.x) + Math.Abs(c.y - e.Home.Location.y);
+        int Dist(GenericCoordinate c) => Grid.Steps(c.x, c.y, e.Home.Location.x, e.Home.Location.y);
         var byLandmass = e.Seen.Concat(e.Explored)
             .Select(c => (c, id: LandmassAt(c.x, c.y)))
             .Where(p => p.id >= 0 && !ours.Contains(p.id))
@@ -704,7 +691,7 @@ public class ExplorationManager
             {
                 known = new Landfall { Landmass = land.Key, YearSighted = raceManager.timeCounter.currentYear, Distance = int.MaxValue };
                 Landfalls.Add(known);
-                Log($"Scouts from {e.Home.Name} sighted land across the sea, {Dist(nearest)} tiles to the {ScoutReports.Direction(nearest.x - e.Home.Location.x, nearest.y - e.Home.Location.y)}");
+                Log($"Scouts from {e.Home.Name} sighted land across the sea, {Dist(nearest)} tiles to the {Grid.Compass(e.Home.Location.x, e.Home.Location.y, nearest.x, nearest.y)}");
             }
             if (Dist(nearest) < known.Distance)
             {
@@ -721,7 +708,7 @@ public class ExplorationManager
                 known.YearLanded = raceManager.timeCounter.currentYear;
                 known.LandingX = landing.x;
                 known.LandingY = landing.y;
-                Log($"Scouts from {e.Home.Name} landed on the land across the sea, {Dist(landing)} tiles to the {ScoutReports.Direction(landing.x - e.Home.Location.x, landing.y - e.Home.Location.y)}");
+                Log($"Scouts from {e.Home.Name} landed on the land across the sea, {Dist(landing)} tiles to the {Grid.Compass(e.Home.Location.x, e.Home.Location.y, landing.x, landing.y)}");
             }
         }
     }
@@ -732,9 +719,9 @@ public class ExplorationManager
     {
         if (raceManager.technology?.Knows("rafts") != true || !HasMap) return null;
         foreach (Landfall l in Landfalls.Where(l => l.YearLanded == null)
-                     .OrderBy(l => Math.Abs(l.X - home.Location.x) + Math.Abs(l.Y - home.Location.y)))
+                     .OrderBy(l => Grid.Steps(l.X, l.Y, home.Location.x, home.Location.y)))
         {
-            int steps = Math.Abs(l.X - home.Location.x) + Math.Abs(l.Y - home.Location.y) + LandfallMargin;
+            int steps = Grid.Steps(l.X, l.Y, home.Location.x, home.Location.y) + LandfallMargin;
             if (!ExpeditionManager.Passable(BlockAt(l.X, l.Y), raceManager.technology)) continue;
             if (!ExpeditionManager.CanPack(raceManager, home, steps, true, scouts, (l.X, l.Y))) continue;
             return (l.X, l.Y, steps);
@@ -748,7 +735,7 @@ public class ExplorationManager
     {
         int id = LandmassAt(c.x, c.y);
         return Landfalls.Any(l => l.YearLanded != null && l.Landmass == id
-                                  && Math.Abs(l.LandingX - c.x) + Math.Abs(l.LandingY - c.y) <= MaxSettleDistance);
+                                  && Grid.Steps(l.LandingX, l.LandingY, c.x, c.y) <= MaxSettleDistance);
     }
 
     // Whether the race has a settlement on the landmass (x, y) is on.
@@ -762,12 +749,9 @@ public class ExplorationManager
     // settlement there can have a landing (Settlements.IsCoastal).
     public bool BesideWater(int x, int y)
     {
-        for (int dx = -1; dx <= 1; dx++)
+        foreach (var (nx, ny) in Grid.Touching(x, y))
         {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                if ((dx != 0 || dy != 0) && Map.TryGetValue(new GenericCoordinate(x + dx, y + dy), out Block b) && ExpeditionManager.IsWater(b)) return true;
-            }
+            if (ExpeditionManager.IsWater(BlockAt(nx, ny))) return true;
         }
         return false;
     }
@@ -796,7 +780,7 @@ public class ExplorationManager
         bool inReach = false;
         foreach (Town t in towns)
         {
-            int d = Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y);
+            int d = Grid.Steps(t.Location.x, t.Location.y, c.x, c.y);
             if (d < MinTownSpacing) return false;
             nearest = Math.Min(nearest, d);
             if (d <= MaxSettleDistance && (boats || !HasMap || SameLandmass(t, c.x, c.y))) inReach = true;
@@ -809,7 +793,7 @@ public class ExplorationManager
         else if (!inReach) return false;
         foreach (Town t in others)
         {
-            if (Math.Abs(t.Location.x - c.x) + Math.Abs(t.Location.y - c.y) < MinTownSpacing) return false;
+            if (Grid.Steps(t.Location.x, t.Location.y, c.x, c.y) < MinTownSpacing) return false;
         }
         return true;
     }
@@ -832,7 +816,7 @@ public class ExplorationManager
         // first settlement there loses a point a tile beyond the shortest crossing it knows, so
         // the settlers land where the sea is narrowest.
         bool overseasWelcome = IsOverseas(c.x, c.y)
-                               && Landmasses.SizeOf(Map, raceManager.spawnPoint.x, raceManager.spawnPoint.y) <= IslandSize
+                               && Landmasses.SizeOf(Grid, Map, raceManager.spawnPoint.x, raceManager.spawnPoint.y) <= IslandSize
                                && (FoodLandTaken() >= LandFullShare || NeedsWood() || NeedsOre());
         int far = nearest - NearLimit();
         if (overseasWelcome && !OnOurLand(c.x, c.y)) far = nearest - (Crossing(c.x, c.y) ?? nearest);
@@ -850,17 +834,13 @@ public class ExplorationManager
         if (wanted.Count == 0) return 0f;
         int reach = JobManager.Reach(raceManager);
         float bonus = 0f;
-        for (int dx = -reach; dx <= reach; dx++)
+        foreach (var (x, y) in Grid.Within(c.x, c.y, reach))
         {
-            int span = reach - Math.Abs(dx);
-            for (int dy = -span; dy <= span; dy++)
+            Block b = BlockAt(x, y);
+            if (b == null || !raceManager.jobManager.IsFree(raceManager, x, y)) continue;
+            foreach (ExploreReason m in wanted)
             {
-                Block b = BlockAt(c.x + dx, c.y + dy);
-                if (b == null || !raceManager.jobManager.IsFree(raceManager, c.x + dx, c.y + dy)) continue;
-                foreach (ExploreReason m in wanted)
-                {
-                    if (ResourceNeeds.Has(m, b)) bonus += NeedWeight * Needs.Shortage(m);
-                }
+                if (ResourceNeeds.Has(m, b)) bonus += NeedWeight * Needs.Shortage(m);
             }
         }
         return bonus;
@@ -868,14 +848,10 @@ public class ExplorationManager
 
     private bool Near(int x, int y, int radius, Func<Block, bool> match)
     {
-        for (int dx = -radius; dx <= radius; dx++)
+        foreach (var (nx, ny) in Grid.Within(x, y, radius))
         {
-            for (int dy = -radius; dy <= radius; dy++)
-            {
-                if (Math.Abs(dx) + Math.Abs(dy) > radius) continue;
-                Block b = BlockAt(x + dx, y + dy);
-                if (b != null && match(b)) return true;
-            }
+            Block b = BlockAt(nx, ny);
+            if (b != null && match(b)) return true;
         }
         return false;
     }
@@ -920,14 +896,10 @@ public class ExplorationManager
         var candidates = new HashSet<GenericCoordinate>();
         foreach (GenericCoordinate d in deposits)
         {
-            for (int dx = -ResourceReach; dx <= ResourceReach; dx++)
+            foreach (var (x, y) in Grid.Within(d.x, d.y, ResourceReach))
             {
-                for (int dy = -ResourceReach; dy <= ResourceReach; dy++)
-                {
-                    if (Math.Abs(dx) + Math.Abs(dy) > ResourceReach) continue;
-                    var c = new GenericCoordinate(d.x + dx, d.y + dy);
-                    if (accessibleBlocks.ExploredBlocks.Contains(c)) candidates.Add(c);
-                }
+                var c = new GenericCoordinate(x, y);
+                if (accessibleBlocks.ExploredBlocks.Contains(c)) candidates.Add(c);
             }
         }
 
@@ -939,7 +911,7 @@ public class ExplorationManager
             Block block = BlockAt(c.x, c.y);
             if (!CanSettle(c, block, towns, others, out int nearest)) continue;
             float value = raceManager.jobManager.SiteValue(raceManager, c.x, c.y);
-            int found = deposits.Count(d => Math.Abs(d.x - c.x) + Math.Abs(d.y - c.y) <= ResourceReach);
+            int found = deposits.Count(d => Grid.Steps(d.x, d.y, c.x, c.y) <= ResourceReach);
             float score = SiteScore(c, block, value, nearest) + 10f * found;
             if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, (int)value); }
             if (shortlist != null) Shortlist(top, new CoordinateWithAmount(c.x, c.y, (int)value), score);

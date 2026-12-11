@@ -43,7 +43,7 @@ public static class Sightings
             if (other == race || other.buildingManager == null || !other.hasSpawnedInitialCharacters) continue;
             foreach (Town t in other.buildingManager.AllTowns)
             {
-                if (Math.Abs(t.Location.x - x) > radius || Math.Abs(t.Location.y - y) > radius) continue;
+                if (race.Grid.Box(t.Location.x, t.Location.y, x, y) > radius) continue;
                 yield return new Sighting
                 {
                     Race = other, Town = t, Name = t.Name, X = t.Location.x, Y = t.Location.y,

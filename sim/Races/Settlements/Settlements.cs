@@ -101,12 +101,12 @@ public static class Settlements
     {
         var map = race.gameManager?.globalMap;
         if (map == null) return false;
-        for (int dx = -1; dx <= 1; dx++)
+        IGrid grid = race.Grid;
+        // The settlement's own tile counts too (a river mouth).
+        if (grid.Contains(town.Location.x, town.Location.y) && ExpeditionManager.IsWater(race.gameManager.BlockAt(town.Location.x, town.Location.y))) return true;
+        foreach (var (x, y) in grid.Touching(town.Location.x, town.Location.y))
         {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                if (map.TryGetValue(new GenericCoordinate(town.Location.x + dx, town.Location.y + dy), out Block b) && ExpeditionManager.IsWater(b)) return true;
-            }
+            if (ExpeditionManager.IsWater(race.gameManager.BlockAt(x, y))) return true;
         }
         return false;
     }

@@ -68,7 +68,8 @@ public class ScoutTrip
     public int LostDays;
     public float Supplies;
     public string Found;
-    public int Distance => Math.Abs(TargetX - FromX) + Math.Abs(TargetY - FromY);
+    // Steps from where it set out to where it was headed.
+    public int Distance;
 }
 
 public class ExpeditionManager
@@ -194,7 +195,7 @@ public class ExpeditionManager
     // voyage) plans for that distance, whatever its usual range.
     public Expedition Send(RaceManager race, ExploreReason goal, Town home, (int x, int y) target, int size, bool voyage = false, bool survey = false, int minSteps = 0)
     {
-        int distance = Math.Abs(target.x - home.Location.x) + Math.Abs(target.y - home.Location.y);
+        int distance = race.Grid.Steps(target.x, target.y, home.Location.x, home.Location.y);
         var expedition = new Expedition
         {
             Goal = goal, Home = home, X = home.Location.x, Y = home.Location.y, TargetX = target.x, TargetY = target.y,
@@ -270,12 +271,9 @@ public class ExpeditionManager
         if (home == null || map == null) return 0;
         if (toward != null)
         {
-            int x = home.Location.x, y = home.Location.y, walked = 0;
-            while (x != toward.Value.x || y != toward.Value.y)
+            int walked = 0;
+            foreach (var (x, y) in race.Grid.Walk(home.Location.x, home.Location.y, toward.Value.x, toward.Value.y))
             {
-                int dx = toward.Value.x - x, dy = toward.Value.y - y;
-                if (Math.Abs(dx) >= Math.Abs(dy)) x += Math.Sign(dx);
-                else y += Math.Sign(dy);
                 if (map.TryGetValue(new GenericCoordinate(x, y), out Block b) && IsWater(b)) return walked;
                 walked++;
             }
@@ -283,11 +281,9 @@ public class ExpeditionManager
         }
         for (int d = 1; d <= ShoreSearch; d++)
         {
-            for (int dx = -d; dx <= d; dx++)
+            foreach (var (x, y) in race.Grid.Ring(home.Location.x, home.Location.y, d))
             {
-                int dy = d - Math.Abs(dx);
-                if (map.TryGetValue(new GenericCoordinate(home.Location.x + dx, home.Location.y + dy), out Block a) && IsWater(a)) return d - 1;
-                if (dy != 0 && map.TryGetValue(new GenericCoordinate(home.Location.x + dx, home.Location.y - dy), out Block b) && IsWater(b)) return d - 1;
+                if (map.TryGetValue(new GenericCoordinate(x, y), out Block a) && IsWater(a)) return d - 1;
             }
         }
         return ShoreSearch;
@@ -320,15 +316,11 @@ public class ExpeditionManager
         if (home == null || map == null) return pace * PlanSlowness;
         float sum = 0f;
         int count = 0;
-        for (int dx = -GroundRadius; dx <= GroundRadius; dx++)
+        foreach (var (x, y) in race.Grid.Within(home.Location.x, home.Location.y, GroundRadius))
         {
-            int span = GroundRadius - Math.Abs(dx);
-            for (int dy = -span; dy <= span; dy++)
-            {
-                if (!map.TryGetValue(new GenericCoordinate(home.Location.x + dx, home.Location.y + dy), out Block b) || IsWater(b)) continue;
-                sum += TerrainSlowness(b) * GroundHunger(b);
-                count++;
-            }
+            if (!map.TryGetValue(new GenericCoordinate(x, y), out Block b) || IsWater(b)) continue;
+            sum += TerrainSlowness(b) * GroundHunger(b);
+            count++;
         }
         return pace * Math.Max(PlanSlowness, count == 0 ? 1f : sum / count);
     }
@@ -446,8 +438,8 @@ public class ExpeditionManager
     {
         e.Surveyed = true;
         int reach = JobManager.Reach(race);
-        ExplorationManager.AddCircle(e.X, e.Y, reach, e.Explored, gameManager?.globalMap);
-        ExplorationManager.AddCircle(e.X, e.Y, reach + 2, e.Seen, gameManager?.globalMap);
+        ExplorationManager.AddCircle(race.Grid, e.X, e.Y, reach, e.Explored);
+        ExplorationManager.AddCircle(race.Grid, e.X, e.Y, reach + 2, e.Seen);
     }
 
     private float DangerFactor(RaceManager race)
@@ -463,11 +455,11 @@ public class ExpeditionManager
     // party sails rather than walking along the coast). False when stuck.
     private bool StepTowardsTarget(RaceManager race, Expedition e)
     {
-        var options = new List<(int x, int y)> { (e.X + 1, e.Y), (e.X - 1, e.Y), (e.X, e.Y + 1), (e.X, e.Y - 1) };
-        int current = Math.Abs(e.X - e.TargetX) + Math.Abs(e.Y - e.TargetY);
-        var best = options
+        IGrid grid = race.Grid;
+        int current = grid.Steps(e.X, e.Y, e.TargetX, e.TargetY);
+        var best = grid.Neighbours(e.X, e.Y)
             .Where(p => !e.Visited.Contains(p) && Passable(BlockAt(p.x, p.y), race.technology))
-            .Select(p => (p, d: Math.Abs(p.x - e.TargetX) + Math.Abs(p.y - e.TargetY)))
+            .Select(p => (p, d: grid.Steps(p.x, p.y, e.TargetX, e.TargetY)))
             .Where(o => o.d < current)
             .OrderBy(o => o.d).ThenBy(o => e.Voyage && !IsWater(BlockAt(o.p.x, o.p.y)) ? 1 : 0)
             .ThenBy(o => TerrainSlowness(BlockAt(o.p.x, o.p.y)))
@@ -481,7 +473,7 @@ public class ExpeditionManager
     // A step to a neighbouring tile the party hasn't walked, if there is one.
     private bool Wander(RaceManager race, Expedition e)
     {
-        var options = new List<(int x, int y)> { (e.X + 1, e.Y), (e.X - 1, e.Y), (e.X, e.Y + 1), (e.X, e.Y - 1) }
+        var options = race.Grid.Neighbours(e.X, e.Y)
             .Where(p => !e.Visited.Contains(p) && Passable(BlockAt(p.x, p.y), race.technology)).ToList();
         if (options.Count == 0) return false;
         var next = options[Rng.Range(0, options.Count)];
@@ -499,8 +491,8 @@ public class ExpeditionManager
         Block here = BlockAt(x, y);
         int radius = IsHigh(here) ? 2 : 1;
         int sight = IsWater(here) ? SeaSight : radius + 2;
-        ExplorationManager.AddCircle(x, y, radius, e.Explored, gameManager?.globalMap);
-        ExplorationManager.AddCircle(x, y, sight, e.Seen, gameManager?.globalMap);
+        ExplorationManager.AddCircle(race.Grid, x, y, radius, e.Explored);
+        ExplorationManager.AddCircle(race.Grid, x, y, sight, e.Seen);
         foreach (Sighting s in global::Sightings.InSight(race, x, y, sight)) e.Sightings[s.Town] = s;
         MeetOthers(race, e);
     }
@@ -513,7 +505,7 @@ public class ExpeditionManager
         {
             if (other == race || other.technology == null || !other.hasSpawnedInitialCharacters) continue;
             bool known = race.technology.Contacts.Contains(other);
-            if (!known && other.buildingManager.AllTowns.Any(t => Math.Abs(t.Location.x - e.X) <= MeetDistance && Math.Abs(t.Location.y - e.Y) <= MeetDistance))
+            if (!known && other.buildingManager.AllTowns.Any(t => race.Grid.Box(t.Location.x, t.Location.y, e.X, e.Y) <= MeetDistance))
             {
                 race.technology.MeetRace(other);
                 race.explorationManager.Log($"Scouts reached {other.raceProperties.RaceName} land and met its people");
@@ -523,7 +515,7 @@ public class ExpeditionManager
             if (known || other.explorationManager?.expeditionManager == null) continue;
             foreach (Expedition theirs in other.explorationManager.expeditionManager.expeditions)
             {
-                if (Math.Abs(theirs.X - e.X) > MeetDistance || Math.Abs(theirs.Y - e.Y) > MeetDistance) continue;
+                if (race.Grid.Box(theirs.X, theirs.Y, e.X, e.Y) > MeetDistance) continue;
                 e.Met.Add(other);
                 theirs.Met.Add(race);
             }
@@ -604,6 +596,7 @@ public class ExpeditionManager
             TargetX = e.TargetX, TargetY = e.TargetY, Scouts = e.Members.Count + e.Deaths, Days = e.Days, Deaths = e.Deaths,
             LostDays = e.LostDays, OutOfFood = e.OutOfFood, Winter = e.Winter, Supplies = e.Supplies,
             Lost = !home, Voyage = e.Voyage, Survey = e.Survey, Success = home && e.Success, NewTiles = e.NewTiles, Found = e.Found,
+            Distance = race.Grid.Steps(e.Home?.Location.x ?? e.X, e.Home?.Location.y ?? e.Y, e.TargetX, e.TargetY),
         });
     }
 

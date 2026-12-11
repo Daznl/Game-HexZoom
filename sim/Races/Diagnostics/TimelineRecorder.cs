@@ -121,6 +121,7 @@ public class TimelineRecorder
         public List<Event> Events { get; } = new List<Event>();
 
         internal RaceManager Race;
+        public RaceManager Source => Race;
         internal float[] LastTotals;      // running totals for Flow metrics
         internal float[] MonthExtremes;   // MonthlyMin / MonthlyMax extremes, MonthlyMean sums
         internal int Months;              // month ends seen this year

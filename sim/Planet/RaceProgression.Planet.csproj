@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\RaceProgression.Core.csproj" />
+    <ProjectReference Include="..\Races\RaceProgression.Races.csproj" />
     <ProjectReference Include="..\..\dotnet\HexZoom.Core\HexZoom.Core.csproj" />
   </ItemGroup>
 

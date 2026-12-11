@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HexZoom.Core\HexZoom.Core.csproj" />
+    <ProjectReference Include="..\..\sim\Planet\RaceProgression.Planet.csproj" />
   </ItemGroup>
 
 </Project>

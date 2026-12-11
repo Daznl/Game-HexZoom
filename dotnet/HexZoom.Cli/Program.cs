@@ -29,6 +29,10 @@ public static class Program
           clear <address>                       remove every edit on that hex
           render --out map.png [--level N] [--size 1200] [--show land|height|warmth|rain|waves]    the whole planet, laid out flat
           render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
+          history [--years 150] [--seed 1] [--out FOLDER] [--every N] [--scale 3] [--pictures no]
+                                                the race simulation on the planet: races, settlements, contacts, plagues, famines; writes
+                                                history.txt, the timeline files and history.png (a picture every N years with --every).
+                                                --seeds 1,2,3 runs several seeds side by side, one folder each.
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
         The planet is --world FILE, or $HEXZOOM_WORLD, or world.json in this folder.
@@ -51,6 +55,7 @@ public static class Program
         ["clear"] = ([], 1, 1),
         ["compare"] = (["earth"], 0, 0),
         ["render"] = (["out", "level", "radius", "size", "show"], 0, 1),
+        ["history"] = (["years", "seed", "seeds", "out", "every", "scale", "pictures", "brief"], 0, 0),
     };
 
     public static int Main(string[] args)
@@ -90,6 +95,7 @@ public static class Program
         if (args[0] == "new") return New(file, options);
         if (args[0] == "compare" && options.TryGetValue("earth", out string? earth)) return CountEarth(earth);
 
+        if (args[0] == "history") return History.Run(file, options);
         HexWorld world = WorldFile.Load(file);
         return args[0] switch
         {

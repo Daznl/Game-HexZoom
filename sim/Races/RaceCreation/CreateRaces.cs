@@ -16,6 +16,8 @@ public class CreateRaces
     public AssignSpawnPointsToRaces assignSpawnPointsToRaces;
     public TerritoryAllocate territoryAllocate;
     public World world;
+    // Set for a planet, which has no territories in its file: it makes the homelands once the races are known.
+    public IHomelands Homelands;
 
     private Dictionary<string, RaceProperties> raceDictionary;
 
@@ -64,7 +66,7 @@ public class CreateRaces
         }
 
         world = gameManager.LoadedWorld;
-        int numRaces = world.territory.Count;
+        int numRaces = Homelands != null ? Homelands.RaceCount(world) : world.territory.Count;
         // Create the race dictionary
         raceDictionary = raceRelatedFunctions.CreateRaceDictionary(numRaces);
 
@@ -89,6 +91,7 @@ public class CreateRaces
 
         //Ordering and scoring races with locations:
         List<RaceManager> sortedRaceManagers = raceDataHolder.raceManagersList.OrderBy(rm => rm.raceProperties.RaceStart).ToList();
+        Homelands?.Allocate(sortedRaceManagers, world);
         territoryAllocate.AllocateTerritoriesBasedOnPreferences(sortedRaceManagers, world);
 
         //creates a list of spawn points for every race inside every territory

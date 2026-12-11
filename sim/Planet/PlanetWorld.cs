@@ -6,6 +6,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using HexZoom;
+using HLand = HexZoom.Land;
 using static MapData;
 using static SimPlanet.PlanetTuning;
 
@@ -44,8 +45,11 @@ namespace SimPlanet
         /// <summary>The land and water hexes the owner has named (edits on level 3 and above, as the tiles they cover).</summary>
         public Dictionary<int, string> PlaceNames { get; } = new Dictionary<int, string>();
 
-        private readonly Land[] lands;
+        private readonly HLand[] lands;
         private readonly Ground[] grounds;
+        /// <summary>The land and the ground each tile shows, by number (painted land counted).</summary>
+        public IReadOnlyList<HLand> Lands => lands;
+        public IReadOnlyList<Ground> Grounds => grounds;
         private readonly bool[] water, sea;
 
         private static readonly JsonSerializerOptions FileOptions = new JsonSerializerOptions
@@ -78,7 +82,7 @@ namespace SimPlanet
             Oil = new TileLayer<byte>(Grid);
             World = new World(0) { mapName = $"Planet {source.Seed}", generationSeed = source.Seed };
 
-            lands = new Land[count];
+            lands = new HLand[count];
             grounds = new Ground[count];
             water = new bool[count];
             sea = new bool[count];
@@ -86,7 +90,7 @@ namespace SimPlanet
             {
                 lands[n] = Shown.LandOf(HexGrid.Level, n);
                 grounds[n] = Shown.GroundOf(HexGrid.Level, n);
-                water[n] = lands[n] <= Land.ShallowWater;
+                water[n] = lands[n] <= HLand.ShallowWater;
                 sea[n] = water[n] && grounds[n].Water == WaterKind.Ocean;
             }
             for (int n = 0; n < count; n++) Blocks[n] = MakeBlock(n);
@@ -95,7 +99,7 @@ namespace SimPlanet
         }
 
         /// <summary>What the generator made of a level 3 hex, before any edit.</summary>
-        public static Land LandOfTile(HexWorld world, int number) => world.Map.LandAt(HexGrid.Level, number);
+        public static HLand LandOfTile(HexWorld world, int number) => world.Map.LandAt(HexGrid.Level, number);
 
         /// <summary>Hands the world to the simulation: its grid, its blocks, its shell.</summary>
         public void LoadInto(GameManager gameManager) => gameManager.LoadMap(World, Grid, Blocks);
@@ -112,7 +116,7 @@ namespace SimPlanet
         private Block MakeBlock(int n)
         {
             var (x, y) = HexGrid.NameOf(n);
-            Land land = lands[n];
+            HLand land = lands[n];
             Ground g = grounds[n];
             bool isWater = water[n];
             int wet = Wetness(g.Temperature, g.Rain);
@@ -123,7 +127,7 @@ namespace SimPlanet
 
             if (isWater)
             {
-                block.blockType = land == Land.DeepWater ? Blocktype.Deepwater : land == Land.Water ? Blocktype.Water : Blocktype.Shallowwater;
+                block.blockType = land == HLand.DeepWater ? Blocktype.Deepwater : land == HLand.Water ? Blocktype.Water : Blocktype.Shallowwater;
                 if (sea[n]) { block.isOcean = true; block.ocean = 1; }
                 else block.isLake = true;
                 block.fishStock = WaterFish(n);
@@ -132,8 +136,8 @@ namespace SimPlanet
             {
                 block.blockType = LandType(n, land, g, wet, coast);
                 block.isCoast = coast;
-                block.isSnowCovered = land == Land.Tundra
-                    || (g.Temperature < SnowBelow && (land == Land.Hill || land == Land.HighLand));
+                block.isSnowCovered = land == HLand.Tundra
+                    || (g.Temperature < SnowBelow && (land == HLand.Hill || land == HLand.HighLand));
 
                 int sides = g.RiverSides;
                 if (sides != 0)
@@ -168,25 +172,25 @@ namespace SimPlanet
         }
 
         // What each Hex Zoom land is in the sim's terms (docs/DECISIONS.md): flat ground of the right height for forests, snow for ice.
-        private static Blocktype LandType(int n, Land land, Ground g, int wet, bool coast)
+        private static Blocktype LandType(int n, HLand land, Ground g, int wet, bool coast)
         {
             switch (land)
             {
-                case Land.Sand:
+                case HLand.Sand:
                     // Beaches, coasts and salt flats are sand; the bare ground of an inland desert is dry land.
                     return g.Sand > 0 || coast || g.Water == WaterKind.DryLake ? Blocktype.Sand : Blocktype.DryLand;
-                case Land.Dunes: return Blocktype.Sand;
-                case Land.LowLand: return Blocktype.Lowland;
-                case Land.Land: return g.Temperature >= WarmFrom && wet < DryWetness ? Blocktype.DryLand : Blocktype.Land;
-                case Land.Hill: return Blocktype.Hill;
-                case Land.HighLand: return Blocktype.Highland;
-                case Land.Mountain: return Blocktype.Mountain;
-                case Land.Peak: return Blocktype.Peak;
-                case Land.IceCap: return Blocktype.Snow;
-                case Land.Tundra: return Blocktype.Land; // lies under snow: see isSnowCovered
-                case Land.Forest:
-                case Land.Jungle: return g.Height < LowlandBelow ? Blocktype.Lowland : Blocktype.Land;
-                case Land.Swamp: return Blocktype.Swamp;
+                case HLand.Dunes: return Blocktype.Sand;
+                case HLand.LowLand: return Blocktype.Lowland;
+                case HLand.Land: return g.Temperature >= WarmFrom && wet < DryWetness ? Blocktype.DryLand : Blocktype.Land;
+                case HLand.Hill: return Blocktype.Hill;
+                case HLand.HighLand: return Blocktype.Highland;
+                case HLand.Mountain: return Blocktype.Mountain;
+                case HLand.Peak: return Blocktype.Peak;
+                case HLand.IceCap: return Blocktype.Snow;
+                case HLand.Tundra: return Blocktype.Land; // lies under snow: see isSnowCovered
+                case HLand.Forest:
+                case HLand.Jungle: return g.Height < LowlandBelow ? Blocktype.Lowland : Blocktype.Land;
+                case HLand.Swamp: return Blocktype.Swamp;
                 default: return Blocktype.Land;
             }
         }
@@ -195,15 +199,15 @@ namespace SimPlanet
 
         private static int Clamp(int value, int low, int high) => value < low ? low : value > high ? high : value;
 
-        private void Wood(Block block, int n, Land land, Ground g, int wet)
+        private void Wood(Block block, int n, HLand land, Ground g, int wet)
         {
             ulong hash = Hash(WoodSalt, n);
             int jitter = Roll(hash, 21) - 10;
-            if (land == Land.Forest || land == Land.Jungle)
+            if (land == HLand.Forest || land == HLand.Jungle)
             {
                 int richness = ForestBase + Math.Min(ForestMostWetter, Math.Max(0, wet - 90) / 2)
                     + (g.Temperature >= 200 ? WarmForest : g.Temperature < 0 ? -ColdForest : 0) + jitter;
-                if (land == Land.Jungle)
+                if (land == HLand.Jungle)
                 {
                     richness += JungleExtra;
                     block.hasBonusWood = true;
@@ -215,7 +219,7 @@ namespace SimPlanet
             }
             // Open woodland on land that isn't forest by the land rules (hills and plains wetter than the plains average).
             if (g.Temperature <= 0 || wet < WoodlandFrom || g.Height >= 2200) return;
-            if (land != Land.Land && land != Land.LowLand && land != Land.Hill && land != Land.HighLand && land != Land.Swamp) return;
+            if (land != HLand.Land && land != HLand.LowLand && land != HLand.Hill && land != HLand.HighLand && land != HLand.Swamp) return;
             int chance = Math.Min(WoodlandMostPerMille, (wet - WoodlandFrom + 1) * WoodlandPerMille);
             if (Roll(Names.Mix(hash + 1), 1000) >= chance) return;
             block.hasWood = true;
@@ -225,26 +229,26 @@ namespace SimPlanet
         // ---- Game ----
 
         // Chance in a thousand that a land tile holds game worth hunting.
-        private static int GamePerMille(Land land)
+        private static int GamePerMille(HLand land)
         {
             switch (land)
             {
-                case Land.Land: return 100;
-                case Land.LowLand: return 80;
-                case Land.Forest: return 90;
-                case Land.Jungle: return 80;
-                case Land.Hill: return 70;
-                case Land.HighLand: return 55;
-                case Land.Tundra: return 50;
-                case Land.Swamp: return 45;
-                case Land.Dunes: return 5;
-                case Land.Sand: return 10;
-                case Land.Mountain: return 15;
+                case HLand.Land: return 100;
+                case HLand.LowLand: return 80;
+                case HLand.Forest: return 90;
+                case HLand.Jungle: return 80;
+                case HLand.Hill: return 70;
+                case HLand.HighLand: return 55;
+                case HLand.Tundra: return 50;
+                case HLand.Swamp: return 45;
+                case HLand.Dunes: return 5;
+                case HLand.Sand: return 10;
+                case HLand.Mountain: return 15;
                 default: return 0; // peaks and ice
             }
         }
 
-        private void Game(Block block, int n, Land land, Ground g, int wet)
+        private void Game(Block block, int n, HLand land, Ground g, int wet)
         {
             int chance = GamePerMille(land);
             if (chance == 0 || g.Temperature < -150) return;
@@ -298,17 +302,17 @@ namespace SimPlanet
 
         private int WaterFish(int n)
         {
-            Land land = lands[n];
+            HLand land = lands[n];
             Ground g = grounds[n];
             if (sea[n])
             {
-                int stock = land == Land.ShallowWater ? ShelfFish : land == Land.Water ? SeaFish : DeepFish;
+                int stock = land == HLand.ShallowWater ? ShelfFish : land == HLand.Water ? SeaFish : DeepFish;
                 int bonus = 0;
                 if (TouchesLand(n)) bonus += NearLandPercent;
                 if (TouchesBigRiver(n)) bonus += RiverMouthPercent;
                 return stock * Warmth(g.Temperature) / 100 * (100 + bonus) / 100;
             }
-            return (land == Land.ShallowWater ? LakeFish : DeepLakeFish) * Warmth(g.Temperature) / 100;
+            return (land == HLand.ShallowWater ? LakeFish : DeepLakeFish) * Warmth(g.Temperature) / 100;
         }
 
         private bool TouchesBigRiver(int n)
@@ -346,14 +350,14 @@ namespace SimPlanet
                 if (!water[start] || body[start] >= 0) continue;
                 bool isSea = sea[start];
                 var tiles = Flood(start, body, n => water[n] && sea[n] == isSea, World.waterBodies.Count);
-                bool deep = tiles.Any(t => lands[t] == Land.DeepWater);
+                bool deep = tiles.Any(t => lands[t] == HLand.DeepWater);
                 string type = isSea
                     ? tiles.Count >= 2000 ? "Ocean" : tiles.Count >= 150 && deep ? "Inland Sea" : tiles.Count <= 40 && !deep ? "Lagoon" : "Lake"
                     : tiles.Count <= 8 ? "Pond" : "Lake";
                 ulong hash = Names.Mix(seed ^ (ulong)start * 31UL);
                 string name = Names.Unused(hash, taken, type == "Ocean" ? "{0} Ocean" : type == "Inland Sea" ? "{0} Sea" : type == "Lagoon" ? "{0} Lagoon" : type == "Pond" ? "{0} Pond" : "Lake {0}");
                 var (bx, by) = HexGrid.NameOf(start);
-                var item = new WaterBody { name = name, type = type, x = bx, y = by, deepest = deep ? "Deepwater" : tiles.Any(t => lands[t] == Land.Water) ? "Water" : "Shallowwater" };
+                var item = new WaterBody { name = name, type = type, x = bx, y = by, deepest = deep ? "Deepwater" : tiles.Any(t => lands[t] == HLand.Water) ? "Water" : "Shallowwater" };
                 foreach (int t in tiles)
                 {
                     var (tx, ty) = HexGrid.NameOf(t);

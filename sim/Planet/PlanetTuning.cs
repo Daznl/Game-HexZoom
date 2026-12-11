@@ -37,5 +37,18 @@ namespace SimPlanet
         public const int WarmFrom = 80;       // tenths of a degree
         public const int SnowBelow = -60;     // tenths: colder than this and the ground lies under snow (Tundra's own line)
         public const int LowlandBelow = 250;  // metres: forest and jungle stand on Lowland under this, Land over it
+
+        // ---- Homelands ----
+        // One race to this many tiles of land that isn't ice (13 on a radius 30 planet), at most this many, and none under this much land.
+        public const int LandPerRace = 2900, MostRaces = 16, MinLandForRace = 300;
+        // A stretch of land smaller than this share of the average homeland (per cent) is left to sailors; one over WorthASeedShare gets a race.
+        public const int SmallestLandShare = 35, WorthASeedShare = 60;
+        // How far apart homelands start, as a share (per cent) of a homeland's radius; and how good a place must be (0-100) to start on.
+        public const int SeedApartShare = 75, LivableQuality = 25;
+        // How much the land a race likes counts against how good a place to live it is, in per cent.
+        public const int AffinityWeight = 40;
+        // What entering a tile costs while the land is shared out: a step, and what rough land, big rivers and swamp add.
+        public const int StepCost = 10, MountainCost = 40, PeakCost = 80, HighlandCost = 8, HillCost = 4, SwampCost = 10, DesertCost = 6;
+        public const int BigRiverCost = 30, GreatRiverCost = 60, SnowCoverCost = 4;
     }
 }

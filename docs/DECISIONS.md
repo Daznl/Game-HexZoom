@@ -166,12 +166,13 @@ timings added to `drive.gd`.
 | Making the planet | 10.8 s | 0.50-0.51 s |
 | Game ready, from Godot starting | 12.8 s | 2.6-2.7 s (Godot's own start 1.7 s, art 0.18 s, planet 0.51 s, first upload 0.17 s) |
 | Redraw after a paint (`_upload`) | 3.4 ms | 3.4-3.7 ms |
-| Working out and saving a painted hex (`set_edit`) | 5.2 ms | 4.7-4.8 ms |
-| A whole paint (work out, save, redraw, panel) | 11.6 ms | 7.7-8.5 ms |
-| A whole undo | 8.6 ms | 8.0-8.2 ms |
+| Working out and saving a painted hex (`set_edit`) | 5.2 ms | 4.5-4.8 ms |
+| A whole paint (work out, save, redraw, panel) | 11.6 ms | 7.7-11.0 ms |
+| A whole undo | 8.6 ms | 7.9-8.2 ms |
 | Radius 20, making the planet (`fingerprints.gd`) | 4.6 s | 0.21 s |
 
 Frames in `shot.gd` were no slower (whole ball 1.4 ms, close up 4-9 ms at 1280x800).
 
 Tests: `dotnet test` 49 passed (42 + 6 `ShownWorld` + 1 fingerprints); `fingerprints.gd` 7 of 7 worlds; `drive.gd` ALL PASSED
-(37 checks) on copies of `god-world.json`, three times.
+(37 checks) on copies of `god-world.json`, four times on the final code. The before figures are one run, and a whole paint
+varies by a few ms from run to run (mostly saving the file).

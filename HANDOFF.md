@@ -296,7 +296,7 @@ from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # the hexzoom command: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln                       # 49 tests, ~45 s, including the fingerprints
+dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 200 (~8 min)
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates

@@ -20,11 +20,11 @@ God Simulator Rebuilt is two programs:
 | `map-generator/` (GDScript) | Makes flat square maps | **Not needed.** Hex Zoom makes the world |
 | `race-progression/Core` and `Races` (C#, 15,800 lines) | The whole simulation: people and families, jobs, food, housing, disease, technology, scouts, sailing, settlements, roads, trade, wealth | **Brought over.** It doesn't use Godot, so it can run anywhere |
 | `race-progression/Game` (C#, 4,600 lines) | Flat map drawing, and the Races, Technology and People panels | Panels brought over, map drawing dropped |
-| `race-progression/Tests` (186 written; ~200 run) | Checks on all of it | **Brought over.** They prove the move breaks nothing |
+| `race-progression/Tests` (200 run) | Checks on all of it | **Brought over.** They prove the move breaks nothing |
 
-Checked on a copy: its fast tests pass. The counts don't agree yet: 186 tests are written on `detailed-terrain`, a theory can run
-several times, and its own handoff reports 195 and then 200 passing. Stage 2 measures the number actually run on `8998d86` once, and
-that number becomes its target.
+Measured in stage 2 on a clone of `8998d86`: **200 tests run and pass** (`dotnet test race-progression/Tests -c Release`, the
+monitors left out as usual). That is stage 2's target. (The 186 counted before was the written `[Fact]`s and `[Theory]`s; theories run
+once per case.)
 
 ### What fits well
 
@@ -86,10 +86,12 @@ took `parity.py`'s place. Painting is quicker than before. See `docs/DECISIONS.m
 
 ### Stage 2: bring the simulation in, still on squares (M)
 *You see: nothing new. This is the stage that makes the rest safe.*
+**First half done 2026-12-12, branch `god-2-simulation-in`:** `sim/` with its history (116 commits), one solution (`dotnet/HexZoom.Net.sln`),
+200 + 49 tests passing, reference histories in `sim/reference` and `compare.ps1`: all 4 identical. Next: the grid. See `docs/DECISIONS.md`.
 - Copy in `Core`, `Races`, `Tests` and the docs, with their git history, as `sim/`.
 - Put every bit of square-grid maths behind one **grid**: how far, which neighbours, everything within reach, the next step towards,
   which compass direction. The first grid is the old square one.
-- **Done when:** all the tests pass (as many as measured on `8998d86` at the start of the stage), and a 150-year history is the same to the last byte as before the move (the old project's own test for
+- **Done when:** all the tests pass (200 for the sim, measured on `8998d86` at the start of the stage, plus HexZoom's own 49), and a 150-year history is the same to the last byte as before the move (the old project's own test for
   "nothing changed").
 
 ### Stage 3: the planet as their world (L)

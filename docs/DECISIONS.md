@@ -176,3 +176,51 @@ Frames in `shot.gd` were no slower (whole ball 1.4 ms, close up 4-9 ms at 1280x8
 Tests: `dotnet test` 49 passed (42 + 6 `ShownWorld` + 1 fingerprints); `fingerprints.gd` 7 of 7 worlds; `drive.gd` ALL PASSED
 (37 checks) on copies of `god-world.json`, four times on the final code. The before figures are one run, and a whole paint
 varies by a few ms from run to run (mostly saving the file).
+
+## Stage 2, first half (2026-12-12, branch `god-2-simulation-in`)
+
+### 16. The sim came in with its history, filtered in a clone
+- **Decision:** `sim/` holds God Simulator Rebuilt's `race-progression/Core`, `Races`, `Tests`, `docs` and `README.md`, its bundled
+  data (`Game/Data`: `world1.json` and the name lists, now `sim/Data`) and `docs/DATA_CONTRACT.md` (now `sim/docs/`), from
+  `detailed-terrain` `8998d86`. In a temporary clone, `git filter-branch --index-filter` kept only those paths, moved under `sim/`,
+  and pruned empty commits: 116 of its 163 commits. That was merged with `--allow-unrelated-histories`; no commit of this
+  repository was rewritten. The merged files are byte-identical to `8998d86`'s (blob for blob). Left out: `Game/` (apart from its
+  data), `tools/`, the map generator, `legacy/`.
+- **Why:** `git filter-repo` isn't installed here, and `filter-branch` needs nothing. `git log -- sim/Races/...` shows the old commits.
+- **Line endings:** the old repository stores LF; with this repository's `* text=auto` and `core.autocrlf=true` they check out as
+  CRLF, the same as in a clone of the old one, so nothing shows as changed.
+
+### 17. One solution, and the sim keeps its own settings
+- **Decision:** the sim's three projects are in `dotnet/HexZoom.Net.sln` (solution folder `sim`), so `dotnet build` / `dotnet test
+  dotnet/HexZoom.Net.sln` covers everything. They stay as they were: net8.0, C# 12, Newtonsoft.Json in `RaceProgression.Core`, xUnit.
+  `HexZoom.Core` is untouched (netstandard2.1, C# 9, no packages).
+- **Why:** moving the sim to net9.0 could change floating point results in a byte-for-byte history; the 8.0 runtime is on this PC.
+  The repo root's `HexZoom.sln` is Unity's, so the .NET solution stays where every doc already points.
+- **Use `-c Release`:** the sim's long runs are several times slower in Debug. `--filter Fingerprint` still works (the sim's
+  assembly just reports that no test matches).
+- **To change it:** retarget the sim projects only after the histories in `sim/reference` show the change is harmless.
+
+### 18. The tests find their data in sim/Data
+- **Decision:** `TestWorld` looks for `Data/world1.json` instead of `Game/Data/world1.json` and gives `SimDirectory` (the folder holding
+  Core, Races, Tests and Data); the monitors write to `sim/diagnostics/` (ignored) and `CodeReferenceTests` scans `sim/`. Only test
+  code changed.
+
+### 19. Reference histories and how they're compared
+- **Decision:** `sim/reference/` holds 150-year histories made in the untouched clone before anything moved: the bundled world on
+  seeds 1-3 (`TimelineMonitor`) and Aethelgard on seed 1. Aethelgard needed a run on another world, so `sim/Tests/ReferenceHistory.cs`
+  (a Diagnostic test: `TimelineMonitor`'s run, on any world, into any folder) was added to the clone first; on the bundled world it
+  gives `TimelineMonitor`'s files byte for byte. `sim/reference/compare.ps1` reruns all four here side by side and compares them by
+  SHA-256 (about 6 minutes). First run: **all 12 files identical.**
+- **Aethelgard's map** (20 MB) isn't in git: it stays in `%APPDATA%\Godot\app_userdata\God Simulator Rebuilt\worlds\Aethelgard.json`,
+  checked by its SHA-256 (`world.sha256`). If it's missing or changed, the script skips that run and says so.
+- **The files hold Windows line endings** (the report is written with `Environment.NewLine`), and `.gitattributes` keeps them as they
+  are. A run on another OS would differ in line endings only.
+
+### Measurements (stage 2, first half)
+
+| | Clone of `8998d86` | Here (`god-2-simulation-in`) |
+|---|---|---|
+| Sim tests (`-c Release`, monitors left out) | 200 passed, 0 failed (8 min 28 s, alongside the reference runs) | 200 passed, 0 failed (7 min 27 s) |
+| HexZoom tests | - | 49 passed, 0 failed |
+| 150-year history, bundled world | seed 1 135 s, seed 2 123 s (one at a time) | 4 histories side by side, 342 s |
+| 150-year history, Aethelgard seed 1 | 6 min 2 s | (side by side, above) |

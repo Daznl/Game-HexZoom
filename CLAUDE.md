@@ -1,11 +1,13 @@
 # Hex Zoom
 
-A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` (state, open items, gotchas). Three versions live here:
+A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` (state, open items, gotchas). Three versions live here, and the simulation:
 
 - `Assets/` - the original Unity 2022.3 proof of concept. Still a flat map.
 - `dotnet/` - the .NET version. Use this one to explore or edit a world from the command line.
 - `godot/` - the playable game (Godot 4.6 .NET: GDScript, with the planet from `HexZoom.Core` through `WorldBridge.cs`). Shares world files with `hexzoom`, and shows edits made
   with `hexzoom set` within a second while it's running.
+- `sim/` - the god simulator's race simulation (from God Simulator Rebuilt, with its history; stage 2 of
+  `docs/GOD_SIMULATOR_PLAN.md`). Its projects are in `dotnet/HexZoom.Net.sln`; `sim/reference/compare.ps1` proves a change left it alone.
 
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in
@@ -45,7 +47,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), 4 pictures per land (`Forest.png`, `Forest2.png`...),
   made from `art-source/` by `make_art.py`. Keep them calm and low in contrast: things will be placed on the hexes later.
   Shores, rivers, waterfalls and the ragged edges between lands aren't pictures: the shader draws them.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln`, `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
+- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 200, ~8 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
   real game (give it a world copy). `godot/tests/shot.gd` takes pictures (`--at` to compare two runs). On this PC `python` is
   only the Store stub: use `py`.
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.

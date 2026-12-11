@@ -32,6 +32,7 @@ on top of `CLAUDE.md` and `HANDOFF.md` section 7, not instead of them.
 9. **Every hex is an identical hexagon with 6 neighbours.** No pentagons, no poles.
 10. **`HexZoom.Core` stays netstandard2.1, C# 9 and package free.** The simulation reaches the planet through its own
     bridge project, and Core knows nothing of races.
-11. Until stage 1 removes the GDScript copy of the generator, Godot and .NET must make identical worlds: run
-    `py godot/tests/parity.py` after any generator change. It builds Release `hexzoom` and the game's C#, and checks the
-    game on the .NET planet (the new source) and on the GDScript copy (`--source old`) against `hexzoom`.
+11. **One generator, watched by fingerprints.** Since stage 1 the game gets its planet from `HexZoom.Core`; there is no
+    GDScript copy. After any change that could touch the world, run `dotnet test` (FingerprintTests) and
+    `godot/tests/fingerprints.gd`. Rewrite the fingerprints (`HEXZOOM_WRITE_FINGERPRINTS=1`) only for a change that's meant,
+    and log it in `docs/DECISIONS.md`. Open the game with `tools\play.ps1`, which builds first.

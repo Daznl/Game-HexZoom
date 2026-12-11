@@ -36,17 +36,18 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The game gets its planet from `HexZoom.Core`: `WorldBridge.cs` (the file, `WorldMap`, `ShownWorld`) hands whole levels
   to `hex_world.gd` as packed arrays. `ShownWorld` keeps every level's shown land and tops and redoes only what's inside a
   changed edit; its tests compare it with `TerrainAt`, `LandsOn` and `GroundAt`. `planet.gd` stays for the screen maths.
-- Until it is deleted (stage 1 of the god simulator), the old GDScript copy of the generator and terrain
-  (`world_map.gd`, `hex_world_old.gd`) still runs with `--source old`, and must make the same worlds: the generator rolls
-  its dice and does its (whole-number) sums in exactly the same order in both. Change both, then run
-  `py godot/tests/parity.py` (on this PC `python` is only the Store stub). It builds Release `hexzoom.exe` and the game's
-  C#, then compares every hex's land, surface height, river, resource and shore, for both sources (`--source new|old|both`).
+- There is one generator, in Core: the game has no copy of its own. **Fingerprints** of 7 worlds
+  (`dotnet/HexZoom.Tests/fingerprints.json`: a hash per world, level and field) notice any change to the world:
+  `FingerprintTests` in `dotnet test` checks Core, `godot/tests/fingerprints.gd` the game. For a change that's meant, rewrite
+  them with `$env:HEXZOOM_WRITE_FINGERPRINTS = 1; dotnet test dotnet/HexZoom.Net.sln --filter Fingerprint` and say so.
 - Hex numbers: a level 1 hex's number is its spiral index and hex n's children are 7n to 7n + 6, so nothing is stored
   per hex. The shader works numbers out per pixel and reads each level's lands from a texture by number.
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), 4 pictures per land (`Forest.png`, `Forest2.png`...),
   made from `art-source/` by `make_art.py`. Keep them calm and low in contrast: things will be placed on the hexes later.
   Shores, rivers, waterfalls and the ragged edges between lands aren't pictures: the shader draws them.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
+- Tests: `dotnet test dotnet/HexZoom.Net.sln`, `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
+  real game (give it a world copy). `godot/tests/shot.gd` takes pictures (`--at` to compare two runs). On this PC `python` is
+  only the Store stub: use `py`.
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.
 - **Always check a world against the real Earth**, as the user asked: `hexzoom compare` prints its figures beside the
   Earth's (desert, ice, rain, what lies beside what) and `py dotnet/earth/earth.py FOLDER` draws the Earth in the same
@@ -54,7 +55,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The game draws every hex as a column at its real height, traced per pixel in `hex_map.gdshader`. `main.gd`'s `pick` and
   `to_screen` do the same maths for the mouse: change them together, and `drive.gd` checks they agree.
 - Which way a river runs comes from `Outlets` / `outlets`, never from comparing heights: flat ground is all the same height.
-- Painted land gets a height that suits it: `TerrainRules.Reshape` (and `STANDS` in `hex_world_old.gd` while it lasts).
+- Painted land gets a height that suits it: `TerrainRules.Reshape`.
 
 ## Running the game
 
@@ -62,7 +63,7 @@ The game needs the .NET Godot, `C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_w
 `C:\Tools\Godot` can't run it). `tools\play.ps1` builds the C# and opens the game on the visible desktop:
 
 ```
-powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World FILE [-Source old] [-Wait]
+powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World FILE [-Wait] [-Script tests/drive.gd -Extra '--shots DIR']
 dotnet build godot/HexZoomGame.sln                                   # by hand: build, then
-Godot_v4.6.3-stable_mono_win64_console.exe --path godot -- --world FILE [--source old]
+Godot_v4.6.3-stable_mono_win64_console.exe --path godot -- --world FILE
 ```

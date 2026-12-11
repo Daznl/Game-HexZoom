@@ -123,3 +123,55 @@ Plan question: this plan said 0.3 s for radius 30, `dotnet/README.md` about a se
 
 Tests: `dotnet test` 48 passed (42 + 6 for `ShownWorld`); `parity.py` all hexes match on all 7 worlds for both sources (5 min);
 `drive.gd` ALL PASSED on both sources, on copies of `god-world.json`, and through `tools\play.ps1 -Script tests/drive.gd`.
+
+## Stage 1, second half (2026-12-12, branch `god-1-one-engine`)
+
+### 12. Old and new were compared hex by hex before the copy went
+- **What:** in the game, every hex on every level of the 7 parity worlds (radius 1 to 30; 4 of them with 10 edits), old source
+  against new: land, ground height, top, water, temperature, rain, river, flow, outlets, resource and shore, raw. **Identical
+  on all 7.** The only difference was the roofs, on the 4 worlds with edits: 9, 2, 9 and 14 level 2 hexes, always higher in the
+  new source, by 4,500, 60 or 50 m (Peak, Forest, IceCap): the fix in decision 6, nothing else.
+- **Pictures** from 9 places (the whole ball on levels 1 and 2, close up on levels 2 to 4: peaks, jungle, ice, a waterfall, a big
+  river, the painted Old Watch, a coast) differed by no more than two runs of the same source do, once taken at the same moment
+  of the water's movement (`shot.gd --at`). Without that, the old source's 10 s load put every wave elsewhere.
+
+### 13. Fingerprints instead of parity.py
+- **Decision:** `dotnet/HexZoom.Tests/fingerprints.json`: for the 7 parity worlds (with the same edits), the first 16 hex digits of
+  the SHA-256 of every level's land, top, height, water, temperature, rain, river, flow, outlets, resource and shore, and of the
+  roofs. `FingerprintTests` checks Core; `godot/tests/fingerprints.gd` the arrays the game gets (land, top, river, flow,
+  outlets, resource, shore, roofs). `HEXZOOM_WRITE_FINGERPRINTS=1` rewrites them.
+- **Why:** with one generator there's nothing to compare against, but a change to the world must still be noticed, and
+  hashes say which world, level and field. Checked: a single wrong hash fails the test.
+- **To change it:** add a world to the file (with empty `Fingerprints`) and rewrite them.
+
+### 14. What went with the copy
+- `world_map.gd`, `hex_world_old.gd` (ROLLS, OVERVIEW, STANDS, the smoothing and raising), `tests/dump.gd`, `tests/parity.py`,
+  the `--source` switch and `play.ps1 -Source`, and `planet.gd`'s neighbour tables, which only the old generator used.
+  `Play.cmd.bak` still opens the standard Godot, but only `main` can run there now.
+
+### 15. Painting does less than before
+- **Decision:** `ShownWorld.Update` works out again only the tops of the hexes whose land can have changed (inside the edit, and
+  on level 4 the hexes smoothing can reach), keeping the tallest exact with a sorted set of raised tops, and returns the
+  shallowest level changed. The bridge remembers it (`TakeChangedFrom`), so the game copies only those levels.
+- **Why:** copying C# arrays into Godot costs about 1 ms that the GDScript copy, sharing its arrays, didn't pay. Redoing all of
+  level 4's tops cost 1.8 ms; now `Update` takes 0.6 ms. Of `SetEdit`'s 4-5 ms, 3 ms is saving the file, as before.
+
+### Measurements (stage 1, second half)
+
+Radius 30, `god-world.json` copies, the owner's RX 9070 XT. "Before" is the old (GDScript) source at `6e40c4e`, with the same
+timings added to `drive.gd`.
+
+| | Before (old source) | After (one engine) |
+|---|---|---|
+| Making the planet | 10.8 s | 0.50-0.51 s |
+| Game ready, from Godot starting | 12.8 s | 2.6-2.7 s (Godot's own start 1.7 s, art 0.18 s, planet 0.51 s, first upload 0.17 s) |
+| Redraw after a paint (`_upload`) | 3.4 ms | 3.4-3.7 ms |
+| Working out and saving a painted hex (`set_edit`) | 5.2 ms | 4.7-4.8 ms |
+| A whole paint (work out, save, redraw, panel) | 11.6 ms | 7.7-8.5 ms |
+| A whole undo | 8.6 ms | 8.0-8.2 ms |
+| Radius 20, making the planet (`fingerprints.gd`) | 4.6 s | 0.21 s |
+
+Frames in `shot.gd` were no slower (whole ball 1.4 ms, close up 4-9 ms at 1280x800).
+
+Tests: `dotnet test` 49 passed (42 + 6 `ShownWorld` + 1 fingerprints); `fingerprints.gd` 7 of 7 worlds; `drive.gd` ALL PASSED
+(37 checks) on copies of `god-world.json`, three times.

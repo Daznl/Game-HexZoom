@@ -49,7 +49,8 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 ## 0. Where things are
 
 **Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator is being built on `god-simulator` (stage 0 done:
-rules, decisions, `..\HexZoomWorld\god-world.json`, a test baseline). Everything else is approved and on `main`, pushed.
+rules, decisions, `..\HexZoomWorld\god-world.json`, a test baseline; stage 1, one engine, on `god-1-one-engine`: the game runs on Godot .NET
+with its planet from `HexZoom.Core`, and the GDScript copy of the generator is gone. See `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -285,15 +286,15 @@ hexagon with opposite edges joined, only drawn as a ball. A world file holds onl
 Continents, seas, islands, lakes, biomes and mountains come from a generator (after the owner's 2D map generator in
 `..\2d-map-generator`) on the level 3 hexes; level 4 adds detail and levels 1-2 sum up. New worlds have radius 30 (2,791 hexes on level
 1, 957,313 on level 4). There are three versions: `Assets/` (old Unity proof of concept, untouched, the owner's
-original design), `dotnet/` (library, `hexzoom` command, tests) and `godot/` (the playable game). The .NET and Godot
-versions must produce identical worlds.
+original design), `dotnet/` (library, `hexzoom` command, tests) and `godot/` (the playable game). The game gets its planet
+from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there is only one generator.
 
 ## 2. How to run
 
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
-dotnet build dotnet/HexZoom.Net.sln -c Release          # parity.py runs this build: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln                       # 42 tests, ~50 s
+dotnet build dotnet/HexZoom.Net.sln -c Release          # the hexzoom command: rebuild after Core changes
+dotnet test dotnet/HexZoom.Net.sln                       # 49 tests, ~45 s, including the fingerprints
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
@@ -303,9 +304,9 @@ $HZ compare --world w.json                               # its figures beside th
 py dotnet/earth/earth.py FOLDER                          # the Earth in our hexes and colours, FOLDER/earth.png (downloads 130 MB once)
 $HZ find Peak --level 2 --near 94 --world w.json         # where the mountains are
 
-py godot/tests/parity.py                                 # Godot vs hexzoom, 7 worlds, both sources, ~5 min (--source new: ~1 min)
 dotnet build godot/HexZoomGame.sln                       # the game's C#: before running Godot by hand
 G=/c/Tools/Godot-dotnet/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable_mono_win64_console.exe
+$G --headless --path godot -s tests/fingerprints.gd     # the game against the fingerprints, ~10 s
 $G --headless --path godot --import                      # after adding scripts or art
 $G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game; needs a display, not headless
 ```
@@ -318,8 +319,12 @@ returns when the window closes):
 powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World C:\Users\danie\Desktop\Gamemaker\HexZoomWorld\world.json
 ```
 
-**Old and new source:** the game gets its planet from `HexZoom.Core` (`WorldBridge.cs`). `--source old` after `--` (or
-`-Source old` for `play.ps1`) runs it on the GDScript copy instead (`world_map.gd`, `hex_world_old.gd`), until that copy is deleted.
+**Fingerprints:** `dotnet/HexZoom.Tests/fingerprints.json` holds, for 7 worlds (radius 1 to 30, with and without edits), a hash of
+every level's land, top, height, water, temperature, rain, river, flow, outlets, resource and shore, and of the roofs.
+`FingerprintTests` (in `dotnet test`) checks Core against it, and `godot/tests/fingerprints.gd` the arrays the game gets. Any
+change to the generator, the edits or the numbering fails them, naming the worlds, levels and fields. Only for a change that's
+meant (checked against the Earth, shown to the owner), rewrite them: `$env:HEXZOOM_WRITE_FINGERPRINTS = 1; dotnet test
+dotnet/HexZoom.Net.sln --filter Fingerprint`, then run `fingerprints.gd`.
 
 **Screenshots for checking the look:** `godot/tests/shot.gd` saves the real game from chosen places and times the frames:
 
@@ -382,15 +387,15 @@ dotnet/HexZoom.Cli/             hexzoom command; list/find/render read whole lev
 godot/
   HexZoomGame.csproj, .sln      the game's C# (Godot.NET.Sdk 4.6.3, net9.0), references HexZoom.Core (built Release)
   WorldBridge.cs                the world file, WorldMap and ShownWorld, handed over a whole level at a time as packed arrays
-  hex_world.gd                  wraps WorldBridge (or, with --source old, hex_world_old.gd); loads on a thread
-  planet.gd                     number-based, stores nothing per hex; the screen maths. neighbour_tables(deepest) for the old source
-  world_map.gd                  line-for-line copy of WorldMap.cs (the old source, until stage 1 deletes it)
-  hex_world_old.gd              edits over the map, level by level, into packed arrays; ground(hex); _smooth/_vote (the old source)
+  hex_world.gd                  wraps WorldBridge for the rest of the game; loads on a thread; takes only the levels an edit changed
+  planet.gd                     number-based, stores nothing per hex: the screen maths (find, address_of, at, way...)
   hex_map.gdshader              the whole map, per pixel (see section 3)
   main.gd                       view, input, UI; uploads land, river/resource and height textures
   art/*.png                     PixelLab set, 4 per land; art/icons the resources (made by art-source/make_art.py)
   tests/drive.gd                plays the real game: zoom, levels, hover, select, name, paint, undo, drag, reload
-  tests/dump.gd, parity.py      every hex on every level, Godot vs hexzoom
+  tests/fingerprints.gd         the game's arrays against dotnet/HexZoom.Tests/fingerprints.json
+  tests/shot.gd                 pictures of chosen places; --at for comparing two runs
+tools/play.ps1                  builds, then opens the game on the visible desktop
 ```
 
 **Hex numbers:** a level 1 hex's number is its spiral index, and hex n's children are 7n to 7n + 6 in petal order.
@@ -401,7 +406,7 @@ needs real wrapping.
 
 ## 5. How a world is made
 
-### The generator, `WorldMap` / `world_map.gd`
+### The generator, `WorldMap`
 All on the level 3 hexes (136,759 at radius 30), all whole numbers, in this order. Sequential choices use one SplitMix64
 dice stream seeded `Mix(Mix(Mix(seed) ^ 0x6E0106) ^ 0xD1CE)`; per-hex randomness uses `Hash(Salt(k), n)` so it doesn't
 depend on order. Smooth noise (`Noise`) adds random values level by level from level 1 down, blurring twice at each.
@@ -477,10 +482,10 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
 11. **Levels 1-2** (`SumUp`): commonest land (earlier on a tie), average heights and weather, best resource, and rivers
     crossing between them of size 2+ (level 2) or 3 (level 1).
 
-### Edits, `HexWorld.RawTerrainAt` / `hex_world._work_out`
+### Edits, `HexWorld.RawTerrainAt` / `ShownWorld`
 - **Heights follow edits:** where an edit shows another land than the generator made, the ground is raised or lowered just enough
-  to suit it (`TerrainRules.Reshape`, `hex_world._raise_all`, the table `Stands`/`STANDS`); water put on land is a lake at
-  that height. Godot keeps the results in `tops`. `parity.py` checks them.
+  to suit it (`TerrainRules.Reshape`, `ShownWorld.Raise`, the table `Stands`); water put on land is a lake at
+  that height. `ShownWorld` keeps the results in `Tops`, the game in `tops`. The fingerprints check them.
 - Painted land wins. Otherwise generated land, unless a Biome/Altitude/HighLow edit applies: then biome and altitude
   start from the generated land's (`BiomeOf`, `AltitudeOf`), the edit overrides them, and land is rolled from the old
   `Terrain.cs` weights at level 4 (`Overview` above it). High/low is still rolled at level 3 for that.
@@ -509,22 +514,22 @@ that sits a little below its shore, the sea floor seen through water, saving the
    river basins could carry names instead.
 4. **More art:** use the settings of the sheets in the map art stage (64 px, hex_pointy, top-down, outline_mode segmentation). The first set,
    `633a0a8c-f95a-4a84-8e21-fb819038d246`, was louder and is no longer used.
-5. **Load time:** about 0.5 s for a radius 30 world since the game uses `HexZoom.Core` (god simulator stage 1). With `--source old`,
-   ~11 s: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
-   rest of the generator ~4 s, edits and smoothing ~1.5 s. The worlds could be cached, or the level 4 pass made lazier.
-6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 30 (`MAX_HEXES = 1000000`); above that
-   `world_map.gd` skips level 4 (`deepest`).
+5. **Load time:** the planet takes about 0.5 s at radius 30 (it was ~11 s in GDScript before god simulator stage 1), and the game
+   is ready about 2.7 s after it's started, 1.7 s of that Godot's own start. Caching worlds would only save the 0.5 s.
+6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 30 (`WorldBridge.MaxHexes = 1000000`); above that
+   it shows 3.
 
 ## 7. Rules that must not be broken
 
-1. **Godot and .NET must match exactly.** Change both, rebuild Release, run `py godot/tests/parity.py`.
+1. **One generator.** The game uses `HexZoom.Core`; there's no second copy to keep in step. After a change that could touch
+   the world, run `dotnet test` and `godot/tests/fingerprints.gd`; rewrite the fingerprints only for a change that's meant (section 2).
 2. **Every hex is an identical hexagon with 6 neighbours.** No pentagons (the owner insists).
 3. **Pictures turn with their hex**: every level is the one above turned 19.1°, pictures and all, as in the Unity
    original. Never turn the art back to north-up.
 4. **`HexZoom.Core` stays netstandard2.1 / C# 9 / no packages.**
 5. Changing `WorldMap`, `TerrainAt`, smoothing, the tables, the hashing or the numbering **changes every existing
-   world**, including the owner's. Say so before doing it. The generator uses only whole numbers so both versions
-   agree: no floating point in it, and integer division truncates the same way in C# and GDScript.
+   world**, including the owner's. Say so before doing it. The generator uses only whole numbers, so a seed makes the
+   same world on every machine: no floating point in it.
 6. Enums are stored by name in world files and by number in Godot: **only append** new Biome/Land values.
 7. Keep growth breadth first through one shared queue, so no plate or continent runs away.
 
@@ -534,16 +539,18 @@ that sits a little below its shore, the sea floor seen through water, saving the
   after every shader change; `drive.gd` only checks the GDScript half.
 - **Floats in the 3D maths are 32-bit** in the shader and in Vector3: work from the surface at `cam` outwards, and never
   take `acos` of nearly 1 (`atan` of the small sideways part is exact).
-- **Stale Release build:** `dotnet test` builds Debug, but parity.py runs the Release `hexzoom.exe`.
+- **Build before running Godot by hand:** Godot runs `godot/.godot/mono/temp/bin/Debug/HexZoomGame.dll` (with Core in Release
+  beside it) and doesn't build it. After changing Core or `WorldBridge.cs`, `dotnet build godot/HexZoomGame.sln`, or use
+  `tools\play.ps1`. `hexzoom` has its own Release build: `dotnet test` doesn't rebuild that.
+- **C# from GDScript:** `load("res://WorldBridge.cs").new()`, and its methods and properties keep their C# names
+  (`Reload()`, `Generation`). A C# array comes back as a new packed array, a copy, so `hex_world.gd` only takes the levels
+  `TakeChangedFrom()` says have changed.
 - **The bucket queue in `Drain`** pops the earliest pushed hex of the lowest height first (`Queue` keeps a tail per
-  height). Both versions must keep that, or rivers and lakes come out different.
+  height). Keep that, or rivers and lakes come out different (the fingerprints will say).
 - **Don't call `TerrainAt` for a whole level** in .NET: it walks the address and the edits each time. Use
   `LandsOn(level)`, or `world.Map` for generated values.
 - **GDScript packed arrays** are shared when assigned or passed (checked in 4.6: writing to a local copy taken from an
-  `Array[PackedByteArray]` writes to the original), so `world_map.gd` fills them in place. `not flags & EDITED` means
-  `not (flags & EDITED)`. Integer overflow wraps, which SplitMix relies on; `_shift` (a masked `>>`) and `_remainder`
-  stand in for unsigned maths. `HexWorld._mix` is written out with masks rather than `_shift` calls: it runs ~2 million
-  times per load and calls are slow. `pass` is a keyword and `floor`/`hash` are built-ins: don't name variables so.
+  `Array[PackedByteArray]` writes to the original). `pass` is a keyword and `floor`/`hash` are built-ins: don't name variables so.
 - **The art is squashed:** each PixelLab tile fills its whole 64×64 square, so the shader stretches y by 0.866.
 - **Hover follows the real pointer:** `_mouse_over` comes from mouse_entered/exited, so a test window on the owner's
   desktop loses hover if the real pointer is outside it. drive.gd sets `_mouse_over = true` before the hover check.

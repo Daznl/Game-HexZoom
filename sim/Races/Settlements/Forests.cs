@@ -149,7 +149,7 @@ public class Forests
             map.TryGetValue(new MapData.GenericCoordinate(s.X, s.Y), out MapData.Block block);
             if (ExpeditionManager.IsWater(block)) continue;
             float fertility = Terrain.Fertility(race, block);
-            int distance = Math.Abs(s.X - town.Location.x) + Math.Abs(s.Y - town.Location.y);
+            int distance = race.Grid.Steps(s.X, s.Y, town.Location.x, town.Location.y);
             if (fertility > bestFertility || (fertility == bestFertility && distance < bestDistance))
             {
                 best = s; bestFertility = fertility; bestDistance = distance;

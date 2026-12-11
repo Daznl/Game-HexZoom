@@ -42,12 +42,8 @@ public static class Founding
         float pace = ExpeditionManager.DaysPerTile(tech);
         bool boats = tech?.Knows("rafts") == true;
         float days = 0f;
-        int x = fromX, y = fromY;
-        while (x != toX || y != toY)
+        foreach (var (x, y) in race.Grid.Walk(fromX, fromY, toX, toY))
         {
-            int dx = toX - x, dy = toY - y;
-            if (Math.Abs(dx) >= Math.Abs(dy)) x += Math.Sign(dx);
-            else y += Math.Sign(dy);
             Block b = null;
             map?.TryGetValue(new GenericCoordinate(x, y), out b);
             if (ExpeditionManager.IsWater(b)) days += boats ? ExpeditionManager.WaterDaysPerTile : 2f * pace;
@@ -60,12 +56,8 @@ public static class Founding
     {
         var map = race.gameManager?.globalMap;
         if (map == null) return false;
-        int x = fromX, y = fromY;
-        while (x != toX || y != toY)
+        foreach (var (x, y) in race.Grid.Walk(fromX, fromY, toX, toY))
         {
-            int dx = toX - x, dy = toY - y;
-            if (Math.Abs(dx) >= Math.Abs(dy)) x += Math.Sign(dx);
-            else y += Math.Sign(dy);
             if (map.TryGetValue(new GenericCoordinate(x, y), out Block b) && ExpeditionManager.IsWater(b)) return true;
         }
         return false;
@@ -175,15 +167,12 @@ public static class Founding
         var map = race.gameManager?.globalMap;
         if (map == null) return wanted;
         int got = 0;
-        for (int dx = -FellRadius; dx <= FellRadius && got < wanted; dx++)
+        foreach (var (x, y) in race.Grid.WithinBox(site.location.x, site.location.y, FellRadius))
         {
-            for (int dy = -FellRadius; dy <= FellRadius && got < wanted; dy++)
-            {
-                int x = site.location.x + dx, y = site.location.y + dy;
-                if (!map.TryGetValue(new GenericCoordinate(x, y), out Block b) || !(b.hasWood || b.hasBonusWood)) continue;
-                TileStock stock = Land.Of(race, x, y);
-                if (stock != null) got += (int)Land.Take(race.gameManager.Land, stock, GameResource.MainWood, wanted - got, race.gameManager.Ledger);
-            }
+            if (got >= wanted) break;
+            if (!map.TryGetValue(new GenericCoordinate(x, y), out Block b) || !(b.hasWood || b.hasBonusWood)) continue;
+            TileStock stock = Land.Of(race, x, y);
+            if (stock != null) got += (int)Land.Take(race.gameManager.Land, stock, GameResource.MainWood, wanted - got, race.gameManager.Ledger);
         }
         return got;
     }
@@ -192,12 +181,9 @@ public static class Founding
     {
         var map = race.gameManager?.globalMap;
         if (map == null) return false;
-        for (int dx = -FellRadius; dx <= FellRadius; dx++)
+        foreach (var (x, y) in race.Grid.WithinBox(site.location.x, site.location.y, FellRadius))
         {
-            for (int dy = -FellRadius; dy <= FellRadius; dy++)
-            {
-                if (map.TryGetValue(new GenericCoordinate(site.location.x + dx, site.location.y + dy), out Block b) && (b.hasWood || b.hasBonusWood)) return true;
-            }
+            if (map.TryGetValue(new GenericCoordinate(x, y), out Block b) && (b.hasWood || b.hasBonusWood)) return true;
         }
         return false;
     }
@@ -373,7 +359,6 @@ public class SupplyRun
             ? (today - DepartDay) / (float)Math.Max(1, ArriveDay - DepartDay)
             : 1f - (today - ArriveDay) / (float)Math.Max(1, HomeDay - ArriveDay);
         f = Math.Clamp(f, 0f, 1f);
-        return ((int)Math.Round(From.Location.x + (Site.location.x - From.Location.x) * f),
-                (int)Math.Round(From.Location.y + (Site.location.y - From.Location.y) * f));
+        return race.Grid.Along(From.Location.x, From.Location.y, Site.location.x, Site.location.y, f);
     }
 }

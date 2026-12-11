@@ -123,11 +123,7 @@ public static class Market
         return item.Price * Math.Clamp(demand / supply, MinFactor, MaxFactor);
     }
 
-    public static float Distance(Town a, Town b)
-    {
-        float dx = a.Location.x - b.Location.x, dy = a.Location.y - b.Location.y;
-        return (float)Math.Sqrt(dx * dx + dy * dy);
-    }
+    public static float Distance(IGrid grid, Town a, Town b) => grid.Straight(a.Location.x, a.Location.y, b.Location.x, b.Location.y);
 
     // Tiles at which carrying doubles the cost between two settlements: roads only join a race's own.
     public static float Range(RaceManager race, Town a, Town b, bool sameRace)
@@ -417,6 +413,7 @@ public static class Market
         var sellersOf = new Dictionary<Party, List<(Party seller, float distance, float range, float reach)>>();
         foreach (Party buyer in parties)
         {
+            IGrid grid = buyer.Race.Grid;
             var list = new List<(Party, float, float, float)>();
             foreach (var group in parties.Where(p => p != buyer).GroupBy(p => p.Race))
             {
@@ -424,9 +421,9 @@ public static class Market
                 if (!same && !otherRaces) continue;
                 float reach = same ? 1f : RaceReach(buyer.Race, group.Key);
                 if (reach <= 0f) continue;
-                foreach (Party p in group.OrderBy(p => Distance(buyer.Town, p.Town)).ThenBy(p => p.Order).Take(Neighbours))
+                foreach (Party p in group.OrderBy(p => Distance(grid, buyer.Town, p.Town)).ThenBy(p => p.Order).Take(Neighbours))
                 {
-                    list.Add((p, Distance(buyer.Town, p.Town), Range(buyer.Race, buyer.Town, p.Town, same), reach));
+                    list.Add((p, Distance(grid, buyer.Town, p.Town), Range(buyer.Race, buyer.Town, p.Town, same), reach));
                 }
             }
             sellersOf[buyer] = list;
@@ -571,20 +568,19 @@ public class Caravan
     public string Load => string.Join(", ", Goods.Select(g => $"{g.amount:N0} {g.item.Id.Replace('_', ' ')}"));
 
     // Where the carriers are: along the straight line out, then back.
-    public (int x, int y) Position(int today)
+    public (int x, int y) Position(int today, IGrid grid)
     {
         float f = today < ArriveDay
             ? (today - DepartDay) / (float)Math.Max(1, ArriveDay - DepartDay)
             : 1f - (today - ArriveDay) / (float)Math.Max(1, HomeDay - ArriveDay);
         f = Math.Clamp(f, 0f, 1f);
-        return ((int)Math.Round(Home.Location.x + (Other.Location.x - Home.Location.x) * f),
-                (int)Math.Round(Home.Location.y + (Other.Location.y - Home.Location.y) * f));
+        return grid.Along(Home.Location.x, Home.Location.y, Other.Location.x, Other.Location.y, f);
     }
 
     // "Carrying 40 ore to Ashford, at 120,44" / "Bringing 40 ore back from Ashford, at 118,44"
-    public string Describe(int today)
+    public string Describe(int today, IGrid grid)
     {
-        var (x, y) = Position(today);
+        var (x, y) = Position(today, grid);
         string what = SellerCarries
             ? (Arrived ? $"Bringing the price of {Load} back from {Other.Name}" : $"Carrying {Load} to {Other.Name} for the market")
             : (Arrived ? $"Bringing {Load} back from {Other.Name}, bought at market" : $"Going to {Other.Name} to fetch {Load}, bought at market");

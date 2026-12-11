@@ -322,7 +322,7 @@ public class TradeManager
         if (buyers.Count == 0) return;
         foreach (TownTrades seller in all)
         {
-            var nearest = buyers.OrderBy(b => Distance(seller.Town, b.town.Town)).ToList();
+            var nearest = buyers.OrderBy(b => race.Grid.Steps(seller.Town.Location.x, seller.Town.Location.y, b.town.Town.Location.x, b.town.Town.Location.y)).ToList();
             foreach (GoodDefinition good in Catalogue.Goods.Where(g => g.Traded))
             {
                 float spare = seller.Goods.GetValueOrDefault(good.Id) - Need(seller, good) * (1f + SpareShare);
@@ -343,7 +343,6 @@ public class TradeManager
         }
     }
 
-    private static int Distance(Town a, Town b) => Math.Abs(a.Location.x - b.Location.x) + Math.Abs(a.Location.y - b.Location.y);
 
     private static void RollIncome(List<TownTrades> all, float scale)
     {

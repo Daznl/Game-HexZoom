@@ -173,9 +173,8 @@ public class JobManager
     private void ClearAround(RaceManager raceManager, int centreX, int centreY)
     {
         bool changed = false;
-        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        foreach (var (x, y) in raceManager.Grid.Neighbours(centreX, centreY))
         {
-            int x = centreX + dx, y = centreY + dy;
             Block block = null;
             raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
             if (!Wooded(block) || !workedTiles.ContainsKey((x, y))) continue;
@@ -294,14 +293,10 @@ public class JobManager
     {
         int reach = Reach(raceManager);
         int count = 0;
-        for (int x = -reach; x <= reach; x++)
+        foreach (var (x, y) in raceManager.Grid.Within(centreX, centreY, reach))
         {
-            int span = reach - Math.Abs(x);
-            for (int y = -span; y <= span; y++)
-            {
-                if (x == 0 && y == 0) continue;
-                if (IsFree(raceManager, centreX + x, centreY + y)) count++;
-            }
+            if (x == centreX && y == centreY) continue;
+            if (IsFree(raceManager, x, y)) count++;
         }
         return count;
     }
@@ -315,19 +310,14 @@ public class JobManager
         int reach = Reach(raceManager);
         var map = raceManager.gameManager?.globalMap;
         float value = 0f;
-        for (int x = -reach; x <= reach; x++)
+        foreach (var (x, y) in raceManager.Grid.Within(centreX, centreY, reach))
         {
-            int span = reach - Math.Abs(x);
-            for (int y = -span; y <= span; y++)
-            {
-                if (x == 0 && y == 0) continue;
-                if (!IsFree(raceManager, centreX + x, centreY + y)) continue;
-                Block block = null;
-                map?.TryGetValue(new GenericCoordinate(centreX + x, centreY + y), out block);
-                if (block == null && map != null && map.Count > 0) continue; // off the map
-                // Woodland counts for a share: it has to be cleared before it is farmed.
-                value += IsWater(block) ? Terrain.WaterSiteValue : Terrain.Fertility(raceManager, block) * (Wooded(block) ? WoodedSiteShare : 1f);
-            }
+            if (x == centreX && y == centreY) continue;
+            if (!IsFree(raceManager, x, y)) continue;
+            Block block = null;
+            map?.TryGetValue(new GenericCoordinate(x, y), out block);
+            // Woodland counts for a share: it has to be cleared before it is farmed.
+            value += IsWater(block) ? Terrain.WaterSiteValue : Terrain.Fertility(raceManager, block) * (Wooded(block) ? WoodedSiteShare : 1f);
         }
         return value;
     }
@@ -369,35 +359,30 @@ public class JobManager
         // People who walk the land every day know it.
         if (reach > 0) raceManager.explorationManager?.ExploreAround(centreX, centreY, reach);
 
-        for (int x = -reach; x <= reach; x++)
+        foreach (var (tileX, tileY) in raceManager.Grid.Within(centreX, centreY, reach))
         {
-            int span = reach - Math.Abs(x);
-            for (int y = -span; y <= span; y++)
+            if (tileX == centreX && tileY == centreY) continue; // the settlement itself
+            int distance = raceManager.Grid.Steps(centreX, centreY, tileX, tileY);
+
+            if (workedTiles.TryGetValue((tileX, tileY), out WorkedTile worked))
             {
-                if (x == 0 && y == 0) continue; // the settlement itself
-                int tileX = centreX + x, tileY = centreY + y;
-                int distance = Math.Abs(x) + Math.Abs(y);
-
-                if (workedTiles.TryGetValue((tileX, tileY), out WorkedTile worked))
+                if (distance < worked.Distance)
                 {
-                    if (distance < worked.Distance)
-                    {
-                        worked.Distance = distance;
-                        worked.Town = town;
-                        Refresh(raceManager, worked);
-                    }
-                    continue;
+                    worked.Distance = distance;
+                    worked.Town = town;
+                    Refresh(raceManager, worked);
                 }
-
-                // Only land the race has explored is worked (see ExplorationManager), and never land
-                // another race already works.
-                if (raceManager.explorationManager?.IsExplored(tileX, tileY) == false) continue;
-                if (ClaimedByOther(raceManager, tileX, tileY)) continue;
-                WorkedTile tile = new WorkedTile { X = tileX, Y = tileY, Distance = distance, Town = town };
-                DescribeWork(raceManager, tile);
-                workedTiles.Add((tileX, tileY), tile);
-                Refresh(raceManager, tile);
+                continue;
             }
+
+            // Only land the race has explored is worked (see ExplorationManager), and never land
+            // another race already works.
+            if (raceManager.explorationManager?.IsExplored(tileX, tileY) == false) continue;
+            if (ClaimedByOther(raceManager, tileX, tileY)) continue;
+            WorkedTile tile = new WorkedTile { X = tileX, Y = tileY, Distance = distance, Town = town };
+            DescribeWork(raceManager, tile);
+            workedTiles.Add((tileX, tileY), tile);
+            Refresh(raceManager, tile);
         }
     }
 

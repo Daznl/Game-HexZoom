@@ -253,7 +253,7 @@ public class HealthManager
         return town.Name;
     }
 
-    private static float Distance(Vector2Int a, Vector2Int b) => (float)Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+    private float Distance(Vector2Int a, Vector2Int b) => race.Grid.Straight(a.x, a.y, b.x, b.y);
 
     // Daily, before the death rolls: today's chance of dying of disease in each town, by stage.
     public void Day()

@@ -19,11 +19,11 @@ public class Whereabouts
     public string Destination => Home ? "home" : Site != null ? Site.town.Name : Town?.Name;
 
     // Where on the map they are on a day: along the straight line while on the road.
-    public (int x, int y) Position(int today)
+    public (int x, int y) Position(int today, IGrid grid)
     {
         if (!OnTheWay) return (ToX, ToY);
         float f = ArriveDay <= DepartDay ? 1f : Math.Clamp((today - DepartDay) / (float)(ArriveDay - DepartDay), 0f, 1f);
-        return ((int)Math.Round(FromX + (ToX - FromX) * f), (int)Math.Round(FromY + (ToY - FromY) * f));
+        return grid.Along(FromX, FromY, ToX, ToY, f);
     }
 }
 
@@ -71,7 +71,7 @@ public class Travel
         if (Away.TryGetValue(c, out var w))
         {
             if (!w.OnTheWay) return (object)w.Site ?? w.Town;
-            return w.Position(race.timeCounter.totalDays);
+            return w.Position(race.timeCounter.totalDays, race.Grid);
         }
         if (!race.aliveCharacters.OnExpedition.Contains(c)) return Settlements.HomeOf(c, race);
         return (object)race.explorationManager?.expeditionManager?.expeditions.FirstOrDefault(e => e.Members.Contains(c))
@@ -96,7 +96,7 @@ public class Travel
         float fastest = race.technology?.Knows("rafts") == true ? Math.Min(pace, ExpeditionManager.WaterDaysPerTile) : pace;
         foreach (Town other in race.buildingManager.AllTowns)
         {
-            int steps = Math.Abs(other.Location.x - town.Location.x) + Math.Abs(other.Location.y - town.Location.y);
+            int steps = race.Grid.Steps(other.Location.x, other.Location.y, town.Location.x, town.Location.y);
             if (other == town || steps * fastest > MeetDays) continue;
             if (Founding.RouteDays(race, town.Location.x, town.Location.y, other.Location.x, other.Location.y) <= MeetDays) set.Add(other);
         }
@@ -127,19 +127,19 @@ public class Travel
                 return ((x, y), $"Carrying supplies {(run.Delivered ? "back from" : "to")} {run.Site.town.Name}, at {x},{y}");
             }
             Caravan caravan = race.market.Caravans.FirstOrDefault(r => r.Carriers.Contains(c));
-            if (caravan != null) return (caravan.Position(today), caravan.Describe(today));
+            if (caravan != null) return (caravan.Position(today, race.Grid), caravan.Describe(today, race.Grid));
         }
         if (Away.TryGetValue(c, out var w))
         {
             if (!w.OnTheWay) return ((w.ToX, w.ToY), w.Site != null ? $"At the site of {w.Site.town.Name}" : $"In {w.Town.Name} ({w.Why})");
-            var (px, py) = w.Position(today);
+            var (px, py) = w.Position(today, race.Grid);
             return ((px, py), $"On the way {(w.Home ? "home" : "to " + w.Destination)} ({w.Why}), day {today - w.DepartDay + 1} of {Math.Max(1, w.ArriveDay - w.DepartDay)}, at {px},{py}");
         }
         Town home = Settlements.HomeOf(c, race);
         Job job = c.Data.job;
         if (job != null && job.OnTile && (job.TileX != home.Location.x || job.TileY != home.Location.y))
         {
-            int steps = Math.Abs(job.TileX - home.Location.x) + Math.Abs(job.TileY - home.Location.y);
+            int steps = race.Grid.Steps(job.TileX, job.TileY, home.Location.x, home.Location.y);
             return ((job.TileX, job.TileY), $"{Working(job.ResourceType)} at {job.TileX},{job.TileY}, {steps} {(steps == 1 ? "tile" : "tiles")} from {home.Name}");
         }
         return ((home.Location.x, home.Location.y), $"In {home.Name}");
@@ -265,7 +265,7 @@ public class Travel
         int fromX, fromY;
         if (Away.TryGetValue(c, out var now))
         {
-            (fromX, fromY) = now.Position(today);
+            (fromX, fromY) = now.Position(today, race.Grid);
             if (now.OnTheWay)
             {
                 // Turning round on the road: the food they carry comes with them.

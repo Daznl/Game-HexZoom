@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// Each settlement manages its forests by what it needs (docs/RESOURCES_PLAN.md, phase 2), monthly:
+//
+// - How much wood it wants on hand: what its building sites still owe, a year of its trades' use,
+//   and a reserve for its people. Below that it opens woodcutting jobs to make it up within half a
+//   year (the best-yielding forests first); with enough it closes them, so nobody cuts wood the
+//   settlement doesn't need.
+// - Its forests are **kept** (cut only down to half, where they regrow fastest) or, while it is
+//   short, **worked hard** (down to a quarter); they regrow when left.
+// - When its farmland is full and it has forest within reach that its wood doesn't depend on, it
+//   **clears** the best tile for crops: more woodcutters there, cut to nothing, then the tile is
+//   cleared land and gets fields. One tile at a time per settlement. While any settlement of the
+//   race is clearing or could clear, the race doesn't found a settlement for farmland.
+public class Forests
+{
+    // Wood a settlement keeps on hand beyond its sites and trades: a little for everyone.
+    public const int ReservePerPerson = 2, MinReserve = 100;
+    // Months in which a settlement short of wood means to make it up.
+    public const int MakeUpMonths = 6;
+    // A forest being cleared counts as cleared once this share of its wood is left.
+    public const float BareShare = 0.05f;
+    // Wood each person uses a year (houses, tools, fires) when weighing which forests it can spare.
+    public const float WoodPerPersonYear = 1f;
+
+    private readonly RaceManager race;
+
+    // Whether a settlement of the race is clearing forest for fields, or could (its farmland is
+    // full and it has forest to spare): the race then clears before it founds for farmland.
+    public bool Clearing { get; private set; }
+    public int TilesCleared { get; private set; }
+
+    public Forests(RaceManager race) { this.race = race; }
+
+    public void Month()
+    {
+        if (race.gameManager?.Land == null) return;
+        int year = race.timeCounter.currentYear;
+        var census = Settlements.Census(race);
+        Town capital = race.buildingManager.StartingTown;
+        var woodJobs = race.jobManager.Jobs.Where(j => j.Stock != null && j.ResourceType is GameResource.MainWood or GameResource.BonusWood)
+                                           .GroupBy(j => j.Town ?? capital).ToDictionary(g => g.Key, g => g.ToList());
+        bool changed = false;
+        Clearing = false;
+        foreach (Town town in race.buildingManager.AllTowns)
+        {
+            if (!woodJobs.TryGetValue(town, out var jobs)) continue;
+            int people = census.GetValueOrDefault(town);
+            var forests = jobs.Select(j => j.Stock).Distinct().Where(s => s.WoodFull > 0f && s.Forest != Forestry.Cleared).ToList();
+
+            // Forests cut bare become fields.
+            foreach (TileStock s in forests.Where(s => s.Forest == Forestry.Clearing && s.Wood <= BareShare * s.WoodFull).ToList())
+            {
+                s.Forest = Forestry.Cleared;
+                s.ClearedYear = year;
+                race.jobManager.ClearForest(race, s.X, s.Y);
+                forests.Remove(s);
+                TilesCleared++;
+                changed = true;
+                race.explorationManager?.Log($"{town.Name} cleared the forest at {s.X},{s.Y} for fields");
+            }
+            jobs = jobs.Where(j => j.Stock.Forest != Forestry.Cleared).ToList();
+
+            // What it wants on hand, and whether it is short.
+            float owed = town.constructionsInProgress.Sum(c => Math.Max(0, c.building.Definition.Cost.GetValueOrDefault(BuildingMaterial.Wood) - c.paid.GetValueOrDefault(BuildingMaterial.Wood)));
+            float use = race.trades?.MaterialWanted(town, TradeMaterial.Wood) ?? 0f;
+            float target = owed + 12f * use + Math.Max(MinReserve, ReservePerPerson * people);
+            float have = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood);
+            bool shortOfWood = have < target;
+            foreach (TileStock s in forests.Where(s => s.Forest is Forestry.Kept or Forestry.WorkedHard))
+                s.Forest = shortOfWood ? Forestry.WorkedHard : Forestry.Kept;
+
+            // Clearing for fields.
+            if (!forests.Any(s => s.Forest == Forestry.Clearing) && LandFull(town))
+            {
+                TileStock clear = Spare(town, forests, people, use);
+                if (clear != null)
+                {
+                    clear.Forest = Forestry.Clearing;
+                    clear.ClearingYear = year;
+                    race.jobManager.BeginClearing(race, clear.X, clear.Y);
+                    // The new clearing jobs join the settlement's woodcutting.
+                    var known = new HashSet<Job>(jobs);
+                    jobs.AddRange(race.jobManager.Jobs.Where(j => j.Stock == clear && j.ResourceType is GameResource.MainWood or GameResource.BonusWood && !known.Contains(j)));
+                }
+            }
+            if (forests.Any(s => s.Forest == Forestry.Clearing)) Clearing = true;
+
+            // Woodcutters: those clearing always work; the rest as many as the shortfall needs.
+            var cutting = jobs.Where(j => j.Stock.Forest != Forestry.Clearing && j.Stock.Wood - Land.WoodFloor(j.Stock) >= 1f)
+                              .OrderByDescending(j => j.ResourcesGathered).ThenBy(j => j.TileX).ThenBy(j => j.TileY).ToList();
+            float perCutter = Math.Max(1f, cutting.Count > 0 ? (float)cutting.Average(j => j.ResourcesGathered) : 1f);
+            int wanted = shortOfWood ? Math.Max(1, (int)Math.Ceiling((target - have) / (perCutter * MakeUpMonths * race.timeCounter.daysInMonth))) : 0;
+            var working = new HashSet<Job>(cutting.Take(wanted));
+            foreach (Job job in jobs)
+            {
+                bool open = job.Stock.Forest == Forestry.Clearing || working.Contains(job);
+                race.jobManager.SetClosed(race, job, !open);
+            }
+        }
+        if (changed) race.gameManager.UpdateLand();
+    }
+
+    // "farmland full; 6 forests (4 kept, 1 worked hard, 1 being cleared); could clear 41,52"
+    public string Explain(Town town)
+    {
+        Town capital = race.buildingManager.StartingTown;
+        var jobs = race.jobManager.Jobs.Where(j => j.Stock != null && (j.Town ?? capital) == town && j.ResourceType is GameResource.MainWood or GameResource.BonusWood).ToList();
+        var forests = jobs.Select(j => j.Stock).Distinct().Where(s => s.WoodFull > 0f && s.Forest != Forestry.Cleared).ToList();
+        int people = Settlements.Census(race).GetValueOrDefault(town);
+        TileStock spare = Spare(town, forests, people, race.trades?.MaterialWanted(town, TradeMaterial.Wood) ?? 0f);
+        return $"{(LandFull(town) ? "farmland full" : "farmland to spare")}; {forests.Count} forests ({forests.Count(s => s.Forest == Forestry.Kept)} kept, "
+               + $"{forests.Count(s => s.Forest == Forestry.WorkedHard)} worked hard, {forests.Count(s => s.Forest == Forestry.Clearing)} being cleared); "
+               + (spare != null ? $"could clear {spare.X},{spare.Y}" : "none to spare");
+    }
+
+    // The settlement's farmland is full: nearly all its open fields are worked, or the best one
+    // left is poor (as ExplorationManager.FoodLandTaken, for one settlement).
+    private bool LandFull(Town town)
+    {
+        int open = 0, taken = 0, bestFree = 0;
+        foreach (Job j in race.jobManager.Jobs)
+        {
+            if (j.Town != town || j.ResourceType != GameResource.MainFood || !JobManager.IsOpen(j, race)) continue;
+            open++;
+            if (j.AssignedCharacter != null) taken++;
+            else bestFree = Math.Max(bestFree, j.ResourcesGathered);
+        }
+        float poor = ExplorationManager.PoorFieldShare * (race.explorationManager?.NewFieldYield() ?? 0f);
+        return open == 0 || bestFree < poor || taken >= ExplorationManager.LandFullShare * open;
+    }
+
+    // The forest tile best cleared for crops (the most fertile, then the nearest), as long as the
+    // forests left regrow at least the wood its people use in a year; null if it can spare none.
+    private TileStock Spare(Town town, List<TileStock> forests, int people, float monthlyUse)
+    {
+        float yearly = Math.Max(12f * monthlyUse, WoodPerPersonYear * people);
+        var map = race.gameManager.globalMap;
+        TileStock best = null;
+        float bestFertility = -1f;
+        int bestDistance = int.MaxValue;
+        double allRegrowth = forests.Where(o => o.Forest != Forestry.Clearing).Sum(o => Land.WoodGrowth / 4f * o.WoodFull);
+        foreach (TileStock s in forests.Where(s => s.Forest != Forestry.Clearing))
+        {
+            double regrowth = allRegrowth - Land.WoodGrowth / 4f * s.WoodFull;
+            if (regrowth < yearly) continue;
+            map.TryGetValue(new MapData.GenericCoordinate(s.X, s.Y), out MapData.Block block);
+            if (ExpeditionManager.IsWater(block)) continue;
+            float fertility = Terrain.Fertility(race, block);
+            int distance = Math.Abs(s.X - town.Location.x) + Math.Abs(s.Y - town.Location.y);
+            if (fertility > bestFertility || (fertility == bestFertility && distance < bestDistance))
+            {
+                best = s; bestFertility = fertility; bestDistance = distance;
+            }
+        }
+        return best;
+    }
+}

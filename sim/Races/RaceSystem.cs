@@ -1,0 +1,46 @@
+using RaceProgression.Compat;
+
+// Builds the race-progression object graph. In Unity these objects were components on the
+// WorldCreator/CreateRaces GameObjects, wired together in the inspector; this does the same wiring in code.
+public class RaceSystem
+{
+    public GameManager GameManager { get; }
+    public TimeCounter TimeCounter { get; }
+    public RaceDataHolder RaceDataHolder { get; }
+    public CreateRaces CreateRaces { get; }
+
+    public RaceSystem(GameManager gameManager, TimeCounter timeCounter)
+    {
+        GameManager = gameManager;
+        TimeCounter = timeCounter;
+
+        var racePreference = new RacePreference();
+
+        var createRacesFunction = new CreateRacesFunction
+        {
+            racePreference = racePreference,
+            racePreferenceManager = new RacePreferenceManager(),
+        };
+
+        var raceRelatedFunctions = new RaceRelatedFunctions(timeCounter, createRacesFunction, gameManager);
+
+        var findSpawnPoints = new FindSpawnPoints();
+        findSpawnPoints.Initialize(gameManager);
+
+        var territoryAllocate = new TerritoryAllocate
+        {
+            racePreference = racePreference,
+            gameManager = gameManager,
+        };
+
+        RaceDataHolder = new RaceDataHolder();
+
+        CreateRaces = new CreateRaces(gameManager, raceRelatedFunctions, findSpawnPoints, new AssignSpawnPointsToRaces(),
+            territoryAllocate, RaceDataHolder, new BuildingSprites());
+
+        territoryAllocate.createRaces = CreateRaces;
+
+        // The land regrows once a month for the whole world, before the races' months.
+        timeCounter.OnMonthIncremented += () => { if (gameManager?.Land != null) Land.Month(gameManager.Land, gameManager.Ledger); };
+    }
+}

@@ -1,0 +1,108 @@
+using RaceProgression.Compat;
+using System;
+using System.Collections.Generic;
+using static MapData;
+
+public class Town
+{
+    public string Name { get; set; }
+    public Vector2Int Location { get; set; }
+
+    // The settlement's tier, 1 (camp) to 5 (great city); see Settlements.
+    public int TownLevel { get; set; }
+    // Why and when it was founded ("land", "ore", "wood", "crowding"; null for the first).
+    public string FoundedFor { get; set; }
+    public int FoundedYear { get; set; }
+    // Why the race settled here, for the tile inspector (see ExplorationManager.FoundingStory).
+    public string FoundingStory { get; set; }
+    // The year it fell below half its tier's population (-1 when it hasn't).
+    public int LowSinceYear { get; set; } = -1;
+    // Whether a road has been looked for to the race's other settlements (see Roads).
+    public bool OnRoad { get; set; }
+
+    // What the settlement holds: food, wood, ore and rare stones, and what its workers bring in a
+    // day (see docs/SETTLEMENT_STORES.md). A field, so it can be passed by ref.
+    public ResourceStruct Store;
+    // Its purse, and its income from people last month (see Wealth, docs/WEALTH.md).
+    public float Wealth;
+    public float WealthIncome;
+    // How well it is fed (see ResourceManager).
+    public TownFood FoodState { get; } = new TownFood();
+
+    public List<Construction> constructionsInProgress = new List<Construction>();
+    public List<TownConstruction> townConstructionInProgress = new List<TownConstruction>();
+
+    public List<Building> Houses { get; private set; } = new List<Building>();
+    public List<Building> OccupiedHouse { get; private set; } = new List<Building>();
+    public List<Building> UnoccupiedHouse { get; private set; } = new List<Building>();
+    // Workplaces and civic buildings (see TownPlanner).
+    public List<Building> Works { get; private set; } = new List<Building>();
+
+    public bool Has(string buildingId) => Works.Exists(b => b.Definition.Id == buildingId);
+    public bool IsBuilding(string buildingId) => constructionsInProgress.Exists(c => c.building.Definition.Id == buildingId);
+
+    // People the town's houses sleep, and people living in them.
+    public int Beds => System.Linq.Enumerable.Sum(Houses, h => h.Capacity);
+    public int Residents => System.Linq.Enumerable.Sum(OccupiedHouse, h => h.OccupantGroup?.Members.Count ?? 0);
+
+    public Town(string name, Vector2Int location, int level)
+    {
+        Name = name;
+        Location = location;
+        TownLevel = level;
+    }
+
+    public void AddWork(Building building)
+    {
+        Works.Add(building);
+        building.Town = this;
+    }
+
+    // Method to add a building as unoccupied initially
+    public void AddUnoccupiedHouse(Building building)
+    {
+        UnoccupiedHouse.Add(building);
+        Houses.Add(building);
+        building.Town = this;
+    }
+
+    // Method to move a building from unoccupied to occupied
+    // This could be called when characters move into an unoccupied home
+    public void OccupyHouse(Building building)
+    {
+        if (UnoccupiedHouse.Remove(building))
+        {
+            OccupiedHouse.Add(building);
+        }
+    }
+}
+
+// A settlement being founded, built on its site like a building (see Founding).
+public class TownConstruction
+{
+    public int totalToConstruct;
+    public int progress;
+    public List<Job> jobs;
+    public Vector2Int location;
+    public Town town;
+    // Wood and food carried to the site and not yet used; what the work has used; all delivered.
+    public ResourceStruct Stock;
+    public Dictionary<string, int> Paid = new Dictionary<string, int>();
+    public Dictionary<string, int> Delivered = new Dictionary<string, int>();
+
+    public int BuildersOnSite, BuildersOnTheWay, HungryBuilders, RunsSent, Eaten;
+    public bool WaitingForMaterials;
+    public int? StartDay, LastWorkDay;
+    // Finished (the settlement stands), or given up.
+    public bool Built, Abandoned;
+
+    public TownConstruction(int inTotalToConstruct, Vector2Int inLocation, Town inTown)
+    {
+        totalToConstruct = inTotalToConstruct;
+        progress = 0; // Assuming progress should start at 0
+        jobs = new List<Job>(); // Initialize the jobs list
+        location = inLocation;
+        town = inTown;
+        //this.town = town;
+    }
+}

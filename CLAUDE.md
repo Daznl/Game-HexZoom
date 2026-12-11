@@ -8,6 +8,8 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
   with `hexzoom set` within a second while it's running.
 - `sim/` - the god simulator's race simulation (from God Simulator Rebuilt, with its history; stage 2 of
   `docs/GOD_SIMULATOR_PLAN.md`). Its projects are in `dotnet/HexZoom.Net.sln`; `sim/reference/compare.ps1` proves a change left it alone.
+  Everything about where tiles are (distance, neighbours, reach, steps, compass) goes through one grid: `sim/Core/Grid/` (`IGrid`,
+  `SquareGrid`, `TileLayer<T>`), reached as `race.Grid`. Never write square maths in `Core` or `Races`: `GridUseTests` fails on it.
 
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in

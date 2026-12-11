@@ -86,8 +86,10 @@ took `parity.py`'s place. Painting is quicker than before. See `docs/DECISIONS.m
 
 ### Stage 2: bring the simulation in, still on squares (M)
 *You see: nothing new. This is the stage that makes the rest safe.*
-**First half done 2026-12-12, branch `god-2-simulation-in`:** `sim/` with its history (116 commits), one solution (`dotnet/HexZoom.Net.sln`),
-200 + 49 tests passing, reference histories in `sim/reference` and `compare.ps1`: all 4 identical. Next: the grid. See `docs/DECISIONS.md`.
+**Done 2026-12-12, branch `god-2-simulation-in` (not yet merged into `god-simulator`):** `sim/` with its history (116 commits), one solution
+(`dotnet/HexZoom.Net.sln`), every bit of square maths behind one grid (`sim/Core/Grid`, `race.Grid`, guarded by `GridUseTests`),
+218 sim tests + 49 HexZoom tests passing, all 4 reference histories (`sim/reference`, `compare.ps1`) byte identical, speed unchanged.
+See `docs/DECISIONS.md` 16-23.
 - Copy in `Core`, `Races`, `Tests` and the docs, with their git history, as `sim/`.
 - Put every bit of square-grid maths behind one **grid**: how far, which neighbours, everything within reach, the next step towards,
   which compass direction. The first grid is the old square one.

@@ -4,7 +4,10 @@
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
 for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`) and its stage branches `god-*`
-(stage 1, `god-1-one-engine`, is finished but not yet merged into `god-simulator`: see `.agenthub/handoff.md`).
+(stage 1, `god-1-one-engine`, is merged; stage 2, `god-2-simulation-in`, is finished but not yet merged into `god-simulator`: see `.agenthub/handoff.md`).
+**The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
+races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
+`sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 adds a hex grid behind `IGrid`.
 Per the owner's rules, `main` only gets finished stages. God simulator work follows `docs/GOD_BUILD_RULES.md`: never pushed, never on `main`.
 **Engines:** Godot 4.6.3 .NET at `C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64` (since god simulator stage 1; the standard build
 in `C:\Tools\Godot` can't run the game any more), .NET 9 SDK. Python is `py` on this PC (`python` is the

@@ -17,29 +17,27 @@ public class SpawnPointTests
             GameManager gameManager = TestWorld.LoadedGameManager();
             var finder = new FindSpawnPointsByPreference();
             finder.initialize(gameManager);
-            var types = gameManager.LoadedWorld.worldBlockTypesArray;
-            int size = types.GetLength(0);
+            var blocks = gameManager.gameMapBlocks;
+            IGrid grid = gameManager.Grid;
 
             // Water by rivers and lakes scores 100-165 on water features alone; one bare inland tile
             // with nothing near it scores far less, but it is the only land.
             var territory = new HashSet<GenericCoordinate>();
-            for (int x = 0; x < size && territory.Count < 200; x++)
+            for (int i = 0; i < grid.Count && territory.Count < 200; i++)
             {
-                for (int y = 0; y < size && territory.Count < 200; y++)
-                {
-                    var block = new GenericCoordinate(x, y);
-                    if (types[x, y] == Blocktype.Shallowwater && finder.S.IsRiverBlock(block)) territory.Add(block);
-                }
+                var (x, y) = grid.TileAt(i);
+                var block = new GenericCoordinate(x, y);
+                if (blocks[x, y].blockType == Blocktype.Shallowwater && finder.S.IsRiverBlock(block)) territory.Add(block);
             }
             Assert.True(territory.Count > 20, $"only {territory.Count} river water tiles in the bundled world");
-            GenericCoordinate inland = Enumerable.Range(0, size * size).Select(i => new GenericCoordinate(i / size, i % size))
-                .First(b => FindSpawnPointsByPreference.IsLand(types[b.x, b.y]) && !finder.S.IsRiverBlock(b));
+            GenericCoordinate inland = Enumerable.Range(0, grid.Count).Select(i => grid.TileAt(i)).Select(t => new GenericCoordinate(t.x, t.y))
+                .First(b => FindSpawnPointsByPreference.IsLand(blocks[b.x, b.y].blockType) && !finder.S.IsRiverBlock(b));
             territory.Add(inland);
 
             foreach (var points in new[] { finder.FindSpawnPointsForSwamp(territory), finder.FindSpawnPointsForLand(territory), finder.FindSpawnPointsForLowland(territory) })
             {
                 Assert.NotEmpty(points);
-                Assert.All(points, p => Assert.True(FindSpawnPointsByPreference.IsLand(types[p.x, p.y]), $"spawn point on {types[p.x, p.y]} at ({p.x}, {p.y})"));
+                Assert.All(points, p => Assert.True(FindSpawnPointsByPreference.IsLand(blocks[p.x, p.y].blockType), $"spawn point on {blocks[p.x, p.y].blockType} at ({p.x}, {p.y})"));
             }
         }
         finally { Debug.Sink = previous; }
@@ -55,12 +53,12 @@ public class SpawnPointTests
             GameManager gameManager = TestWorld.LoadedGameManager();
             var finder = new FindSpawnPointsByPreference();
             finder.initialize(gameManager);
-            var types = gameManager.LoadedWorld.worldBlockTypesArray;
-            int size = types.GetLength(0);
+            var blocks = gameManager.gameMapBlocks;
+            IGrid grid = gameManager.Grid;
             // Tiles of one terrain with no river, lake or coast near them, so only the terrain counts.
-            List<GenericCoordinate> Plain(Blocktype type) => Enumerable.Range(0, size * size)
-                .Select(i => new GenericCoordinate(i / size, i % size))
-                .Where(b => types[b.x, b.y] == type && finder.S.CalculateWaterFeatureScore(b, new FindSpawnPointsByPreference.WaterFeatureScores(1, 1, 1)) == 0)
+            List<GenericCoordinate> Plain(Blocktype type) => Enumerable.Range(0, grid.Count)
+                .Select(i => grid.TileAt(i)).Select(t => new GenericCoordinate(t.x, t.y))
+                .Where(b => blocks[b.x, b.y].blockType == type && finder.S.CalculateWaterFeatureScore(b, new FindSpawnPointsByPreference.WaterFeatureScores(1, 1, 1)) == 0)
                 .Take(60).ToList();
 
             var grass = Plain(Blocktype.Land);
@@ -75,7 +73,7 @@ public class SpawnPointTests
                 if (tiles.Count < 10) continue;   // the bundled world has too little of it
                 var points = find(new HashSet<GenericCoordinate>(tiles.Concat(grass)));
                 Assert.NotEmpty(points);
-                Assert.All(points, p => Assert.Equal(liked, types[p.x, p.y]));
+                Assert.All(points, p => Assert.Equal(liked, blocks[p.x, p.y].blockType));
             }
         }
         finally { Debug.Sink = previous; }

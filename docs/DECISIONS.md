@@ -224,3 +224,37 @@ varies by a few ms from run to run (mostly saving the file).
 | HexZoom tests | - | 49 passed, 0 failed |
 | 150-year history, bundled world | seed 1 135 s, seed 2 123 s (one at a time) | 4 histories side by side, 342 s |
 | 150-year history, Aethelgard seed 1 | 6 min 2 s | (side by side, above) |
+
+## Stage 2, second half: the grid (2026-12-12, branch `god-2-simulation-in`)
+
+### 20. Every question about tiles goes to one grid
+- **Decision:** `sim/Core/Grid/`: `IGrid` (whether a place exists, a stable number per tile, how far apart in steps / in a straight
+  line / in a box, the neighbours by side and with corners, everything within reach as a diamond / ring / box / disc, the next
+  step towards a tile, the walk between two tiles, a place along the way, a place on a bearing, the compass in words, the tile
+  nearest the middle of a group), `SquareGrid` (the old square map: every answer and its order exactly as the hand-written loops
+  gave them; `SquareGrid.Unbounded` for tests without a map) and `TileLayer<T>` (a value per tile by tile number). `GameManager.Grid`
+  is set by `LoadMap`; `race.Grid` falls back to `Unbounded`. The map's blocks, buildings and road links are `TileLayer`s, not
+  width x height arrays. `GridTests` (14) test every question at middle, edges and corners against the old loops as oracles;
+  `GridUseTests` scans `Core` and `Races` so no hand-written distance, neighbour or edge check comes back.
+- **Why order matters:** the order tiles are listed in decides which of two equal tiles wins and when dice are rolled, so a grid
+  answer is the tiles *and* their order. Iteration lists only places that exist.
+- **To change it:** stage 3 writes a hex grid (6 sides, wrapping) behind the same interface; nothing else should need to change.
+
+### 21. The upside-down compass is kept, for stage 3
+- `SquareGrid.Compass` calls -y "north" (as `ScoutReports.Direction` did), but the map file has y growing north
+  (`docs/DATA_CONTRACT.md`), so scouts' "north" is the map's south and "east/west" are right. Kept so histories don't change; the
+  test `Compass_points_with_north_still_at_minus_y` pins it. **Stage 3: the hex grid's compass should say what is true** (and
+  the fingerprints of reports will change, on purpose).
+
+### 22. What stays outside the grid, and why
+- The loader of the square world file (`Core/Json.cs`, `BlockArrayCreator.cs`, `MapData.cs`, and the one line in `GameManager.LoadMap`
+  that turns its array into a `SquareGrid`): the file *is* a square map, and stage 3 replaces it with the planet. River directions
+  (up/down/left/right) in that file and their wording in the tile inspector go with it. `Core/MapRenderer` (picture pieces for
+  the old square map) is not used by the simulation.
+- Coordinate lookups by `globalMap.TryGetValue` remain where they fetch a block's data (the grid says whether a place exists first).
+
+### 23. Two edge behaviours changed, without touching a history
+- `JobManager.UnworkedTilesAround` (only tests call it) no longer counts places off the map as free land; `OpenLandAround` no longer
+  visits them (it skipped them once a race has an exploration record). All four reference histories are unchanged.
+- `TileInspectorFormatter` says "outside the map boundaries" without the size, and shows the tile's number instead of the old
+  Godot render cell (`size - 1 - y`, for a renderer that isn't here).

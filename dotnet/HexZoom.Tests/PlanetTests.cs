@@ -227,7 +227,26 @@ public class WorldTests
             for (int n = 0; n < sides.Length; n++)
                 for (int d = 0; d < 6; d++)
                     if ((sides[n] & 1 << d) != 0) Assert.True((sides[nb[n * 6 + d]] & 1 << (d + 3) % 6) != 0, $"level {level} hex {n}");
+            // The water goes one way through each: out of one hex and into the other, never uphill and never out of the sea.
+            byte[] outlets = map.Outlets[level];
+            for (int n = 0; n < sides.Length; n++)
+            {
+                Assert.Equal(0, outlets[n] & ~(sides[n] & 63));
+                if (level >= sim) Assert.True((outlets[n] & outlets[n] - 1) == 0, $"level {level} hex {n} has two ways out");
+                for (int d = 0; d < 6; d++)
+                {
+                    if ((sides[n] & 1 << d) == 0) continue;
+                    int to = nb[n * 6 + d];
+                    bool leaves = (outlets[n] & 1 << d) != 0;
+                    Assert.True(leaves != ((outlets[to] & 1 << (d + 3) % 6) != 0), $"level {level} hex {n} side {d}");
+                    if (leaves) Assert.True(map.Surfaces[level][to] <= map.Surfaces[level][n], $"level {level}: uphill from {n} to {to}");
+                    if (leaves && map.Waters[level][n] == WaterKind.Ocean) Assert.Equal(WaterKind.Ocean, map.Waters[level][to]);
+                }
+            }
         }
+        // The way out of a level 3 hex is the way its river goes.
+        for (int c = 0; c < down.Length; c++)
+            Assert.Equal(down[c] < 0 ? 0 : 1 << Enumerable.Range(0, 6).First(d => map.Neighbours[sim][c * 6 + d] == down[c]), (int)map.Outlets[sim][c]);
     }
 
     [Theory]

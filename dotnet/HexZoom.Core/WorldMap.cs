@@ -87,6 +87,11 @@ namespace HexZoom
         public byte[][] Rivers { get; } = new byte[Deepest + 1][];
         /// <summary>How much water that river carries, for drawing it as wide as it should be: see FlowCode. 0 if there's none.</summary>
         public byte[][] Flows { get; } = new byte[Deepest + 1][];
+        /// <summary>
+        /// Bits 0-5: which of its river's sides the water leaves through. It comes in over the others. Heights can't tell that on flat ground.
+        /// On levels 3 and 4 there's at most one. Above those, separate rivers can leave through different sides.
+        /// </summary>
+        public byte[][] Outlets { get; } = new byte[Deepest + 1][];
         public Resource[][] Resources { get; } = new Resource[Deepest + 1][];
         /// <summary>
         /// What the waves do, for the sea and, on levels 3 and 4, the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
@@ -232,6 +237,7 @@ namespace HexZoom
                 Rains[level] = new int[size];
                 Rivers[level] = new byte[size];
                 Flows[level] = new byte[size];
+                Outlets[level] = new byte[size];
                 Resources[level] = new Resource[size];
                 Shores[level] = new byte[size];
             }
@@ -261,6 +267,9 @@ namespace HexZoom
 
         /// <summary>How much water a hex's river carries: see Flows.</summary>
         public int FlowAt(int level, long number) => Flows[Math.Min(level, Deepest)][Deep(level, number)];
+
+        /// <summary>Which sides a hex's river leaves through: see Outlets.</summary>
+        public int OutletsAt(int level, long number) => Outlets[Math.Min(level, Deepest)][Deep(level, number)];
 
         public Ground GroundAt(int level, long number)
         {
@@ -1463,6 +1472,7 @@ namespace HexZoom
             byte code = FlowCode(flow);
             flows[from] = Math.Max(flows[from], code);
             flows[to] = Math.Max(flows[to], code);
+            Outlets[level][from] |= (byte)(1 << d);
             rivers[from] = (byte)(Math.Max(rivers[from] >> 6, size) << 6 | (rivers[from] & 63) | 1 << d);
             rivers[to] = (byte)(Math.Max(rivers[to] >> 6, size) << 6 | (rivers[to] & 63) | 1 << (d + 3) % 6);
         }
@@ -1821,17 +1831,54 @@ namespace HexZoom
                     Shores[level][x] = (byte)((buried >= few ? 2 : sandy >= few ? 1 : 0) | Math.Min(waves / ocean / 250, 3) << 2);
             }
             int[] nb = Neighbours[level];
+            var leaving = new long[size * 6]; // the most water any river takes out through each side
             for (int a = 0; a < _n; a++)
             {
                 int b = _down[a];
                 if (b < 0 || RiverSize(_flow[a]) < least) continue;
                 int from = a / span, to = b / span;
-                if (from == to) continue;
+                if (from == to || Waters[level][from] == WaterKind.Ocean) continue; // a river can't come out of the sea
                 for (int d = 0; d < 6; d++)
                     if (nb[from * 6 + d] == to)
                     {
                         Link(level, from, d, to, _flow[a]);
+                        leaving[from * 6 + d] = Math.Max(leaving[from * 6 + d], _flow[a]);
                         break;
+                    }
+            }
+            SettleRivers(level, leaving);
+        }
+
+        /// <summary>
+        /// Makes the rivers on levels 1 and 2 run one way through each side, and never uphill. Where two cross the same side in opposite
+        /// directions, the bigger one counts. A hex's height there is an average, often higher than the valley the river takes through it, so
+        /// it's lowered to the river coming in.
+        /// </summary>
+        private void SettleRivers(int level, long[] leaving)
+        {
+            int[] nb = Neighbours[level], surface = Surfaces[level], height = Heights[level];
+            byte[] outlets = Outlets[level];
+            for (int x = 0; x < outlets.Length; x++)
+                for (int d = 0; d < 6; d++)
+                {
+                    if ((outlets[x] & 1 << d) == 0) continue;
+                    int to = nb[x * 6 + d], back = (d + 3) % 6;
+                    if ((outlets[to] & 1 << back) == 0) continue;
+                    if (leaving[x * 6 + d] >= leaving[to * 6 + back]) outlets[to] &= (byte)~(1 << back);
+                    else outlets[x] &= (byte)~(1 << d);
+                }
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                for (int x = 0; x < outlets.Length; x++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        if ((outlets[x] & 1 << d) == 0) continue;
+                        int to = nb[x * 6 + d];
+                        if (surface[to] <= surface[x]) continue;
+                        surface[to] = surface[x];
+                        height[to] = Math.Min(height[to], Waters[level][to] == WaterKind.Lake ? surface[x] - 1 : surface[x]);
+                        changed = true;
                     }
             }
         }

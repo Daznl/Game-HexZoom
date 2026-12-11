@@ -28,7 +28,8 @@ uniform int radius = 5;         // rings of level 1 hexes round hex 0
 uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
 // Every hex, by number: hex n is at (n % 2048, n / 2048). landN is its land. In extraN, red is its river (bits 0-5 the
 // sides it runs through, bits 6-7 how big) and green its resource (bits 0-3), how much sand is on the shore (4-5) and how big the
-// waves are (6-7), from 0 to 3, and blue how much water its river carries (see river_wide). In heightN, red and green are the low and high
+// waves are (6-7), from 0 to 3, blue how much water its river carries (see river_wide) and alpha which of the river's sides the water
+// leaves through (bits 0-5). In heightN, red and green are the low and high
 // bytes of the height of its surface in metres, and alpha is above 0 if that is below the sea.
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
@@ -138,15 +139,15 @@ int land_of(int number, int on) {
 	return int(value * 255.0 + 0.5);
 }
 
-// Its river, its resource and shore, and how much water the river carries.
-ivec3 extra_of(int number, int on) {
+// Its river, its resource and shore, how much water the river carries and which sides it leaves through.
+ivec4 extra_of(int number, int on) {
 	ivec2 t = ivec2(number % WIDE, number / WIDE);
-	vec3 v;
-	if (on == 1) v = texelFetch(extra1, t, 0).rgb;
-	else if (on == 2) v = texelFetch(extra2, t, 0).rgb;
-	else if (on == 3) v = texelFetch(extra3, t, 0).rgb;
-	else v = texelFetch(extra4, t, 0).rgb;
-	return ivec3(v * 255.0 + 0.5);
+	vec4 v;
+	if (on == 1) v = texelFetch(extra1, t, 0);
+	else if (on == 2) v = texelFetch(extra2, t, 0);
+	else if (on == 3) v = texelFetch(extra3, t, 0);
+	else v = texelFetch(extra4, t, 0);
+	return ivec4(v * 255.0 + 0.5);
 }
 
 float metres(vec4 v) { return floor(v.r * 255.0 + 0.5) + floor(v.g * 255.0 + 0.5) * 256.0 - (v.a > 0.5 ? 65536.0 : 0.0); }
@@ -400,9 +401,10 @@ struct River {
 	float splash;  // how near the foot of a waterfall: 1 there, 0 away from it
 };
 
-// The river in a hex. It comes in over each side that's higher up, and every branch bends round to the lowest side, so they join
-// like real ones. It crosses sides straight on, so it runs smoothly from hex to hex. With only one side it's a spring or an end.
-River river_at(ivec2 h, vec2 off, int number, int river, int code, bool sea, float high, float hex_px, int on, float hex_wide) {
+// The river in a hex. It leaves through the sides in outlets and comes in over the rest, and every branch bends round to the way out, so
+// they join like real ones. It crosses sides straight on, so it runs smoothly from hex to hex. With no way in it's a spring, and with no
+// way out it ends in the middle. Heights can't say which way it runs: on flat ground they're all the same.
+River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, bool sea, float high, float hex_px, int on, float hex_wide) {
 	River found;
 	found.past = 9.0;
 	found.splash = 0.0;
@@ -411,35 +413,38 @@ River river_at(ivec2 h, vec2 off, int number, int river, int code, bool sea, flo
 	float wides[6];
 	float falls[6];
 	int down = -1;
-	float lowest_side = 1e9;
-	int count = 0;
+	bool fed = false; // whether it comes in anywhere
 	for (int s = 0; s < 6; s++) {
 		if ((river & (1 << s)) == 0) continue;
-		count++;
 		others[s] = number_of(h + PETALS[s + 1], on);
 		float there = height_of(others[s], on);
 		// A branch is as wide as the smaller of the two hexes says, so a stream stays thin until it joins.
 		wides[s] = river_wide(min(code, extra_of(others[s], on).z), on);
 		falls[s] = (there - high) * lift / hex_wide;
-		if (there < lowest_side) { lowest_side = there; down = s; }
+		if ((outlets & (1 << s)) == 0) fed = true;
+		else if (down < 0 || wides[s] > wides[down]) down = s; // above level 3 separate rivers can leave different ways: they join the biggest
 	}
-	bool ends = count == 1 && lowest_side > high; // it only comes in
 	// Wandering a little inside the hex, but not at its sides, where it has to meet the next one's. Any sharper and it folds over itself.
 	float in_by = 0.5 - dot(off, side_way(side_of(off)));
 	float salt = 40.0 * chance(number, 2);
 	vec2 at = off + (vec2(noise(off * 3.0 + salt), noise(off * 3.0 + salt + 9.0)) - 0.5) * 0.14 * smoothstep(0.0, 0.22, in_by);
 	for (int s = 0; s < 6; s++) {
-		if ((river & (1 << s)) == 0 || (s == down && count > 1)) continue;
+		if ((river & (1 << s)) == 0 || (s == down && fed)) continue;
 		vec2 a = crossing(number, others[s], s, wides[s]);
-		vec2 b = crossing(number, others[down], down, wides[down]);
 		vec2 a2 = a - side_way(s) * (0.17 + 0.2 * chance(number, 3 + s));
-		vec2 b2 = b - side_way(down) * (0.17 + 0.2 * chance(number, 9));
 		float wide_a = wides[s];
-		float wide_b = wides[down];
-		if (count == 1) {
-			vec2 middle = 0.16 * (vec2(chance(number, 10), chance(number, 11)) - 0.5);
-			if (ends) { b = middle; b2 = middle + side_way(s) * 0.12; wide_b = sea ? wide_a * 1.6 : 0.0; }
-			else { a = middle; a2 = middle + side_way(s) * 0.12; wide_a = sea ? wide_b * 1.6 : 0.0; }
+		vec2 b = 0.16 * (vec2(chance(number, 10), chance(number, 11)) - 0.5); // the middle
+		vec2 b2 = b + side_way(s) * 0.12;
+		float wide_b = sea ? wide_a * 1.6 : 0.0;
+		bool leaves = (outlets & (1 << s)) != 0;
+		if (leaves) { // from a spring in the middle to the side
+			vec2 p = a; a = b; b = p;
+			p = a2; a2 = b2; b2 = p;
+			float w = wide_a; wide_a = wide_b; wide_b = w;
+		} else if (down >= 0) {
+			b = crossing(number, others[down], down, wides[down]);
+			b2 = b - side_way(down) * (0.17 + 0.2 * chance(number, 9));
+			wide_b = wides[down];
 		}
 		vec2 from = a;
 		for (int i = 1; i <= 9; i++) {
@@ -460,7 +465,7 @@ River river_at(ivec2 h, vec2 off, int number, int river, int code, bool sea, flo
 			}
 			from = to;
 		}
-		if (falls[s] > 0.1) {
+		if (!leaves && falls[s] > 0.1) {
 			// The more water and the further it falls, the more spray, and the bigger the pool it has dug at the foot.
 			float from_foot = length(off - a);
 			float spray = 0.04 + wide_a * (1.8 + 1.6 * min(falls[s], 1.0)) + 0.05 * min(falls[s], 1.0);
@@ -473,10 +478,10 @@ River river_at(ivec2 h, vec2 off, int number, int river, int code, bool sea, flo
 }
 
 // A river, its banks, and the foam where one lands.
-vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int code, int land, float high, float covered, float hex_px, int on, float hex_wide, float seconds) {
+vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outlets, int code, int land, float high, float covered, float hex_px, int on, float hex_wide, float seconds) {
 	bool sea = land <= 2;
 	off = on_pixels(off, hex_px);
-	River here = river_at(h, off, number, river, code, sea, high, hex_px, on, hex_wide);
+	River here = river_at(h, off, number, river, outlets, code, sea, high, hex_px, on, hex_wide);
 	float seen = river < 64 ? smoothstep(7.0, 18.0, hex_px) : smoothstep(2.0, 6.0, hex_px);
 	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
 	float near = smoothstep(16.0, 40.0, hex_px);
@@ -519,7 +524,7 @@ vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int code,
 // The top of a column. sun is the way to the sun across this level's grid, and shade how much of its light gets here.
 vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, float shade, float slant, float seconds) {
 	int land = min(land_of(number, on), LANDS - 1);
-	ivec3 extra = extra_of(number, on);
+	ivec4 extra = extra_of(number, on);
 	int river = extra.x;
 	int resource = min(extra.y & 15, 10);
 
@@ -617,7 +622,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	if (land > 2) colour *= 0.9 + 0.03 * clamp(high / 1000.0, 0.0, 5.0); // high ground a little brighter
 
 	// In the sea a river only shows where it crosses the beach, or falls in over a cliff.
-	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.z, land, high, covered, hex_px, on, hex_wide, seconds);
+	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds);
 
 	// A resource is a small icon off the middle of the hex, so there's room for something else there.
 	if (resource > 0 && on >= 3) { // above level 3 it's only the best one inside, which would be everywhere
@@ -687,10 +692,10 @@ vec3 draw_wall(ivec2 h, vec2 off, int number, float metres, float hex_px, int on
 	float seen = smoothstep(3.0, 10.0, hex_px);
 	colour *= 1.0 - 0.35 * seen * (1.0 - smoothstep(0.0, 0.25, foot)); // darker at the foot
 
-	// A river that crosses this side falls down it.
-	ivec3 extra = extra_of(number, on);
+	// A river that leaves through this side falls down it. (Where one comes in from lower ground, the hex has been painted over it.)
+	ivec4 extra = extra_of(number, on);
 	int river = extra.x;
-	if ((river & (1 << side)) != 0 && land > 2) {
+	if ((extra.w & (1 << side)) != 0 && land > 2) {
 		float shared = river_wide(min(extra.z, extra_of(other, on).z), on);
 		vec2 middle = crossing(number, other, side, shared);
 		float aside = grain.x - dot(middle, vec2(-side_way(side).y, side_way(side).x));

@@ -12,6 +12,20 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
+## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
+
+The owner: "make sure that the rivers all run in the correct direction". The generator's rivers were right; the drawing wasn't. The shader
+took the lowest neighbour as the way out, so on flat ground (all the same height) it picked the first one: about 10 % of river hexes on
+levels 3-4 and up to a quarter on level 2 had their branches and ripples bent the wrong way.
+
+- The generator now says which sides the water leaves through: `Outlets` / `outlets`, sent in `extraN`'s alpha. `river_at` and `draw_wall`
+  use that, never heights.
+- Levels 1-2 (`SettleRivers`, and the end of `_sum_up`): one way through each side (the bigger river wins), none out of the sea, and a hex the
+  river would have to climb into is lowered to it (typically 10-20 m; hundreds in a few that rivers cut through). Levels 3-4 are unchanged.
+- The river test checks every side on every level, `parity.py` compares the outlets, and `look` says where a river comes in and flows out.
+- Not handled: high land painted over a river. The river is drawn across its top, without falls where it comes in from below.
+- Picture, before and after: `..\HexZoomWorld\preview-river-directions.png` (456-60 on level 3, 456-600 on level 4, 885-0 on level 2).
+
 ## Before anything else: poles were tried and dropped (2026-12-09)
 
 After the islands stage, a "sun" stage gave the planet a north and a south pole with climate belts. The owner had it
@@ -337,7 +351,7 @@ Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by th
 - **Drawing a hit:** `draw_top` (art, `draw_shore`'s sand and surf, borders, river, resource, hover) or `draw_wall` (layers of rock at the same heights all
   over the planet, the land's colour hanging over the edge, a waterfall where a river crosses that side).
 - **Textures per level** (hex n at `(n % 2048, n / 2048)`): `landN` (R8, the land, re-sent after every edit),
-  `extraN` (RGB8: river byte, resource and shore bits, flow; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
+  `extraN` (RGBA8: river byte, resource and shore bits, flow, which sides it leaves by; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
   bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
   with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,

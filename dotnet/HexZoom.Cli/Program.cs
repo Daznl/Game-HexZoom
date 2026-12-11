@@ -21,7 +21,7 @@ public static class Program
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
           map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
-          list  [--level 1]                     every hex: how far east and north, land, height, river sides, flow, shore, resource
+          list  [--level 1]                     every hex: how far east and north, land, height, river sides, flow, sides it leaves by, shore, resource
           compare                               count the land and climate beside the real Earth's figures
           find  <land|biome|resource|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
@@ -180,7 +180,7 @@ public static class Program
         if (terrain.HighLow != null) text.Append($", {terrain.HighLow} ground");
         text.AppendLine(")");
         Ground ground = world.GroundAt(at);
-        text.AppendLine(Describe(ground, at.Level, cell, planet));
+        text.AppendLine(Describe(ground, world.Map.OutletsAt(at.Level, planet.NumberOf(cell)), at.Level, cell, planet));
         if (world.EditAt(at) is { } edit) text.AppendLine($"Edit: {Describe(edit)}");
 
         for (HexAddress? up = at.Parent; up != null; up = up.Parent)
@@ -280,7 +280,7 @@ public static class Program
             Complex spot = world.Planet.Position(cell);
             Ground ground = world.GroundAt(level, world.Planet.NumberOf(cell), lands[world.Planet.NumberOf(cell)]);
             int river = ground.RiverSides == 0 ? 0 : ground.RiverSides | ground.RiverSize << 6;
-            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{(river == 0 ? 0 : world.Map.FlowAt(level, world.Planet.NumberOf(cell)))}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{(river == 0 ? 0 : world.Map.FlowAt(level, world.Planet.NumberOf(cell)))}\t{world.Map.OutletsAt(level, world.Planet.NumberOf(cell))}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
         }
         return text.ToString();
     }
@@ -415,7 +415,7 @@ public static class Program
         : Word<T>(text, out var value) ? value
         : throw new UsageException($"'{text}' isn't one of: {string.Join(", ", Enum.GetNames<T>())}");
 
-    private static string Describe(Ground ground, int level, PlanetCell cell, Planet planet)
+    private static string Describe(Ground ground, int outlets, int level, PlanetCell cell, Planet planet)
     {
         var text = new StringBuilder();
         text.Append(ground.Water switch
@@ -429,9 +429,10 @@ public static class Program
         if (ground.RiverSides != 0)
         {
             string[] sizes = ["A stream", "A river", "A big river", "A great river"];
-            var sides = Enumerable.Range(0, 6).Where(d => (ground.RiverSides & 1 << d) != 0)
-                .Select(d => Compass(planet, cell, new PlanetCell(level, cell.Hex.Neighbor((HexDirection)d))));
-            text.Append($" {sizes[ground.RiverSize]} runs through it, out of its {string.Join(" and ", sides)} side{(ground.RiverSides is 1 or 2 or 4 or 8 or 16 or 32 ? "" : "s")}.");
+            string Sides(int sides) => string.Join(" and ", Enumerable.Range(0, 6).Where(d => (sides & 1 << d) != 0)
+                .Select(d => Compass(planet, cell, new PlanetCell(level, cell.Hex.Neighbor((HexDirection)d)))));
+            int inlets = ground.RiverSides & ~outlets;
+            text.Append($" {sizes[ground.RiverSize]} {(inlets == 0 ? "starts here" : $"comes in from the {Sides(inlets)}")} and {(outlets == 0 ? "ends here" : $"flows out to the {Sides(outlets)}")}.");
         }
         if (ground.Shore != 0)
         {

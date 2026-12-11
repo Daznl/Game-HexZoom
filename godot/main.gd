@@ -116,14 +116,16 @@ func _upload() -> void:
 		var sides: PackedByteArray = world.map.rivers[i + 1]
 		var found: PackedByteArray = world.map.resources[i + 1]
 		var flows: PackedByteArray = world.map.flows[i + 1]
+		var outlets: PackedByteArray = world.map.outlets[i + 1]
 		var shores: PackedByteArray = world.map.shores[i + 1]
 		var extra := PackedByteArray()
-		extra.resize(rows * WIDE * 3)
+		extra.resize(rows * WIDE * 4)
 		for n in size:
-			extra[n * 3] = sides[n]
-			extra[n * 3 + 1] = found[n] | (shores[n] & 15) << 4
-			extra[n * 3 + 2] = flows[n]
-		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGB8, extra))
+			extra[n * 4] = sides[n]
+			extra[n * 4 + 1] = found[n] | (shores[n] & 15) << 4
+			extra[n * 4 + 2] = flows[n]
+			extra[n * 4 + 3] = outlets[n]
+		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, extra))
 	var roofs := world.roofs.duplicate()
 	roofs.resize(maxi(1, ceili(float(roofs.size()) / WIDE)) * WIDE)
 	_send("roofs", 3 * planet.levels, Image.create_from_data(WIDE, roofs.size() / WIDE, false, Image.FORMAT_RGBA8, roofs.to_byte_array()))

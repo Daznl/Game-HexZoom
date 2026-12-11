@@ -15,11 +15,6 @@ public static class Roads
     // Cost of a tile already on a road, and the extra for bridging a river.
     public const float RoadCost = 0.4f, RiverCost = 3f;
 
-    private static readonly (Direction dir, int dx, int dy)[] Steps =
-    {
-        (Direction.right, 1, 0), (Direction.left, -1, 0), (Direction.up, 0, 1), (Direction.down, 0, -1),
-    };
-
     // Joins settlements that aren't on the road yet; true when a road was laid.
     public static bool Month(RaceManager race)
     {
@@ -27,6 +22,7 @@ public static class Roads
         var links = race.gameManager?.roadLinks;
         if (map == null || links == null || race.technology?.Knows(Tech) != true) return false;
 
+        IGrid grid = race.Grid;
         var towns = race.buildingManager.AllTowns;
         towns[0].OnRoad = true;
         bool laid = false;
@@ -35,7 +31,7 @@ public static class Roads
             town.OnRoad = true;
             // The nearest that can be reached over land, of the closest few.
             var nearest = towns.Where(t => t != town && t.OnRoad)
-                .OrderBy(t => Math.Abs(t.Location.x - town.Location.x) + Math.Abs(t.Location.y - town.Location.y))
+                .OrderBy(t => grid.Steps(t.Location.x, t.Location.y, town.Location.x, town.Location.y))
                 .Take(3);
             foreach (Town other in nearest)
             {
@@ -48,16 +44,17 @@ public static class Roads
     }
 
     // Lays the easiest road between two tiles; false when there's no way over land.
-    public static bool Lay(Block[,] map, byte[,] links, (int x, int y) from, (int x, int y) to)
+    public static bool Lay(TileLayer<Block> map, TileLayer<byte> links, (int x, int y) from, (int x, int y) to)
     {
-        List<(int x, int y)> path = FindPath(map, links, from, to);
+        IGrid grid = map.Grid;
+        List<(int x, int y)> path = FindPath(grid, map, links, from, to);
         if (path == null) return false;
         for (int i = 1; i < path.Count; i++)
         {
             var (a, b) = (path[i - 1], path[i]);
-            var step = Steps.First(s => a.x + s.dx == b.x && a.y + s.dy == b.y);
-            links[a.x, a.y] |= GameManager.RoadBit(step.dir);
-            links[b.x, b.y] |= GameManager.RoadBit(Opposite(step.dir));
+            int side = grid.SideTo(a.x, a.y, b.x, b.y);
+            links[a.x, a.y] |= GameManager.RoadBit(side);
+            links[b.x, b.y] |= GameManager.RoadBit(grid.Opposite(side));
         }
         return true;
     }
@@ -70,15 +67,14 @@ public static class Roads
         return ExpeditionManager.TerrainSlowness(block) + (block.isRiver ? RiverCost : 0f);
     }
 
-    // A* over the four neighbours of each tile.
-    private static List<(int x, int y)> FindPath(Block[,] map, byte[,] links, (int x, int y) from, (int x, int y) to)
+    // A* over each tile's neighbours.
+    private static List<(int x, int y)> FindPath(IGrid grid, TileLayer<Block> map, TileLayer<byte> links, (int x, int y) from, (int x, int y) to)
     {
-        int w = map.GetLength(0), h = map.GetLength(1);
         var best = new Dictionary<(int, int), float> { [from] = 0f };
         var cameFrom = new Dictionary<(int, int), (int x, int y)>();
         var open = new PriorityQueue<(int x, int y), float>();
         open.Enqueue(from, 0f);
-        float Guess((int x, int y) p) => RoadCost * (Math.Abs(p.x - to.x) + Math.Abs(p.y - to.y));
+        float Guess((int x, int y) p) => RoadCost * grid.Steps(p.x, p.y, to.x, to.y);
 
         while (open.TryDequeue(out var here, out float priority))
         {
@@ -91,10 +87,8 @@ public static class Roads
             }
             float spent = best[here];
             if (priority > spent + Guess(here) + 1e-4f) continue;
-            foreach (var (_, dx, dy) in Steps)
+            foreach (var next in grid.Neighbours(here.x, here.y))
             {
-                var next = (x: here.x + dx, y: here.y + dy);
-                if (next.x < 0 || next.y < 0 || next.x >= w || next.y >= h) continue;
                 // The settlements themselves can always be reached.
                 float? cost = next == to ? 1f : Cost(map[next.x, next.y], links[next.x, next.y] != 0);
                 if (cost == null) continue;
@@ -107,12 +101,4 @@ public static class Roads
         }
         return null;
     }
-
-    private static Direction Opposite(Direction d) => d switch
-    {
-        Direction.right => Direction.left,
-        Direction.left => Direction.right,
-        Direction.up => Direction.down,
-        _ => Direction.up,
-    };
 }

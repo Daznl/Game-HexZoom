@@ -44,7 +44,7 @@ public class RaceBuildingFunctions
         RaceBuildingElement newBuildingElement = new RaceBuildingElement(location, buildingSprite, raceID, type);
         BuildingElements.Add(newBuildingElement); // Add to the local list
 
-        if (location.x >= 0 && location.x < gameManager.mapBuildings.GetLength(0) && location.y >= 0 && location.y < gameManager.mapBuildings.GetLength(1))
+        if (gameManager.Grid.Contains(location.x, location.y))
         {
             // Update the GameManager's mapBuildings array with the new building info
             gameManager.mapBuildings[location.x, location.y] = new GameManager.BuildingInfo(location, buildingSprite, raceID, type) { Name = name };

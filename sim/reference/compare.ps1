@@ -4,7 +4,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File sim\reference\compare.ps1            # all of them
 #   powershell -ExecutionPolicy Bypass -File sim\reference\compare.ps1 -Only everly-seed1
-#   ... -Keep   keeps the new runs (their folder is printed), -NoBuild skips the build
+#   ... -Keep   keeps the new runs (their folder is printed), -NoBuild skips the build,
+#   -OneAtATime runs them one after another, for timings
 #
 # Each history is a folder here holding timeline.txt, timeline.csv and timeline-events.csv.
 # A folder with a world.txt runs on that world (a path; %APPDATA% and the like are expanded) and
@@ -13,7 +14,8 @@
 param(
     [string[]]$Only,
     [switch]$Keep,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$OneAtATime   # run them one after another (steadier timings) instead of side by side
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -53,7 +55,10 @@ foreach ($h in $histories) {
     $p = Start-Process dotnet -ArgumentList @('test', "`"$tests`"", '-c', 'Release', '--no-build', '--nologo',
         '--filter', 'FullyQualifiedName~ReferenceHistory') -NoNewWindow -PassThru `
         -RedirectStandardOutput (Join-Path $out "$($h.Name).log") -RedirectStandardError (Join-Path $out "$($h.Name).err")
-    $runs += [pscustomobject]@{ Name = $h.Name; Ref = $h.FullName; Dir = $dir; Process = $p; Start = Get-Date }
+    $null = $p.Handle # Windows PowerShell forgets a process's times unless its handle is taken now
+    $run = [pscustomobject]@{ Name = $h.Name; Ref = $h.FullName; Dir = $dir; Process = $p; Start = Get-Date; Seconds = 0 }
+    $runs += $run
+    if ($OneAtATime) { $p.WaitForExit(); $run.Seconds = ((Get-Date) - $run.Start).TotalSeconds }
     Write-Host "Started $($h.Name) (seed $seed$(if ($world) { ", $(Split-Path $world -Leaf)" }))"
 }
 Remove-Item Env:HISTORY_OUT, Env:HISTORY_SEED, Env:HISTORY_YEARS, Env:HISTORY_WORLD -ErrorAction SilentlyContinue
@@ -61,7 +66,7 @@ Remove-Item Env:HISTORY_OUT, Env:HISTORY_SEED, Env:HISTORY_YEARS, Env:HISTORY_WO
 $failed = 0
 foreach ($r in $runs) {
     $r.Process.WaitForExit()
-    $secs = [int]((Get-Date) - $r.Start).TotalSeconds
+    $secs = if ($r.Seconds) { [int]$r.Seconds } else { [int]($r.Process.ExitTime - $r.Process.StartTime).TotalSeconds }
     foreach ($f in $files) {
         $a = Join-Path $r.Ref $f
         $b = Join-Path $r.Dir $f
@@ -77,7 +82,7 @@ foreach ($r in $runs) {
             if ($n -lt $rb.Count) { Write-Host "  now:       $($rb[$n])" }
         }
     }
-    Write-Host "  ($($r.Name) took $secs s)"
+    Write-Host "  ($($r.Name) ran $secs s)"
 }
 foreach ($s in $skipped) { Write-Host "SKIPPED $s" }
 

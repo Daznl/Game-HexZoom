@@ -30,7 +30,7 @@ public class WorldImportTests
     {
         var gameManager = TestWorld.LoadedGameManager();
         World world = gameManager.LoadedWorld;
-        Block[,] blocks = gameManager.gameMapBlocks;
+        var blocks = gameManager.gameMapBlocks;
 
         Assert.Equal(100 * 100, gameManager.globalMap.Count);
 

@@ -30,13 +30,26 @@ public class GameManager
 
     // The loaded world
     public MapData.World LoadedWorld { get; private set; }
-    public Block[,] gameMapBlocks;
+    // The shape of the map (sim/Core/Grid): every question of where tiles are and how they join.
+    // Null until LoadMap.
+    public IGrid Grid { get; private set; }
+    public TileLayer<Block> gameMapBlocks;
 
-    public BuildingInfo[,] mapBuildings;
-    // The roads leaving each tile, one bit per MapData.Direction (see RoadBit); 0 is no road.
-    public byte[,] roadLinks;
+    public TileLayer<BuildingInfo> mapBuildings;
+    // The roads leaving each tile, one bit per side (see RoadBit); 0 is no road.
+    public TileLayer<byte> roadLinks;
 
     public static byte RoadBit(MapData.Direction direction) => (byte)(1 << (int)direction);
+    // The bit for a grid side: side s is Direction s + 1, so the bits are as they were on the square map.
+    public static byte RoadBit(int side) => (byte)(1 << (side + 1));
+
+    // The block at (x, y); null where there is no such place or no map.
+    public Block BlockAt(int x, int y)
+    {
+        Block block = null;
+        globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
+        return block;
+    }
 
     // Raised after LoadMap has built gameMapBlocks/globalMap (Unity: RenderMap + GenerateFullMapImage + GenerateMiniMap).
     public event Action MapLoaded;
@@ -81,8 +94,8 @@ public class GameManager
 
     public void InitialiseBuildingArray()
     {
-        mapBuildings = new BuildingInfo[mapSize, mapSize];
-        roadLinks = new byte[mapSize, mapSize];
+        mapBuildings = new TileLayer<BuildingInfo>(Grid);
+        roadLinks = new TileLayer<byte>(Grid);
     }
 
     // Raised when the land itself changes (a forest cleared): the map redraws its resources.
@@ -99,7 +112,11 @@ public class GameManager
         // Setup the game with the loaded world
 
         Debug.Log("Setting up game/CreateBlockArray");
-        gameMapBlocks = blockArrayCreator.CreateBlockArray(LoadedWorld);
+        // The world file is a square map (godot-2d-map): the square grid it describes.
+        Block[,] blocks = blockArrayCreator.CreateBlockArray(LoadedWorld);
+        Grid = new SquareGrid(blocks.GetLength(0), blocks.GetLength(1));
+        gameMapBlocks = new TileLayer<Block>(Grid);
+        foreach (Block block in blocks) gameMapBlocks[block.Coordinate.x, block.Coordinate.y] = block;
 
         InitialiseGlobalMap();
 
@@ -146,17 +163,14 @@ public class GameManager
     public void InitialiseGlobalMap()
     {
         Debug.Log("Initialise GlobalMap");
-        int totalBlocks = gameMapBlocks.GetLength(0) * gameMapBlocks.GetLength(1);
-        globalMap = new Dictionary<GenericCoordinate, Block>(totalBlocks);
+        globalMap = new Dictionary<GenericCoordinate, Block>(gameMapBlocks.Count);
         Land = new LandStocks();
         Ledger = new WorldLedger();
-        for (int x = 0; x < gameMapBlocks.GetLength(0); x++)
+        // In tile number order (column by column on the square map, as before).
+        for (int i = 0; i < gameMapBlocks.Count; i++)
         {
-            for (int y = 0; y < gameMapBlocks.GetLength(1); y++)
-            {
-                var block = gameMapBlocks[x, y];
-                globalMap.Add(block.Coordinate, block);
-            }
+            var block = gameMapBlocks[i];
+            globalMap.Add(block.Coordinate, block);
         }
     }
 

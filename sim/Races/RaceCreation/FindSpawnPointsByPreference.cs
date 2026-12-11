@@ -85,7 +85,7 @@ public class FindSpawnPointsByPreference
     {
         int score = 0;
         score += S.CalculateWaterFeatureScore(block, waterScores);
-        score += S.ScoreForLandType(gameManager.LoadedWorld.worldBlockTypesArray[block.x, block.y], landScores);
+        score += S.ScoreForLandType(gameManager.gameMapBlocks[block.x, block.y].blockType, landScores);
         return score;
     }
 
@@ -96,8 +96,8 @@ public class FindSpawnPointsByPreference
 
     public List<CoordinateWithAmount> FindSpawnPoints(HashSet<GenericCoordinate> territory, LandTypeScores landScores, ResourceScores resourceScores, WaterFeatureScores waterScores)
     {
-        var blockTypes = gameManager.LoadedWorld.worldBlockTypesArray;
-        List<CoordinateWithAmount> spawnPoints = territory.Where(block => IsLand(blockTypes[block.x, block.y])).Select(block =>
+        var blocks = gameManager.gameMapBlocks;
+        List<CoordinateWithAmount> spawnPoints = territory.Where(block => IsLand(blocks[block.x, block.y].blockType)).Select(block =>
             new CoordinateWithAmount(block.x, block.y, CalculateInitialScore(block, landScores, waterScores))
         ).ToList();
 

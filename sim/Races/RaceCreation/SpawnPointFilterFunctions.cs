@@ -26,22 +26,9 @@ public class SpawnPointFilterFunctions
     {
         int checkRange = 3; // Define the range to check around the block
 
-        for (int dx = -checkRange; dx <= checkRange; dx++)
+        foreach (var (x, y) in gameManager.Grid.WithinBox(block.x, block.y, checkRange))
         {
-            for (int dy = -checkRange; dy <= checkRange; dy++)
-            {
-                int checkX = block.x + dx;
-                int checkY = block.y + dy;
-
-                if (checkX >= 0 && checkX < gameManager.gameMapBlocks.GetLength(0) && checkY >= 0 && checkY < gameManager.gameMapBlocks.GetLength(1))
-                {
-                    if (gameManager.gameMapBlocks[checkX, checkY].isRiver)
-                    {
-                        // River found near block
-                        return true;
-                    }
-                }
-            }
+            if (gameManager.gameMapBlocks[x, y].isRiver) return true; // River found near block
         }
 
         return false;
@@ -49,20 +36,9 @@ public class SpawnPointFilterFunctions
 
     public bool IsLakeAdjacent(GenericCoordinate block)
     {
-        // Directions to check for adjacent lake blocks
-        int[] dx = { -1, 0, 1, 0 };
-        int[] dy = { 0, -1, 0, 1 };
-
-        for (int i = 0; i < 4; i++)
+        foreach (var (x, y) in gameManager.Grid.Neighbours(block.x, block.y))
         {
-            int adjX = block.x + dx[i];
-            int adjY = block.y + dy[i];
-
-            // Check bounds and then if the adjacent block is part of a lake
-            if (adjX >= 0 && adjX < gameManager.gameMapBlocks.GetLength(0) && adjY >= 0 && adjY < gameManager.gameMapBlocks.GetLength(1) && gameManager.gameMapBlocks[adjX, adjY].isLake)
-            {
-                return true;
-            }
+            if (gameManager.gameMapBlocks[x, y].isLake) return true;
         }
 
         return false;
@@ -97,18 +73,8 @@ public class SpawnPointFilterFunctions
         int range = 3; // Check 3 blocks in each direction
 
         List<GenericCoordinate> coordinatesToCheck = new List<GenericCoordinate>();
-        for (int dx = -range; dx <= range; dx++)
-        {
-            for (int dy = -range; dy <= range; dy++)
-            {
-                int checkX = block.x + dx;
-                int checkY = block.y + dy;
-                if (checkX >= 0 && checkX < gameManager.gameMapBlocks.GetLength(0) && checkY >= 0 && checkY < gameManager.gameMapBlocks.GetLength(1))
-                {
-                    coordinatesToCheck.Add(new GenericCoordinate(checkX, checkY));
-                }
-            }
-        }
+        foreach (var (x, y) in gameManager.Grid.WithinBox(block.x, block.y, range))
+            coordinatesToCheck.Add(new GenericCoordinate(x, y));
 
 
         // Calculations

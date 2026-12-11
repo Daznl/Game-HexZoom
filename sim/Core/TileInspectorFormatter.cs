@@ -16,21 +16,18 @@ public static class TileInspectorFormatter
             return "[color=#e06c75]No map data loaded.[/color]";
         }
 
-        int size = gameManager.mapSize;
-        if (x < 0 || y < 0 || x >= size || y >= size)
+        if (!gameManager.Grid.Contains(x, y))
         {
-            return $"[color=#e06c75]Tile ({x}, {y}) is outside the map boundaries (0..{size - 1}).[/color]";
+            return $"[color=#e06c75]Tile ({x}, {y}) is outside the map boundaries.[/color]";
         }
 
         Block block = gameManager.gameMapBlocks[x, y];
         World world = gameManager.LoadedWorld;
         var sb = new StringBuilder();
 
-        int godotCellY = size - 1 - y;
-
         // Header: Coordinates & Elevation
         sb.AppendLine($"[b][size=+3][color=#e5c07b]Tile ({x}, {y})[/color][/size][/b]");
-        sb.AppendLine($"[color=#7f848e]World Grid: [X: {x}, Y: {y}] | Render Cell: [X: {x}, Y: {godotCellY}][/color]");
+        sb.AppendLine($"[color=#7f848e]World Grid: [X: {x}, Y: {y}] | Tile #{gameManager.Grid.Index(x, y)}[/color]");
         sb.AppendLine();
 
         // 1. Terrain & Elevation
@@ -264,10 +261,7 @@ public static class TileInspectorFormatter
 
         // 5. Civilization & Settlement
         sb.AppendLine("[b][color=#61afef]═══ CIVILIZATION & STRUCTURES ═══[/color][/b]");
-        if (gameManager.mapBuildings != null &&
-            x < gameManager.mapBuildings.GetLength(0) &&
-            y < gameManager.mapBuildings.GetLength(1) &&
-            gameManager.mapBuildings[x, y] != null)
+        if (gameManager.mapBuildings?.At(x, y) != null)
         {
             var building = gameManager.mapBuildings[x, y];
             string raceName = getRaceName?.Invoke(building.OwnerID) ?? $"Race #{building.OwnerID}";

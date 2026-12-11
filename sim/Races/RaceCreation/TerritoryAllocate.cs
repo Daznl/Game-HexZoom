@@ -78,8 +78,8 @@ public class TerritoryAllocate
         // Iterate over each block in the territory
         foreach (var blockCoord in territory.blocks)
         {
-            // Retrieve the block type from the world's array using the block's coordinates
-            var blockType = gameManager.LoadedWorld.worldBlockTypesArray[blockCoord.x, blockCoord.y];
+            // The block's type, from the loaded map
+            var blockType = gameManager.gameMapBlocks[blockCoord.x, blockCoord.y].blockType;
 
             // Use CalculateScoreForBlockType to get the score for each block based on land preference
             score += CalculateScoreForBlockType(blockType, preference);

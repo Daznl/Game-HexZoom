@@ -84,6 +84,9 @@ public class RaceManager
     public GenericCoordinate spawnPoint;
 
     public GameManager gameManager;
+    // The map's shape: every distance, neighbour and reach goes through it (sim/Core/Grid). Without a
+    // map loaded (some tests) every place exists.
+    public IGrid Grid => gameManager?.Grid ?? SquareGrid.Unbounded;
     public BuildingManager buildingManager;
     public ResourceManager resourceManager;
     public JobManager jobManager;
@@ -258,8 +261,7 @@ public class RaceManager
         {
             // The tile inspector lists the settlement's buildings and why it was founded.
             var map = gameManager.mapBuildings;
-            if (town.Location.x >= 0 && town.Location.x < map.GetLength(0) && town.Location.y >= 0 && town.Location.y < map.GetLength(1)
-                && map[town.Location.x, town.Location.y] is GameManager.BuildingInfo marker && marker.Type == BuildingType.Town)
+            if (map.At(town.Location.x, town.Location.y) is GameManager.BuildingInfo marker && marker.Type == BuildingType.Town)
             {
                 marker.Buildings = TownPlanner.Describe(town);
                 marker.Founded = town.FoundingStory;

@@ -3,22 +3,24 @@ using static MapData;
 
 public class RoadTests
 {
-    private static Block[,] Land(int size)
+    private static TileLayer<Block> Land(int size)
     {
-        var map = new Block[size, size];
+        var map = new TileLayer<Block>(new SquareGrid(size, size));
         for (int x = 0; x < size; x++)
             for (int y = 0; y < size; y++)
                 map[x, y] = new Block { blockType = Blocktype.Land };
         return map;
     }
 
-    private static bool Has(byte[,] links, int x, int y, Direction d) => (links[x, y] & GameManager.RoadBit(d)) != 0;
+    private static TileLayer<byte> Links(TileLayer<Block> map) => new TileLayer<byte>(map.Grid);
+
+    private static bool Has(TileLayer<byte> links, int x, int y, Direction d) => (links[x, y] & GameManager.RoadBit(d)) != 0;
 
     [Fact]
     public void Lay_JoinsEachStepBothWays()
     {
         var map = Land(10);
-        var links = new byte[10, 10];
+        var links = Links(map);
         Assert.True(Roads.Lay(map, links, (1, 5), (6, 5)));
 
         Assert.True(Has(links, 1, 5, Direction.right));
@@ -38,7 +40,7 @@ public class RoadTests
         // A lake across the straight way, and a mountain wall beside it.
         for (int y = 2; y < 9; y++) map[5, y] = new Block { blockType = Blocktype.Water };
         for (int y = 0; y < 2; y++) map[5, y] = new Block { blockType = Blocktype.Mountain };
-        var links = new byte[10, 10];
+        var links = Links(map);
         Assert.True(Roads.Lay(map, links, (2, 5), (8, 5)));
 
         for (int y = 2; y < 9; y++) Assert.Equal(0, links[5, y]);
@@ -50,7 +52,7 @@ public class RoadTests
     {
         var map = Land(10);
         for (int y = 0; y < 10; y++) map[5, y] = new Block { blockType = Blocktype.Water };
-        var links = new byte[10, 10];
+        var links = Links(map);
         Assert.False(Roads.Lay(map, links, (2, 5), (8, 5)));
         Assert.Equal(0, links[2, 5]);
     }
@@ -59,7 +61,7 @@ public class RoadTests
     public void Lay_FollowsAnExistingRoad()
     {
         var map = Land(12);
-        var links = new byte[12, 12];
+        var links = Links(map);
         Roads.Lay(map, links, (1, 1), (10, 1));
         // A road from just above one end to just above the other runs along the first.
         Roads.Lay(map, links, (1, 3), (10, 3));

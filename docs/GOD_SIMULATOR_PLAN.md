@@ -36,8 +36,8 @@ that number becomes its target.
 
 1. **It thinks in squares.** Distances, neighbours, "everything within 3 tiles" and walking in a line are written out by hand in about
    20 files, with 4 neighbours and edges to the map. The planet has 6 neighbours and no edges. (Stages 2 and 3)
-2. **It needs the .NET version of Godot.** The game uses the standard one. The .NET one (already on this PC) was tried on a copy of
-   the game: it runs, and all of `drive.gd` passes. (Stage 1)
+2. **It needs the .NET version of Godot.** Done in stage 1: the game now runs on Godot .NET 4.6.3, with its planet from
+   `HexZoom.Core`, so the simulation's C# can run inside it.
 3. **It gets slow.** Aethelgard on this PC: a year takes 0.03 s at first, 0.8 s at year 100 and 11 s at year 150 (28,000 people, 91 settlements;
    5.5 minutes in all). The slowest single day took 0.87 s. Run in step with the drawing, as the old game does, the planet would
    freeze at every such day. (Stage 4)

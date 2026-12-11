@@ -3,7 +3,8 @@
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
-for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`) and its stage branches `god-*`.
+for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`) and its stage branches `god-*`
+(stage 1, `god-1-one-engine`, is finished but not yet merged into `god-simulator`: see `.agenthub/handoff.md`).
 Per the owner's rules, `main` only gets finished stages. God simulator work follows `docs/GOD_BUILD_RULES.md`: never pushed, never on `main`.
 **Engines:** Godot 4.6.3 .NET at `C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64` (since god simulator stage 1; the standard build
 in `C:\Tools\Godot` can't run the game any more), .NET 9 SDK. Python is `py` on this PC (`python` is the
@@ -66,7 +67,8 @@ with its planet from `HexZoom.Core`, and the GDScript copy of the generator is g
 2. **How tall the land stands.** They were asked to try `-` / `+` and say what looks right; "looks great" was the answer, so
    `LIFT` stays as it is unless they say.
 3. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
-4. **More of the 3D map** (section 6.1), and **loading time**, ~11 s at radius 30 (section 6.2, item 5).
+4. **More of the 3D map** (section 6.1). Loading time is done: about half a second at radius 30 since god simulator stage 1
+   (section 6.2, item 5).
 
 ### Map art (approved, this stage)
 

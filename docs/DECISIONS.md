@@ -258,3 +258,39 @@ varies by a few ms from run to run (mostly saving the file).
   visits them (it skipped them once a race has an exploration record). All four reference histories are unchanged.
 - `TileInspectorFormatter` says "outside the map boundaries" without the size, and shows the tile's number instead of the old
   Godot render cell (`size - 1 - y`, for a renderer that isn't here).
+
+## Stage 3, first part: the hex grid and the bridge (2026-12-12, branch `god-3-planet-world`)
+
+### 24. A bridge project holds the hex grid and the planet loader
+- **Decision:** `sim/Planet/` (`RaceProgression.Planet`, net8.0, in `dotnet/HexZoom.Net.sln`) references `RaceProgression.Core` and `HexZoom.Core`.
+  It is the only place the two meet: `HexZoom.Core` stays netstandard2.1, C# 9, package free and knows nothing of races, and the sim's
+  `Core` and `Races` know nothing of the planet. `HexGrid` (an `IGrid`) lives there, not in `sim/Core/Grid/`.
+- **Why:** rule 10 of `docs/GOD_BUILD_RULES.md`. `GridUseTests` still scans only `Core` and `Races`, so no square maths can creep in there.
+- **To change it:** none needed; the sim only ever sees `IGrid`.
+
+### 25. How the hex grid answers each question
+- **A tile** is one level 3 hex, numbered as `Planet.NumberOf` numbers it (0 to 136,758 at radius 30), and named by two numbers where the
+  game's textures keep it: `x = n % 2048`, `y = n / 2048`. `Index` is `n`. So a picture of the sim can be drawn straight from the same
+  texture layout, and nothing about a tile's name changes when the planet is drawn deeper.
+- **Sides** 0 to 5 are `HexDirection`'s (E, NE, NW, W, SW, SE); `Opposite` is `(side + 3) % 6`; neighbours come from `Planet.NeighbourTables(3)`
+  and wrap. The road bits (`1 << (side + 1)`) still fit a byte. `Touching` is the 6 sides (a hex has no corners that touch).
+- **Steps** are whole numbers: the hex length of the offset between two tiles' axial hexes, the smallest over the copies of the map that tile
+  the plane (the period times each hex within 3 of the middle, as `Planet.Wrap` slides them), with a fast path when no copy can be nearer.
+  Checked against a breadth-first search over every pair on two small planets. 2 million distances take well under a second.
+- **Reach:** `Within` goes from the middle, ring by ring, each ring from the tile k steps east, anticlockwise: 3k(k+1)+1 hexes. Past half way
+  round a planet each tile is listed once, and a `Ring` only holds tiles exactly that far by the shortest way. `WithinBox` is the same disc
+  (a box means nothing on hexes), and so is `WithinCircle`: a disc of 3 steps holds 37 hexes, and so does the square map's disc of radius 3
+  (dx² + dy² <= 12), so the 7 x 7 box (49 squares) the spawn finder scans becomes 37 hexes. Balance may change that.
+- **Going places:** `StepTowards` takes the neighbour that gets one step nearer by the shortest way, of two as good the one leaving the
+  straighter line (smaller straight-line remainder, then lowest side). `Along` and `OnBearing` slide round the joined edge through `Planet.Wrap`.
+- **Straight** is the straight-line distance in tiles (integer Eisenstein norm, then one square root), by the nearest copy.
+- **Central** averages each tile's offset from the first (so a group over the joined edge isn't pulled apart) and takes the tile nearest the
+  average, the first on a tie; all whole numbers.
+- **To change it:** `HexGrid.cs`; `HexGridTests` say what broke.
+
+### 26. The hex compass tells the truth; the square one is kept
+- **Decision:** `HexGrid.Compass` gives 8 points from the real bearing in the map's frame, north being +Y of `Planet.Position` (decision 21's
+  promise). Level 3's own grid is turned 2 x 19.1° from that frame, so side 0 (east in the level's own frame) is *south-east* on the map;
+  `OnBearing` turns a map bearing into the level's frame the same way. Checked against `Planet.Position` and `Planet.Way` independently.
+  `SquareGrid.Compass` (north at -y) and its test `Compass_points_with_north_still_at_minus_y` are untouched, so the square reference
+  histories stay identical.

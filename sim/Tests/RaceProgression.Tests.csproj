@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\RaceProgression.Core.csproj" />
     <ProjectReference Include="..\Races\RaceProgression.Races.csproj" />
+    <ProjectReference Include="..\Planet\RaceProgression.Planet.csproj" />
   </ItemGroup>
 
 </Project>

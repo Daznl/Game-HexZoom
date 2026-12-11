@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RaceProgression.Races", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RaceProgression.Tests", "..\sim\Tests\RaceProgression.Tests.csproj", "{3FC8E2E8-69F5-49E7-81E6-D73C66BBA598}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RaceProgression.Planet", "..\sim\Planet\RaceProgression.Planet.csproj", "{F711D070-0C08-4BFF-961A-DE663872718D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -99,6 +101,18 @@ Global
 		{3FC8E2E8-69F5-49E7-81E6-D73C66BBA598}.Release|x64.Build.0 = Release|Any CPU
 		{3FC8E2E8-69F5-49E7-81E6-D73C66BBA598}.Release|x86.ActiveCfg = Release|Any CPU
 		{3FC8E2E8-69F5-49E7-81E6-D73C66BBA598}.Release|x86.Build.0 = Release|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Debug|x64.Build.0 = Debug|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Debug|x86.Build.0 = Debug|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Release|x64.ActiveCfg = Release|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Release|x64.Build.0 = Release|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Release|x86.ActiveCfg = Release|Any CPU
+		{F711D070-0C08-4BFF-961A-DE663872718D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -107,5 +121,6 @@ Global
 		{0EB03F79-15ED-4A47-9AA5-A5CC01316E95} = {810A42C1-0309-B29B-2828-D52D429D8E2D}
 		{4793B9D4-564A-44B0-87CD-12F5A4BCC30D} = {810A42C1-0309-B29B-2828-D52D429D8E2D}
 		{3FC8E2E8-69F5-49E7-81E6-D73C66BBA598} = {810A42C1-0309-B29B-2828-D52D429D8E2D}
+		{F711D070-0C08-4BFF-961A-DE663872718D} = {810A42C1-0309-B29B-2828-D52D429D8E2D}
 	EndGlobalSection
 EndGlobal

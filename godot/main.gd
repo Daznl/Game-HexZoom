@@ -51,7 +51,10 @@ var _details := Label.new()
 var _name := LineEdit.new()
 var _brushes := {}
 var _lands: Array[ImageTexture] = [] # each level's land texture, then their river and resource ones, then their heights
-var _sent_map: WorldMap = null
+var _sent := -1 # the world.generation whose rivers, resources and shores the shader has
+var _map := ColorRect.new()
+var loaded := false # the planet has been made and shown. Until then nothing reacts.
+var _reloading := false # world.start_reload() is working: see _process
 
 
 func _ready() -> void:
@@ -65,13 +68,13 @@ func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var at := arguments.find("--world")
 	world.path = arguments[at + 1] if at >= 0 and at + 1 < arguments.size() else "user://world.json"
-	if FileAccess.file_exists(world.path):
-		if not world.reload(): return _fail("%s isn't a world file." % world.path)
-	elif not world.create(randi() % 1000000):
+	if not FileAccess.file_exists(world.path) and not world.create(randi() % 1000000):
 		return _fail("Couldn't save a new world to %s." % world.path)
-	_upload()
-	px = _whole_planet_px()
-	_target_px = px
+	# The planet is made on another thread: see _process.
+	_map.visible = false
+	_status.text = "Making the planet..."
+	world.start_reload()
+	_reloading = true
 
 	var timer := Timer.new()
 	timer.wait_time = 0.5
@@ -86,19 +89,41 @@ func _fail(message: String) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Shows edits made with the hexzoom command while the game is running.
+## Shows edits made with the hexzoom command while the game is running. Reading them happens on another thread, as another
+## seed or size means a whole new planet.
 func _check_for_changes() -> void:
-	if world.reload():
+	if loaded and not _reloading and world.file_changed():
+		world.start_reload()
+		_reloading = true
+
+
+## When world.start_reload() is done, shows what it found. Returns false while it's still working.
+func _finish_reload() -> bool:
+	if world.busy(): return false
+	_reloading = false
+	if not loaded:
+		if not world.changed or world.planet == null:
+			_fail("%s isn't a world file." % world.path)
+			return false
+		print("Made the planet (%s source) in %d ms" % [world.source, world.build_ms])
+		loaded = true
+		_map.visible = true
+		_upload()
+		px = _whole_planet_px()
+		_target_px = px
+	elif world.changed:
 		_undo.clear()
+		level = mini(level, world.planet.levels)
 		_upload()
 		_show_selected()
+	return true
 
 
 @warning_ignore("integer_division")
 func _upload() -> void:
 	var planet := world.planet
-	var fresh := world.map != _sent_map # the generated world is new, not just an edit
-	_sent_map = world.map
+	var fresh := world.generation != _sent # the generated world is new, not just an edit
+	_sent = world.generation
 	for i in planet.levels:
 		# Hex n is at (n % WIDE, n / WIDE). Every hex is worked out by the shader, so only what's in each is sent: its land
 		# and height (which edits change), and its river, resource and shore (which they don't, so they're sent once per world).
@@ -113,11 +138,11 @@ func _upload() -> void:
 		_send("height%d" % (i + 1), 2 * planet.levels + i,
 			Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, tops.to_byte_array()))
 		if not fresh: continue
-		var sides: PackedByteArray = world.map.rivers[i + 1]
-		var found: PackedByteArray = world.map.resources[i + 1]
-		var flows: PackedByteArray = world.map.flows[i + 1]
-		var outlets: PackedByteArray = world.map.outlets[i + 1]
-		var shores: PackedByteArray = world.map.shores[i + 1]
+		var sides: PackedByteArray = world.rivers[i + 1]
+		var found: PackedByteArray = world.resources[i + 1]
+		var flows: PackedByteArray = world.flows[i + 1]
+		var outlets: PackedByteArray = world.outlets[i + 1]
+		var shores: PackedByteArray = world.shores[i + 1]
 		var extra := PackedByteArray()
 		extra.resize(rows * WIDE * 4)
 		for n in size:
@@ -317,6 +342,8 @@ func orbit(lean: float, round_by: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _reloading and not _finish_reload(): return
+	if not loaded: return
 	# Smooth edges cost the most to draw, so they go first on a computer that can't keep up.
 	_slow = maxf(0.0, _slow + (delta if delta > 0.02 and delta < 0.5 else -delta))
 	if _slow > 2.0 and _samples > 1:
@@ -370,6 +397,7 @@ func _roll(by: Vector2) -> void:
 # ---- Input ----
 
 func _gui_input(event: InputEvent) -> void:
+	if not loaded or _reloading: return
 	if event is InputEventMouse: _mouse = event.position
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP: zoom_by(1.25, event.position)
@@ -402,6 +430,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if not loaded or _reloading: return
 	_spinning = false
 	if not event.pressed or _name.has_focus(): return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
@@ -473,9 +502,9 @@ func _show_selected() -> void:
 	var edit := world.edit_at(address)
 	_title.text = "Hex %s" % address
 
-	var lines: Array[String] = [_spaced(HexWorld.LANDS[state[6]]), "%s biome" % HexWorld.BIOMES[state[1]]]
-	if state[2] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state[2]])
-	if state[3] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state[3]])
+	var lines: Array[String] = [_spaced(HexWorld.LANDS[state["land"]]), "%s biome" % HexWorld.BIOMES[state["biome"]]]
+	if state["altitude"] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state["altitude"]])
+	if state["high_low"] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state["high_low"]])
 	lines.append_array(_describe(world.ground(selected)))
 	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
@@ -494,9 +523,9 @@ static func _describe(ground: Dictionary) -> Array[String]:
 	var height: int = ground["height"]
 	var surface: int = ground["surface"]
 	match ground["water"]:
-		WorldMap.OCEAN: lines.append("Sea, %s m deep" % _thousands(-height))
-		WorldMap.LAKE: lines.append("Lake, %s m deep, %s m up" % [_thousands(surface - height), _thousands(surface)])
-		WorldMap.DRY_LAKE: lines.append("Dry lake bed, %s m up" % _thousands(height))
+		HexWorld.OCEAN: lines.append("Sea, %s m deep" % _thousands(-height))
+		HexWorld.LAKE: lines.append("Lake, %s m deep, %s m up" % [_thousands(surface - height), _thousands(surface)])
+		HexWorld.DRY_LAKE: lines.append("Dry lake bed, %s m up" % _thousands(height))
 		_: lines.append("%s m above the sea" % _thousands(height))
 	var warmth: int = ground["temperature"]
 	lines.append("%.1f C on average, %s mm of %s a year" % [warmth / 10.0, _thousands(ground["rain"]),
@@ -523,6 +552,7 @@ static func _thousands(n: int) -> String:
 # ---- Drawing and layout ----
 
 func _draw_places() -> void:
+	if not loaded: return
 	var font := get_theme_default_font()
 	for address: String in world.data.get("Edits", {}):
 		var called: String = world.edit_at(address).get("Name", "")
@@ -557,10 +587,9 @@ func _build_map() -> void:
 	art.create_from_images(pictures)
 	_material.set_shader_parameter("art", art)
 
-	var map := ColorRect.new()
-	map.material = _material
+	_map.material = _material
 	_overlay.draw.connect(_draw_places)
-	for layer: Control in [map, _overlay]:
+	for layer: Control in [_map, _overlay]:
 		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(layer)

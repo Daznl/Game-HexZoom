@@ -15,6 +15,7 @@ func _initialize() -> void:
 		DisplayServer.window_set_size(Vector2i(int(wanted[0]), int(wanted[1])))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for i in 8: await process_frame
+	while not main.loaded: await process_frame
 	main._spinning = false
 	for argument in arguments:
 		var parts := argument.split(":")

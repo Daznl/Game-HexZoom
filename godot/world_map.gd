@@ -224,8 +224,8 @@ func _init(world_seed: int, planet: Planet) -> void:
 	neighbours = planet.neighbour_tables(deepest)
 	_n = planet.count(SIM_LEVEL)
 	_nb = neighbours[SIM_LEVEL]
-	_seed_mix = HexWorld._mix(HexWorld._mix(world_seed) ^ 0x6E0106)
-	_state = HexWorld._mix(_seed_mix ^ 0xD1CE)
+	_seed_mix = OldHexWorld._mix(OldHexWorld._mix(world_seed) ^ 0x6E0106)
+	_state = OldHexWorld._mix(_seed_mix ^ 0xD1CE)
 	for list: Array in [lands, heights, surfaces, waters, temperatures, rains, rivers, flows, outlets, resources, shores]: list.clear()
 	for level in deepest + 1:
 		var size := planet.count(level) if level > 0 else 0
@@ -448,27 +448,27 @@ func _raise() -> PackedInt32Array:
 		var behind: int = ((plate["heading"] + 6) % 12 + 1) / 2 % 6
 		for step in CHAIN_LENGTH:
 			var top := rise * (CHAIN_LENGTH - step) / CHAIN_LENGTH
-			var vents := 2 + HexWorld._shift(HexWorld._mix(volcano_salt ^ (i * 64 + step * 8)), 1) % 3
+			var vents := 2 + OldHexWorld._shift(OldHexWorld._mix(volcano_salt ^ (i * 64 + step * 8)), 1) % 3
 			for v in vents:
-				var vent := HexWorld._mix(volcano_salt ^ (i * 64 + step * 8 + v + 1))
-				var more := HexWorld._mix(vent)
-				var most := HexWorld._mix(more)
+				var vent := OldHexWorld._mix(volcano_salt ^ (i * 64 + step * 8 + v + 1))
+				var more := OldHexWorld._mix(vent)
+				var most := OldHexWorld._mix(more)
 				var centre := at
-				var side := HexWorld._shift(vent, 1) % 6
-				var far := 0 if v == 0 else 1 + HexWorld._shift(more, 1) % 2
+				var side := OldHexWorld._shift(vent, 1) % 6
+				var far := 0 if v == 0 else 1 + OldHexWorld._shift(more, 1) % 2
 				for s in far: centre = _nb[centre * 6 + side]
-				var high := top if v == 0 else top * (60 + HexWorld._shift(HexWorld._mix(most), 1) % 41) / 100
-				_dome(volcano, centre, 3 + HexWorld._shift(most, 1) % 2, high, true)
+				var high := top if v == 0 else top * (60 + OldHexWorld._shift(OldHexWorld._mix(most), 1) % 41) / 100
+				_dome(volcano, centre, 3 + OldHexWorld._shift(most, 1) % 2, high, true)
 			for s in 3: at = _nb[at * 6 + behind]
 	var arc_salt := _salt(ARC_SALT)
 	for c in _n:
 		if _tectonic[c] != ARC or _from_edge[c] != 1 or magma[c] <= ARC_QUIET: continue
 		var flow := mini(magma[c] - ARC_QUIET, ARC_FULL) * 1000 / ARC_FULL
-		var key := HexWorld._mix(arc_salt ^ c)
-		var more := HexWorld._mix(key)
-		if HexWorld._shift(key, 1) % 1000 < ARC_VENTS * flow / 1000:
-			var top := 3400 + 800 * flow / 1000 + HexWorld._shift(HexWorld._mix(more), 1) % 1501
-			_dome(volcano, c, 3 + HexWorld._shift(more, 1) % 2, top, false)
+		var key := OldHexWorld._mix(arc_salt ^ c)
+		var more := OldHexWorld._mix(key)
+		if OldHexWorld._shift(key, 1) % 1000 < ARC_VENTS * flow / 1000:
+			var top := 3400 + 800 * flow / 1000 + OldHexWorld._shift(OldHexWorld._mix(more), 1) % 1501
+			_dome(volcano, c, 3 + OldHexWorld._shift(more, 1) % 2, top, false)
 	for c in _n:
 		height[c] += volcano[c]
 		_volcanic[c] = 1 if volcano[c] > 0 else 0
@@ -581,9 +581,9 @@ func _place_resources(height: PackedInt32Array) -> void:
 	var found_at := resources[SIM_LEVEL]
 	var salt := _salt(RESOURCE_SALT)
 	for c in _n:
-		var key := HexWorld._mix(salt ^ c)
-		var roll := HexWorld._shift(key, 1) % 1000
-		var pick := HexWorld._shift(HexWorld._mix(key), 1) % 100
+		var key := OldHexWorld._mix(salt ^ c)
+		var roll := OldHexWorld._shift(key, 1) % 1000
+		var pick := OldHexWorld._shift(OldHexWorld._mix(key), 1) % 100
 		var kind := _tectonic[c]
 		var k := _from_edge[c]
 		var found := 0
@@ -1229,7 +1229,7 @@ func _settle_water(height: PackedInt32Array) -> PackedInt32Array:
 		elif g >= 0:
 			water[c] = DRY_LAKE
 			top[c] = height[c]
-			if found[c] == 0 and HexWorld._shift(HexWorld._mix(dry_salt ^ c), 1) % 100 < 15: found[c] = SALT
+			if found[c] == 0 and OldHexWorld._shift(OldHexWorld._mix(dry_salt ^ c), 1) % 100 < 15: found[c] = SALT
 		else:
 			water[c] = 0
 			top[c] = height[c]
@@ -1441,7 +1441,7 @@ func _add_detail() -> void:
 		for p in 7:
 			var c := a * 7 + p
 			smooth[c] = h3[a] if p == 0 else (5 * h3[a] + 2 * h3[_nb[a * 6 + p - 1]]) / 7
-			height[c] = smooth[c] + ((HexWorld._mix(detail ^ c) >> 1 & 0x7FFFFFFFFFFFFFFF) % 2001 - 1000) * bump / 1000
+			height[c] = smooth[c] + ((OldHexWorld._mix(detail ^ c) >> 1 & 0x7FFFFFFFFFFFFFFF) % 2001 - 1000) * bump / 1000
 	for a in _n:
 		var b := downstream[a]
 		if b < 0: continue
@@ -1516,7 +1516,7 @@ func _add_detail() -> void:
 	var deposit := _salt(DEPOSIT_SALT)
 	var found3 := resources[SIM_LEVEL]
 	for a in _n:
-		if found3[a] != 0: found[a * 7 + HexWorld._shift(HexWorld._mix(deposit ^ a), 1) % 7] = found3[a]
+		if found3[a] != 0: found[a * 7 + OldHexWorld._shift(OldHexWorld._mix(deposit ^ a), 1) % 7] = found3[a]
 
 	var wave := PackedInt32Array()
 	wave.resize(size)
@@ -1685,7 +1685,7 @@ func _sum_up(level: int) -> void:
 # ---- Noise and other helpers ----
 
 func _salt(salt: int) -> int:
-	return HexWorld._mix(_seed_mix ^ salt)
+	return OldHexWorld._mix(_seed_mix ^ salt)
 
 
 ## Smooth random values on level amps.size() (2 or 3). See WorldMap.Noise.
@@ -1700,7 +1700,7 @@ func _noise(salt: int, amps: Array) -> PackedInt32Array:
 		var next := PackedInt32Array()
 		next.resize(size)
 		for n in size:
-			next[n] = (values[n / 7] if level > 1 else 0) + ((HexWorld._mix(key ^ n) >> 1 & 0x7FFFFFFFFFFFFFFF) % 2001 - 1000) * amp / 1000
+			next[n] = (values[n / 7] if level > 1 else 0) + ((OldHexWorld._mix(key ^ n) >> 1 & 0x7FFFFFFFFFFFFFFF) % 2001 - 1000) * amp / 1000
 		values = _blur(_blur(next, nb), nb)
 	return values
 
@@ -1741,9 +1741,9 @@ func _distances(sources: PackedByteArray, limit: int) -> PackedInt32Array:
 
 ## The dice: SplitMix64, as in WorldMap.Dice.
 func _below(n: int) -> int:
-	var value := HexWorld._mix(_state)
+	var value := OldHexWorld._mix(_state)
 	_state += -7046029254386353131 # 0x9E3779B97F4A7C15
-	return HexWorld._remainder(value, n)
+	return OldHexWorld._remainder(value, n)
 
 
 static func _max(values: PackedInt32Array) -> int:

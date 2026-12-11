@@ -17,6 +17,10 @@ func _initialize() -> void:
 
 
 func _play() -> void:
+	var began := Time.get_ticks_msec()
+	while not main.loaded: await process_frame
+	print("      the game was ready %d ms after it started (%s source, the planet itself %d ms)" % [
+		Time.get_ticks_msec() - began, main.world.source, main.world.build_ms])
 	await wait(0.5)
 	check(main.size == Vector2(1280, 800), "window size is %s" % main.size)
 	var facing: Vector2 = main.cam
@@ -127,12 +131,16 @@ func _play() -> void:
 	var peak: Vector2i = main.world.planet.find(main._undo[-1][0])
 	check(main.world.tops[peak.y - 1][peak.x] >= 4500, "a painted peak stands %d m up" % main.world.tops[peak.y - 1][peak.x])
 	var after_paint: PackedByteArray = main.world.lands[-1].duplicate()
-	main.world._fill_all()
+	main.world.update_all()
 	check(main.world.lands[-1] == after_paint, "redoing just around the paint matches redoing everything")
 	await shot("4-painted")
 	var started := Time.get_ticks_usec()
 	main._upload()
 	print("      redrawing after a paint takes %.1f ms" % ((Time.get_ticks_usec() - started) / 1000.0))
+	var last: String = main._undo[-1][0]
+	started = Time.get_ticks_usec()
+	main.world.set_edit(last, main.world.edit_at(last).duplicate())
+	print("      working out and saving a painted hex takes %.1f ms" % ((Time.get_ticks_usec() - started) / 1000.0))
 	for i in painted: key(KEY_Z, true)
 	await wait(0.2)
 	check(saved() == original, "undo put everything back")
@@ -155,7 +163,7 @@ func _play() -> void:
 	out.store_string(JSON.stringify(data))
 	out.close()
 	await wait(1.2)
-	check(main.world.terrain("0-000")[6] == HexWorld.LANDS.find("IceCap"), "outside changes load by themselves")
+	check(main.world.terrain("0-000")["land"] == HexWorld.LANDS.find("IceCap"), "outside changes load by themselves")
 
 	# Back up to level 1, then zoom all the way out.
 	for i in 6: key(KEY_Q)

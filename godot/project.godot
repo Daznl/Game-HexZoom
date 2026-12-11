@@ -15,3 +15,7 @@ window/size/viewport_height=800
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[dotnet]
+
+project/assembly_name="HexZoomGame"

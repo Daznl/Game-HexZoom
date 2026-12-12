@@ -3,8 +3,8 @@
 **Written:** 2026-12-11, by Claude (Opus 5.5); god simulator parts updated 2026-12-12 (Claude Sonnet 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
-for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-3. Stage 4 is finished on
-`god-4-watch-it-happen`, **not yet merged into `god-simulator`**: see `.agenthub/handoff.md` for the next tasks.
+for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-4. Stage 5 is being built on
+`god-5-meet-the-people`.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -67,8 +67,8 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator (stages 0-3 on `god-simulator`, stage 4 on
-`god-4-watch-it-happen`; see `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
+**Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator (stages 0-4 on `god-simulator`, stage 5 on
+`god-5-meet-the-people`; see `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 

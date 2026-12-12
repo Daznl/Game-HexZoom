@@ -604,3 +604,25 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 (The year 1-100 figures are the first vsync-off run; year 150 is the logged one.) The first vsync-off run also had single frames of 354 ms (running) and 202 ms (paused) late in the history. The logged replay had none
 (longest 8.8 ms running, 5.1 ms paused; .NET heap 454 MB at year 150), and nor did the vsync-on run (longest 34 ms on a screen then presenting every 30.5 ms). Cause unknown. Later, with the screen presenting at 120 Hz again, `live_shots.gd` held 8.0-8.5 ms a frame with vsync on in every view at years 10, 50, 100 and 150. If stutters show in play, log
 `GC.GetTotalPauseDuration()` for long frames first.
+
+## Stage 5: the panels (2026-12-12, branch `god-5-meet-the-people`)
+
+### 63. Panels ask, the simulation answers in the next picture
+- **Decision:** `LiveSim.Ask(PanelQuery)`; only what is open goes into `SimSnapshot.Panels` (`sim/Planet/PanelViews.cs`, filled by `PanelReader.cs` on the sim's thread). Lists are kept up to 0.5-1 s
+  while days pass (longer when slow to make) and made again once they stop. The fixed tables (technology, buildings, trades, professions) are loaded on the sim's thread and read by the panels.
+- **Why:** the panels never touch live data. Reading must change nothing: `HealthOf`, `Land.Of`, `TradeManager.Of` and `CurrentLevel` are not used. `PanelTests` asks everything through 30 years and compares byte for byte.
+- **To change it:** `PanelReader` (what), its `RacesEvery`, `PeopleEvery`, `PersonEvery` (how often).
+
+### 64. Where the panels sit
+- **Decision:** one at a time down the right side (56 % of the width, 700-1400 px), and the planet's middle moves into what is left (`shift` in `main.gd` and `hex_map.gdshader`). The clock drops to the bottom, the brushes and event lines hide, a clicked hex is inspected on the left.
+- **Why:** the owner wants a good part of the planet visible. **To change it:** `_place_dock`.
+
+### 65. The top of the screen
+- **Decision:** two rows (where one is and the totals; layer switches, panel buttons, `?`). Help is hidden behind `?` / H. Three event lines, 420 px. Held keys move nothing while any text box has the keys or a panel is open. Esc closes a panel first.
+
+### 66. Races: a line a race, not a column a race
+- **Decision:** columns in groups, sorted by their headings, a yearly graph per line (from the timeline recorder), "Fly to capital"; "Everything" is the old table of all counters, a column a race. The old race buttons became "Its people".
+- **Why:** 13 columns don't fit beside the planet, and lines sort naturally.
+
+### 67. People
+- **Decision:** 200 to a page, filtered on the sim's thread. The simulation keeps no health for a person, so "Health" tells their age against their lifespan and what their settlement is going through. Follow keeps the map on them until it is dragged, rolled or Esc.

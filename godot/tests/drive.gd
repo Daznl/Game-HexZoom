@@ -198,6 +198,7 @@ func _play() -> void:
 	check(seen.size() > 15, "rolled over %d different hexes" % seen.size())
 	await shot("6-round")
 	await history()
+	await panels()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	print("      quitting with the history running")
 	quit(failures) # main stops the simulation's thread as it leaves the tree
@@ -310,6 +311,231 @@ func history() -> void:
 	day = sim.Day
 	await wait(2.0)
 	check(not sim.Paused and sim.Day > day and "People: " in main._details.text, "the inspector stays up to date while the years pass")
+
+
+## The Races, Technology and People panels, used as a player would, over the history that history() left running.
+func panels() -> void:
+	var sim: RefCounted = main.sim
+	var dock: Control = main.dock
+	key(KEY_ESCAPE)
+	sim.PauseAtYear(45)
+	await until(func() -> bool: return sim.Year >= 45, 240.0)
+
+	# The top two rows stay clear of the inspector, and help hides behind H and ?.
+	check(not main._help.visible, "the help is out of the way")
+	key(KEY_H)
+	check(main._help.visible, "H shows the help")
+	key(KEY_H)
+	button(main, " ? ").pressed.emit()
+	check(main._help.visible, "and so does the ? button")
+	key(KEY_ESCAPE)
+	check(not main._help.visible, "Esc puts it away")
+
+	# Held keys move the map only when nothing is being typed or read.
+	check(await held_d_moves(), "D rolls the map with nothing open")
+	for box: LineEdit in [main._name, main._seed_edit]:
+		if box == main._name: click(main.size / 2.0)
+		await wait(0.2)
+		box.grab_focus()
+		check(not await held_d_moves(), "but not while typing in the %s box" % ("name" if box == main._name else "seed"))
+		main.grab_focus()
+	key(KEY_ESCAPE)
+
+	# Races.
+	main._panel_buttons[1].pressed.emit()
+	await wait(0.5)
+	check(dock.visible and dock.Kind == 1 and not main._brush_bar.visible, "the Races button opens its panel")
+	check_room("Races")
+	check(not await held_d_moves(), "held keys move nothing while a panel is open")
+	var zoomed: float = main._target_px
+	for i in 30: wheel(dock.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_DOWN)
+	check(main._target_px == zoomed, "the wheel over a panel doesn\u0027t zoom the planet")
+	var table: Tree = shown(dock, "Tree")[0]
+	await until(func() -> bool: return rows(table).size() >= 13, 10.0)
+	check(rows(table).size() == sim.Races().size(), "a line for each of the %d races" % sim.Races().size())
+	table.column_title_clicked.emit(1, MOUSE_BUTTON_LEFT)
+	await wait(0.3)
+	var people := rows(table).map(func(item: TreeItem) -> int: return int(item.get_text(1).replace(",", "")))
+	var ordered := people.duplicate()
+	ordered.sort()
+	ordered.reverse()
+	check(people == ordered and people[0] > 0, "sorted by people: %s" % [people])
+	for tab in ["Lives", "Settlements", "Stores", "Work", "Scouting", "Nature", "Everything", "Overview"]:
+		button(dock, tab).pressed.emit()
+		await wait(0.2)
+		check(rows(table).size() >= 13, "the %s columns fill" % tab)
+		await shot("12-races-" + tab.to_lower())
+	rows(table)[0].select(0)
+	await wait(0.3)
+	var about: RichTextLabel = shown(dock, "RichTextLabel")[0]
+	check("Capital: " in about.text and "Scouts" in about.text, "a race\u0027s line tells of its capital and scouting")
+	button(dock, "Fly to capital").pressed.emit()
+	await wait(1.5)
+	var capital: Vector2i = main._marked
+	check(capital.y == 3 and sim.TownAt(capital.x)["capital"], "Fly to capital picks a capital")
+	var there: Vector3 = main.to_screen(main.world.planet.position_of(capital), main.top_of(capital))
+	check(Vector2(there.x, there.y).distance_to(main.middle()) < 4.0, "and puts it in the middle of what is left of the screen, %.1f px off" % Vector2(there.x, there.y).distance_to(main.middle()))
+	check(main.middle().x < dock.position.x, "which is beside the panel")
+	await shot("12-races-flown")
+
+	# A hex clicked with a panel open is inspected clear of it.
+	click(main.middle())
+	await wait(0.5)
+	check(main._panel.visible and main._panel.get_global_rect().end.x <= dock.position.x, "a clicked hex is inspected beside the panel, %s" % main._panel.get_global_rect())
+	await shot("13-inspected")
+
+	# Technology.
+	main._panel_buttons[2].pressed.emit()
+	await wait(0.8)
+	check(dock.Kind == 2, "switching to Technology")
+	check_room("Technology")
+	var cards := shown(dock, "ProgressBar").size() + dock.find_children("*", "ProgressBar", true, false).filter(func(b: Control) -> bool: return not b.visible).size()
+	check(cards > 40, "the tree has its cards (%d)" % cards)
+	var texts := shown(dock, "RichTextLabel")
+	var details: RichTextLabel = texts[-1]
+	check("Discoveries" in details.text and "Y" in details.text, "with nothing chosen it lists what they have discovered")
+	details.meta_clicked.emit("stone_tools")
+	await wait(0.3)
+	check("Stone Tools" in details.text and "Learned by" in details.text, "a technology says what it does and how it is learned")
+	await shot("14-technology")
+	button(dock, "Buildings").pressed.emit()
+	await wait(0.3)
+	var buildings: RichTextLabel = shown(dock, "RichTextLabel").filter(func(t: RichTextLabel) -> bool: return "kinds of building" in t.text)[0]
+	check("Still to come" in buildings.text and "built" in buildings.text, "the Buildings view")
+	await shot("15-buildings")
+	button(dock, "Tree").pressed.emit()
+
+	# People.
+	main._panel_buttons[3].pressed.emit()
+	await wait(0.8)
+	check(dock.Kind == 3, "switching to People")
+	check_room("People")
+	var list: ItemList = shown(dock, "ItemList")[0]
+	await until(func() -> bool: return list.item_count > 0, 10.0)
+	check(list.item_count == mini(200, sim.People), "the first 200 of %d people" % sim.People)
+	button(dock, ">").pressed.emit()
+	await wait(0.6)
+	check(shown(dock, "Label").any(func(l: Label) -> bool: return l.text.begins_with("201-")), "and the next page")
+	var search: LineEdit = shown(dock, "LineEdit")[0]
+	search.grab_focus()
+	var faced: Vector2 = main.cam
+	var level_was: int = main.level
+	for code in [KEY_E, KEY_Q, KEY_W, KEY_A, KEY_T]: key(code)
+	check(main.level == level_was and main.cam == faced and not await held_d_moves(), "typing a name moves nothing")
+	search.text = "ar"
+	search.text_submitted.emit("ar")
+	await wait(0.8)
+	var found := range(list.item_count).all(func(i: int) -> bool: return list.get_item_text(i).to_lower().split(",")[0].contains("ar"))
+	check(list.item_count > 0 and found, "searching by name")
+	await shot("16-people")
+	# Someone with children, and on to one of them.
+	var sorts: OptionButton = shown(dock, "OptionButton").filter(func(o: OptionButton) -> bool: return o.get_item_text(0) == "By name")[0]
+	search.text = ""
+	search.text_submitted.emit("")
+	sorts.select(5)
+	sorts.item_selected.emit(5)
+	await wait(0.8)
+	list.select(0)
+	list.item_selected.emit(0)
+	var page: RichTextLabel = shown(dock, "RichTextLabel")[-1]
+	await until(func() -> bool: return "Children (" in page.text, 10.0)
+	var parent: String = page.text.get_slice("[b]", 1).get_slice("[/b]", 0)
+	for wanted in ["Now:", "Work", "Health", "Family", "Life", "lifespan"]:
+		check(wanted in page.text, "a person\u0027s page says \u0027%s\u0027" % wanted)
+	await shot("17-person")
+	var child := page.text.get_slice("Children (", 1).get_slice("[url=", 1).get_slice("]", 0)
+	page.meta_clicked.emit(child)
+	await until(func() -> bool: return "Parents: " in page.text and page.text.get_slice("Parents: ", 1).get_slice("\n", 0).contains(parent), 10.0)
+	check(page.text.get_slice("Parents: ", 1).get_slice("\n", 0).contains(parent), "a child\u0027s name leads to them, and back to %s" % parent)
+	button(dock, "Back").pressed.emit()
+	await until(func() -> bool: return page.text.get_slice("[b]", 1).begins_with(parent), 10.0)
+	check(page.text.get_slice("[b]", 1).begins_with(parent), "Back returns to them")
+	button(dock, "Fly to them").pressed.emit()
+	await wait(1.5)
+	check(main._marked_for > 0.0 and main._marked.y == 3, "Fly to them")
+	button(dock, "Follow").pressed.emit()
+	await until(func() -> bool: return dock.FollowTile >= 0, 10.0)
+	await wait(1.5)
+	check(dock.Following and main._follow_bar.visible and main._follow_label.text.begins_with("Following "), "Follow: %s" % main._follow_label.text)
+	await shot("18-following")
+	key(KEY_ESCAPE)
+	check(not dock.visible and main._brush_bar.visible and main.shift == Vector2.ZERO, "Esc closes the panel, and the map comes back to the middle")
+	check(dock.Following, "still following with the panel closed")
+	var hex := Vector2i(dock.FollowTile, 3)
+	await wait(1.0)
+	hex = Vector2i(dock.FollowTile, 3)
+	there = main.to_screen(main.world.planet.position_of(hex), main.top_of(hex))
+	check(Vector2(there.x, there.y).distance_to(main.middle()) < 40.0, "the map stays on them")
+	press(main.middle(), true)
+	for i in 8: move(main.middle() + Vector2(i * 12, 0), MOUSE_BUTTON_MASK_LEFT, Vector2(12, 0))
+	press(main.middle() + Vector2(96, 0), false)
+	await wait(0.2)
+	check(not dock.Following and not main._follow_bar.visible, "dragging the map stops following")
+
+	# Esc works from inside a text box, the layer keys with a panel open, and painting after one.
+	main._panel_buttons[3].pressed.emit()
+	await wait(0.3)
+	search.grab_focus()
+	key(KEY_ESCAPE)
+	check(not dock.visible, "Esc closes the panel from inside its search box")
+	check(await held_d_moves(), "and the keys move the map again")
+	main._panel_buttons[1].pressed.emit()
+	key(KEY_F1)
+	check(main._layers == 14, "F1 with a panel open")
+	key(KEY_F1)
+	button(dock, "Close").pressed.emit()
+	check(not dock.visible, "the Close button")
+	var original := saved()
+	main._pick_brush(HexWorld.LANDS.find("Peak"))
+	click(main.size / 2.0)
+	await wait(0.3)
+	check(saved() != original, "painting still works")
+	key(KEY_Z, true)
+	await wait(0.3)
+	check(saved() == original, "and undo")
+	main._pick_brush(main.LOOK)
+
+
+## Whether holding D rolls the map.
+func held_d_moves() -> bool:
+	main._spinning = false
+	await process_frame
+	var before: Vector2 = main.cam
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_D
+	event.keycode = KEY_D
+	event.pressed = true
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await wait(0.15)
+	var up := event.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	await process_frame
+	return main.cam.distance_to(before) > 0.001
+
+
+## The panel is on the screen, clear of the top rows and the clock, with a good part of the planet beside it.
+func check_room(called: String) -> void:
+	var room: Rect2 = main.dock.get_global_rect()
+	check(room.position.x >= main.size.x * 0.4 and room.position.y >= 90.0 and room.end.x <= main.size.x and room.end.y <= main._clock_bar.get_global_rect().position.y,
+		"%s fits at %s: %s" % [called, main.size, room])
+
+
+func shown(under: Node, type: String) -> Array:
+	return under.find_children("*", type, true, false).filter(func(n: Control) -> bool: return n.is_visible_in_tree())
+
+
+func button(under: Node, text: String) -> Button:
+	for found: Button in shown(under, "Button"):
+		if found.text == text: return found
+	check(false, "there is a button \u0027%s\u0027" % text)
+	return Button.new()
+
+
+func rows(table: Tree) -> Array:
+	return table.get_root().get_children() if table.get_root() else []
 
 
 ## Waits until something is so, or gives up after so many seconds.

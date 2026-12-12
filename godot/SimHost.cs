@@ -34,6 +34,7 @@ public partial class SimHost : RefCounted
         End();
         HexWorld copy = world.CopyOfWorld();
         _speed = 1;
+        Generation++;
         _sim = new LiveSim(copy, seed, PlanetHistory.FindData(), title, startPaused: false, speed: Speeds[_speed]);
         _sim.Start();
     }
@@ -46,8 +47,20 @@ public partial class SimHost : RefCounted
         _seen = null;
         _seenEvent = 0;
         _news.Clear();
+        Generation++;
         if (sim != null && !sim.Stop(8000)) GD.PushWarning("The simulation took too long to stop.");
     }
+
+    // ---- The panels (godot/panels) ----
+
+    /// <summary>Goes up when a history starts or stops: what was open belonged to the one before.</summary>
+    public int Generation { get; private set; }
+
+    /// <summary>The snapshot everything here answers from, or null.</summary>
+    public SimSnapshot? Seen => _seen;
+
+    /// <summary>What the panels have open (null: nothing). See LiveSim.Ask.</summary>
+    public void Ask(PanelQuery? query) => _sim?.Ask(query!);
 
     // ---- State: 0 nothing, 1 starting, 2 running, 3 failed ----
 

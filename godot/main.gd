@@ -85,6 +85,23 @@ var _layers := 15
 var _layer_buttons := {}
 var _folk_sent := -1 # the sim.FolkVersion the shader has
 
+# The Races, Technology and People panels (godot/panels). While one is open the map sits beside it.
+const PANELS := [["Races", 1], ["Technology", 2], ["People", 3]]
+const TOP := 96.0 # below the two top rows
+var dock: PanelContainer = load("res://panels/PanelDock.cs").new()
+var shift := Vector2.ZERO # the planet's middle, in pixels from the screen's
+var _panel_buttons := {}
+var _brush_bar := PanelContainer.new()
+var _clock_bar := PanelContainer.new()
+var _help := PanelContainer.new()
+var _follow_bar := PanelContainer.new()
+var _follow_label := Label.new()
+var _inspector_wanted := true # false just after a panel opens, so the inspector doesn't sit on the planet until a hex is clicked
+var _flying := Vector2i.ZERO # the hex the map is gliding to
+var _followed := false
+var _marked := Vector2i.ZERO # the hex just flown to, ringed for a moment
+var _marked_for := 0.0
+
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
@@ -95,6 +112,7 @@ func _ready() -> void:
 	_build_ui()
 	_build_clock()
 	_build_layers()
+	_build_dock()
 
 	var arguments := OS.get_cmdline_user_args()
 	var at := arguments.find("--world")
@@ -249,7 +267,7 @@ func _upward() -> Vector3:
 
 ## A point on the line of sight through a point on the screen. The line runs along _to_us().
 func _sight(screen: Vector2) -> Vector3:
-	var p := (screen - size / 2.0) / px * world.planet.ball
+	var p := (screen - middle()) / px * world.planet.ball
 	return Vector3(p.x, 0, world.planet.ball * _nearness()) - _upward() * p.y
 
 
@@ -329,7 +347,7 @@ func to_screen(spot: Vector2, above := 0.0) -> Vector3:
 	var flat := away * (sin(angle) / angle if angle > 0.0001 else 1.0)
 	var out := Vector3(flat.x, flat.y, cos(angle))
 	var at := out * (ball + above) - Vector3(0, 0, ball * _nearness())
-	return Vector3(size.x / 2.0 + at.x * px / ball, size.y / 2.0 - at.dot(_upward()) * px / ball, out.dot(_to_us()))
+	return Vector3(middle().x + at.x * px / ball, middle().y - at.dot(_upward()) * px / ball, out.dot(_to_us()))
 
 
 ## How far above the sea a hex's top is, in level 1 hexes.
@@ -378,11 +396,22 @@ func _hold(around: Vector2) -> void:
 	_spinning = false
 
 
+## Where the planet's middle is on the screen.
+func middle() -> Vector2:
+	return size / 2.0 + shift
+
+
+## Whether the keys are being typed into a box, any box.
+func _typing() -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	return focused is LineEdit or focused is TextEdit
+
+
 ## Leans the view over and turns it round, about the middle of the screen.
 func orbit(lean: float, round_by: float) -> void:
 	_target_tilt = clampf(minf(_target_tilt, lerpf(STEEPEST_FAR, STEEPEST, _nearness())) + lean, 0.0, STEEPEST)
 	_target_turn += round_by
-	_hold(size / 2.0)
+	_hold(middle())
 
 
 func _process(delta: float) -> void:
@@ -402,20 +431,23 @@ func _process(delta: float) -> void:
 		bring(_anchor_at, _anchor)
 	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
 
-	if not _name.has_focus():
+	if not _typing() and not dock.IsOpen: # held keys move nothing while something is being typed or read
 		var push := Vector2(
 			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-		if push != Vector2.ZERO: _roll(-push.normalized() * 600.0 * delta)
+		if push != Vector2.ZERO:
+			_stop_gliding()
+			_roll(-push.normalized() * 600.0 * delta)
 		var lean := _held(KEY_R, KEY_UP) - _held(KEY_F, KEY_DOWN)
 		var round_by := _held(KEY_RIGHT, KEY_RIGHT) - _held(KEY_LEFT, KEY_LEFT)
 		if lean != 0.0 or round_by != 0.0: orbit(lean * 1.2 * delta, round_by * 1.5 * delta)
 
-	hover = hex_under(_mouse) if _mouse_over else Vector2i.ZERO
 	_update_history()
+	_glide(delta)
+	hover = hex_under(_mouse) if _mouse_over else Vector2i.ZERO
 
 	var settings := {
-		"size": size, "px": px, "cam": cam, "level": level, "samples": _samples, "tilt": leaning(),
+		"size": size, "shift": shift, "px": px, "cam": cam, "level": level, "samples": _samples, "tilt": leaning(),
 		"turn": Vector2.from_angle(turn), "pivot": _nearness(), "lift": _lift(),
 		"tallest": float(world.tallest[level - 1]), "lowest": float(world.lowest[level - 1]),
 		"hover": hover, "hover_parent": world.planet.parent_of(hover).x if hover.y > 1 else -1, "selected": selected}
@@ -451,11 +483,13 @@ func _gui_input(event: InputEvent) -> void:
 			if event.pressed:
 				grab_focus() # also finishes typing a name, so do this before the selection changes
 				_spinning = false
+				_flying = Vector2i.ZERO
 				_press_at = event.position
 				_last_painted = Vector2i.ZERO
 				if brush != LOOK: _paint(hex_under(event.position))
 			elif _pressed and not _dragging and brush == LOOK:
 				selected = hex_under(event.position)
+				_inspector_wanted = true
 				_show_selected()
 			_pressed = event.pressed
 			_dragging = false
@@ -468,6 +502,7 @@ func _gui_input(event: InputEvent) -> void:
 		if right: orbit(-event.relative.y * 0.005, event.relative.x * 0.006)
 		elif _dragging and brush == LOOK:
 			_spinning = false
+			_stop_gliding()
 			if not bring(_grabbed, event.position):
 				_roll(event.relative)
 				_grabbed = pick(event.position)
@@ -477,23 +512,26 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not loaded or _reloading: return
 	_spinning = false
-	if not event.pressed or _name.has_focus() or _seed_edit.has_focus(): return
+	if not event.pressed or _typing(): return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
+	elif event.keycode == KEY_H or event.unicode == 63 or event.keycode == KEY_QUESTION: _help.visible = not _help.visible
 	elif event.keycode == KEY_SPACE: _toggle_pause()
 	elif event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4]: _toggle_layer(LAYERS[[KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)][1])
 	elif event.keycode in SPEED_KEYS: _set_speed(SPEED_KEYS.find(event.keycode))
 	elif event.keycode == KEY_E: change_level(1)
 	elif event.keycode == KEY_Q: change_level(-1)
 	elif event.keycode in [KEY_MINUS, KEY_EQUAL, KEY_KP_SUBTRACT, KEY_KP_ADD]: # flatter or taller
-		_hold(size / 2.0)
+		_hold(middle())
 		relief = clampf(relief * (1.25 if event.keycode in [KEY_EQUAL, KEY_KP_ADD] else 0.8), 0.2, 4.0)
-		_anchor_at.z = top_of(hex_under(size / 2.0)) if _anchor_at.is_finite() else INF
+		_anchor_at.z = top_of(hex_under(middle())) if _anchor_at.is_finite() else INF
 		bring(_anchor_at, _anchor)
 	elif event.keycode == KEY_T: # straight down, or tilted again
-		_hold(size / 2.0)
+		_hold(middle())
 		_target_tilt = 0.0 if leaning() > 0.1 else 0.85
 		_target_turn = roundf(turn / TAU) * TAU # and north up
 	elif event.keycode == KEY_ESCAPE:
+		_help.visible = false
+		dock.StopFollowing()
 		_pick_brush(LOOK)
 		selected = Vector2i.ZERO
 		_show_selected()
@@ -543,7 +581,7 @@ func _pick_brush(which: int) -> void:
 
 
 func _show_selected() -> void:
-	_panel.visible = selected.y > 0
+	_panel.visible = selected.y > 0 and _inspector_wanted
 	_watch_selected()
 	if selected.y == 0: return
 	var address := world.planet.address_of(selected)
@@ -721,7 +759,7 @@ func _update_history() -> void:
 		if selected.y > 0: _show_selected() # what's left and who works there change as the years pass
 		var fresh: PackedStringArray = sim.TakeNews()
 		for line in fresh: _news.append(line)
-		while _news.size() > 7: _news.pop_front()
+		while _news.size() > 3: _news.pop_front()
 		if not fresh.is_empty(): _news_label.text = "\n".join(_news)
 	if sim.HasSnapshot:
 		var text := "%s   %s" % [sim.ClockText, "Paused" if sim.Paused else SPEEDS[sim.SpeedIndex]]
@@ -758,7 +796,7 @@ func _toggle_layer(bit: int) -> void:
 ## The switches for what is drawn: owners and borders, settlements, roads, resources.
 func _build_layers() -> void:
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", _box())
+	bar.add_theme_stylebox_override("panel", _box(6))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	bar.add_child(row)
@@ -773,16 +811,26 @@ func _build_layers() -> void:
 		button.pressed.connect(_toggle_layer.bind(layer[1]))
 		_layer_buttons[layer[1]] = button
 		row.add_child(button)
-	bar.position = Vector2(16, 134) # under the help
+	row.add_child(VSeparator.new())
+	for panel: Array in PANELS:
+		var button := Button.new()
+		button.text = panel[0]
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = "Open or close the %s panel" % panel[0]
+		_mark_chosen(button)
+		button.pressed.connect(func() -> void: dock.Toggle(panel[1]))
+		_panel_buttons[panel[1]] = button
+		row.add_child(button)
+	row.add_child(VSeparator.new())
+	var ask := Button.new()
+	ask.text = " ? "
+	ask.focus_mode = Control.FOCUS_NONE
+	ask.tooltip_text = "How to play (H or ?)"
+	ask.pressed.connect(func() -> void: _help.visible = not _help.visible)
+	row.add_child(ask)
+	bar.position = Vector2(16, 44) # the second row
 	add_child(bar)
-
-	# The world's totals, beside the switches.
-	_totals.add_theme_stylebox_override("panel", _box())
-	_totals_label.add_theme_font_size_override("font_size", 16)
-	_totals.add_child(_totals_label)
-	_totals.position = Vector2(384, 134)
-	_totals.visible = false
-	add_child(_totals)
 	_material.set_shader_parameter("layers", _layers)
 
 
@@ -796,7 +844,7 @@ func _refresh_clock_buttons() -> void:
 
 
 func _build_clock() -> void:
-	var bar := PanelContainer.new()
+	var bar := _clock_bar
 	bar.add_theme_stylebox_override("panel", _box())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -853,8 +901,8 @@ func _build_clock() -> void:
 	_news_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_news_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_news_label.position += Vector2(16, -172) # above the clock bar and the brushes
-	_news_label.add_theme_font_size_override("font_size", 14)
-	_news_label.custom_minimum_size.x = 620
+	_news_label.add_theme_font_size_override("font_size", 13)
+	_news_label.custom_minimum_size.x = 420
 	_news_label.clip_text = true
 	_news_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for label: Label in [_sim_note, _news_label]:
@@ -865,11 +913,126 @@ func _build_clock() -> void:
 	_refresh_clock_buttons()
 
 
+# ---- The panels ----
+
+func _build_dock() -> void:
+	dock.Setup(sim)
+	add_child(dock)
+	dock.Changed.connect(_place_dock)
+	dock.FlyTo.connect(fly_to)
+	resized.connect(_place_dock)
+
+	_follow_bar.add_theme_stylebox_override("panel", _box(6))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_follow_label.add_theme_font_size_override("font_size", 14)
+	_follow_label.clip_text = true
+	_follow_label.custom_minimum_size.x = 360
+	row.add_child(_follow_label)
+	var stop := Button.new()
+	stop.text = "Stop following"
+	stop.focus_mode = Control.FOCUS_NONE
+	stop.pressed.connect(func() -> void: dock.StopFollowing())
+	row.add_child(stop)
+	_follow_bar.add_child(row)
+	_follow_bar.position = Vector2(16, TOP)
+	_follow_bar.visible = false
+	add_child(_follow_bar)
+
+
+## Puts the dock down the right side and the planet's middle in what is left, with the clock under them.
+func _place_dock() -> void:
+	var open: bool = dock.IsOpen
+	for kind: int in _panel_buttons: _panel_buttons[kind].set_pressed_no_signal(dock.Kind == kind)
+	var width := clampf(size.x * 0.56, 700.0, 1400.0)
+	if open:
+		if _brush_bar.visible: # it has just opened
+			_inspector_wanted = false
+			_pick_brush(LOOK)
+		var bottom := 14.0 + _clock_bar.size.y + 8.0
+		dock.position = Vector2(size.x - width - 10.0, TOP)
+		dock.size = Vector2(width, size.y - TOP - bottom)
+		shift = Vector2(-(width + 10.0) / 2.0, 0.0)
+	else:
+		_inspector_wanted = true
+		shift = Vector2.ZERO
+	_brush_bar.visible = not open
+	_news_label.visible = not open
+	_sim_note.visible = not open
+	if open: _help.visible = false
+	var lower := -14.0 if open else -108.0
+	var by := lower - _clock_bar.offset_bottom
+	_clock_bar.offset_top += by
+	_clock_bar.offset_bottom += by
+	# A hex clicked while a panel is open is inspected on the left, clear of it.
+	_panel.set_anchors_preset(Control.PRESET_TOP_LEFT if open else Control.PRESET_TOP_RIGHT)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_END if open else Control.GROW_DIRECTION_BEGIN
+	_panel.position = Vector2(16.0, TOP) if open else Vector2(size.x - _panel.size.x - 16.0, 16.0)
+	if loaded and not _reloading: _show_selected()
+
+
+## Glides the map to a level 3 hex (its number) and rings it for a moment.
+func fly_to(tile: int) -> void:
+	if not loaded or _reloading: return
+	_spinning = false
+	_flying = Vector2i(tile, 3)
+	_marked = _flying
+	_marked_for = 4.0
+	_come_close()
+
+
+## Down to level 3, near enough to see what stands on a hex.
+func _come_close() -> void:
+	level = 3
+	_target_px = maxf(_target_px, 40.0 * world.planet.ball * pow(ROOT7, 2))
+	_anchor_at = Vector3.INF
+
+
+func _stop_gliding() -> void:
+	_flying = Vector2i.ZERO
+	if dock.Following: dock.StopFollowing()
+
+
+## Moves the map a step towards where it has been asked to fly, or towards whoever is followed.
+func _glide(delta: float) -> void:
+	_marked_for = maxf(0.0, _marked_for - delta)
+	var following: bool = dock.Following
+	_follow_bar.visible = following
+	if following: _follow_label.text = dock.FollowText
+	var tile: int = dock.FollowTile if following else -1
+	if tile >= 0 and not _followed:
+		_followed = true
+		_spinning = false
+		_come_close()
+	if not following: _followed = false
+	var hex := Vector2i(tile, 3) if tile >= 0 else _flying
+	if hex.y == 0: return
+	_anchor_at = Vector3.INF
+	var before := cam
+	var spot := world.planet.position_of(hex)
+	if not bring(Vector3(spot.x, spot.y, top_of(hex)), middle()): cam = spot # it's round the far side
+	var left := world.planet.way(before, cam)
+	cam = world.planet.way(Vector2.ZERO, before + left * (1.0 - exp(-7.0 * delta)))
+	if tile < 0 and left.length() < 0.001 and is_equal_approx(px, _target_px): _flying = Vector2i.ZERO
+
+
+## Esc closes a panel before anything else, even from inside one of its text boxes.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and dock.IsOpen:
+		dock.Close()
+		get_viewport().set_input_as_handled()
+
+
 # ---- Drawing and layout ----
 
 func _draw_places() -> void:
 	if not loaded: return
 	var font := get_theme_default_font()
+	if _marked_for > 0.0:
+		var at := to_screen(world.planet.position_of(_marked), top_of(_marked))
+		if at.z > 0.0:
+			_overlay.draw_arc(Vector2(at.x, at.y), 22.0, 0.0, TAU, 40, Color(0, 0, 0, minf(1.0, _marked_for)), 6.0, true)
+			_overlay.draw_arc(Vector2(at.x, at.y), 22.0, 0.0, TAU, 40, Color(GOLD, minf(1.0, _marked_for)), 3.0, true)
 	for address: String in world.data.get("Edits", {}):
 		var called: String = world.edit_at(address).get("Name", "")
 		var hex := world.planet.find(address)
@@ -913,19 +1076,33 @@ func _build_map() -> void:
 
 
 func _build_ui() -> void:
-	_status.position = Vector2(16, 12)
+	# The first row: where one is, and the history's totals.
+	var first := HBoxContainer.new()
+	first.position = Vector2(16, 8)
+	first.add_theme_constant_override("separation", 24)
+	first.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.add_theme_font_size_override("font_size", 20)
+	first.add_child(_status)
+	_totals.add_theme_stylebox_override("panel", _box(4))
+	_totals_label.add_theme_font_size_override("font_size", 15)
+	_totals.add_child(_totals_label)
+	_totals.visible = false
+	first.add_child(_totals)
+	add_child(first)
+
 	var help := Label.new()
-	help.position = Vector2(16, 42)
 	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo\n" \
 		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller\n" \
 			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F4 borders, settlements, roads, resources\n" \
-		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside   Esc closes"
+		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside\n" \
+		+ "Races, Technology and People (top) look into the history; Esc closes them.   H or ? shows and hides this"
 	help.add_theme_font_size_override("font_size", 14)
-	for label: Label in [_status, help]:
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		label.add_theme_constant_override("outline_size", 6)
-		add_child(label)
+	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_status.add_theme_constant_override("outline_size", 6)
+	_help.add_theme_stylebox_override("panel", _box(10))
+	_help.add_child(help)
+	_help.position = Vector2(16, TOP)
+	_help.visible = false
 
 	# The panel for the selected hex
 	_panel.add_theme_stylebox_override("panel", _box())
@@ -951,7 +1128,7 @@ func _build_ui() -> void:
 	add_child(_panel)
 
 	# The row of brushes
-	var bar := PanelContainer.new()
+	var bar := _brush_bar
 	bar.add_theme_stylebox_override("panel", _box())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
@@ -965,6 +1142,7 @@ func _build_ui() -> void:
 	bar.position.y -= 14
 	add_child(bar)
 	_pick_brush(LOOK)
+	add_child(_help) # over the map and the bars
 
 
 func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -> void:
@@ -1000,11 +1178,11 @@ static func _art(land: String, version := 0) -> Texture2D:
 	return load("res://art/%s%s.png" % [land, version + 1 if version > 0 else ""])
 
 
-static func _box() -> StyleBoxFlat:
+static func _box(margin := 12) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.09, 0.1, 0.13, 0.92)
 	box.set_corner_radius_all(10)
-	box.set_content_margin_all(12)
+	box.set_content_margin_all(margin)
 	return box
 
 

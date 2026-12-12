@@ -7,6 +7,7 @@ shader_type canvas_item;
 // the view is tilted, and +x is to the right.
 
 uniform vec2 size = vec2(1280.0, 800.0);
+uniform vec2 shift;            // the planet's middle, in pixels from the screen's: it moves aside for a panel
 uniform float px = 300.0;      // the ball's radius in pixels
 uniform float ball = 2.0;      // the ball's radius in level 1 hexes
 uniform vec2 cam;              // the spot on the map at the top of +z. Level 1 hexes, +y is north.
@@ -918,7 +919,7 @@ vec3 space(vec2 at, float from_middle) {
 }
 
 vec3 look(vec2 pixel, float seconds) {
-	vec2 p = (pixel - size * 0.5) / px * ball;
+	vec2 p = (pixel - size * 0.5 - shift) / px * ball;
 	p.y = -p.y;
 	vec3 to_us = vec3(0.0, -sin(tilt), cos(tilt));
 	vec3 upward = vec3(0.0, cos(tilt), sin(tilt));

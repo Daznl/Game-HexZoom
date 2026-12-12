@@ -49,6 +49,8 @@ namespace SimPlanet
         {
             this.run = run;
             this.races = races;
+            // The fixed tables the panels also read on the game's thread are loaded here, so that only this thread ever loads them.
+            _ = (TechnologyTree.Standard, BuildingCatalogue.Standard, TradeCatalogue.Standard, ProfessionCatalogue.Standard);
         }
 
         /// <summary>True when the last answers were kept from an earlier day: once the days stop, they must be made again.</summary>
@@ -72,17 +74,6 @@ namespace SimPlanet
         }
 
         // ---- Races ----
-
-        public static readonly RaceTab[] RaceTabs =
-        {
-            new RaceTab { Name = "Overview", Columns = new[] { "People", "Born/yr", "Died/yr", "Unfed", "Settlements", "Capital" }, Series = new[] { "pop" } },
-            new RaceTab { Name = "Lives", Columns = new[] { "Born ever", "Dead", "Old age", "Hunger", "Illness", "Accident", "Scouting" }, Series = new[] { "births", "deaths" } },
-            new RaceTab { Name = "Settlements", Columns = new[] { "Capital", "Camps", "Villages", "Towns", "Cities", "Beds", "Homeless" }, Series = new[] { "towns" } },
-            new RaceTab { Name = "Stores", Columns = new[] { "Food", "Food days", "Wood", "Ore", "Wealth", "Market paid" }, Series = new[] { "food", "wealth" } },
-            new RaceTab { Name = "Work", Columns = new[] { "Jobs", "Idle", "Farmers", "Crafts", "Services", "Masters", "Techs" }, Series = new[] { "employed" } },
-            new RaceTab { Name = "Scouting", Columns = new[] { "Out now", "Back", "Lost", "Known land", "Met", "Seen towns" }, Series = new[] { "known" } },
-            new RaceTab { Name = "Nature", Columns = new[] { "Likes", "Lifespan", "Works at", "Has children", "Most children", "Eats/day", "Stamina", "Gathers", "Move cost" }, Series = new string[0] },
-        };
 
         private static readonly string[] SeriesNames = { "pop", "births", "deaths", "towns", "food", "wealth", "employed", "known" };
 

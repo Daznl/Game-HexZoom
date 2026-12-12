@@ -78,6 +78,17 @@ namespace SimPlanet
 
     public sealed class RacesView
     {
+        public static readonly RaceTab[] Columns =
+        {
+            new RaceTab { Name = "Overview", Columns = new[] { "People", "Born/yr", "Died/yr", "Unfed", "Settlements", "Capital" }, Series = new[] { "pop" } },
+            new RaceTab { Name = "Lives", Columns = new[] { "Born ever", "Dead", "Old age", "Hunger", "Illness", "Accident", "Scouting" }, Series = new[] { "births", "deaths" } },
+            new RaceTab { Name = "Settlements", Columns = new[] { "Capital", "Camps", "Villages", "Towns", "Cities", "Beds", "Homeless" }, Series = new[] { "towns" } },
+            new RaceTab { Name = "Stores", Columns = new[] { "Food", "Food days", "Wood", "Ore", "Wealth", "Market paid" }, Series = new[] { "food", "wealth" } },
+            new RaceTab { Name = "Work", Columns = new[] { "Jobs", "Idle", "Farmers", "Crafts", "Services", "Masters", "Techs" }, Series = new[] { "employed" } },
+            new RaceTab { Name = "Scouting", Columns = new[] { "Out now", "Back", "Lost", "Known land", "Met", "Seen towns" }, Series = new[] { "known" } },
+            new RaceTab { Name = "Nature", Columns = new[] { "Likes", "Lifespan", "Works at", "Has children", "Most children", "Eats/day", "Stamina", "Gathers", "Move cost" }, Series = new string[0] },
+        };
+
         public int Day;
         public IReadOnlyList<RaceRow> Rows;
         /// <summary>For each series name, a list per race (in Rows' order) of a value per year from Years[race].</summary>

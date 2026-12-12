@@ -5,7 +5,7 @@ using Godot;
 namespace HexZoomGame;
 
 /// <summary>
-/// Old river courses, grown the way real ones are: the outer bank of every bend wears away, so bends swell and creep downstream,
+/// Old river courses (a kind's reaches run from young and gently winding to old and loopy), grown the way real ones are: the outer bank of every bend wears away, so bends swell and creep downstream,
 /// until a loop's neck gets so thin that the river breaks through it and leaves the loop behind as an oxbow. (A cut down form of
 /// Howard and Knutson's model.) It's worked out once for a set of reaches from (0, 0) to (1, 0), and hex_map.gdshader lays one along
 /// each river hex, as loopy as that ground is flat. It only draws: the world, its land and its heights know nothing of it.
@@ -25,7 +25,7 @@ public partial class Meanders : RefCounted
         for (int kind = 0; kind < Widths.Length; kind++)
             for (int which = 0; which < PerKind; which++)
             {
-                var (channel, loops) = Grow(Widths[kind], new Random(7919 * kind + which + 1), (65 + which * 7) * (kind == 2 ? 3 : 2 + kind) / (kind == 2 ? 1 : 2));
+                var (channel, loops) = Grow(Widths[kind], new Random(7919 * kind + which + 1), (12 + which * 8) * (kind == 2 ? 3 : 2 + kind) / (kind == 2 ? 1 : 2));
                 int reach = kind * PerKind + which;
                 Store(data, reach * Rows, channel);
                 for (int i = 0; i < Rows - 1; i++)
@@ -38,12 +38,24 @@ public partial class Meanders : RefCounted
 
     private static void Store(float[] data, int row, List<(double X, double Y)>? path)
     {
-        var even = path == null ? null : Resample(path, Points);
+        var even = path == null ? null : Smoothed(Resample(path, Points));
         for (int i = 0; i < Points; i++)
         {
             data[(row * Points + i) * 2] = even == null ? -9f : (float)even[i].X;
             data[(row * Points + i) * 2 + 1] = even == null ? 0f : (float)even[i].Y;
         }
+    }
+
+    /// <summary>Rounds off corners too sharp for a river of any width to turn.</summary>
+    private static List<(double X, double Y)> Smoothed(List<(double X, double Y)> path)
+    {
+        for (int pass = 0; pass < 3; pass++)
+        {
+            var old = path.ToArray();
+            for (int i = 1; i < path.Count - 1; i++)
+                path[i] = ((old[i - 1].X + 2 * old[i].X + old[i + 1].X) / 4, (old[i - 1].Y + 2 * old[i].Y + old[i + 1].Y) / 4);
+        }
+        return path;
     }
 
     /// <summary>Lets a nearly straight reach wander for so many floods. Gives the channel and the loops it cut off, oldest first.</summary>

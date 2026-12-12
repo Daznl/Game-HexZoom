@@ -430,7 +430,7 @@ struct River {
 const int COURSE = 64;   // points in a course
 const int REACHES = 16;  // of each of the 3 kinds
 
-// A course laid along a curve from a to b. old is how far it has strayed from that curve, from 0 to 1.
+// A course laid along a curve from a to b. old is how far it may stray from that curve, from 0 to 1. Which reach says how loopy it is.
 struct Course { vec2 a; vec2 a2; vec2 b2; vec2 b; float old; float side; int reach; float wide; };
 
 vec2 spine(Course c, float t) {
@@ -441,21 +441,20 @@ vec2 spine(Course c, float t) {
 // Point i of the channel (row 0) or of an abandoned loop (rows 1 and 2). Its along is below -5 if there's no such loop.
 vec3 course_point(Course c, int row, int i) {
 	vec2 uv = texelFetch(meanders, ivec2(i, c.reach * 3 + row), 0).rg;
-	float share = float(i) / float(COURSE - 1);
-	float t = row == 0 ? mix(share, uv.x, c.old) : uv.x;
+	float t = uv.x;
 	vec2 base = spine(c, t);
 	vec2 along = spine(c, t + 0.02) - spine(c, t - 0.02);
 	vec2 out_by = vec2(-along.y, along.x) / max(length(along), 1e-5) * uv.y * c.old * c.side;
-	// A bend that would leave the hex is held in: the next hex can't draw it.
-	float keep = 1.0;
-	float limit = 0.485 - c.wide;
+	// A bend that would leave the hex is eased back in, smoothly: the next hex can't draw it.
+	vec2 p = base + out_by;
 	for (int s = 0; s < 6; s++) {
 		vec2 way = side_way(s);
-		float there = dot(base + out_by, way);
-		float from = dot(base, way);
-		if (there > limit && there > from) keep = min(keep, max(limit - from, 0.0) / (there - from));
+		float there = dot(p, way);
+		float limit = max(0.485 - c.wide, dot(base, way));
+		float knee = limit - 0.08;
+		if (there > knee && there > dot(base, way)) p -= way * (there - knee - 0.08 * (1.0 - exp((knee - there) / 0.08)));
 	}
-	return vec3(base + out_by * keep, uv.x);
+	return vec3(p, uv.x);
 }
 
 // The river in a hex. It leaves through the sides in outlets and comes in over the rest, and every branch bends round to the way out, so
@@ -509,9 +508,10 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 		main_course.a2 = main_course.a - side_way(trunk) * (0.17 + 0.2 * chance(number, 3 + trunk));
 		main_course.b = crossing(number, others[down], down, wides[down]);
 		main_course.b2 = main_course.b - side_way(down) * (0.17 + 0.2 * chance(number, 9));
-		main_course.old = old;
+		// A very wide river bends over many hexes, not inside one.
+		main_course.old = smoothstep(0.0, 0.3, old) * mix(0.55, 0.75, smoothstep(0.025, 0.08, own)) * (1.0 - 0.6 * smoothstep(0.09, 0.18, own));
 		main_course.side = chance(number, 12) < 0.5 ? -1.0 : 1.0;
-		main_course.reach = kind * REACHES + min(int(chance(number, 13) * float(REACHES)), REACHES - 1);
+		main_course.reach = kind * REACHES + clamp(int(old * 5.0 + chance(number, 13) * 8.0), 0, REACHES - 1);
 		main_course.wide = own;
 		// The loops left behind.
 		if (old > 0.35) {
@@ -535,6 +535,7 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 			}
 		}
 	}
+	if (old > 0.02) at = mix(at, off, 0.6); // the course winds enough by itself
 	for (int s = 0; s < 6; s++) {
 		if ((river & (1 << s)) == 0 || (s == down && fed)) continue;
 		vec2 a = crossing(number, others[s], s, wides[s]);
@@ -554,10 +555,16 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 			wide_b = wides[down];
 		}
 		bool winding = old > 0.02 && s == trunk;
-		if (old > 0.02 && s != trunk && !leaves) { // into the trunk, part way down it
-			b = course_point(main_course, 0, 40).xy;
-			vec2 onward = course_point(main_course, 0, 44).xy - b;
-			b2 = b - onward / max(length(onward), 1e-5) * 0.12;
+		if (old > 0.02 && s != trunk && !leaves) { // into the trunk where it comes nearest, so it can't overshoot
+			float nearest = 9.0;
+			for (int i = 16; i <= 56; i += 2) {
+				vec2 there = course_point(main_course, 0, i).xy;
+				if (distance(a, there) < nearest) {
+					nearest = distance(a, there);
+					b = there;
+				}
+			}
+			b2 = b + (a - b) * 0.3;
 		}
 		int pieces = winding ? COURSE - 1 : 9;
 		vec2 from = a;

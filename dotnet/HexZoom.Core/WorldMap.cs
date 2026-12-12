@@ -193,15 +193,15 @@ namespace HexZoom
             CourseSalt = 43, FlatSalt = 46, FineSalt = 48, WarpSalt = 50, SlopeSalt = 56;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
-        private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
+        private static readonly int[] ZoneWarmth = { -242, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
         private const int ZoneCore = 16; // the 7 level 1 hexes of a zone, where it's at full strength
-        private const int ZoneReach = 330; // where a zone's air stops pushing the winds about: 7 level 1 hexes out
+        private const int ZoneReach = 420; // where a zone's air stops pushing the winds about: 7 level 1 hexes out
         private const int ZoneBlurs = 8; // how widely land counts towards a zone's middle: mostly within 3 or 4 level 1 hexes
         private const int ZonesApart = 350; // middles closer than this share one zone
         private const int OpenWarmth = 160, OpenDistance = 2500; // far from every zone it's mild, as if one were always this far off
         private const int RainScale = 160; // millimetres a year for every 100 of water fallen
         private const int Push = 170; // how hard a zone's air blows out or in, when the prevailing wind is 100
-        private const int SinkingRain = 200; // how much of the usual rain falls where air sinks, per thousand
+        private const int SinkingRain = 130; // how much of the usual rain falls where air sinks, per thousand
         private const int Fronts = 90; // water that storm fronts bring each round where it's mild, whichever way the wind blows
         private const int RisingRain = 200; // how much more of the air's water falls where it rises, per thousand
         private const int Breathed = 750, RisingBreathed = 100; // how much of the rain plants and lakes give back to the air, per thousand
@@ -528,7 +528,7 @@ namespace HexZoom
             var height = new int[_n];
             var raised = new int[_n]; // what the plates have pushed up or pulled down
             var thick = (int[])_thick.Clone();
-            for (int pass = 0; pass < 2 + (_wide - 1000) / SlumpEvery; pass++) thick = Blur(thick, _nb);
+            for (int pass = 0; pass < 6 + (_wide - 1000) / SlumpEvery; pass++) thick = Blur(thick, _nb);
             for (int c = 0; c < _n; c++)
             {
                 // Thick crust rides high: stretched crust lies under shallow sea, crumpled crust stands as high country.
@@ -539,6 +539,7 @@ namespace HexZoom
                     int sound = Math.Clamp((thick[c] - 50) * 1000 / 50, 0, 1000);
                     ground = ShelfFoot + (InlandHeight - ShelfFoot) * sound / 1000 + Math.Max(thick[c] - Tectonics.Normal, 0) * 7;
                     if (depth < 0) depth = depth * (1000 - sound * 2 / 3) / 1000;
+                    else depth = depth * (400 + sound * 6 / 10) / 1000; // stretched crust lies flat: no scatter of islets on it
                 }
                 else ground = -2200 - Math.Min(_age[c], 40) * 50;
                 int lift = 0;
@@ -950,6 +951,7 @@ namespace HexZoom
             int continents = 0;
             for (int c = 0; c < _n; c++) continents = Math.Max(continents, _crust[c] + 1);
             var aways = new List<int[]>();
+            var sizes = new Dictionary<int, long>(); // how much land lies round each middle
             for (int i = 0; i < continents; i++)
             {
                 var land = new int[_n / 49];
@@ -962,6 +964,7 @@ namespace HexZoom
                 foreach (int[] other in aways) if (other[middle * 7] < ZonesApart) room = false;
                 if (!room) continue;
                 Zones.Add(new Zone(middle));
+                sizes[middle] = land[middle];
                 aways.Add(Away(middle * 7).Squared);
             }
             if (Zones.Count == 0) return;
@@ -970,10 +973,11 @@ namespace HexZoom
             Zones.Sort((a, b) => fromCold[a.Middle * 7] != fromCold[b.Middle * 7]
                 ? fromCold[a.Middle * 7].CompareTo(fromCold[b.Middle * 7]) : a.Middle.CompareTo(b.Middle));
             // One cold, one dry and one wet zone, or as many of those as there's room for. A lone zone is mild.
-            int last = Zones.Count - 1, dry = last - 1 + _dice.Below(2);
+            // Of the two furthest from the cold one, the broader land is the dry one: it takes a lot of land to hold a great desert.
+            int last = Zones.Count - 1, dry = last < 1 || sizes[Zones[last].Middle] >= sizes[Zones[last - 1].Middle] ? last : last - 1;
             for (int i = 0; i <= last; i++)
                 Zones[i].Climate = last == 0 ? Climate.Mild : i == 0 ? Climate.Cold : i == dry ? Climate.Dry
-                    : i >= last - 1 ? Climate.Wet : Climate.Mild;
+                    : i >= last - 1 && i != dry ? Climate.Wet : Climate.Mild;
         }
 
         /// <summary>

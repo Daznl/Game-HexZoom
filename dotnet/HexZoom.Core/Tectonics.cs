@@ -421,7 +421,7 @@ namespace HexZoom
                     for (int i = 0; i < 6; i++)
                     {
                         int next = _nb[c * 6 + (first + i) % 6];
-                        if (!Ground[next].Land && LandBeside(next) < 2) continue;
+                        if (!Ground[next].Land && (LandBeside(next) < 2 || Fresh(next))) continue;
                         int there = Ground[next].Land ? Ground[next].Thick : 0;
                         if (thinnest < 0 || there < (Ground[thinnest].Land ? Ground[thinnest].Thick : 0)) thinnest = next;
                     }
@@ -435,9 +435,13 @@ namespace HexZoom
                     Ground[c].Thick -= (short)give;
                     Ground[thinnest].Thick += (short)give;
                 }
+            // Stretched crust that's been left alone cools, thickens and fills with mud, so torn coasts heal.
+            for (int c = 0; c < _n; c++)
+                if (Ground[c].Land && Ground[c].Thick < Normal && Below(3) == 0) Ground[c].Thick += 2;
+            Founder();
             // A patch of ocean floor nearly shut in by continent fills with its mud and becomes part of it, thin and low.
             for (int c = 0; c < _n; c++)
-                if (!Ground[c].Land && LandBeside(c) >= 4 && Below(3) == 0) Ground[c] = new Crust { Land = true, Thick = Normal * 6 / 10 };
+                if (!Ground[c].Land && !Fresh(c) && LandBeside(c) >= 4 && Below(3) == 0) Ground[c] = new Crust { Land = true, Thick = Normal * 6 / 10 };
             for (int c = 0; c < _n; c++)
             {
                 if (!Ground[c].Land || Ground[c].Thick <= Normal + 10) continue;
@@ -448,7 +452,7 @@ namespace HexZoom
                 for (int step = 0; step < 40 && Ground[at].Land && Ground[at].Thick >= Normal; step++)
                 {
                     int next = _nb[at * 6 + Below(6)];
-                    if (!Ground[next].Land ? LandBeside(next) >= 2 : Ground[next].Thick <= Ground[at].Thick) at = next;
+                    if (!Ground[next].Land ? LandBeside(next) >= 2 && !Fresh(next) : Ground[next].Thick <= Ground[at].Thick) at = next;
                 }
                 if (at == c || (Ground[at].Land && Ground[at].Thick >= Normal)) continue;
                 Ground[c].Thick -= (short)worn;
@@ -456,6 +460,32 @@ namespace HexZoom
                 if (Ground[at].Land) Ground[at].Thick += (short)worn;
             }
         }
+
+        /// <summary>A small scrap of continent on its own has no thick root to hold it up: it thins and slips under the sea.</summary>
+        private void Founder()
+        {
+            var seen = new bool[_n];
+            var patch = new List<int>();
+            for (int start = 0; start < _n; start++)
+            {
+                if (seen[start] || !Ground[start].Land) continue;
+                seen[start] = true;
+                patch.Clear();
+                patch.Add(start);
+                for (int i = 0; i < patch.Count; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[patch[i] * 6 + d];
+                        if (seen[next] || !Ground[next].Land) continue;
+                        seen[next] = true;
+                        patch.Add(next);
+                    }
+                if (patch.Count >= _n / 250) continue;
+                foreach (int c in patch) Ground[c].Thick = (short)Math.Max(Ground[c].Thick - 6, Normal * 4 / 10);
+            }
+        }
+
+        private bool Fresh(int c) => Round - Ground[c].Born < 15;
 
         private int LandBeside(int c)
         {
@@ -477,7 +507,7 @@ namespace HexZoom
                 for (int i = 0; i < _plates.Count; i++)
                     if (Round >= _plates[i].Settled && Below(4) == 0) Wander(_plates[i]);
 
-            if (Round % 6 == 3) Rift();
+            if (Round % 4 == 3) Rift();
 
             int largest = 0;
             for (int i = 1; i < _plates.Count; i++) if (_plates[i].Size > _plates[largest].Size) largest = i;
@@ -505,7 +535,7 @@ namespace HexZoom
                     }
                 if (mass.Count > biggest.Count) biggest = mass;
             }
-            if (biggest.Count < _n * 17 / 100 || _plates.Count >= Wanted * 2) return;
+            if (biggest.Count < _n * 14 / 100 || _plates.Count >= Wanted * 2) return;
             var share = new int[_plates.Count];
             foreach (int c in biggest) share[PlateOf[c]]++;
             int most = 0;
@@ -598,7 +628,7 @@ namespace HexZoom
             Hex apart = _hex[Cell(_hex[Middle(second)] - _hex[Middle(first)])];
             long x = 2 * apart.Q + apart.R, y = apart.R * 17 / 10;
             long length = Math.Max(1, Math.Abs(x) + Math.Abs(y));
-            int push = 2000 + Below(2000);
+            int push = 3000 + Below(2000);
             Plate old = _plates[which], one = Make(first), two = Make(second);
             one.Vx = old.Vx - (int)(x * push / length);
             one.Vy = old.Vy - (int)(y * push / length);

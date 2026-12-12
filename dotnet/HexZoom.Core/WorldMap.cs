@@ -124,6 +124,7 @@ namespace HexZoom
         private readonly Dice _dice;
 
         // The rock
+        private readonly int[] _thick, _age; // continent's thickness, and how long ago ocean floor formed
         private readonly int[] _plate, _crust;
         private readonly bool[] _continental;
         private readonly int[] _fromSea; // steps from ocean floor, on a continent
@@ -148,9 +149,7 @@ namespace HexZoom
         private readonly int[] _worn; // how many metres of rock the waves have cut from the foot of each land hex
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
-        private const int ShelfFoot = -350, InlandHeight = 450, ShelfWide = 6000; // metres, metres, thousandths of a hex
-        // The height at 0, 1, 2 ... hexes from where two continents joined long ago: what's left of the range they raised.
-        private static readonly int[] OldRange = { 1500, 1400, 1100, 750, 450, 200 };
+        private const int ShelfFoot = -350, InlandHeight = 450; // metres
         private const int SlumpEvery = 100; // on a big world, one evening out of the raised rock for every so much of _wide
         private const int PressPasses = 6; // how far along an edge the push evens out
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
@@ -191,7 +190,7 @@ namespace HexZoom
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
             DrySalt = 17, DetailSalt = 18, DepositSalt = 19, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
             MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40,
-            CourseSalt = 43, FlatSalt = 46, ShelfSalt = 47, FineSalt = 48, WarpSalt = 50, SlopeSalt = 56;
+            CourseSalt = 43, FlatSalt = 46, FineSalt = 48, WarpSalt = 50, SlopeSalt = 56;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -222,6 +221,8 @@ namespace HexZoom
             _seedMix = HexWorld.Mix(HexWorld.Mix((ulong)(uint)seed) ^ 0x6E0106);
             _dice = new Dice(HexWorld.Mix(_seedMix ^ 0xD1CE));
             _plate = new int[_n];
+            _thick = new int[_n];
+            _age = new int[_n];
             _crust = new int[_n];
             _continental = new bool[_n];
             _fromSea = new int[_n];
@@ -262,8 +263,7 @@ namespace HexZoom
 
             // The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, the plains and
             // plateaus, and what lies in the rock.
-            GrowPlates();
-            GrowContinents();
+            RunHistory(planet);
             int[] height = Raise();
             Show(MakingStep.Mountains, height: height);
             FillWithWater(height);
@@ -315,155 +315,103 @@ namespace HexZoom
 
         // ---- The rock ----
 
-        /// <summary>
-        /// Plates grow from seeds, breadth first through one shared queue, each at its own pace. As on the Earth, nearly half
-        /// are large ones, starting far apart and growing fast, and the rest are small ones, caught between them.
-        /// </summary>
-        private void GrowPlates()
-        {
-            int plates = PlatesAsked ?? Math.Clamp(Isqrt(_n) / 16, 4, 24);
-            plates = Math.Clamp(plates, HexWorld.MinPlates, HexWorld.MaxPlates);
-            int grown = plates, next30 = _n / 30;
-            int large = Math.Max(2, (plates * 7 + 7) / 15);
-            Array.Fill(_plate, -1);
-            var queue = new Queue<int>();
-            var taken = new bool[_n];
-            for (int p = 0; p < plates; p++)
-            {
-                int cell;
-                if (p > 0 && p < large)
-                {
-                    // Anywhere nearly as far from the other large ones as can be.
-                    int[] apart = Distances(taken, null, int.MaxValue);
-                    int furthest = Max(apart);
-                    var far = new List<int>();
-                    for (int c = 0; c < _n; c++) if (apart[c] * 2 >= furthest) far.Add(c);
-                    cell = far[_dice.Below(far.Count)];
-                }
-                else do cell = _dice.Below(_n); while (_plate[cell] >= 0);
-                taken[cell] = true;
-                _plate[cell] = p;
-                queue.Enqueue(cell);
-                int grow = p < large ? 60 + _dice.Below(30) : 14 + _dice.Below(18);
-                int heading = _dice.Below(12);
-                Plates.Add(new Plate(p, heading, 1 + _dice.Below(5), grow));
-            }
-            while (queue.Count > 0)
-            {
-                int cell = queue.Dequeue();
-                Plate plate = Plates[_plate[cell]];
-                bool open = false;
-                for (int d = 0; d < 6; d++)
-                {
-                    int next = _nb[cell * 6 + d];
-                    if (_plate[next] >= 0) continue;
-                    if (_dice.Below(100) < plate.Grow)
-                    {
-                        _plate[next] = plate.Id;
-                        queue.Enqueue(next);
-                        if (++grown >= next30)
-                        {
-                            Show(MakingStep.Plates);
-                            next30 += _n / 30;
-                        }
-                    }
-                    else open = true;
-                }
-                if (open) queue.Enqueue(cell);
-            }
-            for (int c = 0; c < _n; c++) Plates[_plate[c]].Size++;
-        }
+        private const int HistoryRounds = 60, StartLand = 37, DefaultPlates = 12;
 
         /// <summary>
-        /// Continents are thick, light crust, grown from scattered middles along streaks of smooth noise. One or two are far
-        /// bigger than the rest, and some start close enough to meet, which makes one land of them. On a world bigger than the
-        /// reference size they're grown at that size and then laid over the hexes, pushed about a little, so their shapes and
-        /// coasts stay as broad as they are on the smaller one. They take no notice of the plates, so some sit across a plate
-        /// edge and get crumpled or torn.
+        /// The plates and continents come out of the crust's history (see Tectonics), starting from scattered scraps of
+        /// continent. On a world bigger than the reference size the history runs at that size and is laid over the hexes,
+        /// pushed about a little.
         /// </summary>
-        private void GrowContinents()
+        private void RunHistory(Planet planet)
         {
             bool wide = _wide > 1000;
-            int[] nb = wide ? _refNeighbours![SimLevel] : _nb;
-            int n = nb.Length / 6;
-            int[] fertile = NoiseOn(wide ? _refNeighbours! : Neighbours, FertileSalt, 1000, 600, 300);
-            for (int c = 0; c < n; c++) fertile[c] = Math.Clamp(50 + fertile[c] / 3, 5, 95);
-            int continents = Math.Clamp(Plates.Count / 3 + _dice.Below(2), 2, 8); // rolled either way, to keep the dice in step
-            if (ContinentsAsked is { } asked) continents = Math.Clamp(asked, HexWorld.MinContinents, HexWorld.MaxContinents);
-            int target = n * (40 + _dice.Below(8)) / 100;
-            int[]? over = wide ? Warped() : null; // which hex of the grown map each hex of the world takes its crust from
+            Planet grid = wide ? _reference! : planet;
+            int[][] tables = wide ? _refNeighbours! : Neighbours;
+            int n = tables[SimLevel].Length / 6;
+            var cells = new Hex[n];
+            for (int i = 0; i < n; i++) cells[i] = Hex.FromSpiralIndex(i / 49).Child(i / 7 % 7).Child(i % 7);
 
-            var crust = new int[n];
-            Array.Fill(crust, -1);
+            int[] fertile = NoiseOn(tables, FertileSalt, 1000, 600, 300);
+            var sorted = (int[])fertile.Clone();
+            Array.Sort(sorted);
+            int cut = sorted[n - 1 - n * StartLand / 100];
+            var start = new bool[n];
+            for (int c = 0; c < n; c++) start[c] = fertile[c] > cut;
+
+            int plates = Math.Clamp(PlatesAsked ?? DefaultPlates, HexWorld.MinPlates, HexWorld.MaxPlates);
+            var history = new Tectonics(tables[SimLevel], cells, h => (int)grid.NumberOf(grid.Wrap(SimLevel, h)), start, plates,
+                HexWorld.Mix(_seedMix ^ 0x7EC7)) { Wanted = plates };
+            int[]? over = wide ? Warped() : null;
+
             void Lay()
             {
-                for (int c = 0; c < _n; c++) _crust[c] = crust[over == null ? c : over[c]];
+                for (int c = 0; c < _n; c++)
+                {
+                    int from = over == null ? c : over[c];
+                    Tectonics.Crust crust = history.Ground[from];
+                    _plate[c] = history.PlateOf[from];
+                    _continental[c] = crust.Land;
+                    _crust[c] = crust.Land ? 0 : -1;
+                    _thick[c] = crust.Thick;
+                    _age[c] = history.Round - crust.Born;
+                }
             }
 
-            var weights = new int[continents];
-            int total = 0;
-            for (int i = 0; i < continents; i++)
-                total += weights[i] = i == 0 ? 12 : i == 1 ? 8 : i < 4 ? 4 : 1 + _dice.Below(3);
-
-            var budgets = new int[continents];
-            var sizes = new int[continents];
-            var queue = new Queue<int>();
-            var isMiddle = new bool[n];
-            for (int i = 0; i < continents; i++)
+            while (history.Round < HistoryRounds)
             {
-                int middle;
-                if (i == 0) middle = _dice.Below(n);
-                else
-                {
-                    // Anywhere not too close to the middles there are.
-                    int[] apart = Steps(nb, isMiddle);
-                    int furthest = Max(apart);
-                    var open = new List<int>();
-                    for (int c = 0; c < n; c++) if (apart[c] * 2 >= furthest) open.Add(c);
-                    middle = open[_dice.Below(open.Count)];
-                }
-                isMiddle[middle] = true;
-                budgets[i] = Math.Max(1, target * weights[i] / total);
-                crust[middle] = i;
-                sizes[i] = 1;
-                queue.Enqueue(middle);
+                history.Step();
+                if (_watch == null || history.Round % 4 != 0) continue;
+                Lay();
+                Describe(history, over);
+                Show(history.Round <= HistoryRounds / 2 ? MakingStep.Plates : MakingStep.Continents);
             }
-            int filled = continents, next30 = target / 30;
-            while (queue.Count > 0)
-            {
-                int cell = queue.Dequeue();
-                int i = crust[cell];
-                if (sizes[i] >= budgets[i]) continue;
-                bool open = false;
-                for (int d = 0; d < 6; d++)
-                {
-                    int next = nb[cell * 6 + d];
-                    if (crust[next] >= 0) continue;
-                    if (sizes[i] < budgets[i] && _dice.Below(100) < fertile[next])
-                    {
-                        crust[next] = i;
-                        sizes[i]++;
-                        queue.Enqueue(next);
-                        if (++filled >= next30)
-                        {
-                            if (_watch != null)
-                            {
-                                Lay();
-                                Show(MakingStep.Continents);
-                            }
-                            next30 += target / 30;
-                        }
-                    }
-                    else open = true;
-                }
-                if (open && sizes[i] < budgets[i]) queue.Enqueue(cell);
-            }
-            FillHoles(crust, nb);
             Lay();
-            if (over != null) FillHoles(_crust, _nb); // the warping leaves pinholes
+            Describe(history, over);
+            Number();
+        }
+
+        /// <summary>Numbers the continents as they ended up: each stretch of continental crust big enough to count, biggest first.</summary>
+        private void Number()
+        {
+            var seen = new bool[_n];
+            var masses = new List<List<int>>();
+            for (int start = 0; start < _n; start++)
+            {
+                if (seen[start] || !_continental[start]) continue;
+                seen[start] = true;
+                var mass = new List<int> { start };
+                for (int i = 0; i < mass.Count; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[mass[i] * 6 + d];
+                        // only thick crust joins two continents: across a thin neck of shelf they're two
+                        if (seen[next] || !_continental[next] || _thick[next] < Tectonics.Normal * 9 / 10) continue;
+                        seen[next] = true;
+                        mass.Add(next);
+                    }
+                masses.Add(mass);
+            }
+            masses.Sort((a, b) => a.Count != b.Count ? b.Count.CompareTo(a.Count) : a[0].CompareTo(b[0]));
+            for (int i = 0; i < masses.Count && masses[i].Count > _n / 100; i++)
+                foreach (int c in masses[i]) _crust[c] = i;
+        }
+
+        /// <summary>The list of plates, with which way each is heading, as the history left them.</summary>
+        private void Describe(Tectonics history, int[]? over)
+        {
+            Plates.Clear();
+            var at = new int[history.PlateCount];
+            for (int c = 0; c < history.PlateOf.Length; c++) at[history.PlateOf[c]] = c;
+            for (int p = 0; p < history.PlateCount; p++)
+            {
+                history.Velocity(at[p], out int x, out int y);
+                int heading = 0;
+                for (int h = 1; h < 12; h++) if (x * HeadX[h] + y * HeadY[h] > x * HeadX[heading] + y * HeadY[heading]) heading = h;
+                Plates.Add(new Plate(p, heading, Math.Clamp((int)Isqrt((long)x * x + (long)y * y) / 1000, 1, 5), 0));
+            }
             for (int c = 0; c < _n; c++)
             {
-                _continental[c] = _crust[c] >= 0;
+                Plates[_plate[c]].Size++;
                 if (_continental[c]) Plates[_plate[c]].Continental++;
             }
         }
@@ -490,34 +438,6 @@ namespace HexZoom
                 }
             }
             return steps;
-        }
-
-        /// <summary>Gaps the growth left inside a continent are part of it: only a big stretch is ocean floor shut in.</summary>
-        private static void FillHoles(int[] crust, int[] nb)
-        {
-            var seen = new bool[crust.Length];
-            var hole = new List<int>();
-            for (int start = 0; start < crust.Length; start++)
-            {
-                if (seen[start] || crust[start] >= 0) continue;
-                hole.Clear();
-                hole.Add(start);
-                seen[start] = true;
-                int beside = -1;
-                for (int i = 0; i < hole.Count; i++)
-                    for (int d = 0; d < 6; d++)
-                    {
-                        int next = nb[hole[i] * 6 + d];
-                        if (crust[next] >= 0) beside = crust[next];
-                        else if (!seen[next])
-                        {
-                            seen[next] = true;
-                            hole.Add(next);
-                        }
-                    }
-                if (beside >= 0 && hole.Count < crust.Length / 100)
-                    foreach (int c in hole) crust[c] = beside;
-            }
         }
 
         /// <summary>
@@ -605,32 +525,22 @@ namespace HexZoom
                 }
             }
 
-            var joined = new bool[_n]; // where one continent meets another
-            for (int c = 0; c < _n; c++)
-                for (int d = 0; d < 6 && _continental[c]; d++)
-                    if (_continental[_nb[c * 6 + d]] && _crust[_nb[c * 6 + d]] != _crust[c]) joined[c] = true;
-            int[] fromJoin = Distances(joined, _continental, OldRange.Length * _wide / 1000 + 1);
-
             var height = new int[_n];
             var raised = new int[_n]; // what the plates have pushed up or pulled down
-            int[] shelf = Broad(ShelfSalt, 2000, 1500, 600); // the shelf is wide off some coasts and hardly there off others
+            var thick = (int[])_thick.Clone();
+            for (int pass = 0; pass < 2 + (_wide - 1000) / SlumpEvery; pass++) thick = Blur(thick, _nb);
             for (int c = 0; c < _n; c++)
             {
-                // A continent's crust is stretched thin towards its edges, where it lies under shallow sea, and is thick and
-                // steady inside, where it rides high and its hollows are shallow ones.
+                // Thick crust rides high: stretched crust lies under shallow sea, crumpled crust stands as high country.
+                // Ocean floor is high where it's new and hot, and sinks as it cools.
                 int depth = noise[c], ground;
                 if (_continental[c])
                 {
-                    int inland = (int)Math.Min(_fromSea[c] * 1000000L / _wide, 99000) + Math.Clamp(shelf[c] * 6, -3500, 3500);
-                    int thick = Math.Clamp(inland * 1000 / ShelfWide, 0, 1000);
-                    ground = ShelfFoot + (InlandHeight - ShelfFoot) * thick / 1000;
-                    if (depth < 0) depth = depth * (1000 - thick * 2 / 3) / 1000;
+                    int sound = Math.Clamp((thick[c] - 50) * 1000 / 50, 0, 1000);
+                    ground = ShelfFoot + (InlandHeight - ShelfFoot) * sound / 1000 + Math.Max(thick[c] - Tectonics.Normal, 0) * 7;
+                    if (depth < 0) depth = depth * (1000 - sound * 2 / 3) / 1000;
                 }
-                else
-                {
-                    int off = (int)(fromLand[c] * 1000000L / _wide);
-                    ground = off <= 1000 ? -2000 : off <= 2000 ? -3300 : -4200;
-                }
+                else ground = -2200 - Math.Min(_age[c], 40) * 50;
                 int lift = 0;
                 _tectonic[c] = NoEdge;
                 int s = source[c];
@@ -651,22 +561,12 @@ namespace HexZoom
                         lift = RiftLift(far, rugged[c]) * Math.Min(Math.Abs(press[s]), 500) / 450;
                         _sinking[c] = far < RiftWidth;
                     }
-                    else if (k < profile.Length)
+                    else if (kind != Ridge && k < profile.Length)
                     {
                         int beyond = k + 1 < profile.Length ? profile[k + 1] : 0;
                         lift = (profile[k] + (beyond - profile[k]) * (away % 1000) / 1000) * Math.Min(Math.Abs(press[s]), 500) / 450;
-                        // A mid-ocean ridge is a smooth swell, not a rugged range.
-                        if (lift > 0 && kind != Ridge) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
-                    }
-                }
-                if (fromJoin[c] >= 0 && _continental[c])
-                {
-                    int along = (int)(fromJoin[c] * 1000000L / _wide), k = along / 1000;
-                    if (k < OldRange.Length)
-                    {
-                        int beyond = k + 1 < OldRange.Length ? OldRange[k + 1] : 0;
-                        int old = (OldRange[k] + (beyond - OldRange[k]) * (along % 1000) / 1000) * Math.Clamp(700 + rugged[c], 200, 1500) / 1000;
-                        lift = Math.Max(lift, old);
+                        if (kind == Collision) lift = lift * 2 / 3;
+                        if (lift > 0) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
                     }
                 }
                 height[c] = ground + depth;

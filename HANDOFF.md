@@ -22,7 +22,10 @@ technical fix that looks "forced" gets rejected.
 
 Press **New history** in the game: races settle the planet while you watch. `sim/Planet/LiveSim.cs` runs the simulation on its own thread (through `godot/SimHost.cs`), `sim/Planet/FolkMap.cs` packs owners,
 settlements and roads into one texture, and `hex_map.gdshader` draws them. F1-F4 switch borders, settlements, roads and resources; Space and 1-4 run the clock. Decisions 44-58.
-Open: clicking a hex says little yet (the last stage 4 item); level 4 has no roads; a road can bend sharply where it meets another on a river bank.
+**Playing it:** New history (bottom bar, with a seed box), Pause or Space, Slow/Normal/Fast/Max or 1-4; the bar by the switches counts year, people, races alive and settlements. Click a hex for whose it is, its settlement
+(people, why it was founded, food, stores, buildings), what's left on the land, its forest and who works there; on levels 1 and 2, the settlements inside; Esc closes. The panel asks the sim (`LiveSim.Watch`,
+`sim/Planet/TileReport.cs`, decisions 59-61): **anything it reads must not change the sim**. `godot/tests/play150.gd` plays 150 years, times the frames and checks the history against `hexzoom history`.
+Stage 4 is done. Open: level 4 has no roads; a road can bend sharply where it meets another on a river bank.
 
 ## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
 

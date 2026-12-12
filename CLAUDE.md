@@ -18,7 +18,7 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
 **The history in the game** (stage 4): `sim/Planet/LiveSim.cs` runs the sim on its own thread (no Godot in it), `godot/SimHost.cs` wraps it for `main.gd`, `sim/Planet/FolkMap.cs` is the picture the shader draws
 (its bit layout is read by `hex_map.gdshader`: change them together; display only, the sim never reads it). Settlement pictures: `py art-source/make_settlements.py godot/art`, then `godot --headless --path godot --import`.
 F1-F4 are the layers. Tests, on a copy of a world and through `tools\play.ps1 -Script`: `tests/live.gd` (same history as `hexzoom history`; needs `--refs`), `tests/live_shots.gd --out DIR` (pictures at chosen years),
-`tests/live_frames.gd` (frame times; `--look big --uncapped yes`). A shader error doesn't stop the game: grep the output for `SHADER ERROR`.
+`tests/live_frames.gd` (frame times; `--look big --uncapped yes`), `tests/play150.gd --ref DIR --out DIR` (150 years as played, against `hexzoom history`). The inspector's text is `sim/Planet/TileReport.cs`; reading it must not change the sim. A shader error doesn't stop the game: grep the output for `SHADER ERROR`.
 
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in
@@ -58,7 +58,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), 4 pictures per land (`Forest.png`, `Forest2.png`...),
   made from `art-source/` by `make_art.py`. Keep them calm and low in contrast: things will be placed on the hexes later.
   Shores, rivers, waterfalls and the ragged edges between lands aren't pictures: the shader draws them.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 200, ~8 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
+- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 268, ~8 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
   real game (give it a world copy). `godot/tests/shot.gd` takes pictures (`--at` to compare two runs). On this PC `python` is
   only the Store stub: use `py`.
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.

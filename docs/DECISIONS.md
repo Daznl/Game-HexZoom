@@ -572,3 +572,35 @@ The screen's frames did not change as the history got heavy; the single longest 
 Paused at year 150 (27,473 people, 103 settlements), same view, 600 frames, twice each: history drawn 4.69 ms, off 4.57 ms. With vsync on (`live_shots.gd`), every view at years 10, 50, 100 and 150 held 8.0-8.4 ms,
 except tilted level 4 at 10.5-10.8 ms in two of the four years.
 
+## Stage 4, part 3: clicking a hex, the totals, the first playable (2026-12-12)
+
+### 59. The inspector asks, the sim answers in the next picture
+- The game says which level 3 hex it is looking at (`LiveSim.Watch`); every snapshot after that carries a `TileReport`, also while paused. Nothing waits: until the answer is in, the panel says it is asking.
+- **Reading must change nothing.** `Land.Of` and `TradeManager.Of` make an entry on first asking, so the report uses `Land.Untouched` (split out of `Land.Of`) and `TradeManager.HoldingsSoFar`. A test watches hexes all through 30
+  years and requires the timeline files byte for byte; `compare.ps1` shows the split changed nothing.
+- **To change it:** `sim/Planet/TileReport.cs` (the lines themselves).
+
+### 60. What the panel shows, and in what order
+- Whose land, then the settlement (name, capital and tier, race, people, founding year, why there, food and days of it, stores, houses, buildings, what is being built), then the land and climate the game already
+  showed, what's left, how the forest is managed and who works there. The settlement comes first because it is what one clicks for; the rest scrolls.
+- "Whose" is the drawn border (`Claims`, decision 48), the same as the tint. A hex nobody has worked says "untouched" and gives what it holds.
+- "Who works here" groups people by settlement and kind of work, with up to 4 names. It does not show their professions' titles.
+- A level 4 hex tells of the level 3 hex it is in. Levels 1 and 2 list the settlements inside, biggest first. Painted land is shown as painted, but the history keeps the world it started from (decision 49).
+
+### 61. Totals and help
+- A bar beside the switches: year, people, races alive (with anybody living) and settlements. The clock bar keeps year, season and speed.
+- The game's help has two new lines (history and the clock; clicking a hex).
+
+### 62. Stage 4's check: 150 years as played
+`godot/tests/play150.gd` on a copy of `god-world.json`, seed 1: level 3 close and tilted on the biggest settlement with its inspector open, 1280x800 on the RX 9070 XT. The history was byte for byte
+`hexzoom history`'s in all three runs (vsync on, vsync off, vsync off with logging). Vsync off, so a frame's real cost shows (paused, 600 frames):
+
+| year | mean ms | p99 | max | people | settlements |
+|---|---|---|---|---|---|
+| 1 | 4.73 | 5.05 | 5.12 | 0 | 13 |
+| 100 | 4.76 | 5.09 | 5.18 | 5,481 | 32 |
+| 150 | 4.69 | 5.09 | 5.14 | 27,468 | 103 |
+
+(The year 1-100 figures are the first vsync-off run; year 150 is the logged one.) The first vsync-off run also had single frames of 354 ms (running) and 202 ms (paused) late in the history. The logged replay had none
+(longest 8.8 ms running, 5.1 ms paused; .NET heap 454 MB at year 150), and nor did the vsync-on run (longest 34 ms on a screen then presenting every 30.5 ms). Cause unknown. If stutters show in play, log
+`GC.GetTotalPauseDuration()` for long frames first.

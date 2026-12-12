@@ -112,10 +112,10 @@ game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance
   Aethelgard's figures, then tuned in as few numbers as possible.
 - **Done when:** on 6 seeds at year 150 no more races die out than on Aethelgard, people and settlements are in the same range, and the pictures look sensible to the owner.
 
-### Stage 4: watch it happen (L) - the first playable version
+### Stage 4: watch it happen (L) - the first playable version: DONE
 **First part done 2026-12-12, branch `god-4-watch-it-happen`:** the simulation runs inside the game on its own thread (`sim/Planet/LiveSim.cs`, `godot/SimHost.cs`): a clock (Pause, Slow, Normal, Fast, Max; Space and 1-4), year and season, New history with a seed, progress, errors in the game, a clean stop, finished snapshots (date, owners, settlements, roads, travellers, race totals, events). Its history is byte for byte `hexzoom history`'s at every speed and after many pauses (`godot/tests/live.gd`, `LiveSimTests`). See `docs/DECISIONS.md` 44-51.
 **Second part done 2026-12-12:** the history is drawn on the map: race tint and borders from level 1, settlements in 5 sizes from level 2, roads and bridges on levels 2 and 3, layer switches (F1-F4), settlement pictures drawn by script. Smooth at year 150. See `docs/DECISIONS.md` 52-58.
-**Still to do for stage 4:** click a hex for whose it is, what's left on the land and why the town was founded.
+**Done 2026-12-12:** a click on a hex says whose it is, its land and climate, what's left on it, its forest, who works there and its settlement (levels 1 and 2 list the settlements inside); a totals bar; help. The map stays smooth at year 150 and the history played is byte for byte `hexzoom history`'s (`godot/tests/play150.gd`). See `docs/DECISIONS.md` 59-62.
 *You see: press play, and camps appear, grow into cities, and roads join them, at every level.*
 - The sim on its own thread. A clock: pause, slow, normal, fast. When history gets heavy the years pass more slowly, but the planet still turns smoothly.
 - Settlements in 5 sizes, race colours and borders, roads that bend like the rivers do, and bridges. Borders show from level 1, settlements from level 2.

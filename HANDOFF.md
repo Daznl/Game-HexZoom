@@ -3,8 +3,8 @@
 **Written:** 2026-12-11, by Claude (Opus 5.5); god simulator parts updated 2026-12-12 (Claude Sonnet 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
-for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-4. Stage 5 is being built on
-`god-5-meet-the-people`.
+for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-4. Stage 5 is done on
+`god-5-meet-the-people`, not yet merged into `god-simulator`. Next is stage 6 (save and load).
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -24,8 +24,15 @@ technical fix that looks "forced" gets rejected.
 The panels are C# (`godot/panels/`) and read only the snapshot (`sim/Planet/PanelViews.cs`, filled by `PanelReader.cs`). Decisions 63-68. Pictures: `..\HexZoomWorld\stage5-pictures`.
 Checked with `drive.gd --size 1280x720` and `2560x1400`, `play150.gd --panels yes` (history unchanged), `PanelTests`.
 **Events and names:** the last three events at the bottom left, the **Events** and **History** panels, pop-ups, "Pause on" a kind, and names of races and settlements on the map (F5). Events come from `sim/Planet/Chronicle.cs`,
-which only reads; names are `godot/map_names.gd`. Decisions 69-73. Left for later: capitals that move, settlements pulled down and great people don't exist in the sim. New camps often stand empty for years.
+which only reads; names are `godot/map_names.gd`. Decisions 69-74.
 The old loose end about help and events covering the left side is fixed: help is behind ?, and three short event lines remain.
+
+Loose ends:
+
+- **Stalls late in a history are .NET garbage collections:** single frames of 190-520 ms, one to three in 150 years at Max (decision 74). Not fixed.
+- **No health record per person:** the People panel tells age against lifespan and what the settlement is going through.
+- **Not in the sim, so not told:** capitals never move, there are no great people, and built settlements are never removed (the feed says "left empty" instead).
+- **New camps often stand empty for years.** The sim's behaviour, unchanged.
 
 ## God simulator stage 4: the history on the map (2026-12-12, branch `god-4-watch-it-happen`, not pushed)
 
@@ -36,10 +43,10 @@ settlements and roads into one texture, and `hex_map.gdshader` draws them. F1-F4
 `sim/Planet/TileReport.cs`, decisions 59-61): **anything it reads must not change the sim**. `godot/tests/play150.gd` plays 150 years, times the frames and checks the history against `hexzoom history`.
 Stage 4 is done. Pictures: `..\HexZoomWorld\stage4-pictures`. Loose ends:
 
-- **Stalls late in a history are .NET garbage collections** (191-518 ms seen, one to three in 150 years at Max; decision 74). Not fixed.
+- Stalls late in a history: since found to be garbage collections (see stage 5 above).
 - Level 4 has no roads; a road can bend sharply where it meets another on a river bank.
 
-Next in the plan: stage 5 (above).
+Next in the plan: stage 6 (save and load).
 
 ## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
 
@@ -321,7 +328,7 @@ from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # the hexzoom command: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 268 (~8 min)
+dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 270 (~8 min)
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
@@ -336,7 +343,7 @@ dotnet build godot/HexZoomGame.sln                       # the game's C#: before
 G=/c/Tools/Godot-dotnet/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable_mono_win64_console.exe
 $G --headless --path godot -s tests/fingerprints.gd     # the game against the fingerprints, ~10 s
 $G --headless --path godot --import                      # after adding scripts or art
-$G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game; needs a display, not headless
+$G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game; needs a display, not headless (--size WxH)
 ```
 
 **Showing the game to the owner:** a Godot window started from an agent shell can open on a hidden desktop. Use
@@ -376,7 +383,8 @@ both fall back to that when `tools\play.ps1` isn't there, as on `main`). The god
   or taller (`relief`, not saved). Click inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet
   showing and slowly spinning.
 - **With a history** (bottom bar: New history, seed, speeds): **Space** pauses, **1-4** set the speed, **F1-F4** switch borders, settlements, roads and resources;
-  a click also says whose the hex is, its settlement, what's left and who works there.
+  a click also says whose the hex is, its settlement, what's left and who works there. **F5** hides the names of races and settlements (yours stay).
+  The top row opens **Races, Technology, People, Events, History**; Esc closes one, **H** or **?** shows the help.
 - **Space** is in level 1 hexes from the ball's centre: +z comes out through `cam`, +y is away from us when tilted, +x right.
   The flat map is laid round the ball from `cam` outward (azimuthal equidistant): `spot_of` / `_over`. The camera is
   orthographic. `leaning()` is the real tilt: at most 0.45 radians with the whole planet showing (there it would only roll it, and
@@ -417,6 +425,8 @@ dotnet/HexZoom.Cli/             hexzoom command; list/find/render read whole lev
 godot/
   HexZoomGame.csproj, .sln      the game's C# (Godot.NET.Sdk 4.6.3, net9.0), references HexZoom.Core (built Release)
   SimHost.cs                    the history for GDScript: wraps sim/Planet/LiveSim
+  panels/*.cs                   the Races, Technology, People, Events and History panels (PanelDock holds them; race colours in Ui.cs)
+  map_names.gd                  the names on the map: the player's, races and settlements, none overlapping
   WorldBridge.cs                the world file, WorldMap and ShownWorld, handed over a whole level at a time as packed arrays
   hex_world.gd                  wraps WorldBridge for the rest of the game; loads on a thread; takes only the levels an edit changed
   planet.gd                     number-based, stores nothing per hex: the screen maths (find, address_of, at, way...)
@@ -429,7 +439,7 @@ godot/
   tests/live.gd, live_shots.gd, live_frames.gd, play150.gd    a history in the game: the same as hexzoom history, pictures, frame times
 sim/                            the race simulation: Core, Races, Tests, reference histories
 sim/Planet/                     the planet as their world (HexGrid, PlanetWorld, Homelands) and the history in the game
-                                (LiveSim, SimSnapshot, FolkMap, Claims, TileReport)
+                                (LiveSim, SimSnapshot, FolkMap, Claims, TileReport, PanelViews, PanelReader, Chronicle)
 tools/play.ps1                  builds, then opens the game on the visible desktop
 ```
 
@@ -590,6 +600,7 @@ that sits a little below its shore, the sea floor seen through water, saving the
 - **Hover follows the real pointer:** `_mouse_over` comes from mouse_entered/exited, so a test window on the owner's
   desktop loses hover if the real pointer is outside it. drive.gd sets `_mouse_over = true` before the hover check.
 - **A history:** the sim keeps state in statics, so one history per process at a time; anything the inspector or a panel reads must not change it.
+- **Long rich text is slow to lay out** in Godot (300 wrapped lines: 140 ms in one frame). The Events list shows 80 at a time.
 - **Drive test:** needs a real display. It paints and renames, so give it a copy of a world.
 - **`hexzoom map`** with no `--level` shows level 1 when level 2 has over 5,000 hexes; `find` and `list` search up
   to 1,000,000 hexes.

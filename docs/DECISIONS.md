@@ -626,3 +626,9 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 
 ### 67. People
 - **Decision:** 200 to a page, filtered on the sim's thread. The simulation keeps no health for a person, so "Health" tells their age against their lifespan and what their settlement is going through. Follow keeps the map on them until it is dragged, rolled or Esc.
+
+### 68. Stage 5's check: the panels at 1280x720 and 2560x1400, and the history with all three in use
+- **Decision:** `drive.gd --size WxH` uses the panels as a player would at both sizes. `play150.gd --panels yes` keeps all three asked for from start to end, does something with them every 0.7 s (830 and 865 things over 150 years), and compares the timeline files with `hexzoom history`'s: byte for byte the same at both sizes.
+  With 27,468 people the list answered a new sort in 17-44 ms; frames stayed about 4-5 ms at 1280x720 and 15 ms at 2560x1400 (vsync off).
+- **What the pictures changed:** the Races table takes only the room its lines need, its columns sharing the width; technology cards widen with the panel; a followed person has a dot on the map; the inspector goes away when the map is flown or follows beside a panel (it lay over the very spot), and sits under the "Following" line when a hex is clicked then.
+- **To change it:** `RacesPanel.ShowTable`, `_clear_the_middle` and `_draw_places` in `main.gd`.

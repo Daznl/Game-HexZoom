@@ -124,6 +124,7 @@ game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance
 
 ### Stage 5: meet the people (M)
 *You see: the Races, Technology and People panels from the old game, over the planet.*
+**Panels done 2026-12-12, branch `god-5-meet-the-people`:** Races, Technology (with Buildings) and People over the planet (`godot/panels/`, `sim/Planet/PanelViews.cs` and `PanelReader.cs`). See `docs/DECISIONS.md` 63-68. The event feed and the names on the map are still to build.
 - Those three panels, restyled to fit, and a feed of events (founded, plague, first contact, famine) that flies you to the place when clicked.
 - Names on the map for towns and races. The owner's own named places stay.
 

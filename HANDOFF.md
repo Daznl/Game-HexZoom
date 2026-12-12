@@ -18,6 +18,14 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
+## God simulator stage 5: the panels (2026-12-12, branch `god-5-meet-the-people`, not pushed, not merged)
+
+**Races**, **Technology** (tree and Buildings) and **People** open from the top row, one at a time down the right side, with the planet moved into what is left. Esc or Close shuts them; H or ? shows the help.
+The panels are C# (`godot/panels/`) and read only the snapshot (`sim/Planet/PanelViews.cs`, filled by `PanelReader.cs`). Decisions 63-68. Pictures: `..\HexZoomWorld\stage5-pictures`.
+Checked with `drive.gd --size 1280x720` and `2560x1400`, `play150.gd --panels yes` (history unchanged), `PanelTests`.
+**Still to build in stage 5:** the event feed that flies to the place (`SimEvent` needs a tile first) and names of towns and races on the map.
+The old loose end about help and events covering the left side is fixed: help is behind ?, and three short event lines remain.
+
 ## God simulator stage 4: the history on the map (2026-12-12, branch `god-4-watch-it-happen`, not pushed)
 
 Press **New history** in the game: races settle the planet while you watch. `sim/Planet/LiveSim.cs` runs the simulation on its own thread (through `godot/SimHost.cs`), `sim/Planet/FolkMap.cs` packs owners,
@@ -28,10 +36,9 @@ settlements and roads into one texture, and `hex_map.gdshader` draws them. F1-F4
 Stage 4 is done. Pictures: `..\HexZoomWorld\stage4-pictures`. Loose ends:
 
 - **Unexplained stalls late in a history:** one `play150.gd` run had single frames of 354 ms (running) and 202 ms (paused); a logged replay had none (decision 62).
-- **At 1280x800 the help text and the event list cover much of the map's left side.** Not fixed.
 - Level 4 has no roads; a road can bend sharply where it meets another on a river bank.
 
-Next: stage 5 of the plan (the Races, Technology and People panels, then the event feed and names on the map).
+Next in the plan: stage 5 (above).
 
 ## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
 

@@ -632,3 +632,35 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
   With 27,468 people the list answered a new sort in 17-44 ms; frames stayed about 4-5 ms at 1280x720 and 15 ms at 2560x1400 (vsync off).
 - **What the pictures changed:** the Races table takes only the room its lines need, its columns sharing the width; technology cards widen with the panel; a followed person has a dot on the map; the inspector goes away when the map is flown or follows beside a panel (it lay over the very spot), and sits under the "Following" line when a hex is clicked then.
 - **To change it:** `RacesPanel.ShowTable`, `_clear_the_middle` and `_draw_places` in `main.gd`.
+
+## Stage 5: events and names (2026-12-12)
+
+### 69. Events come from watching the simulation, not from its timeline
+- **Decision:** `sim/Planet/Chronicle.cs` looks at the races after every day, on the sim's thread, and writes down what changed, with its day and level 3 tile. It only reads. The yearly lines of `TimelineRecorder` have no place and no day, and are no longer what the game shows.
+  The one change inside the sim: a line of a race's exploration log may carry a tag and a tile (`Log(text, tag, x, y)`). Nothing reads them there; `compare.ps1` and the 150-year runs show histories unchanged.
+- **Why:** after every day the events are the same at every speed, and a history can halt on the very day of one.
+- **To change it:** `Chronicle` (what is told, which technologies are key, what counts as a famine or important).
+
+### 70. What is told, and what the simulation doesn't have
+- **Told:** a race arriving or dying out; a settlement founded, a founding given up, a place left empty, growing or shrinking; plague; famine (15 % of a settlement's food unmet, after two years without); drought and blight; first contact; a new era; a key technology; a voyage setting out, land sighted across the sea, a landfall; an expedition that never came back.
+- **Left empty:** new camps often stand with nobody for years (that is how the sim is), so only a place that has had people and then has none for two years is told of, once.
+- **Not in the sim, so not told:** capitals never move; a built settlement is never removed; there are no "great people" (only skill levels, which are far too many to announce). They can be told of when a later stage adds them.
+
+### 71. The feed, the pop-up, pausing
+- **Decision:** the last three events are buttons at the bottom left. **Events** lists the newest 80 lines ("Show older" adds 80; laying out 300 stalled a frame for 80-140 ms), rebuilt at most once a second and not under the mouse, filtered by kind (8) and race, or only the important; small ones of one kind, race and year are gathered into one line. An important one pops up for 7 s (a newer one waits 3 s).
+  "Pause on" halts after the day of a chosen kind (`LiveSim.PauseOn`) and says why until the history goes on. A click on any of them flies to the hex and opens it; the list of events is narrow so that the planet's middle fits between it and the inspector.
+- **To change it:** `EventsPanel`, `_tell` and `_place_dock` in `main.gd`.
+
+### 72. History view
+- **Decision:** a fifth panel: people and settlements by race over the years, and a timeline with a row for each kind holding the important events, arrivals, foundings and landfalls. A click on a mark goes to the list of events and flies there.
+- **To change it:** `HistoryPanel.Major`.
+
+### 73. Names on the map
+- **Decision:** `godot/map_names.gd`, drawn over the planet each frame: the player's names first, then races (from afar), then settlements by size, the capital first of its size. Each on a dark plate; one that would overlap tries the other side of its spot and then a line further off, else is left out; none near or past the edge of the ball. F5 or **Names** hides all but the player's.
+- **To change it:** `FROM`, `CAPITAL_FROM`, `RACES_UNTIL` (pixels a level 3 hex) and `SIZES`.
+
+### 74. Stage 5's last check: frame times at year 150, panels open and names showing
+- **Measured** (`play150.gd --panels yes`, vsync off, RX 9070 XT, 27,468 people, 103 settlements, paused, close on the biggest settlement; mean / p99 ms): 1280x720: 4.2 / 4.5-4.7 with no panel or any of the five; region view 3.5 / 4.0 with 20 names. 2560x1400: 14.2-15.1 / 14.6-15.7; region 12.2 / 12.7 with 27 names. Turning the names off changes the mean by under 1 ms.
+  The timeline files stayed byte for byte `hexzoom history`'s with the feed, the history view and 353 pauses on kinds.
+- **Slow frames while it runs:** the list of events cost 80-113 ms a rebuild at 300 lines; at 80 lines, at most once a second, the worst with it open was 40 ms (measured while another program was loading the PC).
+  **The stalls of stage 4 (decision 62) are .NET garbage collections:** the slow-frame log shows frames of 191-518 ms that were almost all collection. Rare (one to three in 150 years at Max). Not fixed: worth trying `GCSettings.LatencyMode = SustainedLowLatency`, or allocating less in snapshots.

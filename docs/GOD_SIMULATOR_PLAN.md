@@ -1,6 +1,6 @@
 # Plan: the god simulator on the hex planet
 
-**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stages 0-4 are done (see below); stage 5 is next. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
+**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stages 0-5 are done (see below); stage 6 is next. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
 `docs/GOD_BUILD_RULES.md`.
 **Where from:** `C:\Users\danie\Desktop\Gamemaker\God-Simulator-Rebuilt`, branch `detailed-terrain` (`8998d86`), which holds every stage
 so far, including the ones that never reached its `main`.
@@ -122,9 +122,10 @@ game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance
 - Click a hex: whose it is, what's left on the land, why the town was founded.
 - **Done when:** the map stays smooth at year 150, and the history on screen is the same as `hexzoom history` gives for that seed.
 
-### Stage 5: meet the people (M)
+### Stage 5: meet the people (M) - DONE
 *You see: the Races, Technology and People panels from the old game, over the planet.*
-**Panels done 2026-12-12, branch `god-5-meet-the-people`:** Races, Technology (with Buildings) and People over the planet (`godot/panels/`, `sim/Planet/PanelViews.cs` and `PanelReader.cs`). See `docs/DECISIONS.md` 63-68. The event feed and the names on the map are still to build.
+**Panels done 2026-12-12, branch `god-5-meet-the-people`:** Races, Technology (with Buildings) and People over the planet (`godot/panels/`, `sim/Planet/PanelViews.cs` and `PanelReader.cs`). See `docs/DECISIONS.md` 63-68. 
+**Events and names done 2026-12-12:** the event feed with filters, pop-ups and pause-on-kind, the History view, and names of races and settlements on the map. See `docs/DECISIONS.md` 69-73.
 - Those three panels, restyled to fit, and a feed of events (founded, plague, first contact, famine) that flies you to the place when clicked.
 - Names on the map for towns and races. The owner's own named places stay.
 

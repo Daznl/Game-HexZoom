@@ -18,12 +18,13 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## God simulator stage 5: the panels (2026-12-12, branch `god-5-meet-the-people`, not pushed, not merged)
+## God simulator stage 5: meet the people (2026-12-12, branch `god-5-meet-the-people`, done, not pushed, not merged)
 
 **Races**, **Technology** (tree and Buildings) and **People** open from the top row, one at a time down the right side, with the planet moved into what is left. Esc or Close shuts them; H or ? shows the help.
 The panels are C# (`godot/panels/`) and read only the snapshot (`sim/Planet/PanelViews.cs`, filled by `PanelReader.cs`). Decisions 63-68. Pictures: `..\HexZoomWorld\stage5-pictures`.
 Checked with `drive.gd --size 1280x720` and `2560x1400`, `play150.gd --panels yes` (history unchanged), `PanelTests`.
-**Still to build in stage 5:** the event feed that flies to the place (`SimEvent` needs a tile first) and names of towns and races on the map.
+**Events and names:** the last three events at the bottom left, the **Events** and **History** panels, pop-ups, "Pause on" a kind, and names of races and settlements on the map (F5). Events come from `sim/Planet/Chronicle.cs`,
+which only reads; names are `godot/map_names.gd`. Decisions 69-73. Left for later: capitals that move, settlements pulled down and great people don't exist in the sim. New camps often stand empty for years.
 The old loose end about help and events covering the left side is fixed: help is behind ?, and three short event lines remain.
 
 ## God simulator stage 4: the history on the map (2026-12-12, branch `god-4-watch-it-happen`, not pushed)
@@ -35,7 +36,7 @@ settlements and roads into one texture, and `hex_map.gdshader` draws them. F1-F4
 `sim/Planet/TileReport.cs`, decisions 59-61): **anything it reads must not change the sim**. `godot/tests/play150.gd` plays 150 years, times the frames and checks the history against `hexzoom history`.
 Stage 4 is done. Pictures: `..\HexZoomWorld\stage4-pictures`. Loose ends:
 
-- **Unexplained stalls late in a history:** one `play150.gd` run had single frames of 354 ms (running) and 202 ms (paused); a logged replay had none (decision 62).
+- **Stalls late in a history are .NET garbage collections** (191-518 ms seen, one to three in 150 years at Max; decision 74). Not fixed.
 - Level 4 has no roads; a road can bend sharply where it meets another on a river bank.
 
 Next in the plan: stage 5 (above).

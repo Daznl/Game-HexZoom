@@ -74,6 +74,68 @@ public class LiveSimTests
         }
     }
 
+    // The inspector asks about hexes all through a history. Asking must not change it: several of the simulation's lookups make an entry
+    // on first asking.
+    [Fact]
+    public void Watching_hexes_tells_what_is_there_and_leaves_the_history_as_it_was()
+    {
+        const int years = 30;
+        string expected = Reference(1, years);
+        LiveSim sim = Live(1, LiveSim.Max);
+        sim.PauseAtDay = years * 360;
+        sim.Start();
+        try
+        {
+            Assert.NotNull(sim.WaitForDay(0, 120000));
+            var random = new Random(7);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            int asked = 0;
+            while (sim.Latest.Day < years * 360)
+            {
+                Assert.NotEqual(LiveState.Failed, sim.State);
+                Assert.True(watch.Elapsed.TotalSeconds < 300, "the history didn't finish: " + sim.Status);
+                var towns = sim.Latest.Towns;
+                // Settlements, hexes beside them (worked or not yet) and hexes anywhere.
+                int tile = towns.Count == 0 || asked % 3 == 2 ? random.Next(100000) : towns[random.Next(towns.Count)].Tile + asked % 3;
+                sim.Watch(tile);
+                asked++;
+                Thread.Sleep(3);
+            }
+            Assert.True(asked > 50, "only asked " + asked);
+
+            // Paused, it still answers.
+            SimSnapshot end = sim.Latest;
+            TownInfo capital = end.Towns.Where(t => t.Capital).OrderByDescending(t => t.People).First();
+            TileReport report = Ask(sim, capital.Tile);
+            string town = string.Join("\n", report.Settlement);
+            foreach (string wanted in new[] { capital.Name, "Capital ", "People: ", "Founded: year ", "Why here: ", "Food: ", "Stores: wood ", "Houses: ", "Buildings: " })
+                Assert.Contains(wanted, town);
+            Assert.Contains(report.Land, l => l.StartsWith("Left on the land"));
+            Assert.Contains(report.Land, l => l == "Nobody works here" || l == "Who works here:");
+            // Somewhere near a settlement, people are at work.
+            Assert.Contains(end.Towns.SelectMany(t => Enumerable.Range(t.Tile - 3, 7)), tile => Ask(sim, tile).Land.Contains("Who works here:"));
+            Assert.Empty(Ask(sim, 0).Settlement);
+            sim.Watch(-1);
+
+            string folder = Temp("watched");
+            sim.WriteTimeline(folder);
+            AssertSameTimeline(expected, folder, "with hexes watched");
+        }
+        finally { Assert.True(sim.Stop()); }
+    }
+
+    private static TileReport Ask(LiveSim sim, int tile)
+    {
+        sim.Watch(tile);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (sim.Latest.Report?.Tile != tile)
+        {
+            Assert.True(watch.Elapsed.TotalSeconds < 30, "no answer about tile " + tile);
+            Thread.Sleep(1);
+        }
+        return sim.Latest.Report;
+    }
+
     [Fact]
     public void A_history_that_runs_straight_through_and_one_run_in_two_halves_are_the_same()
     {

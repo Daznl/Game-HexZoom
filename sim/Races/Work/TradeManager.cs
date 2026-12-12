@@ -105,6 +105,8 @@ public class TradeManager
         foreach (var (id, amount) in t.Materials) yield return (id, amount);
         foreach (var (id, amount) in t.Goods) yield return (id, amount);
     }
+    // Holdings without making an entry for a settlement that has none, for the game's inspector (reading must change nothing).
+    public IEnumerable<(string id, float amount)> HoldingsSoFar(Town town) => settlements.ContainsKey(town) ? Holdings(town) : Enumerable.Empty<(string, float)>();
     public float MaterialStock(string id) => All.Sum(t => t.Materials.GetValueOrDefault(id));
     // What came in of a material last month (all settlements, or one).
     public float Income(string material) => All.Sum(t => t.LastIncome.GetValueOrDefault(material));

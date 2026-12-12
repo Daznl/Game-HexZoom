@@ -46,6 +46,7 @@ namespace SimPlanet
         private volatile string error;
         private volatile int stateValue = (int)LiveState.Starting;
         private int acknowledged;
+        private volatile int watched = -1;
         private long actualBits;
 
         // Owned by the thread.
@@ -58,6 +59,7 @@ namespace SimPlanet
         private int eventSeq;
         private int[] eventsSeen;
         private SimSnapshot last;
+        private int reportedFor = -1;   // the watched hex the last snapshot answered
         private ulong townSignature = ulong.MaxValue;
         private int ownerVersion, roadVersion, folkVersion;
         private ulong folkSignature = ulong.MaxValue;
@@ -107,6 +109,12 @@ namespace SimPlanet
             if (!thread.IsAlive) return true;
             return thread.Join(waitMilliseconds);
         }
+
+        /// <summary>
+        /// Asks for a report on a level 3 hex (-1: none) in every snapshot from now on. The simulation's thread writes it between two
+        /// days, also while it is paused; the game reads it from the snapshot and never waits.
+        /// </summary>
+        public void Watch(int tile) { watched = tile; wake.Set(); }
 
         /// <summary>Says the reader has all events up to this number, so later snapshots leave them out.</summary>
         public void Acknowledge(int seq) { int seen; do { seen = Volatile.Read(ref acknowledged); } while (seq > seen && Interlocked.CompareExchange(ref acknowledged, seq, seen) != seen); }
@@ -230,9 +238,10 @@ namespace SimPlanet
                     Interlocked.Exchange(ref actualBits, BitConverter.DoubleToInt64Bits(actual));
                     windowStart = ms; windowDays = 0;
                 }
-                bool changed = last == null || last.Day != day;
+                bool asked = last != null && watched != reportedFor;
+                bool changed = last == null || last.Day != day || asked;
                 // After a day that took long, or when nothing is left to run, the picture is shown at once.
-                if (changed && (ms - lastPublish >= PublishMilliseconds || ran == 0))
+                if (changed && (asked || ms - lastPublish >= PublishMilliseconds || ran == 0))
                 {
                     Publish();
                     lastPublish = clock.ElapsedMilliseconds;
@@ -313,8 +322,12 @@ namespace SimPlanet
             pending.RemoveAll(e => e.Seq <= ack);
             if (pending.Count > 2000) pending.RemoveRange(0, pending.Count - 2000);
 
+            int watching = reportedFor = watched;
+            TileReport report = watching >= 0 && watching < planet.Grid.Count ? TileReport.Read(run, races, watching) : null;
+
             var snapshot = new SimSnapshot
             {
+                Report = report,
                 Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
                 Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = pending.ToArray(),
             };

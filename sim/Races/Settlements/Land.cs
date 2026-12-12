@@ -32,15 +32,7 @@ public static class Land
         if (gm?.globalMap == null || !gm.globalMap.TryGetValue(new GenericCoordinate(x, y), out Block block)) return null;
         TileStock stock = gm.Land.At(x, y);
         if (stock != null) return stock;
-        int[] r = block.resourcesAmount;
-        stock = new TileStock { X = x, Y = y };
-        stock.Wood = stock.WoodFull = ((block.hasWood ? r[2] : 0) + (block.hasBonusWood ? r[3] : 0)) * WoodPerPoint;
-        stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
-        stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
-        stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * GamePerPoint;
-        stock.Fish = stock.FishFull = block.fishStock >= 0 ? block.fishStock
-                                    : block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
-                                    : ExpeditionManager.IsWater(block) ? SeaFish : 0;
+        stock = Untouched(block, x, y);
         gm.Land.Tiles[(x, y)] = stock;
         // The land's stuff enters the books when the tile is first worked.
         gm.Ledger.In(TradeMaterial.Wood, Ledger.Opening, stock.WoodFull);
@@ -48,6 +40,21 @@ public static class Land
         gm.Ledger.In(TradeMaterial.Luxury, Ledger.Opening, stock.StoneFull);
         gm.Ledger.In(Ledger.Game, Ledger.Opening, stock.GameFull);
         gm.Ledger.In(Ledger.Fish, Ledger.Opening, stock.FishFull);
+        return stock;
+    }
+
+    // What a tile holds before anyone has worked it. Only worked out, nothing is kept or booked, so the game can ask about any tile.
+    public static TileStock Untouched(Block block, int x, int y)
+    {
+        int[] r = block.resourcesAmount;
+        TileStock stock = new TileStock { X = x, Y = y };
+        stock.Wood = stock.WoodFull = ((block.hasWood ? r[2] : 0) + (block.hasBonusWood ? r[3] : 0)) * WoodPerPoint;
+        stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
+        stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
+        stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * GamePerPoint;
+        stock.Fish = stock.FishFull = block.fishStock >= 0 ? block.fishStock
+                                    : block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
+                                    : ExpeditionManager.IsWater(block) ? SeaFish : 0;
         return stock;
     }
 

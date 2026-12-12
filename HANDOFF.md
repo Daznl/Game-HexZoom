@@ -17,6 +17,24 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
+## BEST STATE: the plate history (2026-12-13, branch `plate-history`, tag `best-state-2026-12-13`, not merged or pushed)
+
+The owner asked for this to be kept as the best current state. Judged on `..\HexZoomWorld\plates-preview.json` (seed 42, radius 30):
+"land mass amounts and continent sizes are perfect", then mountain ranges were added back without moving a coast.
+
+- Plates and continents now come out of the crust's history (`dotnet/HexZoom.Core/Tectonics.cs`): plates shift, turn, collide, weld and
+  split; continents have strong cores that rifts go round; trapped seas fill when it ends. `WorldMap.RaiseRanges` folds ranges
+  where continents collided. **Don't change the shapes of this world without asking.**
+- Old worlds don't matter: the owner said everything before can go.
+- **Tests don't pass and the fingerprints aren't rewritten.** `fingerprints.gd` and `drive.gd` haven't been run. Before this stage, 7 of
+  345 tests failed on `6163b57`: 4 world statistics, `LiveSimTests.Snapshots_...`, `ChronicleTests.Events_...` (watching may change a
+  history, check this one) and `PlanetWorldTests.Fish_...`.
+- Still wrong: seed 7 is one giant continent with 22 % land; seeds 7, 99 and 1234 have about twice the Earth's mountainous land;
+  plateaus are about twice the Earth's. `ContinentsAsked` (the game's continents choice) no longer does anything.
+- Earlier points to go back to: tags `plates-before-lake-fix`, `plates-before-cratons`, `plates-good-shapes` (flat).
+
+The section below is the plan this came from.
+
 ## NEXT: natural causes in place of shortcuts (branch `bigger-worlds`)
 
 **Agreed with the owner 2026-12-12** ("you understand perfectly"): fix the process, never paint over the result. Do this next.

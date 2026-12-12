@@ -46,6 +46,13 @@ uniform sampler2D height4 : filter_nearest, repeat_disable;
 // For each level 2 hex, how high the tallest top in and around it reaches, packed the same way. Above that there's only air.
 uniform sampler2D roofs : filter_nearest, repeat_disable;
 uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
+// The history (see FolkMap in sim/Planet): every level's hexes in one texture, hex n at (n % 2048, first row of its level + n / 2048). Red is the
+// owner (bits 0-4, race number + 1) and the size of the settlement (bits 5-7), green the roads (bits 1-6 the sides, bits 0 and 7 how good),
+// blue the sides where the neighbour has another owner, alpha where the settlement stands, if it is a capital and how much room it has.
+uniform sampler2D folk : filter_nearest, repeat_disable;
+uniform bool history = false;   // whether a history is being shown at all; if not, none of this is touched
+uniform int layers = 15;        // what to show: 1 owners and borders, 2 settlements, 4 roads, 8 resources
+uniform ivec3 folk_rows = ivec3(0, 0, 0); // the first row of level 1's hexes, level 2's and level 3's
 
 const int WIDE = 2048;
 const int LANDS = 16;
@@ -67,6 +74,14 @@ const vec3 FAMILY[2] = { vec3(1.0, 0.3, 0.1), vec3(0.74, 0.42, 1.0) };
 const vec3 RIVER = vec3(0.19, 0.44, 0.61); // the middle of a river, and its shallow edges
 const vec3 RIFFLE = vec3(0.42, 0.69, 0.76);
 const vec3 FOAM = vec3(0.93, 0.98, 1.0);
+// One colour for each race: far apart in hue, so they can be told apart on any land. They tint the land softly and colour borders and roofs.
+const vec3 RACES[16] = {
+	vec3(0.90, 0.10, 0.29), vec3(0.20, 0.45, 0.95), vec3(0.98, 0.78, 0.05), vec3(0.18, 0.72, 0.30),
+	vec3(0.60, 0.12, 0.78), vec3(1.00, 0.50, 0.10), vec3(0.10, 0.88, 0.92), vec3(0.96, 0.25, 0.85),
+	vec3(0.55, 0.33, 0.12), vec3(0.00, 0.45, 0.50), vec3(0.62, 0.55, 1.00), vec3(0.60, 0.62, 0.05),
+	vec3(1.00, 0.58, 0.72), vec3(0.05, 0.10, 0.55), vec3(0.98, 0.90, 0.62), vec3(0.45, 0.85, 0.65) };
+const int SETTLE = 74; // the first of the settlements' layers in art: LANDS * VERSIONS + 10 resources. Then 5 masks (where the roofs are), then the capital's pennant.
+const float CANVAS[6] = { 0.0, 0.40, 0.38, 0.37, 0.36, 0.36 }; // half the width of each size's picture in a level 3 hex, in hex widths
 
 vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 vec2 over(vec2 a, vec2 b) { return times(a, vec2(b.x, -b.y)) / dot(b, b); }
@@ -166,6 +181,13 @@ float height_of(int number, int on) {
 int up(int number, int levels) {
 	for (int i = 0; i < levels; i++) number /= 7;
 	return number;
+}
+
+// What the history says of a hex. Level 4 hexes read the level 3 hex they are in.
+ivec4 folk_of(int number, int on) {
+	if (on > 3) { number = up(number, on - 3); on = 3; }
+	int row = on == 1 ? folk_rows.x : (on == 2 ? folk_rows.y : folk_rows.z);
+	return ivec4(texelFetch(folk, ivec2(number % WIDE, number / WIDE + row), 0) * 255.0 + 0.5);
 }
 
 // Which spot on the map a point in space is over: straight out from cam, measured along the ball's surface.
@@ -478,10 +500,11 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 }
 
 // A river, its banks, and the foam where one lands.
-vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outlets, int code, int land, float high, float covered, float hex_px, int on, float hex_wide, float seconds) {
+vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outlets, int code, int land, float high, float covered, float hex_px, int on, float hex_wide, float seconds, out float past) {
 	bool sea = land <= 2;
 	off = on_pixels(off, hex_px);
 	River here = river_at(h, off, number, river, outlets, code, sea, high, hex_px, on, hex_wide);
+	past = sea ? 9.0 : here.past; // how far from the water's edge: roads use it for their bridges
 	float seen = river < 64 ? smoothstep(7.0, 18.0, hex_px) : smoothstep(2.0, 6.0, hex_px);
 	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
 	float near = smoothstep(16.0, 40.0, hex_px);
@@ -521,6 +544,153 @@ vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outle
 	return mix(colour, FOAM, smoothstep(0.35, 0.75, spray) * 0.9 * seen * near);
 }
 
+
+// ---- The history: owners, borders, roads and settlements ----
+
+vec3 race_colour(int owner) { return RACES[(max(owner, 1) - 1) % 16]; }
+
+// Land that belongs to a race is tinted softly towards its colour, keeping its own light and dark.
+vec3 owned(vec3 colour, int owner) {
+	if (owner == 0) return colour;
+	float l = dot(colour, vec3(0.3, 0.59, 0.11));
+	return mix(colour, race_colour(owner) * (0.62 + 0.75 * l), 0.34);
+}
+
+// A line in the race's colour along the edges where the next hex has another owner, on the owner's side, and a faint glow inside it.
+vec3 borders(vec3 colour, ivec4 f, int number, int on, int others[6], int lands[6], vec2 off, float hex_px) {
+	int owner = f.x & 31;
+	if (owner == 0) return colour;
+	vec3 hue = race_colour(owner);
+	float width = clamp(0.035 * hex_px, 1.3, 4.5);
+	float line = 0.0;
+	float glow = 0.0;
+	for (int s = 0; s < 6; s++) {
+		float e = (0.5 - dot(off, side_way(s))) * hex_px;
+		if (e > 6.0 * width + 4.0) continue;
+		bool edge;
+		if (on <= 3) edge = (f.z & (1 << s)) != 0;
+		else edge = others[s] != number && up(others[s], 1) != up(number, 1) && (folk_of(others[s], on).x & 31) != owner;
+		if (!edge || lands[s] <= 2) continue; // the coast isn't a border
+		line = max(line, 1.0 - smoothstep(width - 0.6, width + 0.6, e));
+		glow = max(glow, 1.0 - smoothstep(0.0, 5.0 * width, e));
+	}
+	float seen = smoothstep(1.5, 4.0, hex_px);
+	colour = mix(colour, hue * 0.5 + 0.1, 0.20 * glow * seen);
+	return mix(colour, mix(hue, vec3(1.0), 0.12), 0.95 * line * seen);
+}
+
+// Where a settlement stands in a level 3 hex: the middle, or a way out towards a side if the river is in the middle.
+vec2 settlement_at(ivec4 f) {
+	int anchor = f.w & 7;
+	return anchor >= 6 ? vec2(0.0) : 0.26 * side_way(anchor);
+}
+
+vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int on, float hex_px) {
+	int tier = clamp(f.x >> 5, 1, 5);
+	int owner = f.x & 31;
+	vec3 hue = race_colour(owner);
+	vec2 where = settlement_at(f);
+	float half_size = CANVAS[tier] * (0.35 + 0.65 * float(f.w >> 4) / 15.0);
+	if (on == 2) { where = vec2(0.0); half_size = 0.20 + 0.03 * float(tier); }   // a mark for the biggest inside
+	else if (on > 3) { // a level 3 hex is 7 smaller ones: the picture goes on the one where it stands
+		if (petal_of(h) != ((f.w & 7) >= 6 ? 0 : (f.w & 7) + 1)) return colour;
+		where = vec2(0.0);
+		half_size = 0.30 + 0.025 * float(tier);
+	}
+	vec2 d = off - where;
+	bool capital = (f.w & 8) != 0;
+	// Too far off to see the roofs: a round mark in the race's colour, bigger for a bigger settlement.
+	float far = 1.0 - smoothstep(9.0, 18.0, hex_px);
+	if (far > 0.0) {
+		float r = (on == 2 ? 0.20 : 0.26) + 0.035 * float(tier);
+		float dist = length(d);
+		float disc = (1.0 - smoothstep(r - 0.07, r, dist)) * far;
+		vec3 mark = mix(hue, vec3(1.0), 0.25);
+		mark = mix(mark, capital ? vec3(1.0, 0.88, 0.3) : mark, 1.0 - smoothstep(0.0, 0.5 * r, dist));
+		colour = mix(colour, mix(vec3(0.1, 0.08, 0.1), mark, smoothstep(r - 0.16, r - 0.06, r - dist)), disc);
+	}
+	float near = 1.0 - far;
+	vec2 uv = vec2(0.5) + vec2(d.x, -d.y) / (2.0 * half_size);
+	if (near > 0.0 && max(abs(uv.x - 0.5), abs(uv.y - 0.5)) < 0.5) {
+		float lod = max(0.0, log2(256.0 / (hex_px * 2.0 * half_size)));
+		vec4 pic = textureLod(art, vec3(uv, float(SETTLE + tier - 1)), lod);
+		vec4 roof = textureLod(art, vec3(uv, float(SETTLE + 5 + tier - 1)), lod);
+		vec3 rgb = pic.rgb / max(pic.a, 0.01);
+		rgb = mix(rgb, rgb * hue * 1.3, clamp(roof.r / max(roof.a, 0.01), 0.0, 1.0));
+		colour = mix(colour, rgb, pic.a * near);
+		if (capital) {
+			vec4 flag = textureLod(art, vec3(uv, float(SETTLE + 10)), lod);
+			colour = mix(colour, flag.rgb / max(flag.a, 0.01), flag.a * near);
+		}
+	}
+	return colour;
+}
+
+float road_half(int quality, int on) { return (0.016 + 0.011 * float(quality)) * (on == 2 ? 0.55 : 1.0); }
+
+// Where a road crosses the side between two hexes: both hexes work out the same spot (a different one from the river's).
+vec2 road_crossing(int number, int other, int side) {
+	vec2 way = side_way(side % 3);
+	return 0.5 * side_way(side) + vec2(-way.y, way.x) * 0.22 * (chance(min(number, other), max(number, other) + 90001) - 0.5);
+}
+
+// Roads run from each side they cross to the middle of the hex (to the settlement if there is one), bending as the rivers do, and are wider and
+// firmer the better the race's roads. Where one meets river water it turns into a bridge of planks between rails.
+vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, float hex_px, float past) {
+	int quality = (f.y & 1) | ((f.y >> 7) << 1);
+	vec2 hub = on == 2 ? vec2(0.0) : ((f.x >> 5) > 0 ? settlement_at(f) : 0.14 * (vec2(chance(number, 21), chance(number, 22)) - 0.5));
+	vec2 at = on_pixels(off, hex_px);
+	float half_wide = max(road_half(quality, on), 0.5 / hex_px);
+	float nearest = 9.0;
+	float along = 0.0;
+	float across = 0.0;
+	for (int s = 0; s < 6; s++) {
+		if ((f.y & (2 << s)) == 0) continue;
+		int other = number_of(h + PETALS[s + 1], on);
+		vec2 a = road_crossing(number, other, s);
+		vec2 c = a - side_way(s) * 0.2;
+		vec2 from = a;
+		for (int i = 1; i <= 6; i++) {
+			float t = float(i) / 6.0;
+			float u = 1.0 - t;
+			vec2 to = u * u * a + 2.0 * u * t * c + t * t * hub;
+			vec2 step_by = to - from;
+			float part = clamp(dot(at - from, step_by) / max(dot(step_by, step_by), 1e-8), 0.0, 1.0);
+			vec2 away = at - from - step_by * part;
+			float d = length(away);
+			if (d < nearest) {
+				nearest = d;
+				along = (float(i) - 1.0 + part) / 6.0 + float(s);
+				across = dot(away, vec2(-step_by.y, step_by.x)) / max(length(step_by), 1e-5);
+			}
+			from = to;
+		}
+	}
+	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
+	float seen = smoothstep(2.0, 6.0, hex_px);
+	bool over_water = past < 0.012 + 0.7 * half_wide;
+	if (over_water) { // a bridge, a little wider than the road, with rails
+		float half_bridge = half_wide * 1.35;
+		float deck = 1.0 - smoothstep(half_bridge - fine, half_bridge + fine, nearest);
+		float plank = step(0.5, fract(along * 0.3 / max(half_wide, 0.004)));
+		vec3 wood = mix(vec3(0.50, 0.36, 0.22), vec3(0.62, 0.47, 0.30), plank);
+		float rail = smoothstep(half_bridge * 0.62, half_bridge * 0.78, abs(across));
+		wood = mix(wood, vec3(0.24, 0.17, 0.11), rail);
+		return mix(colour, wood, deck * seen);
+	}
+	float cover = 1.0 - smoothstep(half_wide - fine, half_wide + fine, nearest);
+	vec3 dust = vec3(0.64, 0.52, 0.35);
+	vec3 dirt = vec3(0.58, 0.46, 0.31);
+	vec3 stone = vec3(0.76, 0.73, 0.67);
+	vec3 surface = quality == 0 ? dust : (quality == 1 ? dirt : stone);
+	vec2 spot = centre(h) + at;
+	surface *= 0.94 + 0.12 * speck(floor(spot * 63.0));
+	float kerb = smoothstep(half_wide * 0.55, half_wide, nearest) * (quality >= 2 ? 0.30 : 0.14);
+	surface *= 1.0 - kerb;
+	float strength = (quality == 0 ? 0.85 : 0.95) * (quality == 0 ? 0.75 + 0.25 * noise(spot * 30.0) : 1.0);
+	return mix(colour, surface, cover * strength * seen);
+}
+
 // The top of a column. sun is the way to the sun across this level's grid, and shade how much of its light gets here.
 vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, float shade, float slant, float seconds) {
 	int land = min(land_of(number, on), LANDS - 1);
@@ -530,6 +700,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 
 	float lod = max(0.0, log2(256.0 / (hex_px * sqrt(max(slant, 0.1)))));
 	vec3 colour = picture_of(land, number, off, lod);
+	ivec4 folk_here = (history && land > 2) ? folk_of(number, on) : ivec4(0);
 	float hex_wide = pow(ROOT7, -float(on - 1)); // in level 1 hexes
 	float high = height_of(number, on);
 	int others[6];
@@ -621,16 +792,24 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	colour *= (1.0 - shadow * seen) * mix(vec3(1.0), vec3(0.12, 0.1, 0.16), line * seen) * mix(1.0, light, seen);
 	if (land > 2) colour *= 0.9 + 0.03 * clamp(high / 1000.0, 0.0, 5.0); // high ground a little brighter
 
+	if ((layers & 1) != 0) colour = owned(colour, folk_here.x & 31); // each race's land, tinted
+
 	// In the sea a river only shows where it crosses the beach, or falls in over a cliff.
-	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds);
+	float past = 9.0;
+	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, past);
 
 	// A resource is a small icon off the middle of the hex, so there's room for something else there.
-	if (resource > 0 && on >= 3) { // above level 3 it's only the best one inside, which would be everywhere
+	if (resource > 0 && on >= 3 && (layers & 8) != 0) { // above level 3 it's only the best one inside, which would be everywhere
 		vec2 from_icon = (off - vec2(0.2, -0.2)) / 0.25;
 		if (max(abs(from_icon.x), abs(from_icon.y)) < 0.5) {
 			vec4 icon = textureLod(art, vec3(0.5 + from_icon.x, 0.5 - from_icon.y, float(LANDS * VERSIONS + resource - 1)), max(0.0, lod + 2.0));
 			colour = mix(colour, icon.rgb / max(icon.a, 0.01), icon.a * smoothstep(12.0, 24.0, hex_px) * (land <= 2 ? 0.6 : 1.0));
 		}
+	}
+	if (history && land > 2) {
+		if ((layers & 1) != 0 && (folk_here.x & 31) != 0) colour = borders(colour, folk_here, number, on, others, lands, off, hex_px);
+		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, off, number, on, hex_px, past);
+		if ((layers & 2) != 0 && on >= 2 && (folk_here.x >> 5) > 0) colour = settlement(colour, folk_here, h, off, on, hex_px);
 	}
 	colour *= mix(vec3(0.54, 0.58, 0.69), vec3(1.04, 1.01, 0.96), shade); // warm in the sun, cool in the shade
 

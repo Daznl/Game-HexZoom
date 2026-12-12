@@ -59,7 +59,8 @@ namespace SimPlanet
         private int[] eventsSeen;
         private SimSnapshot last;
         private ulong townSignature = ulong.MaxValue;
-        private int ownerVersion, roadVersion;
+        private int ownerVersion, roadVersion, folkVersion;
+        private ulong folkSignature = ulong.MaxValue;
 
         /// <param name="source">A world of this class's own: it must not be changed afterwards (the game passes a copy).</param>
         /// <param name="title">What the timeline report is headed, as `hexzoom history` heads it: "world.json seed 1".</param>
@@ -296,6 +297,18 @@ namespace SimPlanet
             byte[] roads = ReadRoads(last?.Roads, out bool roadsChanged);
             if (roadsChanged) roadVersion++;
 
+            // The shader's picture of all this, made again only when something in it changed.
+            int[] classes = races.Select(RoadClass).ToArray();
+            ulong folkSig = townSignature * 31 + (ulong)roadVersion;
+            foreach (int c in classes) folkSig = folkSig * 7 + (ulong)c;
+            FolkMap folk = last?.Folk;
+            if (folk == null || folkSig != folkSignature)
+            {
+                folk = FolkMap.Build(planet, towns, owner, roads, classes);
+                folkSignature = folkSig;
+                folkVersion++;
+            }
+
             int ack = Volatile.Read(ref acknowledged);
             pending.RemoveAll(e => e.Seq <= ack);
             if (pending.Count > 2000) pending.RemoveRange(0, pending.Count - 2000);
@@ -303,10 +316,17 @@ namespace SimPlanet
             var snapshot = new SimSnapshot
             {
                 Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
-                Roads = roads, RoadVersion = roadVersion, Travellers = TravellersToday(), Events = pending.ToArray(),
+                Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = pending.ToArray(),
             };
             last = snapshot;
             latest = snapshot;
+        }
+
+        /// <summary>How good a race's roads are: a trail (0), a cart road after the wheel (1), a paved road (2), a trade route (3).</summary>
+        private static int RoadClass(RaceManager race)
+        {
+            var tech = race.technology;
+            return tech == null ? 0 : tech.Knows("trade_routes") ? 3 : tech.Knows("roads") ? 2 : tech.Knows("the_wheel") ? 1 : 0;
         }
 
         private byte[] ReadRoads(byte[] before, out bool changed)

@@ -135,6 +135,14 @@ public partial class SimHost : RefCounted
     /// <summary>"Year 12, Spring"</summary>
     public string ClockText => _seen == null ? "" : $"Year {_seen.Year}, {_seen.SeasonName}";
 
+    /// <summary>Goes up when the picture for the shader (FolkPixels) changed.</summary>
+    public int FolkVersion => _seen?.FolkVersion ?? 0;
+    /// <summary>The first row of each level's hexes in FolkPixels' texture: {level 1, level 2, level 3}.</summary>
+    public int[] FolkRows() => _seen?.Folk is { } f ? new[] { f.RowLevel1, f.RowLevel2, f.RowLevel3 } : new[] { 0, 0, 0 };
+    public int FolkHeight => _seen?.Folk?.Rows ?? 0;
+    /// <summary>The history as a 2048 wide RGBA texture (see FolkMap in sim/Planet), a copy.</summary>
+    public byte[] FolkPixels() => (byte[])(_seen?.Folk?.Pixels.Clone() ?? Array.Empty<byte>());
+
     /// <summary>The owner of every level 3 tile (race number + 1, 0 for nobody). A copy.</summary>
     public byte[] OwnerMap() => (byte[])(_seen?.Owner?.Clone() ?? Array.Empty<byte>());
 
@@ -152,6 +160,16 @@ public partial class SimHost : RefCounted
                 ["name"] = r.Name, ["people"] = r.People, ["settlements"] = r.Settlements, ["techs"] = r.Techs, ["era"] = r.Era,
                 ["contacts"] = r.Contacts, ["extinct"] = r.Extinct,
             });
+        return list;
+    }
+
+    /// <summary>Every settlement: {tile, race, size, people, capital, name}, by tile number.</summary>
+    public GArray Towns()
+    {
+        var list = new GArray();
+        if (_seen == null) return list;
+        foreach (TownInfo t in _seen.Towns)
+            list.Add(new GDictionary { ["tile"] = t.Tile, ["race"] = t.Race, ["size"] = t.Level, ["people"] = t.People, ["capital"] = t.Capital, ["name"] = t.Name });
         return list;
     }
 

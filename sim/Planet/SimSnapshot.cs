@@ -75,6 +75,9 @@ namespace SimPlanet
         /// <summary>For each level 3 tile, the roads leaving it, a bit for each side as the simulation keeps them (bit side + 1).</summary>
         public byte[] Roads;
         public int RoadVersion;
+        /// <summary>The history as the shader's texture (see FolkMap); the same object as in the last snapshot when nothing it holds changed.</summary>
+        public FolkMap Folk;
+        public int FolkVersion;
         public IReadOnlyList<Traveller> Travellers;
         /// <summary>What happened that the reader has not yet acknowledged (see LiveSim.Acknowledge), oldest first.</summary>
         public IReadOnlyList<SimEvent> Events;

@@ -72,6 +72,14 @@ var _auto_history := -1 # --history SEED: start one as soon as the planet is sho
 var _auto_speed := -1 # --speed slow|normal|fast|max
 var _auto_stop_year := 0 # --stop-year N: pause there
 
+# What is drawn of a history, and what can be switched off. The bits are the shader's `layers`.
+const LAYERS := [["Borders", 1, KEY_F1], ["Settlements", 2, KEY_F2], ["Roads", 4, KEY_F3], ["Resources", 8, KEY_F4]]
+# The settlements are drawn by art-source/make_settlements.py: a picture for each size, a mask of its roofs (which take the race's colour), a pennant.
+const SETTLEMENT_ART := ["Camp", "Village", "Town", "City", "GreatCity", "CampMask", "VillageMask", "TownMask", "CityMask", "GreatCityMask", "Capital"]
+var _layers := 15
+var _layer_buttons := {}
+var _folk_sent := -1 # the sim.FolkVersion the shader has
+
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
@@ -81,6 +89,7 @@ func _ready() -> void:
 	_build_map()
 	_build_ui()
 	_build_clock()
+	_build_layers()
 
 	var arguments := OS.get_cmdline_user_args()
 	var at := arguments.find("--world")
@@ -466,6 +475,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or _name.has_focus() or _seed_edit.has_focus(): return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
 	elif event.keycode == KEY_SPACE: _toggle_pause()
+	elif event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4]: _toggle_layer(LAYERS[[KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)][1])
 	elif event.keycode in SPEED_KEYS: _set_speed(SPEED_KEYS.find(event.keycode))
 	elif event.keycode == KEY_E: change_level(1)
 	elif event.keycode == KEY_Q: change_level(-1)
@@ -539,6 +549,10 @@ func _show_selected() -> void:
 	if state["altitude"] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state["altitude"]])
 	if state["high_low"] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state["high_low"]])
 	lines.append_array(_describe(world.ground(selected)))
+	if sim.HasSnapshot and selected.y >= 3: # the settlement on a level 3 hex, or on the level 3 hex a level 4 one is in
+		var town: Dictionary = sim.TownAt(selected.x if selected.y == 3 else selected.x / 7)
+		if not town.is_empty():
+			lines.append("%s, a %s of the %s (%s people)" % [town["name"], ["camp", "village", "town", "city", "great city"][town["size"] - 1], town["race_name"], _thousands(town["people"])])
 	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
 		var inside := world.planet.address_of(outer)
@@ -589,6 +603,8 @@ func _start_history(seed_number: int) -> void:
 	if not loaded or _reloading: return
 	_news.clear()
 	_news_label.text = ""
+	_material.set_shader_parameter("history", false) # until the new history has something to show
+	_folk_sent = -1
 	sim.Begin(world.bridge(), seed_number, "%s seed %d" % [world.path.get_file(), seed_number])
 	_sim_state = -1 # so _update_history shows it
 	if _auto_speed >= 0: sim.SpeedIndex = _auto_speed
@@ -597,6 +613,8 @@ func _start_history(seed_number: int) -> void:
 
 func _stop_history(note: String) -> void:
 	sim.End()
+	_material.set_shader_parameter("history", false)
+	_folk_sent = -1
 	_sim_state = 0
 	_sim_note.text = note
 	_sim_note.add_theme_color_override("font_color", Color.WHITE)
@@ -637,6 +655,7 @@ func _update_history() -> void:
 	if state == 1: _sim_note.text = String(sim.Status)
 	if state == 0 or state == 1: return
 	if sim.Poll():
+		if sim.FolkVersion != _folk_sent: _send_folk()
 		var fresh: PackedStringArray = sim.TakeNews()
 		for line in fresh: _news.append(line)
 		while _news.size() > 7: _news.pop_front()
@@ -646,9 +665,48 @@ func _update_history() -> void:
 		var wanted: float = sim.WantedYearsPerSecond
 		var actual: float = sim.YearsPerSecond
 		if not sim.Paused and state == 2:
-			if wanted < 0.0 or actual < wanted * 0.8: text += "  (%.2f years a second)" % actual
+			if actual > 0.0 and (wanted < 0.0 or actual < wanted * 0.8): text += "  (%.2f years a second)" % actual
 		text += "   %s people, %d settlements" % [_thousands(sim.People), sim.SettlementCount]
 		_clock_label.text = text
+
+
+## Hands the shader the history's picture: owners, roads and settlements of every level in one texture (FolkMap in sim/Planet).
+func _send_folk() -> void:
+	_folk_sent = sim.FolkVersion
+	var pixels: PackedByteArray = sim.FolkPixels()
+	if pixels.is_empty(): return
+	_send("folk", 3 * world.planet.levels + 1, Image.create_from_data(WIDE, sim.FolkHeight, false, Image.FORMAT_RGBA8, pixels))
+	var rows: PackedInt32Array = sim.FolkRows()
+	_material.set_shader_parameter("folk_rows", Vector3i(rows[0], rows[1], rows[2]))
+	_material.set_shader_parameter("history", true)
+
+
+func _toggle_layer(bit: int) -> void:
+	_layers ^= bit
+	_material.set_shader_parameter("layers", _layers)
+	for key: int in _layer_buttons: _layer_buttons[key].set_pressed_no_signal(_layers & key != 0)
+
+
+## The switches for what is drawn: owners and borders, settlements, roads, resources.
+func _build_layers() -> void:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", _box())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	bar.add_child(row)
+	for layer: Array in LAYERS:
+		var button := Button.new()
+		button.text = layer[0]
+		button.toggle_mode = true
+		button.button_pressed = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = "Show or hide %s (%s)" % [String(layer[0]).to_lower(), OS.get_keycode_string(layer[2])]
+		button.pressed.connect(_toggle_layer.bind(layer[1]))
+		_layer_buttons[layer[1]] = button
+		row.add_child(button)
+	bar.position = Vector2(16, 112)
+	add_child(bar)
+	_material.set_shader_parameter("layers", _layers)
 
 
 func _refresh_clock_buttons() -> void:
@@ -715,7 +773,7 @@ func _build_clock() -> void:
 	_sim_note.add_theme_font_size_override("font_size", 18)
 	_news_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_news_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_news_label.position += Vector2(16, -20)
+	_news_label.position += Vector2(16, -172) # above the clock bar and the brushes
 	_news_label.add_theme_font_size_override("font_size", 14)
 	_news_label.custom_minimum_size.x = 520
 	_news_label.clip_text = true
@@ -754,6 +812,7 @@ func _build_map() -> void:
 	for land in HexWorld.LANDS:
 		for version in VERSIONS: textures.append(_art(land, version))
 	for resource in HexWorld.RESOURCES.slice(1): textures.append(load("res://art/icons/%s.png" % resource))
+	for picture in SETTLEMENT_ART: textures.append(load("res://art/settlements/%s.png" % picture)) # after the resources: the shader's SETTLE
 	for texture in textures:
 		var image := texture.get_image()
 		image.decompress()
@@ -779,7 +838,8 @@ func _build_ui() -> void:
 	var help := Label.new()
 	help.position = Vector2(16, 42)
 	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo\n" \
-		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller"
+		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller\n" \
+		+ "Space pause   1-4 speed   F1-F4 borders, settlements, roads, resources"
 	help.add_theme_font_size_override("font_size", 14)
 	for label: Label in [_status, help]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

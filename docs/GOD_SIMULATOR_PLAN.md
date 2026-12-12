@@ -97,8 +97,10 @@ See `docs/DECISIONS.md` 16-23.
   "nothing changed").
 
 ### Stage 3: the planet as their world (L)
-**Part 1 done 2026-12-12, branch `god-3-planet-world`:** the hex grid and the bridge (`sim/Planet/`: `HexGrid`, `PlanetWorld`), land, rivers, wood, game, fish,
-ore and stones, names, and a table of what each planet holds beside Aethelgard's (`docs/DECISIONS.md` 24-35). Homelands, `hexzoom history` and the balance are still to do.
+**Done 2026-12-12, branch `god-3-planet-world` (not yet merged into `god-simulator`):** the hex grid and the bridge (`sim/Planet/`: `HexGrid`, `PlanetWorld`), land, rivers, wood,
+game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance (`PlanetTuning.cs`). On six radius 30 planets at year 150: 0 extinctions (Aethelgard 1),
+25.7-35.3k people (28.3k), 102-127 settlements (91); 49 HexZoom + 261 sim tests pass, the 4 square histories are byte identical. See `docs/DECISIONS.md` 24-43 and
+`docs/PLANET_BALANCE.md` (tables and a picture per planet in `docs/planet-balance/`).
 *You see: a picture of your planet after 150 years, with settlements, roads and borders on it.*
 - The **hex grid**: 6 neighbours, wrapping all the way round. Tests that a walk round the planet comes home.
 - **Land:** each level 3 hex becomes a tile. Forest and jungle become ground of the right height with trees on it; ice and tundra

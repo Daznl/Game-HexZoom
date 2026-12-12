@@ -67,6 +67,10 @@ through the small hexes between level 3 hexes. There each river has cut its bed 
 where it leaves a plateau or crosses a range, and hardly cuts at all on a plain. Levels 1 and 2 show the commonest land inside, average heights, the best
 resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
 resource; `render --show height` draws the height map with its rivers, and `--show waves` the waves, beaches (yellow) and cliffs (red-brown). It takes about half a second for radius 30.
+`history` runs the god simulator's races on the planet for N years (`--years 150 --out DIR [--seed N] [--pictures no]`) and writes `history.txt`,
+the timeline files and `history.png`: where the races start, their settlements and why, contacts, plagues, famines and extinctions. It takes about
+8 minutes for 150 years. The simulation is in `../sim` (`sim/Planet` is its bridge to this library).
+
 `compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what,
 and how much is plain, plateau, hills or mountains.
 

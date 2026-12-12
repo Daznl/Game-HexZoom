@@ -110,6 +110,9 @@ namespace SimPlanet
         /// <summary>Says the reader has all events up to this number, so later snapshots leave them out.</summary>
         public void Acknowledge(int seq) { int seen; do { seen = Volatile.Read(ref acknowledged); } while (seq > seen && Interlocked.CompareExchange(ref acknowledged, seq, seen) != seen); }
 
+        /// <summary>Runs something on the simulation's thread between two days, without waiting. If it throws, the simulation stops with that error (for tests).</summary>
+        public void Post(Action work) { mailbox.Enqueue(work); wake.Set(); }
+
         /// <summary>Runs something on the simulation's thread between two days, and waits for its answer. Only for when the simulation is paused or the answer is needed.</summary>
         public T Invoke<T>(Func<PlanetHistory.HistoryRun, T> work, int waitMilliseconds = 60000)
         {

@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- Core is always built in Release, for the same reason. -->
     <ProjectReference Include="..\dotnet\HexZoom.Core\HexZoom.Core.csproj" AdditionalProperties="Configuration=Release" />
+    <!-- The race simulation, which runs on its own thread inside the game (SimHost.cs). Also always Release. -->
+    <ProjectReference Include="..\sim\Planet\RaceProgression.Planet.csproj" AdditionalProperties="Configuration=Release" />
   </ItemGroup>
 
 </Project>

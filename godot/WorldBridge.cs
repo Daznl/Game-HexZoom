@@ -19,7 +19,7 @@ public partial class WorldBridge : RefCounted
     private static readonly string[] BiomeNames = Enum.GetNames(typeof(Biome));
     private static readonly string[] AltitudeNames = Enum.GetNames(typeof(Altitude));
     private static readonly string[] HighLowNames = Enum.GetNames(typeof(HighLow));
-    private static readonly string[] LandNames = Enum.GetNames(typeof(Land));
+    private static readonly string[] LandNames = Enum.GetNames(typeof(HexZoom.Land));
 
     /// <summary>The world file, as Godot names it (user:// works too).</summary>
     public string Path { get; set; } = "";
@@ -56,7 +56,7 @@ public partial class WorldBridge : RefCounted
     {
         if (!FileChanged()) return false;
         string digest = FileAccess.GetMd5(Path);
-        Variant parsed = Json.ParseString(FileAccess.GetFileAsString(Path));
+        Variant parsed = Godot.Json.ParseString(FileAccess.GetFileAsString(Path));
         if (parsed.VariantType != Variant.Type.Dictionary) return false;
         GDictionary data = parsed.AsGodotDictionary();
         // JSON numbers arrive as decimals. Files without a radius are from when it was always 5.
@@ -98,7 +98,7 @@ public partial class WorldBridge : RefCounted
         using (FileAccess? file = FileAccess.Open(temporary, FileAccess.ModeFlags.Write))
         {
             if (file == null) return false;
-            file.StoreString(Json.Stringify(Data, "  ", false));
+            file.StoreString(Godot.Json.Stringify(Data, "  ", false));
         }
         if (DirAccess.RenameAbsolute(temporary, Path) != Error.Ok) return false;
         _digest = FileAccess.GetMd5(Path);
@@ -161,8 +161,18 @@ public partial class WorldBridge : RefCounted
         if (edit.ContainsKey("Biome")) read.Biome = (Biome)Find(BiomeNames, "Biome");
         if (edit.ContainsKey("Altitude")) read.Altitude = (Altitude)Find(AltitudeNames, "Altitude");
         if (edit.ContainsKey("HighLow")) read.HighLow = (HighLow)Find(HighLowNames, "HighLow");
-        if (edit.TryGetValue("Land", out Variant land) && Array.IndexOf(LandNames, land.AsString()) is var l && l >= 0) read.Land = (Land)l;
+        if (edit.TryGetValue("Land", out Variant land) && Array.IndexOf(LandNames, land.AsString()) is var l && l >= 0) read.Land = (HexZoom.Land)l;
         return read;
+    }
+
+    /// <summary>
+    /// A world of its own, the same planet with the same edits, for the simulation to build its planet from on its thread. Painting
+    /// afterwards changes this world's edits and not the copy's. Call it from the main thread, with no reload running.
+    /// </summary>
+    public HexWorld CopyOfWorld()
+    {
+        HexWorld world = _world ?? throw new InvalidOperationException("No world is loaded.");
+        return new HexWorld { Seed = world.Seed, Radius = world.Radius, Levels = world.Levels, Edits = new Dictionary<string, HexEdit>(world.Edits) };
     }
 
     // ---- Whole levels ----
@@ -207,7 +217,7 @@ public partial class WorldBridge : RefCounted
     /// <summary>{"biome", "altitude", "high_low", "land"} as numbers, -1 for none.</summary>
     public GDictionary TerrainOf(int level, int number)
     {
-        Terrain terrain = Shown.TerrainOf(level, number);
+        HexZoom.Terrain terrain = Shown.TerrainOf(level, number);
         return new GDictionary
         {
             ["biome"] = (int)terrain.Biome, ["altitude"] = terrain.Altitude is { } a ? (int)a : -1,

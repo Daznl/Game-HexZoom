@@ -56,6 +56,22 @@ var _map := ColorRect.new()
 var loaded := false # the planet has been made and shown. Until then nothing reacts.
 var _reloading := false # world.start_reload() is working: see _process
 
+# The race simulation, which runs on its own thread (SimHost.cs). The game only ever reads the finished snapshot Poll() takes.
+const SPEEDS := ["Slow", "Normal", "Fast", "Max"]
+const SPEED_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
+var sim: RefCounted = load("res://SimHost.cs").new()
+var _clock_label := Label.new()
+var _sim_note := Label.new() # progress while the races are made, and why a history stopped
+var _news_label := Label.new()
+var _seed_edit := LineEdit.new()
+var _pause_button := Button.new()
+var _speed_buttons: Array[Button] = []
+var _news: Array[String] = []
+var _sim_state := 0 # what sim.StateCode said last time: 0 nothing, 1 starting, 2 running, 3 failed
+var _auto_history := -1 # --history SEED: start one as soon as the planet is shown
+var _auto_speed := -1 # --speed slow|normal|fast|max
+var _auto_stop_year := 0 # --stop-year N: pause there
+
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
@@ -64,10 +80,17 @@ func _ready() -> void:
 	resized.connect(func() -> void: _samples = 4) # a smaller window may be able to keep up again
 	_build_map()
 	_build_ui()
+	_build_clock()
 
 	var arguments := OS.get_cmdline_user_args()
 	var at := arguments.find("--world")
 	world.path = arguments[at + 1] if at >= 0 and at + 1 < arguments.size() else "user://world.json"
+	var wanted := arguments.find("--history")
+	if wanted >= 0 and wanted + 1 < arguments.size(): _auto_history = int(arguments[wanted + 1])
+	wanted = arguments.find("--speed")
+	if wanted >= 0 and wanted + 1 < arguments.size(): _auto_speed = maxi(0, SPEEDS.find(arguments[wanted + 1].capitalize()))
+	wanted = arguments.find("--stop-year")
+	if wanted >= 0 and wanted + 1 < arguments.size(): _auto_stop_year = int(arguments[wanted + 1])
 	if not FileAccess.file_exists(world.path) and not world.create(randi() % 1000000):
 		return _fail("Couldn't save a new world to %s." % world.path)
 	# The planet is made on another thread: see _process.
@@ -81,6 +104,10 @@ func _ready() -> void:
 	timer.timeout.connect(_check_for_changes)
 	add_child(timer)
 	timer.start()
+
+
+func _exit_tree() -> void:
+	sim.End() # the simulation's thread stops after the day it is in
 
 
 func _fail(message: String) -> void:
@@ -111,9 +138,12 @@ func _finish_reload() -> bool:
 		_upload()
 		px = _whole_planet_px()
 		_target_px = px
+		if _auto_history >= 0: _start_history(_auto_history)
 	elif world.changed:
 		_undo.clear()
 		level = mini(level, world.planet.levels)
+		if world.generation != _sent and sim.StateCode != 0: # another planet: the history was of the old one
+			_stop_history("The world changed, so its history was stopped.")
 		_upload()
 		_show_selected()
 	return true
@@ -368,6 +398,7 @@ func _process(delta: float) -> void:
 		if lean != 0.0 or round_by != 0.0: orbit(lean * 1.2 * delta, round_by * 1.5 * delta)
 
 	hover = hex_under(_mouse) if _mouse_over else Vector2i.ZERO
+	_update_history()
 
 	var settings := {
 		"size": size, "px": px, "cam": cam, "level": level, "samples": _samples, "tilt": leaning(),
@@ -432,8 +463,10 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not loaded or _reloading: return
 	_spinning = false
-	if not event.pressed or _name.has_focus(): return
+	if not event.pressed or _name.has_focus() or _seed_edit.has_focus(): return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
+	elif event.keycode == KEY_SPACE: _toggle_pause()
+	elif event.keycode in SPEED_KEYS: _set_speed(SPEED_KEYS.find(event.keycode))
 	elif event.keycode == KEY_E: change_level(1)
 	elif event.keycode == KEY_Q: change_level(-1)
 	elif event.keycode in [KEY_MINUS, KEY_EQUAL, KEY_KP_SUBTRACT, KEY_KP_ADD]: # flatter or taller
@@ -547,6 +580,151 @@ static func _thousands(n: int) -> String:
 		text = text.insert(i, ",")
 		i -= 3
 	return ("-" if n < 0 else "") + text
+
+
+# ---- The history ----
+
+## Starts a new history on the world as it is now. The planet and the races are made on the simulation's thread.
+func _start_history(seed_number: int) -> void:
+	if not loaded or _reloading: return
+	_news.clear()
+	_news_label.text = ""
+	sim.Begin(world.bridge(), seed_number, "%s seed %d" % [world.path.get_file(), seed_number])
+	_sim_state = -1 # so _update_history shows it
+	if _auto_speed >= 0: sim.SpeedIndex = _auto_speed
+	if _auto_stop_year > 0: sim.PauseAtYear(_auto_stop_year)
+
+
+func _stop_history(note: String) -> void:
+	sim.End()
+	_sim_state = 0
+	_sim_note.text = note
+	_sim_note.add_theme_color_override("font_color", Color.WHITE)
+	_clock_label.text = ""
+	_news.clear()
+	_news_label.text = ""
+	_refresh_clock_buttons()
+
+
+func _toggle_pause() -> void:
+	if sim.StateCode != 2: return
+	sim.Paused = not sim.Paused
+	_refresh_clock_buttons()
+
+
+func _set_speed(index: int) -> void:
+	if sim.StateCode == 0: return
+	sim.SpeedIndex = index
+	if sim.Paused: sim.Paused = false
+	_refresh_clock_buttons()
+
+
+## Looks at what the simulation has handed over. Cheap: it takes a snapshot only when there is a new one.
+func _update_history() -> void:
+	var state: int = sim.StateCode
+	if state != _sim_state:
+		_sim_state = state
+		match state:
+			1:
+				_sim_note.text = String(sim.Status)
+				_sim_note.add_theme_color_override("font_color", Color.WHITE)
+			3: # shown in the game, and in full in the console, instead of the game freezing or the history quietly stopping
+				_sim_note.text = "The history stopped: %s" % sim.Status.trim_prefix("Stopped: ")
+				_sim_note.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+				printerr("The simulation failed:\n", sim.Error)
+			2: _sim_note.text = ""
+		_refresh_clock_buttons()
+	if state == 1: _sim_note.text = String(sim.Status)
+	if state == 0 or state == 1: return
+	if sim.Poll():
+		var fresh: PackedStringArray = sim.TakeNews()
+		for line in fresh: _news.append(line)
+		while _news.size() > 7: _news.pop_front()
+		if not fresh.is_empty(): _news_label.text = "\n".join(_news)
+	if sim.HasSnapshot:
+		var text := "%s   %s" % [sim.ClockText, "Paused" if sim.Paused else SPEEDS[sim.SpeedIndex]]
+		var wanted: float = sim.WantedYearsPerSecond
+		var actual: float = sim.YearsPerSecond
+		if not sim.Paused and state == 2:
+			if wanted < 0.0 or actual < wanted * 0.8: text += "  (%.2f years a second)" % actual
+		text += "   %s people, %d settlements" % [_thousands(sim.People), sim.SettlementCount]
+		_clock_label.text = text
+
+
+func _refresh_clock_buttons() -> void:
+	var running: bool = sim.StateCode == 2
+	_pause_button.disabled = not running
+	_pause_button.set_pressed_no_signal(running and sim.Paused)
+	for i in _speed_buttons.size():
+		_speed_buttons[i].disabled = sim.StateCode == 0 or sim.StateCode == 3
+		_speed_buttons[i].set_pressed_no_signal(running and not sim.Paused and sim.SpeedIndex == i)
+
+
+func _build_clock() -> void:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", _box())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	bar.add_child(row)
+
+	_clock_label.custom_minimum_size.x = 400
+	_clock_label.text = ""
+	_clock_label.add_theme_font_size_override("font_size", 16)
+	row.add_child(_clock_label)
+
+	_pause_button.text = "Pause"
+	_pause_button.toggle_mode = true
+	_pause_button.focus_mode = Control.FOCUS_NONE
+	_pause_button.tooltip_text = "Pause or go on (Space)"
+	_pause_button.pressed.connect(_toggle_pause)
+	row.add_child(_pause_button)
+	for i in SPEEDS.size():
+		var button := Button.new()
+		button.text = SPEEDS[i]
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = "%s (%d)" % [SPEEDS[i], i + 1]
+		button.pressed.connect(_set_speed.bind(i))
+		_speed_buttons.append(button)
+		row.add_child(button)
+
+	row.add_child(VSeparator.new())
+	_seed_edit.text = "1"
+	_seed_edit.custom_minimum_size.x = 80
+	_seed_edit.tooltip_text = "The seed of the history: the same world and seed always give the same history"
+	_seed_edit.text_submitted.connect(func(_text: String) -> void: grab_focus())
+	row.add_child(_seed_edit)
+	var start := Button.new()
+	start.text = "New history"
+	start.focus_mode = Control.FOCUS_NONE
+	start.tooltip_text = "Races are born on this world and live out their history, here, as you watch"
+	start.pressed.connect(func() -> void: _start_history(int(_seed_edit.text)))
+	row.add_child(start)
+
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.position.y -= 108
+	add_child(bar)
+
+	# Progress and errors, over the bar; and what has happened, at the bottom left.
+	_sim_note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_sim_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_sim_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_sim_note.position.y -= 160
+	_sim_note.add_theme_font_size_override("font_size", 18)
+	_news_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_news_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_news_label.position += Vector2(16, -20)
+	_news_label.add_theme_font_size_override("font_size", 14)
+	_news_label.custom_minimum_size.x = 520
+	_news_label.clip_text = true
+	for label: Label in [_sim_note, _news_label]:
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		label.add_theme_constant_override("outline_size", 6)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(label)
+	_refresh_clock_buttons()
 
 
 # ---- Drawing and layout ----

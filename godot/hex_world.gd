@@ -66,6 +66,11 @@ func busy() -> bool:
 	return _thread != null
 
 
+## The bridge itself, for the simulation to take a copy of the world from.
+func bridge() -> RefCounted:
+	return _bridge
+
+
 ## True if the file isn't what was last read or written. Quick: it only looks at the file's digest.
 func file_changed() -> bool:
 	_bridge.Path = path

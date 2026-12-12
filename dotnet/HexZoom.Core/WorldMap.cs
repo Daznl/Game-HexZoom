@@ -365,6 +365,7 @@ namespace HexZoom
                 Describe(history, over);
                 Show(history.Round <= HistoryRounds / 2 ? MakingStep.Plates : MakingStep.Continents);
             }
+            history.Silt();
             Lay();
             Describe(history, over);
             Number();

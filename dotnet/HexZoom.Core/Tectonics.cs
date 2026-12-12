@@ -485,6 +485,54 @@ namespace HexZoom
             }
         }
 
+        /// <summary>
+        /// A sea shut inside continents takes all the mud of the land around it: unless it's very big it fills, as one body,
+        /// to a low plain. Done once, when the history ends: done all along, it would weld the continents into one. Stretched crust with no way to the ocean fills the same way, so no wide sag is left to hold a lake.
+        /// </summary>
+        public void Silt()
+        {
+            foreach (List<int> sea in Patches(c => !Ground[c].Land))
+            {
+                if (sea.Count >= _n / 50) continue;
+                foreach (int c in sea) Ground[c] = new Crust { Land = true, Thick = Normal * 85 / 100 };
+            }
+            var open = new bool[_n]; // floor of an ocean, or beside it
+            for (int c = 0; c < _n; c++)
+            {
+                if (Ground[c].Land) continue;
+                open[c] = true;
+                for (int d = 0; d < 6; d++) open[_nb[c * 6 + d]] = true;
+            }
+            foreach (List<int> sag in Patches(c => Ground[c].Land && Ground[c].Thick < Normal * 9 / 10))
+            {
+                if (sag.Exists(c => open[c])) continue;
+                foreach (int c in sag) Ground[c].Thick = (short)(Normal * 9 / 10);
+            }
+        }
+
+        /// <summary>The connected stretches of the hexes that belong.</summary>
+        private List<List<int>> Patches(Func<int, bool> belongs)
+        {
+            var seen = new bool[_n];
+            var patches = new List<List<int>>();
+            for (int start = 0; start < _n; start++)
+            {
+                if (seen[start] || !belongs(start)) continue;
+                seen[start] = true;
+                var patch = new List<int> { start };
+                for (int i = 0; i < patch.Count; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[patch[i] * 6 + d];
+                        if (seen[next] || !belongs(next)) continue;
+                        seen[next] = true;
+                        patch.Add(next);
+                    }
+                patches.Add(patch);
+            }
+            return patches;
+        }
+
         private bool Fresh(int c) => Round - Ground[c].Born < 15;
 
         private int LandBeside(int c)

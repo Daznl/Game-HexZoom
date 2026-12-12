@@ -35,12 +35,16 @@ namespace RaceProgression.Compat
     // Replacement for UnityEngine.Random. One shared generator; call InitState to make runs reproducible.
     public static class Rng
     {
-        private static System.Random random = new System.Random();
+        private static SimRandom random = new SimRandom(Environment.TickCount);
 
         public static void InitState(int seed)
         {
-            random = new System.Random(seed);
+            random = new SimRandom(seed);
         }
+
+        // The state of the dice, for a saved history.
+        public static int[] SaveState() => random.Save();
+        public static void RestoreState(int[] state) => random.Restore(state);
 
         // Unity: int overload, max is exclusive. Returns min when max <= min.
         public static int Range(int minInclusive, int maxExclusive)

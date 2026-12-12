@@ -47,6 +47,7 @@ namespace SimPlanet
         private volatile int stateValue = (int)LiveState.Starting;
         private int acknowledged;
         private volatile int watched = -1;
+        private volatile PanelQuery query;      // what the panels have open, or null
         private long actualBits;
 
         // Owned by the thread.
@@ -60,6 +61,8 @@ namespace SimPlanet
         private int[] eventsSeen;
         private SimSnapshot last;
         private int reportedFor = -1;   // the watched hex the last snapshot answered
+        private PanelQuery answered;    // the query the last snapshot answered
+        private PanelReader panels;
         private ulong townSignature = ulong.MaxValue;
         private int ownerVersion, roadVersion, folkVersion;
         private ulong folkSignature = ulong.MaxValue;
@@ -115,6 +118,12 @@ namespace SimPlanet
         /// days, also while it is paused; the game reads it from the snapshot and never waits.
         /// </summary>
         public void Watch(int tile) { watched = tile; wake.Set(); }
+
+        /// <summary>
+        /// What the panels have open (null: nothing). Snapshots from now on carry the answers (SimSnapshot.Panels), written between two
+        /// days, also while paused. The query must not be changed after it is handed over: ask with a new one instead.
+        /// </summary>
+        public void Ask(PanelQuery wanted) { query = wanted; wake.Set(); }
 
         /// <summary>Says the reader has all events up to this number, so later snapshots leave them out.</summary>
         public void Acknowledge(int seq) { int seen; do { seen = Volatile.Read(ref acknowledged); } while (seq > seen && Interlocked.CompareExchange(ref acknowledged, seq, seen) != seen); }
@@ -174,6 +183,7 @@ namespace SimPlanet
                 status = "Making the races...";
                 run = PlanetHistory.Begin(planet, seed, dataDirectory);
                 races = run.Races.RaceDataHolder.raceManagersList.Where(r => r.allocatedTerritory != null).OrderBy(r => r.allocatedTerritory.id).ToList();
+                panels = new PanelReader(run, races);
                 eventsSeen = new int[races.Count];
                 day = run.Clock.totalDays;
                 status = "Running";
@@ -238,12 +248,12 @@ namespace SimPlanet
                     Interlocked.Exchange(ref actualBits, BitConverter.DoubleToInt64Bits(actual));
                     windowStart = ms; windowDays = 0;
                 }
-                bool asked = last != null && watched != reportedFor;
-                bool changed = last == null || last.Day != day || asked;
+                bool asked = last != null && (watched != reportedFor || !ReferenceEquals(query, answered));
+                bool changed = last == null || last.Day != day || asked || halted && panels.Behind;
                 // After a day that took long, or when nothing is left to run, the picture is shown at once.
                 if (changed && (asked || ms - lastPublish >= PublishMilliseconds || ran == 0))
                 {
-                    Publish();
+                    Publish(halted);
                     lastPublish = clock.ElapsedMilliseconds;
                 }
                 if (ran == 0)
@@ -257,7 +267,7 @@ namespace SimPlanet
 
         // ---- Snapshots ----
 
-        private void Publish()
+        private void Publish(bool still = false)
         {
             var towns = new List<TownInfo>();
             var raceTotals = new List<RaceTotals>(races.Count);
@@ -325,8 +335,11 @@ namespace SimPlanet
             int watching = reportedFor = watched;
             TileReport report = watching >= 0 && watching < planet.Grid.Count ? TileReport.Read(run, races, watching) : null;
 
+            PanelQuery wanted = answered = query;
+
             var snapshot = new SimSnapshot
             {
+                Panels = panels.Read(wanted, day, still),
                 Report = report,
                 Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
                 Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = pending.ToArray(),

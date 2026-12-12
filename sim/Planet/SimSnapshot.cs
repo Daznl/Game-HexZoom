@@ -81,6 +81,8 @@ namespace SimPlanet
         public IReadOnlyList<Traveller> Travellers;
         /// <summary>The hex the game is watching (see LiveSim.Watch) as it was on this day, or null.</summary>
         public TileReport Report;
+        /// <summary>The answers to what the panels have open (see LiveSim.Ask), or null when nothing is.</summary>
+        public PanelData Panels;
         /// <summary>What happened that the reader has not yet acknowledged (see LiveSim.Acknowledge), oldest first.</summary>
         public IReadOnlyList<SimEvent> Events;
 

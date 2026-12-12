@@ -127,7 +127,7 @@ public class BuildingManager
         foreach (Job job in townConstruction.jobs) raceManager.jobManager.RemoveJob(raceManager, job);
         StartingTown.townConstructionInProgress.Remove(townConstruction);
         raceManager.explorationManager.constructingNewTown = false;
-        raceManager.explorationManager.Log($"Gave up founding {townConstruction.town.Name}: no work done on it for {Founding.AbandonDays / 360} years");
+        raceManager.explorationManager.Log($"Gave up founding {townConstruction.town.Name}: no work done on it for {Founding.AbandonDays / 360} years", "gaveup", townConstruction.town.Location.x, townConstruction.town.Location.y);
     }
 
     // Materials are paid in step with the work: reaching progress p of a building costing C over

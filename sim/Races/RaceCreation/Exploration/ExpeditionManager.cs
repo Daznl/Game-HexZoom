@@ -379,7 +379,7 @@ public class ExpeditionManager
         }
         if (e.Members.Count == 0)
         {
-            race.explorationManager.Log($"An expedition looking for {Describe(e.Goal)} never came back");
+            race.explorationManager.Log($"An expedition looking for {Describe(e.Goal)} never came back", "lost", e.X, e.Y);
             race.explorationManager.ExpeditionReturned(e, success: false);
             End(race, e, home: false);
             return;
@@ -511,7 +511,7 @@ public class ExpeditionManager
             if (!known && other.buildingManager.AllTowns.Any(t => race.Grid.Box(t.Location.x, t.Location.y, e.X, e.Y) <= MeetDistance))
             {
                 race.technology.MeetRace(other);
-                race.explorationManager.Log($"Scouts reached {other.raceProperties.RaceName} land and met its people");
+                race.explorationManager.Log($"Scouts reached {other.raceProperties.RaceName} land and met its people", "met", e.X, e.Y);
                 other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} came to one of our settlements");
                 continue;
             }
@@ -553,7 +553,7 @@ public class ExpeditionManager
             if (race.technology.Contacts.Contains(other)) continue;
             race.technology.MeetRace(other);
             met.Add(other.raceProperties.RaceName);
-            other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} were met in the wilds");
+            other.explorationManager?.Log($"Scouts of {race.raceProperties.RaceName} were met in the wilds", "met", e.Home?.Location.x ?? -1, e.Home?.Location.y ?? -1);
         }
         ScoutReport report = ScoutReports.Make(race, e, newWood, newOre, newGems, newFarmland, met, e.Sightings.Values.ToList());
         exploration.AddReport(report);

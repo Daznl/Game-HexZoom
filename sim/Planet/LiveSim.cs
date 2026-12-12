@@ -57,8 +57,9 @@ namespace SimPlanet
         private int day;
         private int version;
         private readonly List<SimEvent> pending = new List<SimEvent>();
-        private int eventSeq;
-        private int[] eventsSeen;
+        private Chronicle chronicle;
+        private volatile int pauseOn;           // a bit for each EventCategory
+        private SimEvent pausedFor;
         private SimSnapshot last;
         private int reportedFor = -1;   // the watched hex the last snapshot answered
         private PanelQuery answered;    // the query the last snapshot answered
@@ -90,7 +91,13 @@ namespace SimPlanet
         public string Error => error;
         /// <summary>The newest snapshot, or null before the first.</summary>
         public SimSnapshot Latest => latest;
-        public bool Paused { get => paused; set { paused = value; wake.Set(); } }
+        public bool Paused { get => paused; set { if (!value) pausedFor = null; paused = value; wake.Set(); } }
+
+        /// <summary>
+        /// The kinds of event to pause on, a bit for each EventCategory (0: none). The history halts after the very day of one, and
+        /// SimSnapshot.PausedFor says which it was.
+        /// </summary>
+        public int PauseOn { get => pauseOn; set => pauseOn = value; }
         /// <summary>Days a second wanted; Max runs as fast as it can.</summary>
         public double Speed
         {
@@ -184,7 +191,7 @@ namespace SimPlanet
                 run = PlanetHistory.Begin(planet, seed, dataDirectory);
                 races = run.Races.RaceDataHolder.raceManagersList.Where(r => r.allocatedTerritory != null).OrderBy(r => r.allocatedTerritory.id).ToList();
                 panels = new PanelReader(run, races);
-                eventsSeen = new int[races.Count];
+                chronicle = new Chronicle(races, pending);
                 day = run.Clock.totalDays;
                 status = "Running";
                 stateValue = (int)LiveState.Running;
@@ -236,6 +243,7 @@ namespace SimPlanet
                         run.Clock.AdvanceOneDay();
                         day++;
                         ran++;
+                        if (Chronicled()) break;
                         if (clock.ElapsedMilliseconds - sliceStart > SliceMilliseconds) break;
                     }
                 }
@@ -263,6 +271,22 @@ namespace SimPlanet
                 }
             }
             _ = waitedForSpeed;
+        }
+
+        // Writes down what the day brought. True if it was of a kind to pause on: the history halts here, between two days.
+        private bool Chronicled()
+        {
+            int before = pending.Count;
+            chronicle.Observe(day);
+            int kinds = pauseOn;
+            for (int i = before; kinds != 0 && i < pending.Count; i++)
+                if ((kinds & (1 << (int)pending[i].Category)) != 0)
+                {
+                    pausedFor = pending[i];
+                    paused = true;
+                    return true;
+                }
+            return false;
         }
 
         // ---- Snapshots ----
@@ -294,12 +318,6 @@ namespace SimPlanet
                     Index = i, Name = r.raceProperties.RaceName, People = count, Settlements = all.Count, Techs = r.technology.Known.Count,
                     Era = r.technology.CurrentEraName, Contacts = r.technology.Contacts.Count, Extinct = track?.ExtinctYear != null,
                 });
-                if (track != null)
-                    for (; eventsSeen[i] < track.Events.Count; eventsSeen[i]++)
-                    {
-                        var e = track.Events[eventsSeen[i]];
-                        pending.Add(new SimEvent { Seq = ++eventSeq, Year = e.Year, Race = i, Text = e.Text });
-                    }
             }
             towns.Sort((a, b) => a.Tile.CompareTo(b.Tile));
 
@@ -342,7 +360,7 @@ namespace SimPlanet
                 Panels = panels.Read(wanted, day, still),
                 Report = report,
                 Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
-                Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = pending.ToArray(),
+                Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = pending.ToArray(), PausedFor = paused ? pausedFor : null,
             };
             last = snapshot;
             latest = snapshot;

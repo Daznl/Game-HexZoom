@@ -40,15 +40,6 @@ namespace SimPlanet
         public TravellerKind Kind;
     }
 
-    /// <summary>Something that happened, from the race's timeline.</summary>
-    public sealed class SimEvent
-    {
-        public int Seq;            // 1, 2, 3...: so a reader who missed a snapshot can see what it has not had
-        public int Year;
-        public int Race;           // an index into SimSnapshot.Races
-        public string Text;
-    }
-
     /// <summary>
     /// A finished picture of the simulation at the end of a day. It is built by the simulation's thread and never changed afterwards,
     /// so any thread can read it without a lock. The big arrays are shared with the next snapshot when nothing changed in them
@@ -85,6 +76,8 @@ namespace SimPlanet
         public PanelData Panels;
         /// <summary>What happened that the reader has not yet acknowledged (see LiveSim.Acknowledge), oldest first.</summary>
         public IReadOnlyList<SimEvent> Events;
+        /// <summary>The event the history is paused for (see LiveSim.PauseOn), or null.</summary>
+        public SimEvent PausedFor;
 
         /// <summary>The settlement on a level 3 tile, or null.</summary>
         public TownInfo TownAt(int tile)

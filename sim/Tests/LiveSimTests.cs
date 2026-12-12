@@ -214,7 +214,7 @@ public class LiveSimTests
             // Events: all of them at first, none again once acknowledged, and later ones are new.
             Assert.NotEmpty(late.Events);
             Assert.Equal(Enumerable.Range(late.Events[0].Seq, late.Events.Count), late.Events.Select(e => e.Seq));
-            Assert.Contains(late.Events, e => e.Text.StartsWith("Founded"));
+            Assert.Contains(late.Events, e => e.Kind == EventKind.Arrival);
             int top = late.Events[^1].Seq;
             sim.Acknowledge(top);
             sim.PauseAtDay = 51 * 360;

@@ -76,7 +76,9 @@ public class ExplorationManager
     private readonly Dictionary<ExploreReason, int> nextTripDay = Reasons.ToDictionary(r => r, r => 0);
 
     // What happened, newest last, for the game log and the timeline.
-    public class Event { public int Year; public string Text; }
+    // Tag and X, Y say what kind of thing it was and on which tile, for the game's event feed (null and -1 when it isn't told of
+    // there). Nothing in the simulation reads them.
+    public class Event { public int Year; public string Text; public string Tag; public int X = -1, Y = -1; }
     public List<Event> Events { get; } = new List<Event>();
     public int EventsLogged { get; private set; }
     public int ExpeditionsSent { get; set; }
@@ -127,9 +129,9 @@ public class ExplorationManager
     private IGrid Grid => raceManager.Grid;
     public bool HasMap => Map != null && Map.Count > 0;
 
-    public void Log(string text)
+    public void Log(string text, string tag = null, int x = -1, int y = -1)
     {
-        Events.Add(new Event { Year = raceManager?.timeCounter?.currentYear ?? 0, Text = text });
+        Events.Add(new Event { Year = raceManager?.timeCounter?.currentYear ?? 0, Text = text, Tag = tag, X = x, Y = y });
         EventsLogged++;
         if (Events.Count > 200) Events.RemoveAt(0);
     }
@@ -691,7 +693,7 @@ public class ExplorationManager
             {
                 known = new Landfall { Landmass = land.Key, YearSighted = raceManager.timeCounter.currentYear, Distance = int.MaxValue };
                 Landfalls.Add(known);
-                Log($"Scouts from {e.Home.Name} sighted land across the sea, {Dist(nearest)} tiles to the {Grid.Compass(e.Home.Location.x, e.Home.Location.y, nearest.x, nearest.y)}");
+                Log($"Scouts from {e.Home.Name} sighted land across the sea, {Dist(nearest)} tiles to the {Grid.Compass(e.Home.Location.x, e.Home.Location.y, nearest.x, nearest.y)}", "sighted", nearest.x, nearest.y);
             }
             if (Dist(nearest) < known.Distance)
             {
@@ -708,7 +710,7 @@ public class ExplorationManager
                 known.YearLanded = raceManager.timeCounter.currentYear;
                 known.LandingX = landing.x;
                 known.LandingY = landing.y;
-                Log($"Scouts from {e.Home.Name} landed on the land across the sea, {Dist(landing)} tiles to the {Grid.Compass(e.Home.Location.x, e.Home.Location.y, landing.x, landing.y)}");
+                Log($"Scouts from {e.Home.Name} landed on the land across the sea, {Dist(landing)} tiles to the {Grid.Compass(e.Home.Location.x, e.Home.Location.y, landing.x, landing.y)}", "landed", landing.x, landing.y);
             }
         }
     }

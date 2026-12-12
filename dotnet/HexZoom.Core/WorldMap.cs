@@ -542,7 +542,7 @@ namespace HexZoom
                     if (depth < 0) depth = depth * (1000 - sound * 2 / 3) / 1000;
                     else depth = depth * (400 + sound * 6 / 10) / 1000; // stretched crust lies flat: no scatter of islets on it
                 }
-                else ground = -2200 - Math.Min(_age[c], 40) * 50;
+                else ground = -3100 - Math.Min(_age[c], 40) * 50;
                 int lift = 0;
                 _tectonic[c] = NoEdge;
                 int s = source[c];
@@ -714,7 +714,8 @@ namespace HexZoom
             WaterShare = 66 + _dice.Below(7);
             var sorted = (int[])height.Clone();
             Array.Sort(sorted);
-            int sea = sorted[(int)((long)_n * WaterShare / 100)];
+            // The sea never drains off the continents' shelves onto the ocean floor: with little continent there's just less land.
+            int sea = Math.Max(sorted[(int)((long)_n * WaterShare / 100)], 2 * ShelfFoot);
             for (int c = 0; c < _n; c++) height[c] -= sea;
         }
 

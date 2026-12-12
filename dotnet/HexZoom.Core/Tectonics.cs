@@ -21,7 +21,7 @@ namespace HexZoom
             public short Struck;   // the last round a collision thickened it, or 0
         }
 
-        private const int Thickest = 600, Spreads = 135, Unit = 1024;
+        private const int Thickest = 600, Spreads = 135, ShelfReach = 7, Unit = 1024;
 
         private sealed class Plate
         {
@@ -491,6 +491,7 @@ namespace HexZoom
         /// </summary>
         public void Silt()
         {
+            Drown();
             foreach (List<int> sea in Patches(c => !Ground[c].Land))
             {
                 if (sea.Count >= _n / 50) continue;
@@ -508,6 +509,36 @@ namespace HexZoom
                 if (sag.Exists(c => open[c])) continue;
                 foreach (int c in sag) Ground[c].Thick = (short)(Normal * 9 / 10);
             }
+        }
+
+        /// <summary>
+        /// Thin crust is a continent's shelf only near its thick part. Scraps of it out on their own have cooled like the
+        /// floor round them and lie as deep, so they don't show as pale blotches in the open sea.
+        /// </summary>
+        private void Drown()
+        {
+            var away = new int[_n];
+            Array.Fill(away, -1);
+            var queue = new Queue<int>();
+            foreach (List<int> solid in Patches(c => Ground[c].Land && Ground[c].Thick >= Normal * 9 / 10))
+            {
+                if (solid.Count < _n / 500) continue; // too little to carry a shelf
+                foreach (int c in solid) { away[c] = 0; queue.Enqueue(c); }
+            }
+            while (queue.Count > 0)
+            {
+                int c = queue.Dequeue();
+                if (away[c] >= ShelfReach) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = _nb[c * 6 + d];
+                    if (away[next] >= 0 || !Ground[next].Land) continue;
+                    away[next] = away[c] + 1;
+                    queue.Enqueue(next);
+                }
+            }
+            for (int c = 0; c < _n; c++)
+                if (Ground[c].Land && away[c] < 0) Ground[c] = new Crust { Born = (short)(Round - 40) };
         }
 
         /// <summary>The connected stretches of the hexes that belong.</summary>

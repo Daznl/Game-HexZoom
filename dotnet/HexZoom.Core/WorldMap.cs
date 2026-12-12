@@ -181,7 +181,8 @@ namespace HexZoom
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
             DrySalt = 17, DetailSalt = 18, DepositSalt = 19, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
-            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40;
+            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40,
+            CourseSalt = 43;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -1408,6 +1409,217 @@ namespace HexZoom
             for (int c = 0; c < _n; c++)
                 if (_group[c] >= 0) through[c] = surface[_group[c]] < rims[_group[c]] ? DeadEnd : isOutlet[c] ? Open : Hidden;
             RunRivers(height, down, order, through);
+            WanderRivers(height, order);
+        }
+
+        // Bends. On gentle ground a river wears its outer bank and swings from side to side, over several level 3 hexes.
+        private const int BendEvery = 3;   // hexes along the valley from one bank of the bends to the other
+        private const int GentleDrop = 90; // a river dropping more metres than this to the next hex is too busy cutting down to wander
+        private const int ValleySide = 60; // how far above the stretch's start the ground it wanders over may stand, in metres
+
+        /// <summary>
+        /// Lets the rivers on gentle ground wander, the biggest course first and then what joins it. Sources, lakes, mouths and
+        /// steep drops stay where they are. Between them a river is led to one side and then the other, where the ground is free:
+        /// no sea, lake or other river, and nothing much higher than where the stretch starts. A tributary left short follows the
+        /// old channel until it meets the river again.
+        /// </summary>
+        private void WanderRivers(int[] height, int[] order)
+        {
+            var river = new bool[_n];
+            for (int c = 0; c < _n; c++)
+                if (_down[c] >= 0) river[c] = river[_down[c]] = true;
+            bool Gentle(int c) => _group[c] < 0 && !_ocean[c] && height[c] - Math.Max(height[_down[c]], 0) <= GentleDrop;
+            // The biggest river running into a hex, or -1.
+            int Main(int c)
+            {
+                int best = -1;
+                for (int d = 0; d < 6; d++)
+                {
+                    int u = _nb[c * 6 + d];
+                    if (_down[u] == c && (best < 0 || _flow[u] > _flow[best])) best = u;
+                }
+                return best;
+            }
+
+            var done = new bool[_n];
+            ulong salt = Salt(CourseSalt);
+            for (int i = 0; i < _n; i++) // from the sea upstream, so both versions agree
+            {
+                int lowest = order[i];
+                if (_down[lowest] < 0 || done[lowest]) continue;
+                int end = _down[lowest];
+                var old = new List<int> { lowest };
+                for (int cur = lowest; Gentle(cur);)
+                {
+                    int u = Main(cur);
+                    if (u < 0 || done[u]) break;
+                    old.Add(u);
+                    cur = u;
+                }
+                old.Reverse();
+                foreach (int c in old) done[c] = true;
+                old.Add(end);
+                if (old.Count <= BendEvery + 1) continue;
+                List<int> course = Course(old, Hash(salt, lowest));
+                Reroute(old, course);
+                foreach (int c in course) done[c] = true;
+            }
+
+            // No river runs uphill: from the water upstream, silt raises any hex left lower than the one it runs into.
+            var settled = new bool[_n];
+            var path = new Stack<int>();
+            for (int start = 0; start < _n; start++)
+            {
+                for (int c = start; _down[c] >= 0 && !settled[c]; c = _down[c])
+                {
+                    settled[c] = true;
+                    path.Push(c);
+                }
+                while (path.Count > 0)
+                {
+                    int c = path.Pop(), to = _down[c];
+                    if (Waters[SimLevel][c] is WaterKind.Ocean or WaterKind.Lake) continue;
+                    if (Surfaces[SimLevel][to] > Surfaces[SimLevel][c]) height[c] = Surfaces[SimLevel][c] = Surfaces[SimLevel][to];
+                }
+            }
+
+            // Moves the river from its old way to its new one.
+            void Reroute(List<int> old, List<int> course)
+            {
+                var onCourse = new HashSet<int>(course);
+                var joining = new List<(int From, int At)>(); // tributaries, and where on the old way they came in
+                for (int i = 1; i < old.Count - 1; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int u = _nb[old[i] * 6 + d];
+                        if (_down[u] == old[i] && u != old[i - 1]) joining.Add((u, i));
+                    }
+                int end = old[old.Count - 1];
+                long first = _flow[old[0]], last = _flow[old[old.Count - 2]];
+                int level = Math.Max(Surfaces[SimLevel][old[0]], 1);
+                for (int i = 1; i < old.Count - 1; i++)
+                {
+                    _down[old[i]] = -1;
+                    river[old[i]] = false;
+                }
+                for (int i = 0; i < course.Count - 1; i++)
+                {
+                    int c = course[i];
+                    Point(c, course[i + 1]);
+                    if (i == 0) continue;
+                    _flow[c] = first + (last - first) * i / (course.Count - 1);
+                    // It cuts only as much as it takes to keep running downhill: no trench.
+                    if (height[c] > level) height[c] = Surfaces[SimLevel][c] = level;
+                    level = height[c];
+                }
+                foreach (var (from, at) in joining)
+                {
+                    int cur = from, j = at;
+                    while (true)
+                    {
+                        // Alongside the river, it breaks through to it.
+                        int beside = -1;
+                        for (int d = 0; d < 6 && beside < 0; d++)
+                            {
+                                int n = _nb[cur * 6 + d];
+                                bool above = Waters[SimLevel][n] == WaterKind.Lake && Surfaces[SimLevel][n] > Surfaces[SimLevel][cur];
+                                if (onCourse.Contains(n) && !above) beside = n;
+                            }
+                        if (beside >= 0)
+                        {
+                            Point(cur, beside);
+                            break;
+                        }
+                        int next = old[j++];
+                        Point(cur, next);
+                        if (onCourse.Contains(next) || _down[next] >= 0) break;
+                        _flow[next] = _flow[cur];
+                        cur = next;
+                    }
+                }
+            }
+
+            void Point(int c, int to)
+            {
+                _down[c] = to;
+                river[c] = river[to] = true;
+                for (int d = 0; d < 6; d++) if (_nb[c * 6 + d] == to) _downSide[c] = d;
+            }
+
+            // The wandering way from the first hex of a stretch to its last. A bend the ground has no room for is left out.
+            List<int> Course(List<int> old, ulong hash)
+            {
+                int from = old[0], end = old[old.Count - 1];
+                var own = new HashSet<int>(old);
+                int most = Math.Max(height[from], 1) + ValleySide;
+                int least = Math.Max(Surfaces[SimLevel][end], 0); // ground any lower would leave the river running uphill out of it
+                bool Open(int c) => c == end || (!_ocean[c] && _group[c] < 0 && height[c] >= least && height[c] <= most && (own.Contains(c) || !river[c]));
+
+                var course = new List<int> { from };
+                var taken = new HashSet<int> { from };
+                int side = (int)(hash & 1) == 0 ? 1 : -1;
+                for (int i = BendEvery - 1; i < old.Count - 2; i += BendEvery, side = -side)
+                {
+                    // Sideways from the old course: two steps 60 degrees apart go straight across it.
+                    int way = 0;
+                    for (int d = 0; d < 6; d++) if (_nb[old[i] * 6 + d] == old[i + 1]) way = d;
+                    for (int swing = 2; swing >= 1; swing--)
+                    {
+                        int goal = old[i];
+                        for (int s = 0; s < swing; s++) goal = _nb[goal * 6 + (way + 6 + side * (1 + s % 2)) % 6];
+                        if (goal != end && !taken.Contains(goal) && Open(goal) && Walk(course, taken, goal, end, Open)) break;
+                    }
+                }
+                // Back to where the stretch ends. If the bends have shut the way, it keeps to fewer of them.
+                while (!Walk(course, taken, end, -1, Open))
+                {
+                    if (course.Count == 1) return old;
+                    int back = Math.Max(course.Count - BendEvery, 1);
+                    for (int i = back; i < course.Count; i++) taken.Remove(course[i]);
+                    course.RemoveRange(back, course.Count - back);
+                }
+                return course;
+            }
+
+            // Carries the course on to the goal by the shortest way that doesn't touch itself, keeping off avoid.
+            bool Walk(List<int> course, HashSet<int> taken, int goal, int avoid, Func<int, bool> open)
+            {
+                int from = course[course.Count - 1];
+                var back = new Dictionary<int, int> { { from, -1 } };
+                var steps = new Dictionary<int, int> { { from, 0 } };
+                var queue = new Queue<int>();
+                queue.Enqueue(from);
+                while (queue.Count > 0 && !back.ContainsKey(goal))
+                {
+                    int c = queue.Dequeue();
+                    if (steps[c] >= 3 * BendEvery) continue;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[c * 6 + d];
+                        if (next == avoid || back.ContainsKey(next) || taken.Contains(next) || !open(next)) continue;
+                        bool touches = false;
+                        for (int e = 0; e < 6; e++)
+                        {
+                            int beside = _nb[next * 6 + e];
+                            if (beside != from && taken.Contains(beside)) touches = true;
+                        }
+                        if (touches) continue;
+                        back[next] = c;
+                        steps[next] = steps[c] + 1;
+                        queue.Enqueue(next);
+                    }
+                }
+                if (!back.ContainsKey(goal)) return false;
+                var leg = new List<int>();
+                for (int c = goal; c != from; c = back[c]) leg.Add(c);
+                leg.Reverse();
+                foreach (int c in leg)
+                {
+                    course.Add(c);
+                    taken.Add(c);
+                }
+                return true;
+            }
         }
 
         private const byte Open = 0, Hidden = 1, DeadEnd = 2; // whether a river shows in a hex, crosses it unseen or ends there

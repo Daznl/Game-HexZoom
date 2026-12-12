@@ -1,7 +1,6 @@
 # Plan: the god simulator on the hex planet
 
-**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stage 0 done 2026-12-11 on branch `god-0-groundwork` (see below); nothing of
-the simulation is built yet. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
+**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stages 0-4 are done (see below); stage 5 is next. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
 `docs/GOD_BUILD_RULES.md`.
 **Where from:** `C:\Users\danie\Desktop\Gamemaker\God-Simulator-Rebuilt`, branch `detailed-terrain` (`8998d86`), which holds every stage
 so far, including the ones that never reached its `main`.
@@ -86,7 +85,7 @@ took `parity.py`'s place. Painting is quicker than before. See `docs/DECISIONS.m
 
 ### Stage 2: bring the simulation in, still on squares (M)
 *You see: nothing new. This is the stage that makes the rest safe.*
-**Done 2026-12-12, branch `god-2-simulation-in` (not yet merged into `god-simulator`):** `sim/` with its history (116 commits), one solution
+**Done 2026-12-12, branch `god-2-simulation-in` (merged into `god-simulator`):** `sim/` with its history (116 commits), one solution
 (`dotnet/HexZoom.Net.sln`), every bit of square maths behind one grid (`sim/Core/Grid`, `race.Grid`, guarded by `GridUseTests`),
 218 sim tests + 49 HexZoom tests passing, all 4 reference histories (`sim/reference`, `compare.ps1`) byte identical, speed unchanged.
 See `docs/DECISIONS.md` 16-23.
@@ -97,7 +96,7 @@ See `docs/DECISIONS.md` 16-23.
   "nothing changed").
 
 ### Stage 3: the planet as their world (L)
-**Done 2026-12-12, branch `god-3-planet-world` (not yet merged into `god-simulator`):** the hex grid and the bridge (`sim/Planet/`: `HexGrid`, `PlanetWorld`), land, rivers, wood,
+**Done 2026-12-12, branch `god-3-planet-world` (merged into `god-simulator`):** the hex grid and the bridge (`sim/Planet/`: `HexGrid`, `PlanetWorld`), land, rivers, wood,
 game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance (`PlanetTuning.cs`). On six radius 30 planets at year 150: 0 extinctions (Aethelgard 1),
 25.7-35.3k people (28.3k), 102-127 settlements (91); 49 HexZoom + 261 sim tests pass, the 4 square histories are byte identical. See `docs/DECISIONS.md` 24-43 and
 `docs/PLANET_BALANCE.md` (tables and a picture per planet in `docs/planet-balance/`).

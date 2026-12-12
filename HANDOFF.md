@@ -1,10 +1,10 @@
-# Handoff: Hex Zoom, map art
+# Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5).
+**Written:** 2026-12-11, by Claude (Opus 5.5); god simulator parts updated 2026-12-12 (Claude Sonnet 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
-for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`) and its stage branches `god-*`
-(stage 1, `god-1-one-engine`, is merged; stage 2 is merged too; stage 3, `god-3-planet-world`, is finished but not yet merged into `god-simulator`: see `.agenthub/handoff.md`).
+for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-3. Stage 4 is finished on
+`god-4-watch-it-happen`, **not yet merged into `god-simulator`**: see `.agenthub/handoff.md` for the next tasks.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -25,7 +25,13 @@ settlements and roads into one texture, and `hex_map.gdshader` draws them. F1-F4
 **Playing it:** New history (bottom bar, with a seed box), Pause or Space, Slow/Normal/Fast/Max or 1-4; the bar by the switches counts year, people, races alive and settlements. Click a hex for whose it is, its settlement
 (people, why it was founded, food, stores, buildings), what's left on the land, its forest and who works there; on levels 1 and 2, the settlements inside; Esc closes. The panel asks the sim (`LiveSim.Watch`,
 `sim/Planet/TileReport.cs`, decisions 59-61): **anything it reads must not change the sim**. `godot/tests/play150.gd` plays 150 years, times the frames and checks the history against `hexzoom history`.
-Stage 4 is done. Open: level 4 has no roads; a road can bend sharply where it meets another on a river bank.
+Stage 4 is done. Pictures: `..\HexZoomWorld\stage4-pictures`. Loose ends:
+
+- **Unexplained stalls late in a history:** one `play150.gd` run had single frames of 354 ms (running) and 202 ms (paused); a logged replay had none (decision 62).
+- **At 1280x800 the help text and the event list cover much of the map's left side.** Not fixed.
+- Level 4 has no roads; a road can bend sharply where it meets another on a river bank.
+
+Next: stage 5 of the plan (the Races, Technology and People panels, then the event feed and names on the map).
 
 ## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
 
@@ -61,9 +67,8 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator is being built on `god-simulator` (stage 0 done:
-rules, decisions, `..\HexZoomWorld\god-world.json`, a test baseline; stage 1, one engine, on `god-1-one-engine`: the game runs on Godot .NET
-with its planet from `HexZoom.Core`, and the GDScript copy of the generator is gone. See `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
+**Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator (stages 0-3 on `god-simulator`, stage 4 on
+`god-4-watch-it-happen`; see `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -299,7 +304,7 @@ A hex planet where every hex opens into 7 smaller ones, 4 levels deep. Every hex
 hexagon with opposite edges joined, only drawn as a ball. A world file holds only a seed, a radius and hand edits.
 Continents, seas, islands, lakes, biomes and mountains come from a generator (after the owner's 2D map generator in
 `..\2d-map-generator`) on the level 3 hexes; level 4 adds detail and levels 1-2 sum up. New worlds have radius 30 (2,791 hexes on level
-1, 957,313 on level 4). There are three versions: `Assets/` (old Unity proof of concept, untouched, the owner's
+1, 957,313 on level 4). Races can live on the planet (`sim/`, the god simulator). There are three versions: `Assets/` (old Unity proof of concept, untouched, the owner's
 original design), `dotnet/` (library, `hexzoom` command, tests) and `godot/` (the playable game). The game gets its planet
 from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there is only one generator.
 
@@ -308,7 +313,7 @@ from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # the hexzoom command: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 200 (~8 min)
+dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 268 (~8 min)
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
@@ -317,6 +322,7 @@ $HZ render --out t.png --level 2 --show warmth --world w.json   # also --show ra
 $HZ compare --world w.json                               # its figures beside the real Earth's: do this for several seeds
 py dotnet/earth/earth.py FOLDER                          # the Earth in our hexes and colours, FOLDER/earth.png (downloads 130 MB once)
 $HZ find Peak --level 2 --near 94 --world w.json         # where the mountains are
+$HZ history --world w.json --seed 1 --years 150 --out DIR   # races on a planet (~8 min)
 
 dotnet build godot/HexZoomGame.sln                       # the game's C#: before running Godot by hand
 G=/c/Tools/Godot-dotnet/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable_mono_win64_console.exe
@@ -361,6 +367,8 @@ both fall back to that when `tools\play.ps1` isn't there, as on `main`). The god
   or the arrow keys** tilt and turn it (`orbit`), **T** looks straight down with north up and back, **- / +** make it flatter
   or taller (`relief`, not saved). Click inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet
   showing and slowly spinning.
+- **With a history** (bottom bar: New history, seed, speeds): **Space** pauses, **1-4** set the speed, **F1-F4** switch borders, settlements, roads and resources;
+  a click also says whose the hex is, its settlement, what's left and who works there.
 - **Space** is in level 1 hexes from the ball's centre: +z comes out through `cam`, +y is away from us when tilted, +x right.
   The flat map is laid round the ball from `cam` outward (azimuthal equidistant): `spot_of` / `_over`. The camera is
   orthographic. `leaning()` is the real tilt: at most 0.45 radians with the whole planet showing (there it would only roll it, and
@@ -379,7 +387,7 @@ both fall back to that when `tools\play.ps1` isn't there, as on `main`). The god
   over the planet, the land's colour hanging over the edge, a waterfall where a river crosses that side).
 - **Textures per level** (hex n at `(n % 2048, n / 2048)`): `landN` (R8, the land, re-sent after every edit),
   `extraN` (RGBA8: river byte, resource and shore bits, flow, which sides it leaves by; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
-  bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
+  bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`, and `folk` for a history. 15 samplers
   with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,
   big, great). Streams are drawn paler, or they don't show on dark rock, and fade out sooner from far away. How they're drawn: `river_at`. Resource icons only on levels 3-4 (levels 1-2 store
@@ -400,6 +408,7 @@ dotnet/HexZoom.Core/            netstandard2.1, C# 9, no packages (must still dr
 dotnet/HexZoom.Cli/             hexzoom command; list/find/render read whole levels through LandsOn
 godot/
   HexZoomGame.csproj, .sln      the game's C# (Godot.NET.Sdk 4.6.3, net9.0), references HexZoom.Core (built Release)
+  SimHost.cs                    the history for GDScript: wraps sim/Planet/LiveSim
   WorldBridge.cs                the world file, WorldMap and ShownWorld, handed over a whole level at a time as packed arrays
   hex_world.gd                  wraps WorldBridge for the rest of the game; loads on a thread; takes only the levels an edit changed
   planet.gd                     number-based, stores nothing per hex: the screen maths (find, address_of, at, way...)
@@ -409,6 +418,10 @@ godot/
   tests/drive.gd                plays the real game: zoom, levels, hover, select, name, paint, undo, drag, reload
   tests/fingerprints.gd         the game's arrays against dotnet/HexZoom.Tests/fingerprints.json
   tests/shot.gd                 pictures of chosen places; --at for comparing two runs
+  tests/live.gd, live_shots.gd, live_frames.gd, play150.gd    a history in the game: the same as hexzoom history, pictures, frame times
+sim/                            the race simulation: Core, Races, Tests, reference histories
+sim/Planet/                     the planet as their world (HexGrid, PlanetWorld, Homelands) and the history in the game
+                                (LiveSim, SimSnapshot, FolkMap, Claims, TileReport)
 tools/play.ps1                  builds, then opens the game on the visible desktop
 ```
 
@@ -568,6 +581,7 @@ that sits a little below its shore, the sea floor seen through water, saving the
 - **The art is squashed:** each PixelLab tile fills its whole 64×64 square, so the shader stretches y by 0.866.
 - **Hover follows the real pointer:** `_mouse_over` comes from mouse_entered/exited, so a test window on the owner's
   desktop loses hover if the real pointer is outside it. drive.gd sets `_mouse_over = true` before the hover check.
+- **A history:** the sim keeps state in statics, so one history per process at a time; anything the inspector or a panel reads must not change it.
 - **Drive test:** needs a real display. It paints and renames, so give it a copy of a world.
 - **`hexzoom map`** with no `--level` shows level 1 when level 2 has over 5,000 hexes; `find` and `list` search up
   to 1,000,000 hexes.

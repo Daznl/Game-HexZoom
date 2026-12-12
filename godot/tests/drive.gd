@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays the real game with simulated input, checks the results and saves screenshots.
 ##   godot --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER
-## It paints and renames, so give it a copy of a world (radius 3 or more).
+## It paints and renames, so give it a copy of a world (radius 3 or more; a history needs land for its races, as radius 30 has).
 
 var main: Control
 var shots: String
@@ -11,6 +11,7 @@ var failures := 0
 func _initialize() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	shots = arguments[arguments.find("--shots") + 1]
+	DirAccess.make_dir_recursive_absolute(shots)
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	_play()
@@ -196,8 +197,125 @@ func _play() -> void:
 		check(lurch < 0.5, "rolls smoothly, biggest jump %.2f hexes" % lurch)
 	check(seen.size() > 15, "rolled over %d different hexes" % seen.size())
 	await shot("6-round")
+	await history()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
-	quit(failures)
+	print("      quitting with the history running")
+	quit(failures) # main stops the simulation's thread as it leaves the tree
+
+
+## A history in the game: the clock, the inspector on a settlement and on bigger hexes, the switches and the levels.
+func history() -> void:
+	var sim: RefCounted = main.sim
+	DirAccess.make_dir_recursive_absolute(shots)
+	main._start_history(1)
+	await until(func() -> bool: return sim.StateCode != 1, 60.0)
+	check(sim.StateCode == 2, "a history starts: %s" % sim.Status)
+	for i in 4:
+		key([KEY_1, KEY_2, KEY_3, KEY_4][i])
+		check(sim.SpeedIndex == i and not sim.Paused, "key %d sets speed %d" % [i + 1, i])
+		await wait(0.3)
+	var day: int = sim.Day
+	await until(func() -> bool: return sim.Day > day, 10.0)
+	check(sim.Day > day, "the days pass")
+	sim.PauseAtYear(40)
+	await until(func() -> bool: return sim.Year >= 40, 240.0)
+	sim.PauseAtYear(0)
+	key(KEY_SPACE)
+	await wait(0.3)
+	day = sim.Day
+	await wait(0.5)
+	check(sim.Paused and sim.Day == day, "Space pauses, at day %d" % day)
+	check(main._totals.visible and main._totals_label.text.begins_with("Year %d" % sim.Year) and "races alive" in main._totals_label.text,
+		"the totals bar says: %s" % main._totals_label.text)
+
+	# Go to the biggest settlement on level 3 and click it.
+	var towns: Array = sim.Towns()
+	var town: Dictionary = towns[0]
+	for t: Dictionary in towns:
+		if t["people"] > town["people"]: town = t
+	var planet: Planet = main.world.planet
+	var hex := Vector2i(town["tile"], 3)
+	while main.level < 3: key(KEY_E)
+	while main.level > 3: key(KEY_Q)
+	main.tilt = 0.0
+	main._target_tilt = 0.0
+	main.turn = 0.0
+	main._target_turn = 0.0
+	main.px = 110.0 * planet.ball * pow(main.ROOT7, 2)
+	main._target_px = main.px
+	var spot := planet.position_of(hex)
+	main.bring(Vector3(spot.x, spot.y, main.top_of(hex)), main.size / 2.0)
+	await wait(0.2)
+	click(main.size / 2.0)
+	await until(func() -> bool: return "Founded" in main._details.text, 10.0)
+	var text: String = main._details.text
+	check(main.selected == hex and main._panel.visible, "clicking the settlement selects its hex")
+	for wanted: String in [town["name"], "Land of the ", "People: ", "Founded: year ", "Why here: ", "Food: ", "Stores: ", "Buildings: ", "Left on the land", "C on average"]:
+		check(wanted in text, "the inspector says '%s'" % wanted)
+	await wait(0.2)
+	var room: Rect2 = main._panel.get_global_rect()
+	check(room.position.x > 700 and room.end.y <= main.size.y - 180, "the inspector fits above the bars, %s" % room)
+	await shot("7-town")
+	main._scroll.scroll_vertical = 100000
+	await wait(0.2)
+	check(main._scroll.scroll_vertical > 0 or main._details.size.y <= main._scroll.size.y + 1.0, "the rest of it can be scrolled to")
+	await shot("8-town-land")
+
+	# The inspector still names and undoes, with a history there.
+	var original := saved()
+	var address: String = planet.address_of(hex)
+	main._name.grab_focus()
+	main._name.text = "Oldtown"
+	main.grab_focus()
+	await wait(0.2)
+	check(saved().get(address, {}).get("Name") == "Oldtown", "a settlement's hex can be named")
+	key(KEY_Z, true)
+	await wait(0.2)
+	check(saved() == original, "and undone")
+
+	# The switches.
+	for i in 4:
+		var bit: int = main.LAYERS[i][1]
+		key([KEY_F1, KEY_F2, KEY_F3, KEY_F4][i])
+		check(main._layers & bit == 0 and not main._layer_buttons[bit].button_pressed, "F%d hides %s" % [i + 1, main.LAYERS[i][0]])
+	await wait(0.2)
+	await shot("9-switched-off")
+	for i in 4: key([KEY_F1, KEY_F2, KEY_F3, KEY_F4][i])
+	check(main._layers == 15, "and shows them again")
+
+	# Bigger hexes list the settlements inside; a smaller one shows the level 3 hex it is in.
+	key(KEY_Q)
+	click(main.size / 2.0)
+	await wait(0.3)
+	check(main.selected.y == 2 and town["name"] in main._details.text and "inside:" in main._details.text, "a level 2 hex lists the settlements inside")
+	await shot("10-level2")
+	key(KEY_Q)
+	click(main.size / 2.0)
+	await wait(0.3)
+	check(main.selected.y == 1 and town["name"] in main._details.text and "inside:" in main._details.text, "so does a level 1 hex")
+	await shot("11-level1")
+	for i in 3: key(KEY_E)
+	click(main.size / 2.0)
+	await until(func() -> bool: return "Left on the land" in main._details.text, 10.0)
+	check(main.selected.y == 4 and "Left on the land" in main._details.text, "a level 4 hex tells of the level 3 hex it is in")
+	key(KEY_ESCAPE)
+	check(not main._panel.visible, "Esc closes the inspector")
+
+	# Running again, with a settlement watched: it goes on answering.
+	while main.level > 3: key(KEY_Q)
+	main.bring(Vector3(spot.x, spot.y, main.top_of(hex)), main.size / 2.0)
+	await wait(0.1)
+	click(main.size / 2.0)
+	key(KEY_4)
+	day = sim.Day
+	await wait(2.0)
+	check(not sim.Paused and sim.Day > day and "People: " in main._details.text, "the inspector stays up to date while the years pass")
+
+
+## Waits until something is so, or gives up after so many seconds.
+func until(so: Callable, seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not so.call() and Time.get_ticks_msec() < end: await process_frame
 
 
 func saved() -> Dictionary:

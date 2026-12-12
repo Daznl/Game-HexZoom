@@ -1347,6 +1347,7 @@ func _build_map() -> void:
 	var art := Texture2DArray.new()
 	art.create_from_images(pictures)
 	_material.set_shader_parameter("art", art)
+	_material.set_shader_parameter("meanders", ImageTexture.create_from_image(load("res://Meanders.cs").new().Paths()))
 
 	_map.material = _material
 	_overlay.draw.connect(_draw_places)

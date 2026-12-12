@@ -51,6 +51,7 @@ uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
 // owner (bits 0-4, race number + 1) and the size of the settlement (bits 5-7), green the roads (bits 1-6 the sides, bits 0 and 7 how good),
 // blue the sides where the neighbour has another owner, alpha where the settlement stands, if it is a capital and how much room it has.
 uniform sampler2D folk : filter_nearest, repeat_disable;
+uniform sampler2D meanders : filter_nearest, repeat_disable; // old river courses: see Meanders.cs, whose numbers these match
 uniform bool history = false;   // whether a history is being shown at all; if not, none of this is touched
 uniform int layers = 15;        // what to show: 1 owners and borders, 2 settlements, 4 roads, 8 resources
 uniform ivec3 folk_rows = ivec3(0, 0, 0); // the first row of level 1's hexes, level 2's and level 3's
@@ -422,7 +423,40 @@ struct River {
 	float along;   // how far down it
 	float across;
 	float splash;  // how near the foot of a waterfall: 1 there, 0 away from it
+	float oxbow;   // as past, for the loop it last cut off, which still holds water
+	float scar;    // as past, for the one before, dried out
 };
+
+const int COURSE = 64;   // points in a course
+const int REACHES = 16;  // of each of the 3 kinds
+
+// A course laid along a curve from a to b. old is how far it has strayed from that curve, from 0 to 1.
+struct Course { vec2 a; vec2 a2; vec2 b2; vec2 b; float old; float side; int reach; float wide; };
+
+vec2 spine(Course c, float t) {
+	float u = 1.0 - t;
+	return u * u * u * c.a + 3.0 * u * u * t * c.a2 + 3.0 * u * t * t * c.b2 + t * t * t * c.b;
+}
+
+// Point i of the channel (row 0) or of an abandoned loop (rows 1 and 2). Its along is below -5 if there's no such loop.
+vec3 course_point(Course c, int row, int i) {
+	vec2 uv = texelFetch(meanders, ivec2(i, c.reach * 3 + row), 0).rg;
+	float share = float(i) / float(COURSE - 1);
+	float t = row == 0 ? mix(share, uv.x, c.old) : uv.x;
+	vec2 base = spine(c, t);
+	vec2 along = spine(c, t + 0.02) - spine(c, t - 0.02);
+	vec2 out_by = vec2(-along.y, along.x) / max(length(along), 1e-5) * uv.y * c.old * c.side;
+	// A bend that would leave the hex is held in: the next hex can't draw it.
+	float keep = 1.0;
+	float limit = 0.485 - c.wide;
+	for (int s = 0; s < 6; s++) {
+		vec2 way = side_way(s);
+		float there = dot(base + out_by, way);
+		float from = dot(base, way);
+		if (there > limit && there > from) keep = min(keep, max(limit - from, 0.0) / (there - from));
+	}
+	return vec3(base + out_by * keep, uv.x);
+}
 
 // The river in a hex. It leaves through the sides in outlets and comes in over the rest, and every branch bends round to the way out, so
 // they join like real ones. It crosses sides straight on, so it runs smoothly from hex to hex. With no way in it's a spring, and with no
@@ -431,6 +465,8 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 	River found;
 	found.past = 9.0;
 	found.splash = 0.0;
+	found.oxbow = 9.0;
+	found.scar = 9.0;
 	float own = river_wide(code, on);
 	int others[6];
 	float wides[6];
@@ -451,6 +487,54 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 	float in_by = 0.5 - dot(off, side_way(side_of(off)));
 	float salt = 40.0 * chance(number, 2);
 	vec2 at = off + (vec2(noise(off * 3.0 + salt), noise(off * 3.0 + salt + 9.0)) - 0.5) * 0.14 * smoothstep(0.0, 0.22, in_by);
+	// The trunk is the biggest way in. On flat ground it has had time to grow bends and cut some off; the other branches join it.
+	int trunk = -1;
+	if (down >= 0 && fed) {
+		for (int s = 0; s < 6; s++) {
+			if ((river & (1 << s)) == 0 || (outlets & (1 << s)) != 0) continue;
+			if (trunk < 0 || wides[s] > wides[trunk]) trunk = s;
+		}
+	}
+	float old = 0.0;
+	Course main_course;
+	if (trunk >= 0 && on >= 3 && !sea) {
+		// How far the ground falls from the hex before to the hex after, in metres a level 3 hex.
+		float drop = max(height_of(others[trunk], on) - height_of(others[down], on), 0.0) * pow(ROOT7, float(on - 3));
+		old = (1.0 - smoothstep(80.0, 650.0, drop)) * (1.0 - smoothstep(1200.0, 2400.0, high));
+		int apart = (down - trunk + 6) % 6;
+		old *= mix(0.6, 1.0, smoothstep(0.025, 0.08, own)); // a stream has less power to shift its banks
+		if (apart == 1 || apart == 5) old *= 0.5; // a sharp corner has little room
+		int kind = own < 0.04 ? 0 : (own < 0.09 ? 1 : 2);
+		main_course.a = crossing(number, others[trunk], trunk, wides[trunk]);
+		main_course.a2 = main_course.a - side_way(trunk) * (0.17 + 0.2 * chance(number, 3 + trunk));
+		main_course.b = crossing(number, others[down], down, wides[down]);
+		main_course.b2 = main_course.b - side_way(down) * (0.17 + 0.2 * chance(number, 9));
+		main_course.old = old;
+		main_course.side = chance(number, 12) < 0.5 ? -1.0 : 1.0;
+		main_course.reach = kind * REACHES + min(int(chance(number, 13) * float(REACHES)), REACHES - 1);
+		main_course.wide = own;
+		// The loops left behind.
+		if (old > 0.45) {
+			for (int row = 1; row <= 2; row++) {
+				vec3 first = course_point(main_course, row, 2);
+				if (first.z < -5.0) continue;
+				float wide = max(own * (row == 1 ? 0.75 : 1.0), 0.5 / hex_px);
+				float near_by = 9.0;
+				vec2 from = first.xy;
+				for (int i = 3; i < COURSE - 2; i++) {
+					vec2 to = course_point(main_course, row, i).xy;
+					vec2 step_by = to - from;
+					float part = clamp(dot(at - from, step_by) / max(dot(step_by, step_by), 1e-8), 0.0, 1.0);
+					// Silted up towards the ends.
+					float thin = smoothstep(1.0, 10.0, min(float(i), float(COURSE - 1 - i)));
+					near_by = min(near_by, length(at - from - step_by * part) - wide * (0.35 + 0.65 * thin));
+					from = to;
+				}
+				if (row == 1) found.oxbow = near_by;
+				else found.scar = near_by;
+			}
+		}
+	}
 	for (int s = 0; s < 6; s++) {
 		if ((river & (1 << s)) == 0 || (s == down && fed)) continue;
 		vec2 a = crossing(number, others[s], s, wides[s]);
@@ -469,15 +553,22 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 			b2 = b - side_way(down) * (0.17 + 0.2 * chance(number, 9));
 			wide_b = wides[down];
 		}
+		bool winding = old > 0.02 && s == trunk;
+		if (old > 0.02 && s != trunk && !leaves) { // into the trunk, part way down it
+			b = course_point(main_course, 0, 40).xy;
+			vec2 onward = course_point(main_course, 0, 44).xy - b;
+			b2 = b - onward / max(length(onward), 1e-5) * 0.12;
+		}
+		int pieces = winding ? COURSE - 1 : 9;
 		vec2 from = a;
-		for (int i = 1; i <= 9; i++) {
-			float t = float(i) / 9.0;
+		for (int i = 1; i <= pieces; i++) {
+			float t = float(i) / float(pieces);
 			float u = 1.0 - t;
-			vec2 to = u * u * u * a + 3.0 * u * u * t * a2 + 3.0 * u * t * t * b2 + t * t * t * b;
+			vec2 to = winding ? course_point(main_course, 0, i).xy : u * u * u * a + 3.0 * u * u * t * a2 + 3.0 * u * t * t * b2 + t * t * t * b;
 			vec2 step_by = to - from;
 			float part = clamp(dot(at - from, step_by) / max(dot(step_by, step_by), 1e-8), 0.0, 1.0);
 			vec2 away = at - from - step_by * part;
-			float share = (float(i) - 1.0 + part) / 9.0;
+			float share = (float(i) - 1.0 + part) / float(pieces);
 			float wide = max(mix(wide_a, wide_b, share), (river < 64 ? 0.6 : 0.9) / hex_px);
 			float d = length(away);
 			if (d - wide < found.past) {
@@ -524,6 +615,18 @@ vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outle
 		if (river >= 64 && land != 11) colour = mix(colour, BASE[3] * 0.94, 0.8 * near * (1.0 - smoothstep(bar - fine, bar + fine, here.past)) * step(0.0, bar));
 	}
 	float water = (1.0 - smoothstep(-fine, fine, here.past)) * seen;
+	if (!sea && min(here.oxbow, here.scar) < 0.3) {
+		// Where the river used to run: damp green ground on a flood plain, pale dry silt in a desert.
+		bool dry = land == 3 || land == 4;
+		float swept = min(here.oxbow, here.scar);
+		float ground = seen * near * (1.0 - smoothstep(0.0, 0.035 + 0.03 * ragged, swept));
+		colour = mix(colour, dry ? BASE[5] * 0.9 : BASE[8] * 0.95, 0.5 * ground);
+		float bed = seen * (1.0 - smoothstep(-fine, fine, here.scar));
+		colour = mix(colour, dry ? BASE[3] * 0.92 : BASE[6] * 0.78, 0.6 * bed);
+		float pool = seen * (1.0 - smoothstep(-fine, fine, here.oxbow)) * smoothstep(0.0, 0.02, here.past);
+		colour *= 1.0 - 0.25 * seen * near * (1.0 - smoothstep(0.004, 0.014 + fine, here.oxbow));
+		colour = mix(colour, dry ? BASE[3] * 0.8 : mix(RIVER, BASE[6], 0.3), (dry ? 0.5 : 0.92) * pool);
+	}
 	if (sea) { // where it runs out, its water fades into the sea's or the lake's
 		int side = side_of(off);
 		float out_by = 0.5 - dot(off, side_way(side));

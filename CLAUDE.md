@@ -74,6 +74,8 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
   hexes and colours. Look at several seeds side by side with it after any change to the generator.
 - The game draws every hex as a column at its real height, traced per pixel in `hex_map.gdshader`. `main.gd`'s `pick` and
   `to_screen` do the same maths for the mouse: change them together, and `drive.gd` checks they agree.
+- River bends are display only: `godot/Meanders.cs` grows meanders and cut-off loops once at start, and `hex_map.gdshader` lays one along each river
+  hex, loopier the flatter the ground. Point and reach counts in the two must match. A bend can't leave its hex.
 - Which way a river runs comes from `Outlets` / `outlets`, never from comparing heights: flat ground is all the same height.
 - Painted land gets a height that suits it: `TerrainRules.Reshape`.
 

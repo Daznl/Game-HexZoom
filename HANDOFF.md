@@ -17,15 +17,46 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## Bigger worlds, and watching one being made (branch `bigger-worlds`, off `god-simulator`, not merged)
+## NEXT: natural causes in place of shortcuts (branch `bigger-worlds`)
 
-- A world file may hold `Plates` and `Continents`; without them the generator chooses as before, so existing worlds are unchanged
-  (fingerprints pass). `hexzoom new --plates 15 --continents 7`. The radius cap is 60 (was 40).
-- In the game: **Worlds** (top row, Ctrl+N) makes a new world file beside the current one (size, plates, continents, seed) or opens
-  another (`godot/worlds.gd`). "Watch it being made" plays pictures of the generator's steps: `dotnet/HexZoom.Core/Making.cs`
-  (frames), `godot/MakingPainter.cs` (pictures). `godot/tests/worlds.gd` drives it (world copy in an empty folder, `--shots DIR`).
-- **Still to do:** continents come out roundish and alike, and big worlds are much too green (radius 60: grassland 48% against
-  Earth's 14%, desert 1.6% against 12%). Tuning that changes worlds: decide whether radius 20-30 worlds must stay as they are.
+**Agreed with the owner 2026-12-12** ("you understand perfectly"): fix the process, never paint over the result. Do this next.
+
+**First:** get the tests passing on the last commit (marked WIP), so there is a safe point to compare against. The round before it
+(mountain widths, interiors, plate mix) failed 4 of 345: `WorldTests.Rivers_run_downhill_and_join_up(radius 20, seed 42)`,
+`WorldTests.Climate_zones_sit_apart_on_land_and_the_land_is_like_the_Earths(seed 99)`,
+`LiveSimTests.Snapshots_are_finished_pictures_...` and `ChronicleTests.Events_are_the_same_halted_on_or_not_...`. Not looked into.
+The WIP commit's own full run had not finished when this was written: run `dotnet test dotnet/HexZoom.Net.sln -c Release` (~14 min).
+`godot/tests/fingerprints.gd` and `drive.gd` haven't been run since the river fix.
+
+**Then: run the plates through time.** Several rounds in which plates rotate (on Earth an edge can collide at one end and slide at the
+other), collide, split, join and are swallowed. Plate sizes, continent shapes, curved ranges of uneven width, old worn ranges
+inland and shelf widths (wide on a pulled-apart coast, narrow where a plate dives under) should come out of it. Remove each shortcut
+once the simulation gives the same by itself:
+
+| Shortcut now in `WorldMap.cs` | What should cause it instead |
+|---|---|
+| 7 large and 8 small plates set by hand (`GrowPlates`) | splitting, collision, subduction over time |
+| Continent sizes 12/8/4/1-3 and middles kept apart (`GrowContinents`) | rifting and joining |
+| Shelf depth by distance from the coast (`ShelfFoot`, `ShelfWide`) | stretched crust at rifted coasts; narrow where subducting |
+| Raised rock and `_squeeze` blurred to hide slats (`SlumpEvery`, `PressPasses`) | push worked out from plate motion per hex, so no slats arise |
+| Old ranges with a hand-set profile (`OldRange`) | ranges left by earlier collisions, worn by erosion |
+| `FillHoles` | (tidying; should become unnecessary) |
+
+**Known to be wrong still** (the owner judges by eye, against the Earth): straight cuts and ridges along plate edges, which grow too
+smooth; shelves too wide and even; grassland 2-4 times Earth's; desert 5-26% by seed (Earth 12); some worlds have only 1-2 landmasses.
+
+## Bigger worlds, watching one being made, and natural rivers (branch `bigger-worlds`, off `god-simulator`, not merged or pushed)
+
+- A world file may hold `Plates` and `Continents`; `hexzoom new --plates 15 --continents 7`. The radius cap is 60 (was 40).
+- In the game: **Worlds** (top row, Ctrl+N) makes a new world file beside the current one or opens another (`godot/worlds.gd`).
+  "Watch it being made" plays the generator's steps: `dotnet/HexZoom.Core/Making.cs`, `godot/MakingPainter.cs`, `godot/tests/worlds.gd`.
+- **Every world has changed** since `god-simulator` (the owner asked for the river fix everywhere), so older saved histories are refused.
+- Water on flat ground and slopes picks its way by lot (`Drain`), so rivers branch and join. The owner: "Those rivers look perfect".
+  Check after generator changes: the share of level 3 river hexes that run straight 3 steps beside another doing the same
+  (about 1% now, 10-17% before at radius 60).
+- On worlds over radius 20, widths are in kilometres (`_wide`), and hills, coasts and continents are shaped on a radius 20 map and
+  laid over the hexes (`Reference.cs`). The owner on the result: "looks a lot better".
+- The owner's radius 60 world is `..\HexZoomWorld\world-r60-594775.json`. Their `world.json` and `god-world.json` files are unchanged.
 
 ## River bends across tiles (2026-12-12, approved: "That looks perfect", merged into `god-simulator`)
 

@@ -502,7 +502,7 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 		float drop = max(height_of(others[trunk], on) - height_of(others[down], on), 0.0) * pow(ROOT7, float(on - 3));
 		old = (1.0 - smoothstep(80.0, 650.0, drop)) * (1.0 - smoothstep(1200.0, 2400.0, high));
 		int apart = (down - trunk + 6) % 6;
-		old *= mix(0.6, 1.0, smoothstep(0.025, 0.08, own)); // a stream has less power to shift its banks
+		old *= mix(0.5, 0.85, smoothstep(0.025, 0.08, own)); // a stream has less power to shift its banks
 		if (apart == 1 || apart == 5) old *= 0.5; // a sharp corner has little room
 		int kind = own < 0.04 ? 0 : (own < 0.09 ? 1 : 2);
 		main_course.a = crossing(number, others[trunk], trunk, wides[trunk]);
@@ -514,7 +514,7 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 		main_course.reach = kind * REACHES + min(int(chance(number, 13) * float(REACHES)), REACHES - 1);
 		main_course.wide = own;
 		// The loops left behind.
-		if (old > 0.45) {
+		if (old > 0.35) {
 			for (int row = 1; row <= 2; row++) {
 				vec3 first = course_point(main_course, row, 2);
 				if (first.z < -5.0) continue;

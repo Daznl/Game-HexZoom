@@ -16,7 +16,7 @@ namespace HexZoomGame;
 public partial class Meanders : RefCounted
 {
     private const int Points = 64, Rows = 3, PerKind = 16;
-    private const double Belt = 0.27; // how far from the straight line the valley lets it stray
+    private const double Belt = 0.2; // how far from the straight line the valley lets it stray
     private static readonly double[] Widths = { 0.048, 0.068, 0.095 }; // many small bends, some, or a few big ones
 
     public Image Paths()
@@ -25,7 +25,7 @@ public partial class Meanders : RefCounted
         for (int kind = 0; kind < Widths.Length; kind++)
             for (int which = 0; which < PerKind; which++)
             {
-                var (channel, loops) = Grow(Widths[kind], new Random(7919 * kind + which + 1), (90 + which * 10) * (kind == 2 ? 3 : 2 + kind) / (kind == 2 ? 1 : 2));
+                var (channel, loops) = Grow(Widths[kind], new Random(7919 * kind + which + 1), (65 + which * 7) * (kind == 2 ? 3 : 2 + kind) / (kind == 2 ? 1 : 2));
                 int reach = kind * PerKind + which;
                 Store(data, reach * Rows, channel);
                 for (int i = 0; i < Rows - 1; i++)

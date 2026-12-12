@@ -80,6 +80,20 @@ public partial class EventsPanel : VBoxContainer
 
     private void Dirty() { _built = -1; _wait = 0; _lines = Page; }
 
+    /// <summary>{kinds shown, kinds paused on, important only, gathered}.</summary>
+    public int[] State() => new[] { Mask(_shown), PauseMask, _important.ButtonPressed ? 1 : 0, _group.ButtonPressed ? 1 : 0 };
+
+    public void Restore(int[] state)
+    {
+        if (state.Length != 4) return;
+        for (int i = 0; i < _shown.Count; i++) _shown[i].SetPressedNoSignal((state[0] & (1 << i)) != 0);
+        for (int i = 0; i < _pausing.Count; i++) _pausing[i].SetPressedNoSignal((state[1] & (1 << i)) != 0);
+        _important.SetPressedNoSignal(state[2] != 0);
+        _group.SetPressedNoSignal(state[3] != 0);
+        PauseChanged?.Invoke(PauseMask);
+        Dirty();
+    }
+
     public void Reset()
     {
         _log = Array.Empty<SimEvent>();

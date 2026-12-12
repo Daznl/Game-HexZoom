@@ -98,6 +98,11 @@ const EVENTS_PANEL := 4
 const INSPECTOR := 356.0 # the inspector's right edge, beside a panel
 const TOP := 96.0 # below the two top rows
 var dock: PanelContainer = load("res://panels/PanelDock.cs").new()
+var saves: Control = load("res://panels/SavesMenu.cs").new() # saved histories, messages and the "carried on" banner
+var _quiet_feed := false # just loaded: what comes is the past, not news
+var _view_due := 0.0 # seconds until the screen's state is noted again, for saves
+var _note_left := 0.0 # seconds a note about saving has still to show
+var _quitting := false
 var shift := Vector2.ZERO # the planet's middle, in pixels from the screen's
 var _panel_buttons := {}
 var _brush_bar := PanelContainer.new()
@@ -122,6 +127,7 @@ func _ready() -> void:
 	_build_clock()
 	_build_layers()
 	_build_dock()
+	_build_saves()
 
 	var arguments := OS.get_cmdline_user_args()
 	var at := arguments.find("--world")
@@ -134,6 +140,8 @@ func _ready() -> void:
 	if wanted >= 0 and wanted + 1 < arguments.size(): _auto_stop_year = int(arguments[wanted + 1])
 	if not FileAccess.file_exists(world.path) and not world.create(randi() % 1000000):
 		return _fail("Couldn't save a new world to %s." % world.path)
+	sim.SetWorld(ProjectSettings.globalize_path(world.path)) # saves go in a folder beside the world file
+	get_tree().auto_accept_quit = false # closing the window saves first: see _quit
 	# The planet is made on another thread: see _process.
 	_map.visible = false
 	_status.text = "Making the planet..."
@@ -148,7 +156,24 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	sim.End() # the simulation's thread stops after the day it is in
+	sim.End() # saves what is new, and the simulation's thread stops after the day it is in
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quit()
+
+
+## Saves the running history before the game goes, saying so while it does.
+func _quit() -> void:
+	if _quitting: return
+	_quitting = true
+	if sim.StateCode == 2:
+		_note_view()
+		_note_save("Saving the history...", false, INF)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	sim.End()
+	get_tree().quit()
 
 
 func _fail(message: String) -> void:
@@ -180,6 +205,7 @@ func _finish_reload() -> bool:
 		px = _whole_planet_px()
 		_target_px = px
 		if _auto_history >= 0: _start_history(_auto_history)
+		elif sim.LatestSave() != "": _open_history(sim.LatestSave(), true) # carry on where the world was left
 	elif world.changed:
 		_undo.clear()
 		level = mini(level, world.planet.levels)
@@ -426,6 +452,8 @@ func orbit(lean: float, round_by: float) -> void:
 func _process(delta: float) -> void:
 	if _reloading and not _finish_reload(): return
 	if not loaded: return
+	_view_due -= delta
+	if _view_due <= 0.0: _note_view()
 	# Smooth edges cost the most to draw, so they go first on a computer that can't keep up.
 	_slow = maxf(0.0, _slow + (delta if delta > 0.02 and delta < 0.5 else -delta))
 	if _slow > 2.0 and _samples > 1:
@@ -440,7 +468,7 @@ func _process(delta: float) -> void:
 		bring(_anchor_at, _anchor)
 	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
 
-	if not _typing() and not dock.IsOpen: # held keys move nothing while something is being typed or read
+	if not _typing() and not dock.IsOpen and not saves.IsOpen: # held keys move nothing while something is being typed or read
 		var push := Vector2(
 			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
@@ -522,8 +550,12 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not loaded or _reloading: return
 	_spinning = false
-	if not event.pressed or _typing(): return
+	if not event.pressed or _typing() or saves.IsOpen: return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
+	elif event.keycode == KEY_O and event.ctrl_pressed: saves.Open()
+	elif event.keycode == KEY_S and event.ctrl_pressed:
+		if event.shift_pressed or sim.StateCode != 2: saves.OpenToName()
+		else: saves.Save()
 	elif event.keycode == KEY_H or event.unicode == 63 or event.keycode == KEY_QUESTION: _help.visible = not _help.visible
 	elif event.keycode == KEY_SPACE: _toggle_pause()
 	elif event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4]: _toggle_layer(LAYERS[[KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)][1])
@@ -708,14 +740,114 @@ static func _thousands(n: int) -> String:
 ## Starts a new history on the world as it is now. The planet and the races are made on the simulation's thread.
 func _start_history(seed_number: int) -> void:
 	if not loaded or _reloading: return
-	_forget_news()
-	_material.set_shader_parameter("history", false) # until the new history has something to show
-	_folk_sent = -1
-	_watched = -1
+	_clear_history_view()
+	saves.HideBanner()
+	_quiet_feed = false
+	_seed_edit.text = str(seed_number)
 	sim.Begin(world.bridge(), seed_number, "%s seed %d" % [world.path.get_file(), seed_number])
 	_sim_state = -1 # so _update_history shows it
 	if _auto_speed >= 0: sim.SpeedIndex = _auto_speed
 	if _auto_stop_year > 0: sim.PauseAtYear(_auto_stop_year)
+
+
+## Forgets what the screen showed of the history before.
+func _clear_history_view() -> void:
+	_forget_news()
+	_material.set_shader_parameter("history", false) # until the new history has something to show
+	_folk_sent = -1
+	_watched = -1
+	_totals.visible = false
+	_clock_label.text = ""
+
+
+## Carries a saved history on, paused, with the screen as it was. A save that can't be loaded says why and changes nothing.
+func _open_history(file: String, carried := false) -> void:
+	if not loaded or _reloading: return
+	var opened: Dictionary = sim.Open(world.bridge(), file)
+	if opened.has("error"):
+		saves.Tell(opened["error"])
+		return
+	_clear_history_view()
+	_quiet_feed = true
+	_sim_state = -1
+	_restore_view(opened["view"])
+	saves.ShowBanner("%s \"%s\", paused" % ["Carried on" if carried else "Loaded", sim.HistoryName])
+	if opened["warning"] != "": saves.Tell(opened["warning"])
+	if selected.y > 0: _show_selected()
+
+
+## Notes how the screen looks, for the saves.
+func _note_view() -> void:
+	_view_due = 0.5
+	if not loaded: return
+	sim.SetView(JSON.stringify({
+		"cam": [cam.x, cam.y], "px": _target_px, "tilt": _target_tilt, "turn": _target_turn, "relief": relief, "level": level,
+		"speed": sim.SpeedIndex, "layers": _layers, "names": _names_button.button_pressed, "selected": [selected.x, selected.y],
+		"seed": _seed_edit.text, "events": Array(dock.EventsState())}))
+
+
+## Puts the screen, the speed, the layers and the list of events back as a save has them.
+func _restore_view(text: String) -> void:
+	var view: Variant = JSON.parse_string(text) if text != "" else null
+	if not view is Dictionary: return
+	_spinning = false
+	_flying = Vector2i.ZERO
+	cam = world.planet.way(Vector2.ZERO, Vector2(view.get("cam", [0, 0])[0], view.get("cam", [0, 0])[1]))
+	level = clampi(int(view.get("level", level)), 1, world.planet.levels)
+	px = maxf(float(view.get("px", px)), _whole_planet_px())
+	_target_px = px
+	tilt = float(view.get("tilt", tilt))
+	_target_tilt = tilt
+	turn = float(view.get("turn", turn))
+	_target_turn = turn
+	relief = float(view.get("relief", relief))
+	_anchor_at = Vector3.INF
+	sim.SpeedIndex = int(view.get("speed", 1))
+	var layers := int(view.get("layers", _layers))
+	for layer: Array in LAYERS:
+		if (layers ^ _layers) & layer[1]: _toggle_layer(layer[1])
+	_names_button.button_pressed = view.get("names", true)
+	var chosen: Array = view.get("selected", [0, 0])
+	selected = Vector2i(int(chosen[0]), int(chosen[1]))
+	_inspector_wanted = true
+	_seed_edit.text = str(view.get("seed", _seed_edit.text))
+	var events: Array = view.get("events", [])
+	if events.size() == 4: dock.RestoreEvents(PackedInt32Array(events))
+	_refresh_clock_buttons()
+
+
+## A line over the clock about saving, for a few seconds.
+func _note_save(text: String, bad := false, seconds := 4.0) -> void:
+	_sim_note.text = text
+	_sim_note.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if bad else Color.WHITE)
+	_note_left = seconds
+
+
+func _tell_saves(delta: float) -> void:
+	if _note_left > 0.0:
+		_note_left -= delta
+		if _note_left <= 0.0 and sim.StateCode == 2: _sim_note.text = ""
+	var done: Array = sim.TakeSaves()
+	for save: Dictionary in done:
+		print("%s %s: year %d, %d bytes, the history held %.0f ms, %.0f ms in all%s" % ["Autosaved" if save["auto"] else "Saved", save["name"],
+			save["year"], save["bytes"], save["held_ms"], save["total_ms"], "" if save["error"] == "" else ": " + save["error"]])
+		if save["error"] != "":
+			saves.Status("Couldn't save: %s" % save["error"], true)
+			_note_save("Couldn't save: %s" % save["error"], true, 15.0)
+		else:
+			_note_save("%s \"%s\", year %d" % ["Autosaved" if save["auto"] else "Saved", save["name"], save["year"]])
+	if not done.is_empty() and saves.IsOpen:
+		saves.Refresh()
+		var last: Dictionary = done.back()
+		if last["error"] == "": saves.Status("Saved \"%s\", year %d." % [last["name"], last["year"]], false)
+
+
+func _build_saves() -> void:
+	saves.Setup(sim)
+	add_child(saves)
+	saves.LoadChosen.connect(_open_history)
+	saves.NewChosen.connect(func() -> void: _start_history(int(_seed_edit.text)))
+	saves.Saving.connect(_note_view)
 
 
 func _stop_history(note: String) -> void:
@@ -747,6 +879,15 @@ func _set_speed(index: int) -> void:
 
 ## Looks at what the simulation has handed over. Cheap: it takes a snapshot only when there is a new one.
 func _update_history() -> void:
+	var failed: String = sim.TakeLoadFailure()
+	if failed != "":
+		_clear_history_view()
+		saves.HideBanner()
+		_sim_state = 0
+		_sim_note.text = ""
+		_refresh_clock_buttons()
+		saves.Tell(failed)
+	_tell_saves(get_process_delta_time())
 	var state: int = sim.StateCode
 	if state != _sim_state:
 		_sim_state = state
@@ -767,6 +908,7 @@ func _update_history() -> void:
 		_show_totals()
 		if selected.y > 0: _show_selected() # what's left and who works there change as the years pass
 		_tell(sim.TakeEvents())
+		_quiet_feed = false
 		names.update(self)
 	if sim.HasSnapshot:
 		var text := "%s   %s" % [sim.ClockText, "Paused" if sim.Paused else SPEEDS[sim.SpeedIndex]]
@@ -814,6 +956,7 @@ func _tell(fresh: Array) -> void:
 	if _paused_for >= 0: # going on again
 		_paused_for = -1
 		_toast_left = 0.0
+	if _quiet_feed: return
 	if _toast_left > 3.0: return # the one showing has not been up long enough to be read
 	for i in range(fresh.size() - 1, -1, -1):
 		if fresh[i]["important"]:
@@ -914,6 +1057,12 @@ func _build_layers() -> void:
 		_panel_buttons[panel[1]] = button
 		row.add_child(button)
 	row.add_child(VSeparator.new())
+	var saved := Button.new()
+	saved.text = "Saves"
+	saved.focus_mode = Control.FOCUS_NONE
+	saved.tooltip_text = "Save, load and the saved histories (Ctrl+S saves, Ctrl+O opens this)"
+	saved.pressed.connect(func() -> void: saves.Open())
+	row.add_child(saved)
 	var ask := Button.new()
 	ask.text = " ? "
 	ask.focus_mode = Control.FOCUS_NONE
@@ -1152,7 +1301,9 @@ func _glide(delta: float) -> void:
 
 ## Esc closes a panel before anything else, even from inside one of its text boxes.
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and dock.IsOpen:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and saves.Back():
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and dock.IsOpen:
 		dock.Close()
 		get_viewport().set_input_as_handled()
 
@@ -1223,7 +1374,8 @@ func _build_ui() -> void:
 		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller\n" \
 			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F5 borders, settlements, roads, resources, names\n" \
 		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside\n" \
-		+ "Races, Technology, People, Events and History (top) look into the history; Esc closes them.   H or ? shows and hides this"
+		+ "Races, Technology, People, Events and History (top) look into the history; Esc closes them.   H or ? shows and hides this\n" \
+		+ "Ctrl+S saves the history, Ctrl+Shift+S saves it under a new name, Ctrl+O or Saves (top) lists them; it autosaves too"
 	help.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_status.add_theme_constant_override("outline_size", 6)

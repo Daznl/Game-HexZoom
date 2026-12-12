@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Godot;
 using HexZoom;
 using SimPlanet;
+using SimPlanet.Saving;
 using GArray = Godot.Collections.Array;
 using GDictionary = Godot.Collections.Dictionary;
 
@@ -38,11 +40,26 @@ public partial class SimHost : RefCounted
         _speed = 1;
         Generation++;
         _sim = new LiveSim(copy, seed, PlanetHistory.FindData(), title, startPaused: false, speed: Speeds[_speed]);
-        _sim.PauseOn = _pauseOn;
-        _sim.Start();
+        Run(_sim, _store?.NewName($"Seed {seed}") ?? $"Seed {seed}", null);
     }
 
-    /// <summary>Stops the simulation after the day it is in. Safe to call at any time, also with nothing running.</summary>
+    // Hands a new or loaded simulation what saving needs, and starts it.
+    private void Run(LiveSim sim, string name, string? file)
+    {
+        _name = name;
+        _file = file;
+        sim.Store = _store!;
+        sim.HistoryName = name;
+        sim.AutosaveYears = _store?.AutosaveYears ?? 0;
+        sim.AutosaveGapSeconds = _autosaveGap;
+        sim.PauseOn = _pauseOn;
+        sim.Start();
+    }
+
+    /// <summary>
+    /// Saves what happened since the last save (as an autosave) and stops the simulation after the day it is in. Safe to call
+    /// at any time, also with nothing running.
+    /// </summary>
     public void End()
     {
         LiveSim? sim = _sim;
@@ -52,7 +69,202 @@ public partial class SimHost : RefCounted
         _log.Clear();
         _taken = 0;
         Generation++;
-        if (sim != null && !sim.Stop(8000)) GD.PushWarning("The simulation took too long to stop.");
+        if (sim == null) return;
+        if (!sim.Stop(60000, save: true)) GD.PushWarning("The simulation took too long to stop.");
+        Collect(sim);
+        if (_file != null) _store?.WriteLast(_file, _view);
+        _file = null;
+    }
+
+    // ---- Saved histories (sim/Planet/Save) ----
+
+    private SaveStore? _store;
+    private string _name = "";
+    private string? _file;              // the save that is this history's latest, if it has one
+    private string _view = "";
+    private double _autosaveGap = 20;
+    private readonly GArray _results = new GArray();
+
+    /// <summary>The world whose histories these are. Nothing is ever written to the world file.</summary>
+    public void SetWorld(string worldFile) => _store = new SaveStore(worldFile);
+
+    public string SaveFolder => _store?.Folder ?? "";
+    public string HistoryName => _sim == null ? "" : _name;
+
+    /// <summary>The save to carry on when the world is opened, or "".</summary>
+    public string LatestSave() => _store?.Latest() ?? "";
+
+    /// <summary>The saves there are, newest first (for the saves menu).</summary>
+    public List<SaveEntry> Entries() => _store?.List() ?? new List<SaveEntry>();
+
+    /// <summary>The same for scripts: {file, name, auto, year, people, races, problem, picture_bytes, saved}.</summary>
+    public GArray Saves()
+    {
+        var list = new GArray();
+        foreach (SaveEntry e in Entries())
+            list.Add(new GDictionary
+            {
+                ["file"] = e.File, ["name"] = e.Name, ["auto"] = e.Auto, ["year"] = e.Year, ["day"] = e.Day, ["people"] = e.People,
+                ["races"] = e.Races, ["problem"] = e.Problem ?? "", ["picture_bytes"] = e.Picture?.Length ?? 0,
+                ["saved"] = e.Saved.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            });
+        return list;
+    }
+
+    /// <summary>
+    /// Carries on a saved history, paused. The save is checked through first, so a missing, damaged or mismatched one leaves
+    /// whatever is running alone. Returns {error} or {warning, view}.
+    /// </summary>
+    public GDictionary Open(WorldBridge world, string file)
+    {
+        if (_store == null) return new GDictionary { ["error"] = "No world is open." };
+        HexWorld copy = world.CopyOfWorld();
+        string warning;
+        SaveHeader header;
+        try
+        {
+            warning = SaveStore.Check(file, copy) ?? "";
+            header = SaveFile.ReadHeader(file);
+        }
+        catch (Exception e) when (e is SaveException || e is System.IO.IOException || e is UnauthorizedAccessException)
+        {
+            if (System.IO.File.Exists(file)) _store.SetFailed(file, true);
+            return new GDictionary { ["error"] = Explain((e as SaveException)?.Problem ?? SaveProblem.Other, file, e.Message) };
+        }
+        End();
+        // What was open last has its own record of the screen; any other save has the one it was made with.
+        var (lastFile, lastView) = _store.ReadLast();
+        string view = string.Equals(lastFile, System.IO.Path.GetFileName(file), StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(lastView)
+            ? lastView : header.View ?? "";
+        _view = view;
+        Generation++;
+        _sim = new LiveSim(copy, header.SimSeed, PlanetHistory.FindData(), header.Title, startPaused: true, speed: Speeds[_speed], loadFile: file);
+        SaveEntry? entry = Entries().Find(x => string.Equals(x.File, file, StringComparison.OrdinalIgnoreCase));
+        Run(_sim, entry?.Name ?? "History", file);
+        return new GDictionary { ["warning"] = warning, ["view"] = view };
+    }
+
+    /// <summary>What to tell the player about a save that didn't load.</summary>
+    private static string Explain(SaveProblem problem, string file, string detail)
+    {
+        string name = System.IO.Path.GetFileName(file);
+        string what = problem switch
+        {
+            SaveProblem.Missing => $"The saved history {name} is no longer there.",
+            SaveProblem.NotASave => $"{name} is not a saved history.",
+            SaveProblem.Damaged => $"{name} is damaged or was only partly written, so it can't be loaded.",
+            SaveProblem.Older => $"{name} was saved by an older version of Hex Zoom, which this one can't read.",
+            SaveProblem.Newer => $"{name} was saved by a newer version of Hex Zoom. Update the game to load it.",
+            SaveProblem.OtherWorld => $"{name} belongs to another world (a different seed or size).",
+            SaveProblem.ChangedProgram => $"{name} was saved by a version of Hex Zoom that made this planet or its names differently, so it can't carry on as it was.",
+            _ => $"{name} couldn't be loaded.",
+        };
+        if (problem == SaveProblem.Missing) return what;
+        what += " The file has been left as it is; the other saves are under Saves (Ctrl+O).";
+        // Only where it adds something: which world it is of, or what went wrong.
+        return problem is SaveProblem.OtherWorld or SaveProblem.Other ? what + "\n\n" + detail : what;
+    }
+
+    /// <summary>After a load that failed on the simulation's thread: the message, and the history is given up. "" otherwise.</summary>
+    public string TakeLoadFailure()
+    {
+        if (_sim == null || _sim.State != LiveState.Failed || _sim.LoadFile == null) return "";
+        string file = _sim.LoadFile, detail = (_sim.Error ?? "").Split('\n')[0];
+        SaveProblem problem = _sim.Problem;
+        _store?.SetFailed(file, true);
+        _file = null;
+        End();
+        return Explain(problem, file, detail);
+    }
+
+    /// <summary>Saves over this history's own save. Returns "", or why it can't.</summary>
+    public string Save()
+    {
+        if (_sim == null || _store == null || _sim.State != LiveState.Running) return "There is no history to save.";
+        string path = _store.PathOf(_name);
+        if (_store.IsFailed(path)) // never written over: this history goes by a new name from here
+        {
+            _name = _sim.HistoryName = _store.NewName(_name);
+            path = _store.PathOf(_name);
+        }
+        _sim.View = _view;
+        _sim.Save(path);
+        return "";
+    }
+
+    /// <summary>Saves under a new name, which the history goes by from then on. Returns "", "exists" (ask, then replace), or why it can't.</summary>
+    public string SaveAs(string name, bool replace)
+    {
+        if (_sim == null || _store == null || _sim.State != LiveState.Running) return "There is no history to save.";
+        if (name.Trim().Length == 0) return "Give the save a name.";
+        string clean = SaveStore.FileNameOf(name), path = _store.PathOf(clean);
+        if (System.IO.File.Exists(path))
+        {
+            if (_store.IsFailed(path)) return $"'{clean}' is a save that failed to load, which is never written over. Choose another name.";
+            if (!replace) return "exists";
+        }
+        _name = _sim.HistoryName = clean;
+        _sim.View = _view;
+        _sim.Save(path);
+        return "";
+    }
+
+    public string Delete(string file)
+    {
+        try
+        {
+            _store?.Delete(file);
+            if (string.Equals(file, _file, StringComparison.OrdinalIgnoreCase)) _file = null;
+            return "";
+        }
+        catch (Exception e) when (e is SaveException || e is System.IO.IOException || e is UnauthorizedAccessException) { return e.Message; }
+    }
+
+    public int AutosaveYears
+    {
+        get => _store?.AutosaveYears ?? 0;
+        set
+        {
+            if (_store != null) _store.AutosaveYears = value;
+            if (_sim != null) _sim.AutosaveYears = value;
+        }
+    }
+
+    /// <summary>Seconds of real time at least between autosaves (tests set 0).</summary>
+    public double AutosaveGapSeconds
+    {
+        get => _autosaveGap;
+        set { _autosaveGap = value; if (_sim != null) _sim.AutosaveGapSeconds = value; }
+    }
+
+    /// <summary>How the screen looks now, to be kept with saves.</summary>
+    public void SetView(string view)
+    {
+        _view = view;
+        if (_sim != null) _sim.View = view;
+    }
+
+    private void Collect(LiveSim sim)
+    {
+        while (sim.Saved.TryDequeue(out SaveResult? r))
+        {
+            if (r.Error == null) _file = r.File;
+            if (r.Error == null) _store?.WriteLast(r.File, _view);
+            _results.Add(new GDictionary
+            {
+                ["file"] = r.File, ["name"] = r.Name, ["auto"] = r.Auto, ["error"] = r.Error ?? "", ["day"] = r.Day, ["year"] = r.Day / 360,
+                ["held_ms"] = r.HeldMs, ["total_ms"] = r.TotalMs, ["bytes"] = r.Bytes,
+            });
+        }
+    }
+
+    /// <summary>Saves finished since last asked: {file, name, auto, error, day, year, held_ms, total_ms, bytes}.</summary>
+    public GArray TakeSaves()
+    {
+        if (_sim != null) Collect(_sim);
+        GArray taken = _results.Duplicate();
+        _results.Clear();
+        return taken;
     }
 
     // ---- The panels (godot/panels) ----

@@ -116,6 +116,12 @@ public partial class PanelDock : PanelContainer
 
     // ---- Following ----
 
+    // What is switched on in the list of events, for a save; given back to it after a load.
+    private int[]? _restore;
+
+    public int[] EventsState() => _events.State();
+    public void RestoreEvents(int[] state) => _restore = state;
+
     public bool Following => _follow != null;
 
     private void Follow(int race, int id)
@@ -147,6 +153,11 @@ public partial class PanelDock : PanelContainer
             _events.Reset();
             _history.Reset();
             _dirty = true;
+        }
+        if (_restore != null)
+        {
+            _events.Restore(_restore);
+            _restore = null;
         }
         if (IsOpen && Kind == PeopleKind) _people.Tick(delta);
         if (_dirty)

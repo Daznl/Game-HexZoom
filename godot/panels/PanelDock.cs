@@ -8,11 +8,12 @@ using SimPlanet;
 /// </summary>
 public partial class PanelDock : PanelContainer
 {
-    public const int NoPanel = 0, RacesKind = 1, TechnologyKind = 2, PeopleKind = 3;
-    private static readonly string[] Names = { "", "Races", "Technology", "People" };
+    public const int NoPanel = 0, RacesKind = 1, TechnologyKind = 2, PeopleKind = 3, EventsKind = 4, HistoryKind = 5;
+    private static readonly string[] Names = { "", "Races", "Technology", "People", "Events", "History" };
 
     [Signal] public delegate void ChangedEventHandler();           // opened, closed or switched
     [Signal] public delegate void FlyToEventHandler(int tile);
+    [Signal] public delegate void ShowPlaceEventHandler(int tile); // an event was chosen: go there and open it
 
     private SimHost _host = null!;
     private readonly Label _title = Ui.Label("", Ui.Gold, Ui.Big);
@@ -20,6 +21,8 @@ public partial class PanelDock : PanelContainer
     private RacesPanel _races = null!;
     private TechnologyPanel _technology = null!;
     private PeoplePanel _people = null!;
+    private EventsPanel _events = null!;
+    private HistoryPanel _history = null!;
     private PersonKey? _follow;
     private PanelData? _shown;
     private int _generation = -1;
@@ -57,7 +60,9 @@ public partial class PanelDock : PanelContainer
         _races = new RacesPanel();
         _technology = new TechnologyPanel();
         _people = new PeoplePanel();
-        foreach (Control panel in new Control[] { _races, _technology, _people })
+        _events = new EventsPanel();
+        _history = new HistoryPanel();
+        foreach (Control panel in Panels)
         {
             panel.SizeFlagsVertical = SizeFlags.ExpandFill;
             panel.Visible = false;
@@ -69,8 +74,13 @@ public partial class PanelDock : PanelContainer
         _races.OpenPeople += race => { Open(PeopleKind); _people.ShowRace(race); };
         _people.Fly += tile => EmitSignal(SignalName.FlyTo, tile);
         _people.FollowChanged += Follow;
+        _events.Chosen += e => EmitSignal(SignalName.ShowPlace, e.Tile);
+        _history.Chosen += e => EmitSignal(SignalName.ShowPlace, e.Tile);
+        _events.PauseChanged += mask => _host.PauseOn = mask;
         Visible = false;
     }
+
+    private Control[] Panels => new Control[] { _races, _technology, _people, _events, _history };
 
     public void Toggle(int kind)
     {
@@ -80,13 +90,15 @@ public partial class PanelDock : PanelContainer
 
     public void Open(int kind)
     {
-        if (kind < RacesKind || kind > PeopleKind) { Close(); return; }
+        if (kind < RacesKind || kind > HistoryKind) { Close(); return; }
         Kind = kind;
         Visible = true;
         _title.Text = Names[kind];
         _races.Visible = kind == RacesKind;
         _technology.Visible = kind == TechnologyKind;
         _people.Visible = kind == PeopleKind;
+        _events.Visible = kind == EventsKind;
+        _history.Visible = kind == HistoryKind;
         _dirty = true;
         _shown = null;
         EmitSignal(SignalName.Changed);
@@ -132,6 +144,8 @@ public partial class PanelDock : PanelContainer
             _races.Reset();
             _technology.Reset();
             _people.Reset();
+            _events.Reset();
+            _history.Reset();
             _dirty = true;
         }
         if (IsOpen && Kind == PeopleKind) _people.Tick(delta);
@@ -139,7 +153,7 @@ public partial class PanelDock : PanelContainer
         {
             _dirty = false;
             var query = new PanelQuery { Follow = _follow };
-            if (Kind == RacesKind || AskEverything) query.Races = true;
+            if (Kind == RacesKind || Kind == HistoryKind || AskEverything) query.Races = true;
             if (Kind == TechnologyKind || AskEverything) _technology.Fill(query);
             if (Kind == PeopleKind || AskEverything) _people.Fill(query);
             _host.Ask(Kind == NoPanel && _follow == null && !AskEverything ? null : query);
@@ -150,12 +164,15 @@ public partial class PanelDock : PanelContainer
         _note.Text = now == null
             ? (_host.StateCode == 1 ? _host.Status : "No history yet: press New history below.")
             : $"Year {now.Year}, {now.SeasonName}";
-        foreach (Control panel in new Control[] { _races, _technology, _people }) panel.Modulate = now == null ? new Color(1, 1, 1, 0.35f) : Colors.White;
+        foreach (Control panel in Panels) panel.Modulate = now == null ? new Color(1, 1, 1, 0.35f) : Colors.White;
+        if (Kind == EventsKind) _events.Tick(delta, _host.Log, now);
+        if (Kind == HistoryKind) _history.Tick(delta, _host.Log, now?.Year ?? 0);
         if (now == null || ReferenceEquals(now.Panels, _shown)) return;
         _shown = now.Panels;
         if (_shown == null) return;
         if (Kind == RacesKind && _shown.Races != null) _races.Show(_shown.Races);
         if (Kind == TechnologyKind) _technology.Show(_shown.Technology, now);
         if (Kind == PeopleKind) _people.Show(_shown, now);
+        if (Kind == HistoryKind && _shown.Races != null) _history.Show(_shown.Races);
     }
 }

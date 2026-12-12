@@ -25,6 +25,10 @@ public partial class RacesPanel : VBoxContainer
     private bool _descending = true;
     private int _selected;
     private string _built = "";         // what the table's columns were made for
+    // "Everything" is some 2,000 cells: filling it takes a good part of a tenth of a second, so it isn't done twice a second.
+    private const ulong EverythingEvery = 2000;    // milliseconds
+    private ulong _filled;
+    private bool _stale;
 
     private int Everything => PanelTabs.Count;
     private static IReadOnlyList<RaceTab> PanelTabs => RacesView.Columns;
@@ -125,8 +129,14 @@ public partial class RacesPanel : VBoxContainer
     public void Show(RacesView view)
     {
         _view = view;
-        if (_tab == Everything) ShowEverything();
-        else ShowTable();
+        if (_tab != Everything) ShowTable();
+        else if (_built == "" || Time.GetTicksMsec() - _filled >= EverythingEvery) ShowEverything();
+        else _stale = true;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_stale && _view != null && _tab == Everything && IsVisibleInTree() && Time.GetTicksMsec() - _filled >= EverythingEvery) ShowEverything();
     }
 
     private void Columns(string key, IReadOnlyList<string> titles, int firstWidth, int width)
@@ -235,6 +245,8 @@ public partial class RacesPanel : VBoxContainer
 
     private void ShowEverything()
     {
+        _stale = false;
+        _filled = Time.GetTicksMsec();
         var rows = _view!.Rows;
         RaceRow? template = rows.OrderByDescending(r => r.Stats.Count).FirstOrDefault();
         if (template == null) return;

@@ -209,6 +209,7 @@ func _play() -> void:
 	await shot("6-round")
 	await history()
 	await panels()
+	await events_and_names()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	print("      quitting with the history running")
 	quit(failures) # main stops the simulation's thread as it leaves the tree
@@ -509,6 +510,174 @@ func panels() -> void:
 	await wait(0.3)
 	check(saved() == original, "and undo")
 	main._pick_brush(main.LOOK)
+
+
+## The event list, the pop-up and pause-on-kind, the history view, and the names on the map.
+func events_and_names() -> void:
+	var sim: RefCounted = main.sim
+	var dock: Control = main.dock
+
+	# The last three things that happened are buttons that go there.
+	var lines: Array = main._news_box.get_children().filter(func(b: Button) -> bool: return b.visible)
+	check(lines.size() == 3 and main._news_box.is_visible_in_tree(), "three event lines at the bottom left: %s" % [lines.map(func(b: Button) -> String: return b.text)])
+	var tile: int = lines[0].get_meta("tile")
+	lines[0].pressed.emit()
+	await land(tile, "an event line")
+	check(main._panel.visible and main._panel.get_global_rect().position.x > main.size.x / 2.0, "and opens the hex, in the inspector")
+	await shot("19-line-flown")
+
+	# The list of events.
+	main._panel_buttons[4].pressed.emit()
+	await wait(1.0)
+	check(dock.Kind == 4, "the Events button opens its panel")
+	check_room("Events")
+	var list: RichTextLabel = shown(dock, "RichTextLabel")[0]
+	await until(func() -> bool: return "[url=" in list.text, 10.0)
+	var all := list.text.count("[url=")
+	check(all > 20, "it lists what has happened, %d lines" % all)
+	check(main.middle().x > main._panel.get_global_rect().end.x if main._panel.visible else true, "the planet's middle is clear of the inspector")
+	await shot("20-events")
+	var shows: Array = shown(dock, "Button").filter(func(b: Button) -> bool: return b.text == "Settlements")
+	press_chip(shows[0])
+	await wait(0.3)
+	check(list.text.count("[url=") != all and not " found " in list.text, "a kind can be left out")
+	press_chip(shows[0])
+	var race: OptionButton = shown(dock, "OptionButton")[0]
+	race.select(1)
+	race.item_selected.emit(1)
+	await wait(0.3)
+	var called: String = race.get_item_text(1)
+	var rows := list.text.split("\n", false)
+	check(rows.size() > 0 and Array(rows).all(func(row: String) -> bool: return called in row), "one race only: %d lines of the %s" % [rows.size(), called])
+	race.select(0)
+	race.item_selected.emit(0)
+	press_chip(button(dock, "Important"))
+	await wait(0.3)
+	check(list.text.count("[url=") > 0 and list.text.count("[url=") < all, "only the important ones: %d" % list.text.count("[url="))
+	press_chip(button(dock, "Important"))
+	await wait(0.3)
+
+	# Choosing one goes there.
+	var seq := list.text.get_slice("[url=", 3).get_slice("]", 0)
+	var wanted := -1
+	for told: Dictionary in told_events():
+		if str(told["seq"]) == seq: wanted = told["tile"]
+	list.meta_clicked.emit(seq)
+	await land(wanted, "a line of the list")
+	check(main._panel.visible and dock.Kind == 4 and main.selected == Vector2i(wanted, 3), "and opens the hex with the list still there")
+	check(not main._panel.get_global_rect().has_point(main.middle()) and not dock.get_global_rect().has_point(main.middle()), "neither covers the place")
+	await shot("21-event-flown")
+
+	# Pause on a kind: the history halts on its day, says why, and goes on when asked.
+	var chips: Array = shown(dock, "Button").filter(func(b: Button) -> bool: return b.text == "Discovery")
+	press_chip(chips[1])
+	sim.PauseAtYear(0)
+	sim.Paused = false
+	main._set_speed(3)
+	await until(func() -> bool: return sim.Paused and not sim.PausedFor().is_empty(), 120.0)
+	var why: Dictionary = sim.PausedFor()
+	check(sim.Paused and why.get("category", -1) == 4, "paused on a discovery: %s" % why.get("text", "nothing"))
+	await wait(0.5)
+	check(main._toast.visible and main._toast_button.text.begins_with("Paused: "), "a pop-up says why: %s" % main._toast_button.text)
+	var day: int = sim.Day
+	check(day == why.get("day", -1), "on the very day of it")
+	await wait(0.5)
+	check(sim.Day == day, "and it stays there")
+	await shot("22-paused-on-kind")
+	main._toast_button.pressed.emit()
+	await land(why.get("tile", -1), "the pop-up")
+	press_chip(chips[1])
+	main._set_speed(3)
+	sim.PauseAtYear(sim.Year + 3)
+	await wait(2.0)
+	check(sim.Day > day, "it goes on once asked")
+
+	# The whole world's history, and its timeline.
+	main._panel_buttons[5].pressed.emit()
+	await wait(1.5)
+	check(dock.Kind == 5, "the History button opens its panel")
+	check_room("History")
+	var timeline: Control = dock.find_child("Timeline", true, false)
+	await shot("23-history")
+	var room := timeline.get_global_rect()
+	check(room.end.y <= dock.get_global_rect().end.y + 1.0, "the timeline is all on the panel")
+	var marks: Array = told_events().filter(func(e: Dictionary) -> bool: return e["kind"] == "Arrival")
+	var there: Vector2 = room.position + Vector2(82.0 + (room.size.x - 92.0) * marks[-1]["day"] / (360.0 * sim.Year), 7 * 19 + 9.5)
+	click(there)
+	await wait(0.3)
+	check(dock.Kind == 4, "a mark on the timeline goes to the list of events")
+	await land(main.selected.x, "a mark on the timeline")
+	check(told_events().any(func(e: Dictionary) -> bool: return e["tile"] == main.selected.x), "at the event's place")
+	key(KEY_ESCAPE)
+	check(not dock.visible, "Esc closes it")
+	key(KEY_ESCAPE)
+	await wait(0.3)
+
+	# Names: none overlapping, none from the far side, the player's own first.
+	var chosen: int = -1
+	for t: Dictionary in sim.Towns():
+		if t["capital"]: chosen = t["tile"]
+	main.show_place(chosen)
+	await wait(2.0)
+	var address: String = main.world.planet.address_of(Vector2i(chosen, 3))
+	var original := saved()
+	main._name.grab_focus()
+	main._name.text = "My Own Place"
+	main.grab_focus()
+	key(KEY_ESCAPE)
+	for view: Array in [["close", 45.0], ["region", 14.0], ["planet", 0.0]]:
+		main._target_px = main._whole_planet_px() if view[1] == 0.0 else view[1] * main.world.planet.ball * pow(main.ROOT7, 2)
+		main._anchor_at = Vector3.INF
+		await wait(1.5)
+		var labels: Array = main.names.placed
+		var clash := 0
+		var behind := 0
+		for i in labels.size():
+			for j in range(i + 1, labels.size()):
+				if labels[i]["rect"].intersects(labels[j]["rect"]): clash += 1
+			var hex := Vector2i(labels[i]["tile"], 3)
+			if labels[i]["kind"] == "town" and main.to_screen(main.world.planet.position_of(hex), main.top_of(hex)).z <= 0.12: behind += 1
+		var kinds := {}
+		for label: Dictionary in labels: kinds[label["kind"]] = kinds.get(label["kind"], 0) + 1
+		check(labels.size() > 1 and clash == 0 and behind == 0, "%s: names %s, %d overlapping, %d from behind the ball" % [view[0], kinds, clash, behind])
+		check(labels.any(func(l: Dictionary) -> bool: return l["text"] == "My Own Place"), "%s: the player's name is there" % view[0])
+		if view[0] == "planet": check(kinds.get("race", 0) > 0, "races are named from afar")
+		await shot("24-names-" + view[0])
+	# Turned to each race in turn, from afar, it is named.
+	var seen := {}
+	for faced: Dictionary in main.names._races:
+		main.cam = faced["at"]
+		await wait(0.2)
+		for label: Dictionary in main.names.placed:
+			if label["kind"] == "race": seen[label["text"]] = true
+	check(seen.size() == main.names._races.size(), "each of the %d races is named when it is faced, %d were" % [main.names._races.size(), seen.size()])
+	check(saved().get(address, {}).get("Name") == "My Own Place", "the name is saved as before")
+	key(KEY_F5)
+	await wait(0.3)
+	check(main.names.placed.size() > 0 and main.names.placed.all(func(l: Dictionary) -> bool: return l["kind"] == "mine"), "F5 hides all but the player's own")
+	key(KEY_F5)
+	key(KEY_Z, true)
+	await wait(0.3)
+	check(saved() == original, "undo takes the name away")
+
+
+## Everything that has happened, as the list and the pop-ups have it.
+func told_events() -> Array:
+	return main.sim.Events()
+
+
+## Waits for the glide and checks that the hex ends in the middle of what is free of the screen.
+func land(tile: int, from: String) -> void:
+	await wait(2.5)
+	var hex := Vector2i(tile, 3)
+	var there: Vector3 = main.to_screen(main.world.planet.position_of(hex), main.top_of(hex))
+	var off := Vector2(there.x, there.y).distance_to(main.middle())
+	check(tile >= 0 and main.level == 3 and off < 4.0, "%s lands on its hex, %.1f px off" % [from, off])
+
+
+func press_chip(chip: Button) -> void:
+	chip.button_pressed = not chip.button_pressed
+	chip.pressed.emit()
 
 
 ## Whether holding D rolls the map.

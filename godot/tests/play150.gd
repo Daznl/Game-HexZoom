@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --path godot -s tests/play150.gd -- --world COPY.json --ref FOLDER --out FOLDER [--uncapped yes] [--panels yes] [--size 2560x1400]
 ## --panels yes: the Races, Technology and People panels are all asked for from start to end, and used all the way (switched,
 ## filtered, sorted, someone opened and followed); pictures of each at years 10, 100 and 150, and how long the People list takes to answer.
-## The history must still be byte for byte the same.
+## The history must still be byte for byte the same. The history also pauses on foundings, first contacts and discoveries and is
+## sent on again, and frames are timed with each panel open and the names showing.
 ## --ref: `hexzoom history --world COPY.json --seed 1 --years 150 --pictures no --out FOLDER`, from that same copy. Needs a display.
 ## --uncapped yes turns vsync off, so a frame's real cost shows and not the screen's beat.
 
@@ -20,6 +21,10 @@ var failures := 0
 var panels := false
 var random := RandomNumberGenerator.new()
 var used := 0 # things done with the panels while the history ran
+var pauses := 0 # times it halted on a kind of event and was sent on
+var _last_use := "" # what was last done with the panels, for a slow frame's line
+var _gc := 0.0
+const PAUSE_ON := (1 << 0) | (1 << 3) | (1 << 4) # settlements, first contacts, discoveries
 
 
 func _initialize() -> void:
@@ -62,6 +67,7 @@ func _play() -> void:
 	if panels:
 		marks.insert(1, YOUNG)
 		main.dock.AskEverything = true
+		sim.PauseOn = PAUSE_ON
 	var next_use := 0
 	for mark: Array in marks:
 		var year: int = mark[0]
@@ -82,6 +88,15 @@ func _play() -> void:
 				last = Time.get_ticks_usec()
 				continue
 			longest = maxf(longest, ms)
+			var gc: float = sim.GcMilliseconds
+			if ms > 40.0:
+				print("  slow frame: %.0f ms in year %d, panel %d, after '%s'; garbage collection %.0f ms of it" % [ms, sim.Year, main.dock.Kind, _last_use, gc - _gc])
+			_gc = gc
+			_last_use = ""
+			if panels and sim.Paused and not sim.PausedFor().is_empty():
+				pauses += 1
+				sim.Paused = false
+				last = Time.get_ticks_usec()
 			if panels and sim.HasSnapshot and Time.get_ticks_msec() >= next_use:
 				next_use = Time.get_ticks_msec() + 700
 				_use()
@@ -106,7 +121,10 @@ func _play() -> void:
 			sim.Year, sim.People, sim.SettlementCount, sim.RacesAlive, "settlement shown" if "People: " in main._details.text else "no settlement"])
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/play-year%03d.png" % [out, year])
-	if panels: _check(used > 40, "the panels were used %d times while it ran" % used)
+	if panels:
+		_check(used > 40, "the panels were used %d times while it ran" % used)
+		_check(pauses > 40, "it halted on a kind of event and went on %d times" % pauses)
+		_check(sim.Events().size() > 500, "%d events were told of" % sim.Events().size())
 	print("longest frame while it ran: %.1f ms; 150 years took %.0f s" % [longest, (Time.get_ticks_msec() - began) / 1000.0])
 
 	var folder := out + "/timeline"
@@ -128,8 +146,18 @@ func _check(ok: bool, what: String) -> void:
 func _use() -> void:
 	used += 1
 	var dock: Control = main.dock
+	_last_use = "using panel %d" % dock.Kind
 	if dock.Kind == 0 or random.randf() < 0.25:
-		dock.Open(random.randi_range(1, 3))
+		dock.Open(random.randi_range(1, 5))
+		_last_use = "opening panel %d" % dock.Kind
+	elif dock.Kind == 4:
+		var options := ["Important", "Gather", "Settlements", "Hunger", "Lost scouts"]
+		var chips := _shown("Button").filter(func(b: Button) -> bool: return b.text == options[random.randi_range(0, 1)])
+		if not chips.is_empty():
+			chips[0].button_pressed = not chips[0].button_pressed
+			chips[0].pressed.emit()
+	elif dock.Kind == 5:
+		pass # its graphs and timeline redraw by themselves
 	elif dock.Kind == 1:
 		var table: Tree = _shown("Tree")[0]
 		var tabs := ["Overview", "Lives", "Settlements", "Stores", "Work", "Scouting", "Nature", "Everything"]
@@ -220,6 +248,50 @@ func _look(out: String, year: int) -> void:
 	await _settle()
 	await _save("%s/following-year%03d.png" % [out, year])
 	dock.StopFollowing()
+
+	dock.Open(4)
+	await _settle()
+	await _save("%s/events-year%03d.png" % [out, year])
+	dock.Open(5)
+	await _settle()
+	await _settle()
+	await _save("%s/history-year%03d.png" % [out, year])
+	dock.Close()
+
+	# Frames with each panel open, the names showing, close on the biggest settlement.
+	_aim()
+	main._panel.visible = false
+	main.selected = Vector2i.ZERO
+	for kind in 6:
+		if kind == 0: dock.Close()
+		else: dock.Open(kind)
+		await _settle()
+		_check(main.names.placed.size() > 0 or year < 10, "%d names showing" % main.names.placed.size())
+		await _time("year %d, %s" % [year, ["no panel", "Races", "Technology", "People", "Events", "History"][kind]])
+	dock.Close()
+	# And the names at their most: the whole planet, and a region.
+	for view: Array in [["region", 14.0], ["planet", 0.0]]:
+		main._target_px = main._whole_planet_px() if view[1] == 0.0 else view[1] * main.world.planet.ball * pow(main.ROOT7, 2)
+		main._anchor_at = Vector3.INF
+		await _settle()
+		await _settle()
+		await _time("year %d, %s, %d names" % [year, view[0], main.names.placed.size()])
+		await _save("%s/names-%s-year%03d.png" % [out, view[0], year])
+		main.names.shown = false
+		await _time("year %d, %s, names off" % [year, view[0]])
+		main.names.shown = true
+
+
+func _time(what: String) -> void:
+	var times: Array[float] = []
+	await process_frame
+	var last := Time.get_ticks_usec()
+	for i in 300:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		times.append((now - last) / 1000.0)
+		last = now
+	_report(what, times)
 
 
 func _rows(list: ItemList) -> PackedStringArray:

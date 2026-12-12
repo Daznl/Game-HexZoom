@@ -20,7 +20,9 @@ public partial class SimHost : RefCounted
     private LiveSim? _sim;
     private SimSnapshot? _seen;
     private int _seenEvent;
-    private readonly List<string> _news = new List<string>();
+    private readonly List<SimEvent> _log = new List<SimEvent>();   // everything that has happened in this history
+    private int _taken;
+    private int _pauseOn;
     private int _speed = 1;
 
     // ---- Starting and stopping ----
@@ -36,6 +38,7 @@ public partial class SimHost : RefCounted
         _speed = 1;
         Generation++;
         _sim = new LiveSim(copy, seed, PlanetHistory.FindData(), title, startPaused: false, speed: Speeds[_speed]);
+        _sim.PauseOn = _pauseOn;
         _sim.Start();
     }
 
@@ -46,7 +49,8 @@ public partial class SimHost : RefCounted
         _sim = null;
         _seen = null;
         _seenEvent = 0;
-        _news.Clear();
+        _log.Clear();
+        _taken = 0;
         Generation++;
         if (sim != null && !sim.Stop(8000)) GD.PushWarning("The simulation took too long to stop.");
     }
@@ -125,9 +129,8 @@ public partial class SimHost : RefCounted
         {
             if (e.Seq <= _seenEvent) continue;
             _seenEvent = e.Seq;
-            _news.Add($"Y{e.Year} {now.Races[e.Race].Name}: {e.Text}");
+            _log.Add(e);
         }
-        if (_news.Count > 200) _news.RemoveRange(0, _news.Count - 200);
         _sim!.Acknowledge(_seenEvent);
         return true;
     }
@@ -265,15 +268,49 @@ public partial class SimHost : RefCounted
         }
     }
 
-    /// <summary>What happened since this was last asked, as lines of text, oldest first.</summary>
-    public string[] TakeNews()
+    // ---- What has happened ----
+
+    /// <summary>Everything since the history began, oldest first.</summary>
+    public IReadOnlyList<SimEvent> Log => _log;
+
+    /// <summary>The kinds of event to halt on, a bit for each EventCategory. Kept for the next history too.</summary>
+    public int PauseOn
     {
-        string[] lines = _news.ToArray();
-        _news.Clear();
-        return lines;
+        get => _pauseOn;
+        set { _pauseOn = value; if (_sim != null) _sim.PauseOn = value; }
     }
 
+    private static GDictionary Told(SimEvent e) => new GDictionary
+    {
+        ["seq"] = e.Seq, ["year"] = e.Year, ["day"] = e.Day, ["race"] = e.Race, ["tile"] = e.Tile, ["text"] = e.Text, ["important"] = e.Important,
+        ["category"] = (int)e.Category, ["kind"] = e.Kind.ToString(),
+    };
+
+    /// <summary>What happened since this was last asked: {seq, year, day, race, tile, text, important, category, kind}, oldest first.</summary>
+    public GArray TakeEvents()
+    {
+        var list = new GArray();
+        for (; _taken < _log.Count; _taken++) list.Add(Told(_log[_taken]));
+        return list;
+    }
+
+    /// <summary>All of them, oldest first (for tests).</summary>
+    public GArray Events()
+    {
+        var list = new GArray();
+        foreach (SimEvent e in _log) list.Add(Told(e));
+        return list;
+    }
+
+    /// <summary>The event the history is paused for, or an empty dictionary.</summary>
+    public GDictionary PausedFor() => _seen?.PausedFor is SimEvent e ? Told(e) : new GDictionary();
+
+    public Color RaceColour(int race) => Ui.RaceColour(race);
+
     // ---- For tests ----
+
+    /// <summary>How long .NET has stopped everything to collect garbage, in all, in milliseconds.</summary>
+    public double GcMilliseconds => GC.GetTotalPauseDuration().TotalMilliseconds;
 
     /// <summary>Makes the simulation's thread fail, to check that the game shows the error and carries on.</summary>
     public void CrashForTest() => _sim?.Post(() => throw new InvalidOperationException("a crash made for a test"));

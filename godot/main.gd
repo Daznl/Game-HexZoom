@@ -66,11 +66,18 @@ const SPEED_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
 var sim: RefCounted = load("res://SimHost.cs").new()
 var _clock_label := Label.new()
 var _sim_note := Label.new() # progress while the races are made, and why a history stopped
-var _news_label := Label.new()
+var _news_box := VBoxContainer.new() # the last three things that happened, each a button that goes there
+var _toast := PanelContainer.new() # something important, or what the history is paused for
+var _toast_button := Button.new()
+var _toast_left := 0.0 # seconds it has still to show
+var _toast_tile := -1
+var _paused_for := -1 # the event shown because the history is paused for it
 var _seed_edit := LineEdit.new()
 var _pause_button := Button.new()
 var _speed_buttons: Array[Button] = []
-var _news: Array[String] = []
+var _news: Array = [] # as SimHost.TakeEvents gives them
+var names: RefCounted = load("res://map_names.gd").new()
+var _names_button := Button.new()
 var _sim_state := 0 # what sim.StateCode said last time: 0 nothing, 1 starting, 2 running, 3 failed
 var _auto_history := -1 # --history SEED: start one as soon as the planet is shown
 var _auto_speed := -1 # --speed slow|normal|fast|max
@@ -86,7 +93,9 @@ var _layer_buttons := {}
 var _folk_sent := -1 # the sim.FolkVersion the shader has
 
 # The Races, Technology and People panels (godot/panels). While one is open the map sits beside it.
-const PANELS := [["Races", 1], ["Technology", 2], ["People", 3]]
+const PANELS := [["Races", 1], ["Technology", 2], ["People", 3], ["Events", 4], ["History", 5]]
+const EVENTS_PANEL := 4
+const INSPECTOR := 356.0 # the inspector's right edge, beside a panel
 const TOP := 96.0 # below the two top rows
 var dock: PanelContainer = load("res://panels/PanelDock.cs").new()
 var shift := Vector2.ZERO # the planet's middle, in pixels from the screen's
@@ -444,6 +453,7 @@ func _process(delta: float) -> void:
 
 	_update_history()
 	_glide(delta)
+	_place_toast(delta)
 	hover = hex_under(_mouse) if _mouse_over else Vector2i.ZERO
 
 	var settings := {
@@ -517,6 +527,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_H or event.unicode == 63 or event.keycode == KEY_QUESTION: _help.visible = not _help.visible
 	elif event.keycode == KEY_SPACE: _toggle_pause()
 	elif event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4]: _toggle_layer(LAYERS[[KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)][1])
+	elif event.keycode == KEY_F5: _names_button.button_pressed = not _names_button.button_pressed
 	elif event.keycode in SPEED_KEYS: _set_speed(SPEED_KEYS.find(event.keycode))
 	elif event.keycode == KEY_E: change_level(1)
 	elif event.keycode == KEY_Q: change_level(-1)
@@ -697,8 +708,7 @@ static func _thousands(n: int) -> String:
 ## Starts a new history on the world as it is now. The planet and the races are made on the simulation's thread.
 func _start_history(seed_number: int) -> void:
 	if not loaded or _reloading: return
-	_news.clear()
-	_news_label.text = ""
+	_forget_news()
 	_material.set_shader_parameter("history", false) # until the new history has something to show
 	_folk_sent = -1
 	_watched = -1
@@ -718,8 +728,7 @@ func _stop_history(note: String) -> void:
 	_sim_note.text = note
 	_sim_note.add_theme_color_override("font_color", Color.WHITE)
 	_clock_label.text = ""
-	_news.clear()
-	_news_label.text = ""
+	_forget_news()
 	_refresh_clock_buttons()
 
 
@@ -757,10 +766,8 @@ func _update_history() -> void:
 		if sim.FolkVersion != _folk_sent: _send_folk()
 		_show_totals()
 		if selected.y > 0: _show_selected() # what's left and who works there change as the years pass
-		var fresh: PackedStringArray = sim.TakeNews()
-		for line in fresh: _news.append(line)
-		while _news.size() > 3: _news.pop_front()
-		if not fresh.is_empty(): _news_label.text = "\n".join(_news)
+		_tell(sim.TakeEvents())
+		names.update(self)
 	if sim.HasSnapshot:
 		var text := "%s   %s" % [sim.ClockText, "Paused" if sim.Paused else SPEEDS[sim.SpeedIndex]]
 		var wanted: float = sim.WantedYearsPerSecond
@@ -768,6 +775,82 @@ func _update_history() -> void:
 		if not sim.Paused and state == 2:
 			if actual > 0.0 and (wanted < 0.0 or actual < wanted * 0.8): text += "  (%.2f years a second)" % actual
 		_clock_label.text = text
+
+
+func _forget_news() -> void:
+	_news.clear()
+	_show_news()
+	_toast.visible = false
+	_toast_left = 0.0
+	_paused_for = -1
+	names.clear()
+
+
+func _show_news() -> void:
+	var races: Array = sim.Races() if not _news.is_empty() else []
+	for i in _news_box.get_child_count():
+		var line: Button = _news_box.get_child(i)
+		line.visible = i < _news.size()
+		if not line.visible: continue
+		var event: Dictionary = _news[i]
+		line.text = "Y%d   %s" % [event["year"], event["text"]]
+		line.set_meta("tile", event["tile"])
+		line.add_theme_color_override("font_color", sim.RaceColour(event["race"]).lightened(0.55) if event["race"] < races.size() else Color.WHITE)
+
+
+## New events: the last three at the bottom left, the last important one as a pop-up, and what a pause is for.
+func _tell(fresh: Array) -> void:
+	if not fresh.is_empty():
+		for event: Dictionary in fresh.slice(maxi(0, fresh.size() - 3)): _news.append(event)
+		while _news.size() > 3: _news.pop_front()
+		_show_news()
+	var paused: Dictionary = sim.PausedFor()
+	if not paused.is_empty():
+		if paused["seq"] != _paused_for:
+			_paused_for = paused["seq"]
+			_pop("Paused: %s (year %d)" % [paused["text"], paused["year"]], paused["tile"], INF)
+		_refresh_clock_buttons()
+		return
+	if _paused_for >= 0: # going on again
+		_paused_for = -1
+		_toast_left = 0.0
+	if _toast_left > 3.0: return # the one showing has not been up long enough to be read
+	for i in range(fresh.size() - 1, -1, -1):
+		if fresh[i]["important"]:
+			_pop("%s (year %d)" % [fresh[i]["text"], fresh[i]["year"]], fresh[i]["tile"], 7.0)
+			return
+
+
+func _pop(text: String, tile: int, seconds: float) -> void:
+	_toast_button.text = text
+	_toast_tile = tile
+	_toast_left = seconds
+	_toast.visible = true
+
+
+## Puts the pop-up over the middle of the planet, under the top rows, and takes it away when its time is up.
+func _place_toast(delta: float) -> void:
+	_toast_left -= delta
+	_toast.visible = _toast_left > 0.0
+	if not _toast.visible: return
+	var left := INSPECTOR if _panel.visible and dock.IsOpen else 0.0
+	var right: float = dock.position.x if dock.IsOpen else size.x - (INSPECTOR if _panel.visible else 0.0)
+	var width := clampf(right - left - 24.0, 180.0, 520.0)
+	_toast_button.custom_minimum_size.x = width
+	_toast.size = Vector2.ZERO # as small as what it holds
+	var x := clampf(middle().x - _toast.size.x / 2.0, left + 8.0, maxf(left + 8.0, right - _toast.size.x - 8.0))
+	_toast.position = Vector2(x, TOP + (_follow_bar.size.y + 8.0 if _follow_bar.visible else 0.0))
+
+
+## Goes to where something happened and opens that hex. A panel that would be in the way gives place to the list of events.
+func show_place(tile: int) -> void:
+	if not loaded or _reloading or tile < 0: return
+	if dock.IsOpen and dock.Kind != EVENTS_PANEL: dock.Open(EVENTS_PANEL)
+	fly_to(tile)
+	_pick_brush(LOOK)
+	selected = Vector2i(tile, 3)
+	_inspector_wanted = true
+	_show_selected()
 
 
 func _show_totals() -> void:
@@ -811,6 +894,14 @@ func _build_layers() -> void:
 		button.pressed.connect(_toggle_layer.bind(layer[1]))
 		_layer_buttons[layer[1]] = button
 		row.add_child(button)
+	_names_button.text = "Names"
+	_names_button.toggle_mode = true
+	_names_button.button_pressed = true
+	_names_button.focus_mode = Control.FOCUS_NONE
+	_names_button.tooltip_text = "Show or hide the names of races and settlements (F5)"
+	_mark_chosen(_names_button)
+	_names_button.toggled.connect(func(on: bool) -> void: names.shown = on)
+	row.add_child(_names_button)
 	row.add_child(VSeparator.new())
 	for panel: Array in PANELS:
 		var button := Button.new()
@@ -898,18 +989,45 @@ func _build_clock() -> void:
 	_sim_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_sim_note.position.y -= 160
 	_sim_note.add_theme_font_size_override("font_size", 18)
-	_news_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_news_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_news_label.position += Vector2(16, -172) # above the clock bar and the brushes
-	_news_label.add_theme_font_size_override("font_size", 13)
-	_news_label.custom_minimum_size.x = 420
-	_news_label.clip_text = true
-	_news_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	for label: Label in [_sim_note, _news_label]:
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		label.add_theme_constant_override("outline_size", 6)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(label)
+	_sim_note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_sim_note.add_theme_constant_override("outline_size", 6)
+	_sim_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sim_note)
+
+	for i in 3:
+		var line := Button.new()
+		line.flat = true
+		line.focus_mode = Control.FOCUS_NONE
+		line.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		line.clip_text = true
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.custom_minimum_size = Vector2(420, 0)
+		line.tooltip_text = "Go there"
+		line.add_theme_font_size_override("font_size", 13)
+		line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		line.add_theme_constant_override("outline_size", 6)
+		for style in ["normal", "hover", "pressed"]: line.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+		line.visible = false
+		line.pressed.connect(func() -> void: show_place(line.get_meta("tile", -1)))
+		_news_box.add_child(line)
+	_news_box.add_theme_constant_override("separation", 0)
+	_news_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_news_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_news_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_news_box.position += Vector2(16, -172) # above the clock bar and the brushes
+	add_child(_news_box)
+
+	_toast.add_theme_stylebox_override("panel", _box(6))
+	_toast_button.flat = true
+	_toast_button.focus_mode = Control.FOCUS_NONE
+	_toast_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_button.tooltip_text = "Go there"
+	_toast_button.add_theme_font_size_override("font_size", 14)
+	_toast_button.add_theme_color_override("font_color", GOLD)
+	_toast_button.pressed.connect(func() -> void: show_place(_toast_tile))
+	_toast.add_child(_toast_button)
+	_toast.visible = false
+	add_child(_toast)
 	_refresh_clock_buttons()
 
 
@@ -920,6 +1038,7 @@ func _build_dock() -> void:
 	add_child(dock)
 	dock.Changed.connect(_place_dock)
 	dock.FlyTo.connect(fly_to)
+	dock.ShowPlace.connect(show_place)
 	resized.connect(_place_dock)
 
 	_follow_bar.add_theme_stylebox_override("panel", _box(6))
@@ -944,20 +1063,24 @@ func _build_dock() -> void:
 func _place_dock() -> void:
 	var open: bool = dock.IsOpen
 	for kind: int in _panel_buttons: _panel_buttons[kind].set_pressed_no_signal(dock.Kind == kind)
-	var width := clampf(size.x * 0.56, 700.0, 1400.0)
+	var events: bool = dock.Kind == EVENTS_PANEL
+	var width := clampf(size.x * 0.36, 450.0, 620.0) if events else clampf(size.x * 0.56, 700.0, 1400.0)
 	if open:
 		if _brush_bar.visible: # it has just opened
 			_inspector_wanted = false
 			_pick_brush(LOOK)
+		elif not events: # a wide panel leaves no room for it beside the planet
+			_inspector_wanted = false
 		var bottom := 14.0 + _clock_bar.size.y + 8.0
 		dock.position = Vector2(size.x - width - 10.0, TOP)
 		dock.size = Vector2(width, size.y - TOP - bottom)
-		shift = Vector2(-(width + 10.0) / 2.0, 0.0)
+		# the list of events is narrow, and leaves room to inspect what is chosen in it: the planet goes between the two
+		shift = Vector2(-(width + 10.0) / 2.0 + (INSPECTOR / 2.0 if events else 0.0), 0.0)
 	else:
 		_inspector_wanted = true
 		shift = Vector2.ZERO
 	_brush_bar.visible = not open
-	_news_label.visible = not open
+	_news_box.visible = not open
 	_sim_note.visible = not open
 	if open: _help.visible = false
 	var lower := -14.0 if open else -108.0
@@ -1038,7 +1161,6 @@ func _input(event: InputEvent) -> void:
 
 func _draw_places() -> void:
 	if not loaded: return
-	var font := get_theme_default_font()
 	if _marked_for > 0.0:
 		var at := to_screen(world.planet.position_of(_marked), top_of(_marked))
 		if at.z > 0.0:
@@ -1051,19 +1173,7 @@ func _draw_places() -> void:
 		if at.z > 0.0:
 			_overlay.draw_circle(Vector2(at.x, at.y), 9.0, Color(0, 0, 0, 0.85))
 			_overlay.draw_circle(Vector2(at.x, at.y), 6.0, GOLD)
-	for address: String in world.data.get("Edits", {}):
-		var called: String = world.edit_at(address).get("Name", "")
-		var hex := world.planet.find(address)
-		if called == "" or hex.y == 0: continue
-		var on_screen := to_screen(world.planet.position_of(hex), top_of(hex))
-		var clear := smoothstep(0.0, 0.2, on_screen.z) # fade out as it goes over the horizon
-		if clear <= 0.0: continue
-		var spot := Vector2(on_screen.x, on_screen.y)
-		_overlay.draw_circle(spot, 7.0, Color(Color.WHITE, clear), true, -1.0, true)
-		_overlay.draw_circle(spot, 4.5, Color(0.86, 0.16, 0.2, clear), true, -1.0, true)
-		var start := spot + Vector2(12, 6)
-		_overlay.draw_string_outline(font, start, called, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(0, 0, 0, 0.85 * clear))
-		_overlay.draw_string(font, start, called, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(Color.WHITE, clear))
+	names.draw(self, _overlay)
 
 
 func _build_map() -> void:
@@ -1111,9 +1221,9 @@ func _build_ui() -> void:
 	var help := Label.new()
 	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo\n" \
 		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller\n" \
-			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F4 borders, settlements, roads, resources\n" \
+			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F5 borders, settlements, roads, resources, names\n" \
 		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside\n" \
-		+ "Races, Technology and People (top) look into the history; Esc closes them.   H or ? shows and hides this"
+		+ "Races, Technology, People, Events and History (top) look into the history; Esc closes them.   H or ? shows and hides this"
 	help.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_status.add_theme_constant_override("outline_size", 6)

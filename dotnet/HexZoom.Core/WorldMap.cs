@@ -125,6 +125,7 @@ namespace HexZoom
 
         // The rock
         private readonly int[] _thick, _age; // continent's thickness, and how long ago ocean floor formed
+        private readonly int[] _struck; // how long ago a collision last thickened the crust, or HistoryRounds if never
         private readonly int[] _plate, _crust;
         private readonly bool[] _continental;
         private readonly int[] _fromSea; // steps from ocean floor, on a continent
@@ -190,7 +191,7 @@ namespace HexZoom
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
             DrySalt = 17, DetailSalt = 18, DepositSalt = 19, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
             MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40,
-            CourseSalt = 43, FlatSalt = 46, FineSalt = 48, WarpSalt = 50, SlopeSalt = 56;
+            CourseSalt = 43, RangeSalt = 60, FlatSalt = 46, FineSalt = 48, WarpSalt = 50, SlopeSalt = 56;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -242, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -223,6 +224,7 @@ namespace HexZoom
             _plate = new int[_n];
             _thick = new int[_n];
             _age = new int[_n];
+            _struck = new int[_n];
             _crust = new int[_n];
             _continental = new bool[_n];
             _fromSea = new int[_n];
@@ -269,6 +271,7 @@ namespace HexZoom
             FillWithWater(height);
             Show(MakingStep.Sea, height: height);
             LevelLand(height);
+            RaiseRanges(height);
             Show(MakingStep.Plains, height: height);
             PlaceResources(height);
             // The water, working on that land: weather, rivers wearing it down, waves cutting cliffs and spreading the sand,
@@ -356,6 +359,7 @@ namespace HexZoom
                     _crust[c] = crust.Land ? 0 : -1;
                     _thick[c] = crust.Thick;
                     _age[c] = history.Round - crust.Born;
+                    _struck[c] = crust.Struck > 0 ? history.Round - crust.Struck : HistoryRounds;
                 }
             }
 
@@ -776,6 +780,35 @@ namespace HexZoom
                     top = Math.Max(top, plateau * near / 3 + bumps * 300 / 1000);
                 }
                 height[c] = Math.Max(top, 1);
+            }
+        }
+
+        private const int RangeTop = 2000, FrontTop = 1300, RangeLasts = 36; // metres, metres, rounds
+
+        /// <summary>
+        /// Folds the ranges: where continents have collided, the crust stands in long crests with valleys between them, high
+        /// where it was struck lately and worn low where it was long ago, and highest along edges still pushing. It only lifts
+        /// land, so no coast moves.
+        /// </summary>
+        private void RaiseRanges(int[] height)
+        {
+            var struck = new int[_n];
+            for (int c = 0; c < _n; c++) struck[c] = Math.Max(RangeLasts - _struck[c], 0) * 1000 / RangeLasts;
+            for (int pass = 0; pass < 2; pass++) struck = Blur(struck, _nb);
+            FindOcean(height);
+            int[] fromSea = Distances(_ocean, null, 3);
+            int[] folds = Noise(RangeSalt, 0, 1400, 1400), peaks = Noise(RangeSalt + 3, 0, 900, 900);
+            for (int c = 0; c < _n; c++)
+            {
+                if (height[c] <= 0 || _ocean[c]) continue;
+                int crest = Math.Max(1000 - Math.Abs(folds[c]) * 3, 0); // long winding lines, where the noise crosses nought
+                long lift = (long)RangeTop * struck[c] / 1000;
+                int away = FromEdge(c);
+                if (_squeeze[c] > 0 && away >= 0 && away < 4000)
+                    lift = Math.Max(lift, (long)FrontTop * Math.Min(_squeeze[c], 1000) / 1000 * (4000 - away) / 4000);
+                lift = lift * crest / 1000 * Math.Clamp(1000 + peaks[c], 500, 1600) / 1000;
+                int near = fromSea[c] < 0 ? 4 : fromSea[c];
+                height[c] += (int)(lift * Math.Min(near, 3) / 3);
             }
         }
 

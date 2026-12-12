@@ -450,3 +450,84 @@ coast (land beside the sea) %               5.4         9.1        17.4        1
 ### 43. Tests and the square byte comparison after the balance
 
 - `dotnet test dotnet/HexZoom.Net.sln -c Release`: HexZoom 49 passed, the sim 260 passed (before the new start test, which passes: 4 in `PlanetHistoryTests`); `sim/reference/compare.ps1`: all 4 histories identical. The tables are in `docs/PLANET_BALANCE.md`.
+
+## Stage 4, first part: the simulation inside the game (2026-12-12, branch `god-4-watch-it-happen`)
+
+### 44. The thread lives in `sim/Planet`, the game only wraps it
+- **Decision:** `LiveSim` (`sim/Planet/LiveSim.cs`, no Godot in it) owns every live object of the simulation and runs its days on one background thread.
+  `godot/SimHost.cs` is a thin wrapper for GDScript, and `main.gd` only ever talks to that. The game's project now references `RaceProgression.Planet`
+  (always Release, like Core). The sim's global types `Land`, `Terrain` and `Json` clash with `HexZoom.Land`, `HexZoom.Terrain` and `Godot.Json`, so `WorldBridge.cs`
+  names those three in full.
+- **Why:** the same class is tested by `dotnet test` (no window), and the game can't touch live data by accident. The thread is a background thread, so the process can
+  always exit.
+- **To change it:** none needed.
+
+### 45. One setup for `hexzoom history` and the game; a second history in one process is safe
+- **Decision:** `PlanetHistory.Begin(planet, seed, dataDirectory)` makes everything a history needs (dice, world, races on their homelands, recorder), and
+  `PlanetHistory.Run` now uses it, so the game and the command can't drift apart. The game runs days with `TimeCounter.AdvanceOneDay()`, not `Update`: the days come in the same
+  order however they are paced, so speed, pauses and slow days never change the history.
+- **Statics audited** (the plan's open worry; `CLAUDE.md` says one history per process): `Rng` (reseeded by `Begin`), `Debug.Sink` / `InfoEnabled` (set by `NewGameManager`),
+  `GameManager.Instance` (replaced), the `TextFileFunctions` cache (constant files), two `ConditionalWeakTable`s keyed by the map and by the territory (per run), and
+  **`RaceManager.nextInstanceId`, a counter that was never reset.** It changed a second history: settlement names come from it (`Settlements.Name`) and so does the order of
+  trading. `RaceManager.ResetInstanceIds()` (called by `Begin`) fixes that. Nothing else kept state between runs.
+- **Proved:** `tests/live.gd` ran 4 histories one after another in one game process (seeds 1, 2, 3, 1) and each one's timeline files were byte for byte what separate
+  `hexzoom history` processes gave. So no child process is needed. **Only one history runs at a time** (they share the statics): `SimHost.Begin` stops the last first.
+- **To change it:** if a new static ever keeps state between runs, `live.gd` fails; then reset it in `Begin`, or run the history in a child process.
+
+### 46. The clock
+- **Speeds** (days a second; a year is 360 days): Slow 72 (a year in 5 s), Normal 360 (a year a second, the old game's), Fast 1,800 (five years a second), Max (as fast as the thread goes).
+  Buttons, and keys Space (pause) and 1-4 (speeds), which clash with nothing in `main.gd` (and are ignored while a name or seed is being typed).
+- **How it paces:** a target day grows with real time times the speed; the thread runs days up to it in slices of 40 ms, looking at commands between them. Further behind than 2 s
+  of simulated time and it gives up the backlog (as `TimeCounter.MaxDaysPerUpdate` did): so late in a history, years simply pass more slowly, a pause takes hold at once, and the clock
+  shows "(0.04 years a second)" instead of the speed asked for. The screen never waits: it reads the newest snapshot.
+- **A day is the smallest step.** The slowest day measured on Aethelgard took 0.87 s, so a pause or stop can lag by that much late on.
+- **Seasons:** months 1-3 spring, 4-6 summer, 7-9 autumn, 10-12 winter (360-day year, 30-day months). Only for the clock; the simulation has no weather by season yet.
+- **A new history starts running at Normal**, not paused, and is not started by itself when the game opens (unless `--history SEED`): a planet that is only being looked at or painted
+  shouldn't use the processor. `--speed slow|normal|fast|max` and `--stop-year N` go with it.
+- **To change it:** `LiveSim.Slow`, `Normal`, `Fast`; `SimHost.Speeds`; `BacklogSeconds`.
+
+### 47. What a snapshot holds and how it is handed over
+- `SimSnapshot` (built by the thread, never changed afterwards, so no locks): the date, race totals (people, settlements, techs, era, contacts, extinct), every settlement (tile, race,
+  size 1-5, name, people, year and reason founded, capital), `Owner` (below), `Roads` (the simulation's own side bits per tile), travellers (scouting parties, porters, caravans, and
+  people walking, one dot for people walking together), and new events.
+- **Only what changed:** published at most 10 times a second while days are quick, at once after a slow day or when it stops. `Owner` is made again only when the set of settlements (tile,
+  size, race) changed, `Roads` when its bytes changed; otherwise the new snapshot shares the old array and its `OwnerVersion` / `RoadVersion` says so (the next step uploads textures only then).
+- **Events** come with a number. A snapshot carries every event the reader has not acknowledged (`LiveSim.Acknowledge`), so a reader that missed snapshots still gets them all, once;
+  at most 2,000 are kept if nobody reads. They are the race timelines' events (founded, met, plague, famine, lost, extinct), which carry a year but no day.
+- Settlement people come from `Settlements.Census`, one pass a race, not `People` once a town.
+- Work for the thread to do on request: `LiveSim.Invoke` (waits for the answer; between two days, so at most one day's wait) is for tests, the timeline report, and next step's "what is left on the land" at a click.
+
+### 48. Borders: claims from the cost queue, for show only
+- `Claims.Compute`: each settlement claims outwards at the same pace through one queue (the homelands' costs, `PlanetTuning`: mountains, peaks, highland, hills, swamp, desert, big rivers and
+  snow cost more), up to 2, 3, 4, 5 or 6 steps of open ground for a camp, village, town, city or great city; a tile goes to whoever reaches it cheapest, then to the lowest race. Water and ice are nobody's.
+- **Never read by the simulation.** The histories are byte for byte as before (`LiveSimTests`, `live.gd`, `compare.ps1`).
+- **To change it:** `Claims.ReachBySize` and `Claims.Cost`. The first thing to look at if the borders look wrong.
+
+### 49. In the game
+- The bar sits above the brush bar, the latest events bottom left, progress and errors above the bar. A new history is made on a copy of the world (`WorldBridge.CopyOfWorld`) as it is
+  at that moment; painting afterwards doesn't reach the simulation (decision 33). Another seed, radius or size (a new planet) stops the history and says so.
+- **Quitting** stops the thread after its day (`_exit_tree`; it is a background thread, so the process ends anyway). **An error on the thread** stops that history, shows
+  "The history stopped: ..." in red, prints the whole error to the console, and leaves the game running; a new history can follow.
+- **To change it:** `main.gd`, `_build_clock`.
+
+### 50. Tests
+- `LiveSimTests` (6, in `dotnet test`): the timeline files equal `PlanetHistory.Run`'s at Slow (1 year), Normal (2), Fast (3) and Max (25 years), each with a second thread pausing and resuming at random (more than 3 pauses each); a run in two halves; the snapshot (owners
+  only on land and near a settlement of the race, settlements sorted and found by `TownAt`, events once, shared arrays when unchanged); the clock and the seasons; a failure on the thread; a clean stop.
+- `godot/tests/live.gd` (needs a display; give it a copy of a world and folders of `hexzoom history --seed S --years Y --pictures no` made from that same copy): 4 histories one after another in one game process at all four speeds, paused and resumed 8-23 times each
+  through the real game's buttons code, their three timeline files **byte for byte** those of separate `hexzoom history` processes; progress shown while the races are made; the longest frame (9-10 ms); changing the world stops the history and says so; a crash on the thread is shown in red and the game carries on; a new history follows. It puts the world copy back at the end.
+- Passing: `dotnet test dotnet/HexZoom.Net.sln -c Release` HexZoom 49, sim 267 (261 + 6); `sim/reference/compare.ps1` all 4 square histories identical; `drive.gd` ALL PASSED; `fingerprints.gd` 7 of 7.
+
+### 51. Frame times with a late, heavy history (radius 30, `god-world.json` copy, seed 1, Max speed)
+`godot/tests/live_frames.gd`: the real game at 1280x800 on the owner's RX 9070 XT, level 2, the planet turning, the simulation on its thread at Max from year 0 to 150 (559 s). The display runs at 120 Hz, so 8.3 ms is a frame every refresh. Frames (ms) and the speed the simulation got through, per 10 years:
+
+| years | frames | mean | p95 | p99 | max | years a second | people |
+|---|---|---|---|---|---|---|---|
+| 0-12 | 46 | 8.3 | 8.8 | 8.9 | 8.9 | 31.5 | 53 |
+| 43-53 | 214 | 8.3 | 8.6 | 9.0 | 9.3 | 5.6 | 478 |
+| 83-93 | 1,061 | 8.3 | 8.7 | 9.6 | 10.3 | 1.13 | 3,719 |
+| 103-113 | 5,569 | 8.3 | 8.8 | 9.5 | 10.9 | 0.22 | 9,198 |
+| 123-133 | 12,999 | 8.3 | 8.7 | 9.2 | 11.3 | 0.09 | 17,416 |
+| 143-150 | 16,186 | 8.3 | 8.7 | 9.3 | **21.0** | 0.05 | 27,468 |
+
+The screen's frames did not change as the history got heavy; the single longest frame in the run was 21 ms (once, in the last years). The years slowed from 31 a second to 0.05, as designed. It reached year 150 with 27,468 people, the figure
+`docs/PLANET_BALANCE.md` gives for this planet and seed, in 559 s (the same 8 minutes as `hexzoom history`: the thread costs nothing). Not measured: close-up levels 3-4 (the shader, not the thread, sets their cost), and nothing is drawn from the simulation yet.

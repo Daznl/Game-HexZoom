@@ -113,6 +113,7 @@ game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance
 - **Done when:** on 6 seeds at year 150 no more races die out than on Aethelgard, people and settlements are in the same range, and the pictures look sensible to the owner.
 
 ### Stage 4: watch it happen (L) - the first playable version
+**First part done 2026-12-12, branch `god-4-watch-it-happen`:** the simulation runs inside the game on its own thread (`sim/Planet/LiveSim.cs`, `godot/SimHost.cs`): a clock (Pause, Slow, Normal, Fast, Max; Space and 1-4), year and season, New history with a seed, progress, errors in the game, a clean stop, finished snapshots (date, owners, settlements, roads, travellers, race totals, events). Its history is byte for byte `hexzoom history`'s at every speed and after many pauses (`godot/tests/live.gd`, `LiveSimTests`). Nothing of it is drawn yet: settlements, roads, borders and bridges are the next part. See `docs/DECISIONS.md` 44-51.
 *You see: press play, and camps appear, grow into cities, and roads join them, at every level.*
 - The sim on its own thread. A clock: pause, slow, normal, fast. When history gets heavy the years pass more slowly, but the planet still turns smoothly.
 - Settlements in 5 sizes, race colours and borders, roads that bend like the rivers do, and bridges. Borders show from level 1, settlements from level 2.

@@ -90,18 +90,23 @@ public class LiveSimTests
             var random = new Random(7);
             var watch = System.Diagnostics.Stopwatch.StartNew();
             int asked = 0;
-            while (sim.Latest.Day < years * 360)
+            // A season at a time, so that hexes are asked about all through the history however fast the machine runs it.
+            for (int day = 90; day <= years * 360; day += 90)
             {
-                Assert.NotEqual(LiveState.Failed, sim.State);
-                Assert.True(watch.Elapsed.TotalSeconds < 300, "the history didn't finish: " + sim.Status);
-                var towns = sim.Latest.Towns;
-                // Settlements, hexes beside them (worked or not yet) and hexes anywhere.
-                int tile = towns.Count == 0 || asked % 3 == 2 ? random.Next(100000) : towns[random.Next(towns.Count)].Tile + asked % 3;
-                sim.Watch(tile);
-                asked++;
-                Thread.Sleep(3);
+                sim.PauseAtDay = day;
+                do
+                {
+                    Assert.NotEqual(LiveState.Failed, sim.State);
+                    Assert.True(watch.Elapsed.TotalSeconds < 300, "the history didn't finish: " + sim.Status);
+                    var towns = sim.Latest.Towns;
+                    // Settlements, hexes beside them (worked or not yet) and hexes anywhere.
+                    int tile = towns.Count == 0 || asked % 3 == 2 ? random.Next(100000) : towns[random.Next(towns.Count)].Tile + asked % 3;
+                    sim.Watch(tile);
+                    asked++;
+                    Thread.Sleep(3);
+                }
+                while (sim.Latest.Day < day);
             }
-            Assert.True(asked > 50, "only asked " + asked);
 
             // Paused, it still answers.
             SimSnapshot end = sim.Latest;

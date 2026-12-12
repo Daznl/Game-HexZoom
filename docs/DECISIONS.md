@@ -602,5 +602,5 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 | 150 | 4.69 | 5.09 | 5.14 | 27,468 | 103 |
 
 (The year 1-100 figures are the first vsync-off run; year 150 is the logged one.) The first vsync-off run also had single frames of 354 ms (running) and 202 ms (paused) late in the history. The logged replay had none
-(longest 8.8 ms running, 5.1 ms paused; .NET heap 454 MB at year 150), and nor did the vsync-on run (longest 34 ms on a screen then presenting every 30.5 ms). Cause unknown. If stutters show in play, log
+(longest 8.8 ms running, 5.1 ms paused; .NET heap 454 MB at year 150), and nor did the vsync-on run (longest 34 ms on a screen then presenting every 30.5 ms). Cause unknown. Later, with the screen presenting at 120 Hz again, `live_shots.gd` held 8.0-8.5 ms a frame with vsync on in every view at years 10, 50, 100 and 150. If stutters show in play, log
 `GC.GetTotalPauseDuration()` for long frames first.

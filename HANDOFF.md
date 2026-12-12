@@ -4,7 +4,7 @@
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
 for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-4. Stage 5 is done on
-`god-5-meet-the-people` (merged into `god-simulator`). Stage 6's save format is on `god-6-save-and-load`; the game's save and load menus are next.
+`god-5-meet-the-people` (merged into `god-simulator`). Stage 6, save and load, is done on `god-6-save-and-load` (not merged).
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -18,10 +18,19 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## God simulator stage 6: the save format (2026-12-12, branch `god-6-save-and-load`, not pushed)
+## God simulator stage 6: save and load (2026-12-12, branch `god-6-save-and-load`, done, not pushed, not merged)
 
 `sim/Planet/Save/`, `hexzoom history --save/--save-at/--load`, `sim\reference\resume.ps1`. Decisions 75-79. A history saved and carried on is byte for byte the uninterrupted one.
-**Not done: anything in the game.** `LiveSim` needs Save and Load (run a `HistorySession` on its thread and save between two days with `Post`), its event log then being the session's (it now drains `pending` as the game reads), and the menus.
+**In the game** (decisions 80-85): the **Saves** button or Ctrl+O lists a world's histories (picture, name, year, people, races, date) with Load and Delete (which asks); **Save** (Ctrl+S) and **Save as** (Ctrl+Shift+S); autosaves every 10 game years and on leaving, the last 3 kept;
+opening a world carries its latest history on, paused, with the view, speed, layers and event list as they were. Files are in `<world name>.histories` beside the world file. `sim/Planet/LiveSaving.cs`, `sim/Planet/Save/SaveStore.cs`, `godot/SimHost.cs`, `godot/panels/SavesMenu.cs`.
+Checked by `drive.gd` (it restarts the game), `godot/tests/resume.gd` (year 100 to 150 in the game) and `SaveStoreTests`.
+Pictures of the menus: `..\HexZoomWorld\stage6-pictures`. A year-150 save: 14 MB, the history held 2.2 s, loading 4.9 s (decision 85).
+Loose ends:
+
+- The 2.2 s hold at year 150 is more than the 0.7 s measured before the menus; not looked into.
+- A save holds the planet its history started on: painting since is shown on screen but doesn't reach a loaded history (it says so).
+- A save that fails on the simulation's thread (changed data files or generator) is found after the running history has been closed (and autosaved).
+- Deleting the running history's saves doesn't stop it: leaving saves it again if it has moved on.
 
 ## God simulator stage 5: meet the people (2026-12-12, branch `god-5-meet-the-people`, done, not pushed, not merged)
 
@@ -51,7 +60,7 @@ Stage 4 is done. Pictures: `..\HexZoomWorld\stage4-pictures`. Loose ends:
 - Stalls late in a history: since found to be garbage collections (see stage 5 above).
 - Level 4 has no roads; a road can bend sharply where it meets another on a river bank.
 
-Next in the plan: stage 6 (save and load).
+Next then: stage 6 (save and load), done above.
 
 ## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
 
@@ -333,7 +342,7 @@ from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # the hexzoom command: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 292 (~13 min)
+dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 296 (~12 min)
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
@@ -348,7 +357,7 @@ dotnet build godot/HexZoomGame.sln                       # the game's C#: before
 G=/c/Tools/Godot-dotnet/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable_mono_win64_console.exe
 $G --headless --path godot -s tests/fingerprints.gd     # the game against the fingerprints, ~10 s
 $G --headless --path godot --import                      # after adding scripts or art
-$G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game; needs a display, not headless (--size WxH)
+$G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game, saves and restarts it; needs a display, not headless (--size WxH)
 ```
 
 **Showing the game to the owner:** a Godot window started from an agent shell can open on a hidden desktop. Use
@@ -387,6 +396,7 @@ both fall back to that when `tools\play.ps1` isn't there, as on `main`). The god
   or the arrow keys** tilt and turn it (`orbit`), **T** looks straight down with north up and back, **- / +** make it flatter
   or taller (`relief`, not saved). Click inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet
   showing and slowly spinning.
+- **Saves** (top row, Ctrl+O) lists a world's saved histories; **Ctrl+S** saves, **Ctrl+Shift+S** saves under a new name.
 - **With a history** (bottom bar: New history, seed, speeds): **Space** pauses, **1-4** set the speed, **F1-F4** switch borders, settlements, roads and resources;
   a click also says whose the hex is, its settlement, what's left and who works there. **F5** hides the names of races and settlements (yours stay).
   The top row opens **Races, Technology, People, Events, History**; Esc closes one, **H** or **?** shows the help.

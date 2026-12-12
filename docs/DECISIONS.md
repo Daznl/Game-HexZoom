@@ -665,7 +665,7 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 - **Slow frames while it runs:** the list of events cost 80-113 ms a rebuild at 300 lines; at 80 lines, at most once a second, the worst with it open was 40 ms (measured while another program was loading the PC).
   **The stalls of stage 4 (decision 62) are .NET garbage collections:** the slow-frame log shows frames of 191-518 ms that were almost all collection. Rare (one to three in 150 years at Max). Not fixed: worth trying `GCSettings.LatencyMode = SustainedLowLatency`, or allocating less in snapshots.
 
-## Stage 6: save and load (2026-12-12, branch `god-6-save-and-load`): the save format; no menus in the game yet
+## Stage 6: save and load (2026-12-12, branch `god-6-save-and-load`)
 
 ### 75. Shape of the save (design only)
 - **Decision:** a separate file beside the world file (the world file is never written). It holds the format version, a hash of its contents, the world the history was started from (seed, radius, levels, edits: later painting never reaches a running history), hashes of the generated tiles and of the data files, and the compressed state. Written to a temporary file and swapped in. Saved only between two days, on the sim's thread. Loading runs `PlanetHistory.Begin` and then overwrites its state, the dice last.
@@ -697,3 +697,31 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 - **Why:** carrying on with different land or names would be a different history without saying so.
 - **To change it:** `HistorySession.Load` and `SaveFile.Compare`. A later version that changes the generator or the name lists on purpose must decide what to do with older saves.
 
+### 80. Where the game keeps saves
+- **Decision:** a folder `<world name>.histories` beside the world file: one `.hxz` a save, named after the history; autosaves as `name.auto-<date>-<time>.hxz`; `last.json` (what was open, and how the screen looked), `settings.json` (how often to autosave) and `failed.txt`. A history is called "Seed N" ("Seed N (2)" if taken) until Save as renames it. The header now also holds the name, date, people, races, a small map picture and the view, so the list reads nothing else; older saves without them still load.
+- **Why:** the histories belong to a world and move with it, and the world file is never written.
+- **To change it:** `sim/Planet/Save/SaveStore.cs`, `SaveHeader`.
+
+### 81. Autosave
+- **Decision:** every 10 game years (the menu offers never, 5, 10, 25, 50), at least 20 real seconds apart (the early years pass in a moment), and on leaving or starting another history if anything has happened since the last save. The last 3 autosaves of each history are kept. The simulation takes the state between two days; the picture, compression and disk are another thread's work.
+- **To change it:** `SaveStore.AutosavesKept`, the default in `SaveStore.Settings`, `LiveSim.AutosaveGapSeconds`, `SavesMenu.Intervals`.
+
+### 82. Opening a world carries its history on
+- **Decision:** the save last open (or else the newest that reads) is loaded, paused, under a banner offering the other saves or a new history. Without saves the planet opens as before. A new history never writes over an old one.
+- **Why paused:** so nothing happens before the player has looked.
+- **To change it:** `main.gd` `_finish_reload`, `SaveStore.Latest`.
+
+### 83. What is restored
+- **Decision:** where the view looks, zoom, tilt, turn, height, level, speed, the switched layers and names, the selected hex, the seed box, and the event list's kinds, pause-on kinds, important-only and gathering. The events themselves are part of the history. Open panels and the help are not restored. The last-open save uses the screen as it was on leaving, any other the screen it was saved with.
+- **To change it:** `main.gd` `_note_view` and `_restore_view`.
+
+### 84. Saves that can't be loaded
+- **Decision:** the game says which kind it is (gone, not a save, damaged or cut short, older, newer, another world, made differently by this program), leaves the file alone and keeps running whatever was running. A file that failed is listed by its file name as not loadable, is never written over or cleared away by autosave (saving under its name picks another), and can only be deleted by the player. A world painted since: it loads, with a warning (decision 79).
+- **A limit:** changed data files or a changed generator are only found while the planet is being made, after the history that was running has been closed (and autosaved).
+- **To change it:** `SimHost.Open` and `Explain`, `SaveStore`.
+
+### 85. Stage 6's check in the game
+- **Result:** seed 1 saved at year 100 in the game, carried on by the game started again, gave all three timeline files at year 150 byte for byte as `hexzoom history` without stopping.
+- **Measured** (the game, which runs a Debug build of the sim): at year 150 (27,468 people) the file is 14.2 MB, the sim is held 2.2-2.3 s, the file is in place after 3.5 s and the screen's longest frame meanwhile is 21-27 ms. Loading takes 4.9 s, of which the screen waits about 0.2 s while the file is checked; opening the world shows it 3.6 s after the planet. At year 100: 2.7 MB, held 0.5 s.
+- **Not done:** the 2.2 s is more than the 0.7 s measured before (`d23cf18`); why hasn't been looked into.
+- **While developing:** `godot/tests/resume.gd` takes about 10 minutes. It is worth running after a change to what is saved or how.

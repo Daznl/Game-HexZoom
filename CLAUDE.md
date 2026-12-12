@@ -22,7 +22,10 @@ F1-F4 are the layers, F5 the names (`godot/map_names.gd`). Events are `sim/Plane
 
 **Saving a history** (stage 6): `sim/Planet/Save/`. A serializer saves every field of every object by itself, so new state needs no saving code. What does need care: a new `static` (carry it in `SimState.cs`), a new subscription (make it in `PlanetHistory.Begin`), a renamed or
 removed field (a line in `SaveMigrations.Current()`, or older saves are refused). `StateGuardTests` fails on any change of the sim's fields: then rewrite `sim/Tests/state_fields.txt` with `$env:HEXZOOM_WRITE_STATE_FIELDS = 1`. `hexzoom history --save FILE [--save-at 1,50,voyage@60]` and `--load FILE`;
-`sim\reference\resume.ps1` runs 150 years without stopping and again from saves, each in a new process, and compares byte for byte (tens of minutes). The game has no save or load menu yet.
+`sim\reference\resume.ps1` runs 150 years without stopping and again from saves, each in a new process, and compares byte for byte (tens of minutes).
+In the game (decisions 80-85): the **Saves** menu (`godot/panels/SavesMenu.cs`, Ctrl+S, Ctrl+O), autosaves, and a world opening on its latest history. `sim/Planet/LiveSaving.cs` takes the state between two days and writes it on another thread; `sim/Planet/Save/SaveStore.cs`
+is the `<world>.histories` folder beside the world file. What the screen shows that a save keeps is `main.gd` `_note_view` / `_restore_view`. `drive.gd` saves, restarts the game and loads damaged files (give it a world copy with no histories folder);
+`tests/resume.gd` is the year 100 to 150 test inside the game (see its header).
 
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in
@@ -62,7 +65,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), 4 pictures per land (`Forest.png`, `Forest2.png`...),
   made from `art-source/` by `make_art.py`. Keep them calm and low in contrast: things will be placed on the hexes later.
   Shores, rivers, waterfalls and the ragged edges between lands aren't pictures: the shader draws them.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 292, ~13 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
+- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 296, ~12 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
   real game (give it a world copy). `godot/tests/shot.gd` takes pictures (`--at` to compare two runs). On this PC `python` is
   only the Store stub: use `py`.
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.

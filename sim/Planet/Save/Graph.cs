@@ -46,6 +46,9 @@ namespace SimPlanet.Saving
         /// <summary>Fields left alone, by declaring type and name.</summary>
         public readonly HashSet<(Type, string)> Ignored = new HashSet<(Type, string)>();
         public SaveMigrations Migrations = new SaveMigrations();
+        /// <summary>More externals, found when asked for rather than listed: the tens of thousands of tiles. Null when it isn't one.</summary>
+        public Func<object, string> ExternalOf;
+        internal string ignoredKey;   // Ignored as one string, for the writer's compiled code; made once the rules are set
 
         private readonly Dictionary<Type, FieldInfo[]> fields = new Dictionary<Type, FieldInfo[]>();
 

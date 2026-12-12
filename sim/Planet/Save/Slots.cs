@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using static MapData;
@@ -19,6 +20,18 @@ namespace SimPlanet.Saving
             FieldInfo f = collection.GetType().GetField(name, Hidden)
                 ?? throw new SaveException($"This .NET keeps {collection.GetType().Name} differently (no {name}): saving needs changing for it.");
             return f.GetValue(collection);
+        }
+
+        /// <summary>Of, with the count fields read by compiled code: most collections have no free slot, and that is all they need.</summary>
+        public static Func<object, (int used, List<int> free)> Reader(Type type)
+        {
+            FieldInfo used = type.GetField("_count", Hidden), freed = type.GetField("_freeCount", Hidden);
+            if (used == null || freed == null) throw new SaveException($"This .NET keeps {type.Name} differently: saving needs changing for it.");
+            ParameterExpression o = Expression.Parameter(typeof(object));
+            var it = Expression.Convert(o, type);
+            var count = Expression.Lambda<Func<object, int>>(Expression.Field(it, used), o).Compile();
+            var freeCount = Expression.Lambda<Func<object, int>>(Expression.Field(it, freed), o).Compile();
+            return collection => freeCount(collection) == 0 ? (count(collection), null) : Of(collection);
         }
 
         /// <summary>The number of slots in use (entries and free ones), and the free slots in the order they will be filled.</summary>

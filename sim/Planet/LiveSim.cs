@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using HexZoom;
+
+namespace SimPlanet
+{
+    public enum LiveState { Starting, Running, Failed, Stopped }
+
+    /// <summary>
+    /// The simulation running on its own thread, one day at a time, for the game to watch. The thread owns every live object of the
+    /// simulation; nothing else reads them. After a day it hands over a SimSnapshot, a finished picture that never changes, so the
+    /// screen never waits for the simulation and never sees it half way through a day.
+    ///
+    /// The days come in the same order however they are paced (speed, pauses, a slow day), so the history is exactly what
+    /// `hexzoom history` gives for the same world and seed. The simulation keeps a few things in statics (its dice, its logs), so
+    /// only one LiveSim may run at a time: stop one before starting the next.
+    /// </summary>
+    public sealed class LiveSim
+    {
+        // Speeds, in days a second (a year is 360 days).
+        public const double Slow = 72, Normal = 360, Fast = 1800, Max = double.PositiveInfinity;
+
+        private const int PublishMilliseconds = 100;   // at most this often while days are quick
+        private const int SliceMilliseconds = 40;      // longest the thread runs days before it looks at commands and the clock again
+        private const double BacklogSeconds = 2.0;     // further behind than this, the clock gives up catching up
+
+        private readonly HexWorld source;
+        private readonly int seed;
+        private readonly string dataDirectory;
+        private readonly string title;
+        private readonly Thread thread;
+        private readonly ConcurrentQueue<Action> mailbox = new ConcurrentQueue<Action>();
+        private readonly AutoResetEvent wake = new AutoResetEvent(false);
+
+        private volatile bool stopping;
+        private volatile bool paused;
+        private long speedBits = BitConverter.DoubleToInt64Bits(Normal);
+        private int pauseAtDay;
+        private volatile SimSnapshot latest;
+        private volatile string status = "Starting";
+        private volatile string error;
+        private volatile int stateValue = (int)LiveState.Starting;
+        private int acknowledged;
+        private long actualBits;
+
+        // Owned by the thread.
+        private PlanetWorld planet;
+        private PlanetHistory.HistoryRun run;
+        private List<RaceManager> races;
+        private int day;
+        private int version;
+        private readonly List<SimEvent> pending = new List<SimEvent>();
+        private int eventSeq;
+        private int[] eventsSeen;
+        private SimSnapshot last;
+        private ulong townSignature = ulong.MaxValue;
+        private int ownerVersion, roadVersion;
+
+        /// <param name="source">A world of this class's own: it must not be changed afterwards (the game passes a copy).</param>
+        /// <param name="title">What the timeline report is headed, as `hexzoom history` heads it: "world.json seed 1".</param>
+        public LiveSim(HexWorld source, int seed, string dataDirectory, string title = null, bool startPaused = false, double speed = Normal)
+        {
+            this.source = source;
+            this.seed = seed;
+            this.dataDirectory = dataDirectory;
+            this.title = title ?? $"seed {seed}";
+            paused = startPaused;
+            Speed = speed;
+            thread = new Thread(Run) { IsBackground = true, Name = "Simulation" };
+        }
+
+        // ---- What the game asks of it ----
+
+        public int Seed => seed;
+        public LiveState State => (LiveState)stateValue;
+        /// <summary>What it is doing while it starts ("Making the planet...", "Making the races...") and "Running" after.</summary>
+        public string Status => status;
+        /// <summary>Why it failed, in full; null while it hasn't.</summary>
+        public string Error => error;
+        /// <summary>The newest snapshot, or null before the first.</summary>
+        public SimSnapshot Latest => latest;
+        public bool Paused { get => paused; set { paused = value; wake.Set(); } }
+        /// <summary>Days a second wanted; Max runs as fast as it can.</summary>
+        public double Speed
+        {
+            get => BitConverter.Int64BitsToDouble(Interlocked.Read(ref speedBits));
+            set { Interlocked.Exchange(ref speedBits, BitConverter.DoubleToInt64Bits(value)); wake.Set(); }
+        }
+        /// <summary>Days a second it is really getting through, over the last second or so.</summary>
+        public double ActualSpeed => BitConverter.Int64BitsToDouble(Interlocked.Read(ref actualBits));
+        /// <summary>Pauses itself on reaching this day (0: never). For tests and for "run to".</summary>
+        public int PauseAtDay { get => Volatile.Read(ref pauseAtDay); set { Volatile.Write(ref pauseAtDay, value); wake.Set(); } }
+
+        public void Start() => thread.Start();
+
+        /// <summary>Stops the thread after the day it is in (a day can take up to a second late in a history). True if it stopped in time.</summary>
+        public bool Stop(int waitMilliseconds = 5000)
+        {
+            stopping = true;
+            wake.Set();
+            if (!thread.IsAlive) return true;
+            return thread.Join(waitMilliseconds);
+        }
+
+        /// <summary>Says the reader has all events up to this number, so later snapshots leave them out.</summary>
+        public void Acknowledge(int seq) { int seen; do { seen = Volatile.Read(ref acknowledged); } while (seq > seen && Interlocked.CompareExchange(ref acknowledged, seq, seen) != seen); }
+
+        /// <summary>Runs something on the simulation's thread between two days, and waits for its answer. Only for when the simulation is paused or the answer is needed.</summary>
+        public T Invoke<T>(Func<PlanetHistory.HistoryRun, T> work, int waitMilliseconds = 60000)
+        {
+            if (State != LiveState.Running) throw new InvalidOperationException("The simulation isn't running.");
+            T answer = default;
+            Exception failure = null;
+            using (var done = new ManualResetEventSlim())
+            {
+                mailbox.Enqueue(() => { try { answer = work(run); } catch (Exception e) { failure = e; } finally { done.Set(); } });
+                wake.Set();
+                if (!done.Wait(waitMilliseconds)) throw new TimeoutException("The simulation didn't answer in time.");
+            }
+            if (failure != null) throw new InvalidOperationException(failure.Message, failure);
+            return answer;
+        }
+
+        /// <summary>Waits until a snapshot at or after this day exists (or the time runs out); returns it, or null.</summary>
+        public SimSnapshot WaitForDay(int atLeast, int waitMilliseconds)
+        {
+            var watch = Stopwatch.StartNew();
+            while (watch.ElapsedMilliseconds < waitMilliseconds)
+            {
+                SimSnapshot s = latest;
+                if (s != null && s.Day >= atLeast) return s;
+                if (State == LiveState.Failed || State == LiveState.Stopped) return null;
+                Thread.Sleep(2);
+            }
+            return null;
+        }
+
+        /// <summary>Writes the timeline files as `hexzoom history` does, so two histories can be compared byte for byte. Runs between days.</summary>
+        public void WriteTimeline(string folder) => Invoke(r =>
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "timeline.txt"), TimelineReport.Render(r.Recorder, new TimelineReport.Options { Title = title }));
+            File.WriteAllText(Path.Combine(folder, "timeline.csv"), TimelineReport.Csv(r.Recorder));
+            File.WriteAllText(Path.Combine(folder, "timeline-events.csv"), TimelineReport.EventsCsv(r.Recorder));
+            return true;
+        });
+
+        // ---- The thread ----
+
+        private void Run()
+        {
+            try
+            {
+                status = "Making the planet...";
+                planet = new PlanetWorld(source);
+                if (stopping) return;
+                status = "Making the races...";
+                run = PlanetHistory.Begin(planet, seed, dataDirectory);
+                races = run.Races.RaceDataHolder.raceManagersList.Where(r => r.allocatedTerritory != null).OrderBy(r => r.allocatedTerritory.id).ToList();
+                eventsSeen = new int[races.Count];
+                day = run.Clock.totalDays;
+                status = "Running";
+                stateValue = (int)LiveState.Running;
+                Publish();
+                Loop();
+            }
+            catch (Exception e)
+            {
+                error = e.ToString();
+                status = "Stopped: " + e.Message;
+                stateValue = (int)LiveState.Failed;
+                paused = true;
+                return;
+            }
+            stateValue = (int)LiveState.Stopped;
+            status = "Stopped";
+        }
+
+        private void Loop()
+        {
+            var clock = Stopwatch.StartNew();
+            double lastSeconds = clock.Elapsed.TotalSeconds;
+            double target = day;
+            long lastPublish = clock.ElapsedMilliseconds;
+            long windowStart = lastPublish;
+            int windowDays = 0;
+            bool waitedForSpeed = false;
+            while (!stopping)
+            {
+                while (mailbox.TryDequeue(out Action work)) work();
+
+                double now = clock.Elapsed.TotalSeconds;
+                double delta = now - lastSeconds;
+                lastSeconds = now;
+                double speed = Speed;
+                int stopAt = PauseAtDay;
+                bool halted = paused || (stopAt > 0 && day >= stopAt);
+                int ran = 0;
+                if (halted) target = day;
+                else
+                {
+                    target = double.IsPositiveInfinity(speed) ? day + 1_000_000 : target + delta * speed;
+                    // Too far behind (a heavy stretch of history): give up the backlog, as the old clock did, so a pause or a slower
+                    // speed takes hold at once and years simply pass more slowly.
+                    if (!double.IsPositiveInfinity(speed) && target - day > speed * BacklogSeconds) target = day;
+                    long sliceStart = clock.ElapsedMilliseconds;
+                    while (day < (int)Math.Floor(target) && !stopping && (stopAt <= 0 || day < stopAt))
+                    {
+                        run.Clock.AdvanceOneDay();
+                        day++;
+                        ran++;
+                        if (clock.ElapsedMilliseconds - sliceStart > SliceMilliseconds) break;
+                    }
+                }
+                windowDays += ran;
+
+                long ms = clock.ElapsedMilliseconds;
+                if (ms - windowStart >= 1000)
+                {
+                    double actual = windowDays * 1000.0 / (ms - windowStart);
+                    Interlocked.Exchange(ref actualBits, BitConverter.DoubleToInt64Bits(actual));
+                    windowStart = ms; windowDays = 0;
+                }
+                bool changed = last == null || last.Day != day;
+                // After a day that took long, or when nothing is left to run, the picture is shown at once.
+                if (changed && (ms - lastPublish >= PublishMilliseconds || ran == 0))
+                {
+                    Publish();
+                    lastPublish = clock.ElapsedMilliseconds;
+                }
+                if (ran == 0)
+                {
+                    if (halted) { Interlocked.Exchange(ref actualBits, 0); windowStart = ms; windowDays = 0; }
+                    waitedForSpeed = wake.WaitOne(halted ? 50 : 4);
+                }
+            }
+            _ = waitedForSpeed;
+        }
+
+        // ---- Snapshots ----
+
+        private void Publish()
+        {
+            var towns = new List<TownInfo>();
+            var raceTotals = new List<RaceTotals>(races.Count);
+            int people = 0;
+            for (int i = 0; i < races.Count; i++)
+            {
+                RaceManager r = races[i];
+                var census = Settlements.Census(r);
+                var all = r.buildingManager.AllTowns;
+                foreach (Town t in all)
+                {
+                    towns.Add(new TownInfo
+                    {
+                        Tile = t.Location.y * HexGrid.Row + t.Location.x, Race = i, Level = Math.Clamp(t.TownLevel, 1, 5), Name = t.Name,
+                        People = census.TryGetValue(t, out int p) ? p : 0, FoundedYear = t.FoundedYear, FoundedFor = t.FoundedFor,
+                        Story = t.FoundingStory, Capital = r.buildingManager.StartingTown == t,
+                    });
+                }
+                int count = r.aliveCharacters.Characters.Count;
+                people += count;
+                var track = run.Recorder.Tracks.FirstOrDefault(x => x.Source == r);
+                raceTotals.Add(new RaceTotals
+                {
+                    Index = i, Name = r.raceProperties.RaceName, People = count, Settlements = all.Count, Techs = r.technology.Known.Count,
+                    Era = r.technology.CurrentEraName, Contacts = r.technology.Contacts.Count, Extinct = track?.ExtinctYear != null,
+                });
+                if (track != null)
+                    for (; eventsSeen[i] < track.Events.Count; eventsSeen[i]++)
+                    {
+                        var e = track.Events[eventsSeen[i]];
+                        pending.Add(new SimEvent { Seq = ++eventSeq, Year = e.Year, Race = i, Text = e.Text });
+                    }
+            }
+            towns.Sort((a, b) => a.Tile.CompareTo(b.Tile));
+
+            // The big arrays are made again only when they changed.
+            ulong signature = 1469598103934665603UL;
+            foreach (TownInfo t in towns) signature = (signature ^ (ulong)(t.Tile * 64 + t.Level * 8 + t.Race)) * 1099511628211UL;
+            byte[] owner = last?.Owner;
+            if (owner == null || signature != townSignature)
+            {
+                owner = Claims.Compute(planet, towns);
+                townSignature = signature;
+                ownerVersion++;
+            }
+            byte[] roads = ReadRoads(last?.Roads, out bool roadsChanged);
+            if (roadsChanged) roadVersion++;
+
+            int ack = Volatile.Read(ref acknowledged);
+            pending.RemoveAll(e => e.Seq <= ack);
+            if (pending.Count > 2000) pending.RemoveRange(0, pending.Count - 2000);
+
+            var snapshot = new SimSnapshot
+            {
+                Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
+                Roads = roads, RoadVersion = roadVersion, Travellers = TravellersToday(), Events = pending.ToArray(),
+            };
+            last = snapshot;
+            latest = snapshot;
+        }
+
+        private byte[] ReadRoads(byte[] before, out bool changed)
+        {
+            TileLayer<byte> links = run.GameManager.roadLinks;
+            var now = new byte[links.Count];
+            int i = 0;
+            foreach (byte b in links) now[i++] = b;
+            changed = before == null || !now.AsSpan().SequenceEqual(before);
+            return changed ? now : before;
+        }
+
+        private List<Traveller> TravellersToday()
+        {
+            var list = new List<Traveller>();
+            var seen = new HashSet<(int, int, TravellerKind)>(); // people walking together are one dot
+            IGrid grid = planet.Grid;
+            int today = day;
+            for (int i = 0; i < races.Count; i++)
+            {
+                RaceManager r = races[i];
+                foreach (Expedition e in r.explorationManager?.expeditionManager?.expeditions ?? new List<Expedition>())
+                    list.Add(new Traveller { Tile = grid.Index(e.X, e.Y), Race = i, Kind = TravellerKind.Scouts });
+                foreach (SupplyRun s in r.buildingManager.SupplyRuns)
+                {
+                    var (x, y) = s.Position(today, r);
+                    list.Add(new Traveller { Tile = grid.Index(x, y), Race = i, Kind = TravellerKind.Porters });
+                }
+                if (r.market != null)
+                    foreach (Caravan c in r.market.Caravans)
+                    {
+                        var (x, y) = c.Position(today, grid);
+                        list.Add(new Traveller { Tile = grid.Index(x, y), Race = i, Kind = TravellerKind.Carriers });
+                    }
+                foreach (Whereabouts w in r.travel.Away.Values)
+                    if (w.OnTheWay)
+                    {
+                        var (x, y) = w.Position(today, grid);
+                        if (seen.Add((grid.Index(x, y), i, TravellerKind.Walkers))) list.Add(new Traveller { Tile = grid.Index(x, y), Race = i, Kind = TravellerKind.Walkers });
+                    }
+            }
+            return list;
+        }
+    }
+}

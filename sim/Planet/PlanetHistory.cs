@@ -89,10 +89,26 @@ namespace SimPlanet
             return Run(planet, o, data, watch, progress);
         }
 
-        public static HistoryResult Run(PlanetWorld planet, HistoryOptions o, string dataDirectory, Stopwatch watch = null, Action<string> progress = null)
+        /// <summary>Everything a history is made of, once the races are created and before the first day.</summary>
+        public sealed class HistoryRun
         {
-            watch ??= Stopwatch.StartNew();
-            Rng.InitState(o.Seed);
+            public GameManager GameManager;
+            public TimeCounter Clock;
+            public RaceSystem Races;
+            public Homelands Homelands;
+            public TimelineRecorder Recorder;
+        }
+
+        /// <summary>
+        /// Sets up a history exactly as hexzoom history does: the dice, the world, the races on their homelands, the recorder. The
+        /// game runs the days itself (TimeCounter.AdvanceOneDay) and gets the same history, as the days come in the same order
+        /// however they are paced. Resets the per-run counters the sim keeps in statics, so one process can run several in turn
+        /// (never two at once).
+        /// </summary>
+        public static HistoryRun Begin(PlanetWorld planet, int seed, string dataDirectory)
+        {
+            Rng.InitState(seed);
+            RaceManager.ResetInstanceIds();
             GameManager gameManager = NewGameManager(dataDirectory);
             planet.LoadInto(gameManager);
             gameManager.InitialiseBuildingArray();
@@ -103,6 +119,18 @@ namespace SimPlanet
             races.CreateRaces.Homelands = homelands;
             races.CreateRaces.CreateRacesStart();
             var recorder = new TimelineRecorder(clock, races.RaceDataHolder.raceManagersList);
+            return new HistoryRun { GameManager = gameManager, Clock = clock, Races = races, Homelands = homelands, Recorder = recorder };
+        }
+
+        public static HistoryResult Run(PlanetWorld planet, HistoryOptions o, string dataDirectory, Stopwatch watch = null, Action<string> progress = null)
+        {
+            watch ??= Stopwatch.StartNew();
+            HistoryRun begun = Begin(planet, o.Seed, dataDirectory);
+            GameManager gameManager = begun.GameManager;
+            var clock = begun.Clock;
+            var races = begun.Races;
+            var homelands = begun.Homelands;
+            var recorder = begun.Recorder;
             var result = new HistoryResult
             {
                 Planet = planet, Homelands = homelands, Races_ = races, Recorder = recorder, GameManager = gameManager,

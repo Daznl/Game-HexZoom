@@ -40,6 +40,8 @@ public class RaceManager
     public string name;
     public int InstanceId { get; }
     private static int nextInstanceId = 1;
+    // A new history numbers its races from 1 again, so names and the order of trading are the same as in a fresh process (see PlanetHistory.Begin).
+    public static void ResetInstanceIds() => nextInstanceId = 1;
 
     // Unity wrote the counter text into a UI Text (totalDisplay); the UI now reads/observes this.
     public string CounterText { get; private set; } = "";

@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+
+namespace SimPlanet
+{
+    /// <summary>One race's totals on the day of a snapshot.</summary>
+    public sealed class RaceTotals
+    {
+        public int Index;          // its place in the order of homelands: the colour and the number in Owner
+        public string Name;
+        public int People;
+        public int Settlements;
+        public int Techs;
+        public string Era;
+        public int Contacts;
+        public bool Extinct;
+    }
+
+    /// <summary>One settlement.</summary>
+    public sealed class TownInfo
+    {
+        public int Tile;           // the level 3 hex it stands on
+        public int Race;           // an index into SimSnapshot.Races
+        public int Level;          // 1 (camp) to 5 (great city)
+        public string Name;
+        public int People;
+        public int FoundedYear;
+        public string FoundedFor; // "land", "ore", ..., null for the first
+        public string Story;       // why the race settled there
+        public bool Capital;
+    }
+
+    public enum TravellerKind : byte { Scouts = 1, Porters = 2, Carriers = 3, Walkers = 4 }
+
+    /// <summary>Someone away from home on a tile.</summary>
+    public struct Traveller
+    {
+        public int Tile;
+        public int Race;
+        public TravellerKind Kind;
+    }
+
+    /// <summary>Something that happened, from the race's timeline.</summary>
+    public sealed class SimEvent
+    {
+        public int Seq;            // 1, 2, 3...: so a reader who missed a snapshot can see what it has not had
+        public int Year;
+        public int Race;           // an index into SimSnapshot.Races
+        public string Text;
+    }
+
+    /// <summary>
+    /// A finished picture of the simulation at the end of a day. It is built by the simulation's thread and never changed afterwards,
+    /// so any thread can read it without a lock. The big arrays are shared with the next snapshot when nothing changed in them
+    /// (the version says), so a reader copies only what is new.
+    /// </summary>
+    public sealed class SimSnapshot
+    {
+        public int Version;
+        public int Day;            // days since the start; a year is 360
+        public int Year => Day / 360;
+        public int Month => Day % 360 / 30;          // 0 to 11
+        public int DayOfMonth => Day % 30;           // 0 to 29
+        /// <summary>0 spring (months 0-2), 1 summer, 2 autumn, 3 winter.</summary>
+        public int Season => Month / 3;
+        public static readonly string[] SeasonNames = { "Spring", "Summer", "Autumn", "Winter" };
+        public string SeasonName => SeasonNames[Season];
+
+        public int People;
+        public IReadOnlyList<RaceTotals> Races;
+        public IReadOnlyList<TownInfo> Towns;     // by tile number
+        /// <summary>For each level 3 tile, who owns it: the race's index + 1, or 0. Display only; the simulation never reads it.</summary>
+        public byte[] Owner;
+        public int OwnerVersion;                  // goes up when Owner is a new array
+        /// <summary>For each level 3 tile, the roads leaving it, a bit for each side as the simulation keeps them (bit side + 1).</summary>
+        public byte[] Roads;
+        public int RoadVersion;
+        public IReadOnlyList<Traveller> Travellers;
+        /// <summary>What happened that the reader has not yet acknowledged (see LiveSim.Acknowledge), oldest first.</summary>
+        public IReadOnlyList<SimEvent> Events;
+
+        /// <summary>The settlement on a level 3 tile, or null.</summary>
+        public TownInfo TownAt(int tile)
+        {
+            int low = 0, high = Towns.Count - 1;
+            while (low <= high)
+            {
+                int middle = (low + high) / 2;
+                int at = Towns[middle].Tile;
+                if (at == tile) return Towns[middle];
+                if (at < tile) low = middle + 1; else high = middle - 1;
+            }
+            return null;
+        }
+    }
+}

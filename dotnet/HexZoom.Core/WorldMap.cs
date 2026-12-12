@@ -182,7 +182,7 @@ namespace HexZoom
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
             DrySalt = 17, DetailSalt = 18, DepositSalt = 19, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
             MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40,
-            CourseSalt = 43;
+            CourseSalt = 43, FlatSalt = 46;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -970,46 +970,40 @@ namespace HexZoom
         {
             int top = 0;
             for (int c = 0; c < _n; c++) top = Math.Max(top, height[c]);
-            var first = new int[top + 1];
-            var last = new int[top + 1];
-            Array.Fill(first, -1);
-            var next = new int[_n];
+            var waiting = new List<int>[top + 1]; // the hexes reached and not yet worked from, by how high the water stands
             var reached = new bool[_n];
+            void Wait(int level, int cell) => (waiting[level] ??= new List<int>()).Add(cell);
             for (int c = 0; c < _n; c++)
             {
                 if (!_ocean[c]) continue;
                 reached[c] = true;
                 filled[c] = 0;
                 down[c] = -1;
-                Queue(first, last, next, 0, c);
+                Wait(0, c);
             }
+            // Among hexes at the same height, whichever comes next is picked by lot. On flat ground every way is as good as
+            // any other: taken in turn, they'd all run the same way, side by side and never meeting.
+            ulong lot = Salt(FlatSalt);
             int at = 0;
             for (int i = 0; i < _n; i++)
             {
-                while (first[at] < 0) at++;
-                int cell = first[at];
-                first[at] = next[cell];
+                while (waiting[at] == null || waiting[at].Count == 0) at++;
+                List<int> level = waiting[at];
+                int pick = (int)(Hash(lot, i) % (ulong)level.Count);
+                int cell = level[pick];
+                level[pick] = level[level.Count - 1];
+                level.RemoveAt(level.Count - 1);
                 order[i] = cell;
                 for (int d = 0; d < 6; d++)
                 {
                     int other = _nb[cell * 6 + d];
                     if (reached[other]) continue;
                     reached[other] = true;
-                    int level = Math.Max(height[other], filled[cell]);
-                    filled[other] = level;
+                    filled[other] = Math.Max(height[other], filled[cell]);
                     down[other] = cell;
-                    Queue(first, last, next, level, other);
+                    Wait(filled[other], other);
                 }
             }
-        }
-
-        /// <summary>Puts a hex at the back of the queue for its height, so hexes at the same height come out first in, first out.</summary>
-        private static void Queue(int[] first, int[] last, int[] next, int level, int cell)
-        {
-            next[cell] = -1;
-            if (first[level] < 0) first[level] = cell;
-            else next[last[level]] = cell;
-            last[level] = cell;
         }
 
         /// <summary>Adds up the rain that falls upstream of each hex.</summary>

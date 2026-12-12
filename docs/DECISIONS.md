@@ -664,3 +664,10 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
   The timeline files stayed byte for byte `hexzoom history`'s with the feed, the history view and 353 pauses on kinds.
 - **Slow frames while it runs:** the list of events cost 80-113 ms a rebuild at 300 lines; at 80 lines, at most once a second, the worst with it open was 40 ms (measured while another program was loading the PC).
   **The stalls of stage 4 (decision 62) are .NET garbage collections:** the slow-frame log shows frames of 191-518 ms that were almost all collection. Rare (one to three in 150 years at Max). Not fixed: worth trying `GCSettings.LatencyMode = SustainedLowLatency`, or allocating less in snapshots.
+
+## Stage 6: save and load (2026-12-12, branch `god-6-save-and-load`): planned, not built yet
+
+### 75. Shape of the save (design only)
+- **Decision:** a separate file beside the world file (the world file is never written). It holds the format version, a hash of its contents, the world the history was started from (seed, radius, levels, edits: later painting never reaches a running history), hashes of the generated tiles and of the data files, and the compressed state. Written to a temporary file and swapped in. Saved only between two days, on the sim's thread. Loading runs `PlanetHistory.Begin` and then overwrites its state, the dice last.
+- **Why:** `Begin` rebuilds the planet, homelands, catalogues and clock subscriptions; everything else is state.
+- **To change it:** nothing is written yet. The state list and the traps are in `.agenthub/handoff.md` (not committed).

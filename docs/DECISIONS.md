@@ -425,3 +425,28 @@ coast (land beside the sea) %               5.4         9.1        17.4        1
 - 13 races, 0 extinct, 37,374 people, 128 settlements, no city yet, 4 first contacts (2 pairs), 24 plagues, 117 famines. Every race reached the Classical era with 41 to 50 techs.
 - The picture (`--pictures no` to skip it) shows each race's land in its own colour with its settlements and roads; none stands in water, and the sailors' islands are left empty by design (some settle overseas, e.g. Dalia's Elarmoor, 47 tiles away).
 - Seen, and left for the balance step: disease is by far the main death (e.g. 14,597 of Alice's), the 4 races at the smallest homelands stay at 2-4 settlements, only 2 pairs meet in 150 years, and it takes about 8 minutes (the tests use 25 and 50 years).
+
+### 39. A race must start with trees and farmland in reach (stage 3, balance)
+
+- Cause found with `PlanetStartMonitor`: the races that died early began with no trees within 3 steps, or on poor farmland (fewer than 17-23 flat fields in reach). With no wood the sim's first act is a wood expedition that takes the whole band of 8-10 as porters, and the home starves.
+- Fix, for planets only (`IHomelands.RequireWoodAtStart`, `MinStartFertility`; square maps leave both off): the spawn finder keeps only tiles with a tree within 3 steps and at least `PlanetTuning.MinStartFertility` (24 flat fields) of farming, if the territory has any; homeland seeds need `MinWoodAtStart` (3) trees and the same farming, and give way on the landmass quotas (relax 2) and spacing before they give those up (relax 5).
+- To change: `PlanetTuning.MinWoodAtStart`, `MinStartFertility`.
+
+### 40. The hex correction is one number: a tile's food is worth 85 per cent
+
+- A worker's reach of 3 steps covers 37 hexes where the square map's covered 25, so a town fed about half as many again (32-55k people at year 150 against Aethelgard's 28k). `PlanetTuning.FarmYieldPercent` scales every tile's food (`GameManager.FertilityScale`, read in `Terrain.Fertility(race, block)`; 1 on a square map, so the four reference histories are unchanged).
+- Tried: 100 (first run) 33-55k people; 68 (the full 25/37) 13-25k people and 4 extinctions over six seeds; **85**: 25.7-35.3k people, 102-127 settlements, no extinctions (Aethelgard: 28.3k, 91, 1).
+
+### 41. Ore and rare stones are left alone
+
+- The census (decision 35) found ore on 1.7 per cent of land against 6.1. With the reach 1.5 times as wide and an ore tile nearly twice as rich, races found 7-12 mines (Aethelgard 8) and rare stones 0-9 (4), so `OreScale` and `StoneScale` stay at 100. Change them if the balance later needs more.
+
+### 42. What the first 150-year run's worries were
+
+- Disease (14,597 deaths for one race): the sim's own, as on Aethelgard (42,818 of 53,278 deaths); it follows the people. Hunger deaths are lower than Aethelgard's (195-332 against 618), famine notes level (103-152 against 115).
+- Few contacts and no cities: contacts are 4-9 pairs a run on the six planets (Aethelgard 0), and Aethelgard has no city at year 150 either.
+- Small homelands: the four races that stay at 2-4 settlements were Elsie, Ephoreans, Eloise, Zephyra on their small and poor homelands, as on Aethelgard (Zephyra, Dalia, Elsie, Eloise at 2-4); not changed.
+
+### 43. Tests and the square byte comparison after the balance
+
+- `dotnet test dotnet/HexZoom.Net.sln -c Release`: HexZoom 49 passed, the sim 260 passed (before the new start test, which passes: 4 in `PlanetHistoryTests`); `sim/reference/compare.ps1`: all 4 histories identical. The tables are in `docs/PLANET_BALANCE.md`.

@@ -185,6 +185,73 @@ public partial class SimHost : RefCounted
         };
     }
 
+    // ---- The inspector ----
+
+    /// <summary>Asks for the latest about a level 3 hex in every snapshot from now on (-1: none). Returns at once.</summary>
+    public void Watch(int tile) => _sim?.Watch(tile);
+
+    /// <summary>
+    /// What the newest snapshot says about the watched hex: {land, settlement} as lines of text, or an empty dictionary while the answer
+    /// is not in yet (it comes with the next snapshot, between two days).
+    /// </summary>
+    public GDictionary Report(int tile)
+    {
+        TileReport? r = _seen?.Report;
+        if (r == null || r.Tile != tile) return new GDictionary();
+        return new GDictionary { ["land"] = ToArray(r.Land), ["settlement"] = ToArray(r.Settlement) };
+    }
+
+    private static string[] ToArray(IReadOnlyList<string> lines)
+    {
+        var array = new string[lines.Count];
+        for (int i = 0; i < array.Length; i++) array[i] = lines[i];
+        return array;
+    }
+
+    /// <summary>The settlements inside a level 1 or 2 hex, biggest first: {tile, race_name, name, size, people, capital}.</summary>
+    public GArray TownsIn(int level, int number)
+    {
+        var list = new GArray();
+        if (_seen == null) return list;
+        int wide = level == 1 ? 49 : level == 2 ? 7 : 1;
+        IReadOnlyList<TownInfo> towns = _seen.Towns; // by tile number, so those inside are next to each other
+        int low = 0, high = towns.Count;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (towns[middle].Tile < number * wide) low = middle + 1; else high = middle;
+        }
+        var inside = new List<TownInfo>();
+        for (int i = low; i < towns.Count && towns[i].Tile < (number + 1) * wide; i++) inside.Add(towns[i]);
+        inside.Sort((a, b) => b.People != a.People ? b.People.CompareTo(a.People) : a.Tile.CompareTo(b.Tile));
+        foreach (TownInfo t in inside)
+            list.Add(new GDictionary
+            {
+                ["tile"] = t.Tile, ["race_name"] = _seen.Races[t.Race].Name, ["name"] = t.Name, ["size"] = t.Level,
+                ["people"] = t.People, ["capital"] = t.Capital,
+            });
+        return list;
+    }
+
+    /// <summary>The name of the race whose land a level 3 hex is, or "" (from the same snapshot's borders).</summary>
+    public string OwnerAt(int tile)
+    {
+        if (_seen?.Owner == null || tile < 0 || tile >= _seen.Owner.Length) return "";
+        int owner = _seen.Owner[tile];
+        return owner == 0 ? "" : _seen.Races[owner - 1].Name;
+    }
+
+    /// <summary>Races with anybody alive.</summary>
+    public int RacesAlive
+    {
+        get
+        {
+            int alive = 0;
+            if (_seen != null) foreach (RaceTotals r in _seen.Races) if (!r.Extinct && r.People > 0) alive++;
+            return alive;
+        }
+    }
+
     /// <summary>What happened since this was last asked, as lines of text, oldest first.</summary>
     public string[] TakeNews()
     {

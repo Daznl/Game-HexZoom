@@ -49,6 +49,10 @@ var _panel := PanelContainer.new()
 var _title := Label.new()
 var _details := Label.new()
 var _name := LineEdit.new()
+var _scroll := ScrollContainer.new() # the inspector's text: a settlement says more than fits
+var _totals := PanelContainer.new()
+var _totals_label := Label.new()
+var _watched := -1 # the level 3 hex the simulation is asked about
 var _brushes := {}
 var _lands: Array[ImageTexture] = [] # each level's land texture, then their river and resource ones, then their heights
 var _sent := -1 # the world.generation whose rivers, resources and shores the shader has
@@ -73,6 +77,7 @@ var _auto_speed := -1 # --speed slow|normal|fast|max
 var _auto_stop_year := 0 # --stop-year N: pause there
 
 # What is drawn of a history, and what can be switched off. The bits are the shader's `layers`.
+const SIZES := ["camp", "village", "town", "city", "great city"]
 const LAYERS := [["Borders", 1, KEY_F1], ["Settlements", 2, KEY_F2], ["Roads", 4, KEY_F3], ["Resources", 8, KEY_F4]]
 # The settlements are drawn by art-source/make_settlements.py: a picture for each size, a mask of its roofs (which take the race's colour), a pennant.
 const SETTLEMENT_ART := ["Camp", "Village", "Town", "City", "GreatCity", "CampMask", "VillageMask", "TownMask", "CityMask", "GreatCityMask", "Capital"]
@@ -539,20 +544,22 @@ func _pick_brush(which: int) -> void:
 
 func _show_selected() -> void:
 	_panel.visible = selected.y > 0
+	_watch_selected()
 	if selected.y == 0: return
 	var address := world.planet.address_of(selected)
 	var state := world.terrain(address)
 	var edit := world.edit_at(address)
 	_title.text = "Hex %s" % address
 
-	var lines: Array[String] = [_spaced(HexWorld.LANDS[state["land"]]), "%s biome" % HexWorld.BIOMES[state["biome"]]]
+	# Whose it is and any settlement come first, as they're what one clicks for; then the land, and what's left on it.
+	var history := _history_of(selected) if sim.HasSnapshot else {}
+	var lines: Array[String] = []
+	lines.append_array(history.get("who", []))
+	lines.append_array([_spaced(HexWorld.LANDS[state["land"]]), "%s biome" % HexWorld.BIOMES[state["biome"]]])
 	if state["altitude"] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state["altitude"]])
 	if state["high_low"] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state["high_low"]])
 	lines.append_array(_describe(world.ground(selected)))
-	if sim.HasSnapshot and selected.y >= 3: # the settlement on a level 3 hex, or on the level 3 hex a level 4 one is in
-		var town: Dictionary = sim.TownAt(selected.x if selected.y == 3 else selected.x / 7)
-		if not town.is_empty():
-			lines.append("%s, a %s of the %s (%s people)" % [town["name"], ["camp", "village", "town", "city", "great city"][town["size"] - 1], town["race_name"], _thousands(town["people"])])
+	lines.append_array(history.get("land", []))
 	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
 		var inside := world.planet.address_of(outer)
@@ -562,6 +569,57 @@ func _show_selected() -> void:
 	if edit.has("Note"): lines.append("\n%s" % edit["Note"])
 	_details.text = "\n".join(lines)
 	if not _name.has_focus(): _name.text = edit.get("Name", "")
+	_fit_panel()
+
+
+## The level 3 hex a selection is in, or -1 for a bigger one.
+func _tile_of(hex: Vector2i) -> int:
+	if hex.y < 3: return -1
+	return hex.x if hex.y == 3 else hex.x / 7
+
+
+## Tells the simulation which hex to report on. It answers in a later snapshot, so nothing waits for it.
+func _watch_selected() -> void:
+	var tile := _tile_of(selected)
+	if tile == _watched: return
+	_watched = tile
+	sim.Watch(tile)
+	_scroll.scroll_vertical = 0
+
+
+## What the history says of a hex, from the picture the simulation handed over: {who} is whose it is and the settlement,
+## {land} what's left on it and who works there. A bigger hex lists the settlements inside it.
+func _history_of(hex: Vector2i) -> Dictionary:
+	var who: Array[String] = []
+	var land: Array[String] = []
+	var tile := _tile_of(hex)
+	if tile < 0:
+		var towns: Array = sim.TownsIn(hex.y, hex.x)
+		who.append("No settlements inside" if towns.is_empty() else "%d settlement%s inside:" % [towns.size(), "" if towns.size() == 1 else "s"])
+		for town: Dictionary in towns:
+			who.append("  %s, %s%s of the %s, %s people" % [town["name"], "capital " if town["capital"] else "",
+				SIZES[town["size"] - 1], town["race_name"], _thousands(town["people"])])
+	else:
+		var owner: String = sim.OwnerAt(tile)
+		who.append("Land of the %s" % owner if owner != "" else "Nobody's land")
+		var report: Dictionary = sim.Report(tile)
+		if report.is_empty(): land.append("Asking the simulation...")
+		else:
+			var settlement: PackedStringArray = report["settlement"]
+			if not settlement.is_empty():
+				who.append("")
+				who.append_array(Array(settlement))
+			land.append_array(Array(report["land"]))
+		land.push_front("")
+	who.append("")
+	return {"who": who, "land": land}
+
+
+## Gives the inspector's text as much height as it wants, up to what fits above the bars.
+func _fit_panel() -> void:
+	var room := maxf(120.0, size.y - 330.0)
+	_scroll.custom_minimum_size.y = minf(_details.get_combined_minimum_size().y, room)
+	_panel.size.y = 0 # shrink again after a long one
 
 
 ## What the generator worked out about a hex, as lines for the panel.
@@ -605,6 +663,7 @@ func _start_history(seed_number: int) -> void:
 	_news_label.text = ""
 	_material.set_shader_parameter("history", false) # until the new history has something to show
 	_folk_sent = -1
+	_watched = -1
 	sim.Begin(world.bridge(), seed_number, "%s seed %d" % [world.path.get_file(), seed_number])
 	_sim_state = -1 # so _update_history shows it
 	if _auto_speed >= 0: sim.SpeedIndex = _auto_speed
@@ -613,6 +672,8 @@ func _start_history(seed_number: int) -> void:
 
 func _stop_history(note: String) -> void:
 	sim.End()
+	_watched = -1
+	_totals.visible = false
 	_material.set_shader_parameter("history", false)
 	_folk_sent = -1
 	_sim_state = 0
@@ -656,6 +717,8 @@ func _update_history() -> void:
 	if state == 0 or state == 1: return
 	if sim.Poll():
 		if sim.FolkVersion != _folk_sent: _send_folk()
+		_show_totals()
+		if selected.y > 0: _show_selected() # what's left and who works there change as the years pass
 		var fresh: PackedStringArray = sim.TakeNews()
 		for line in fresh: _news.append(line)
 		while _news.size() > 7: _news.pop_front()
@@ -666,8 +729,13 @@ func _update_history() -> void:
 		var actual: float = sim.YearsPerSecond
 		if not sim.Paused and state == 2:
 			if actual > 0.0 and (wanted < 0.0 or actual < wanted * 0.8): text += "  (%.2f years a second)" % actual
-		text += "   %s people, %d settlements" % [_thousands(sim.People), sim.SettlementCount]
 		_clock_label.text = text
+
+
+func _show_totals() -> void:
+	_totals.visible = sim.HasSnapshot
+	_totals_label.text = "Year %d    %s people    %d races alive    %d settlements" % [
+		sim.Year, _thousands(sim.People), sim.RacesAlive, sim.SettlementCount]
 
 
 ## Hands the shader the history's picture: owners, roads and settlements of every level in one texture (FolkMap in sim/Planet).
@@ -705,8 +773,16 @@ func _build_layers() -> void:
 		button.pressed.connect(_toggle_layer.bind(layer[1]))
 		_layer_buttons[layer[1]] = button
 		row.add_child(button)
-	bar.position = Vector2(16, 112)
+	bar.position = Vector2(16, 134) # under the help
 	add_child(bar)
+
+	# The world's totals, beside the switches.
+	_totals.add_theme_stylebox_override("panel", _box())
+	_totals_label.add_theme_font_size_override("font_size", 16)
+	_totals.add_child(_totals_label)
+	_totals.position = Vector2(384, 134)
+	_totals.visible = false
+	add_child(_totals)
 	_material.set_shader_parameter("layers", _layers)
 
 
@@ -843,7 +919,8 @@ func _build_ui() -> void:
 	help.position = Vector2(16, 42)
 	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo\n" \
 		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller\n" \
-		+ "Space pause   1-4 speed   F1-F4 borders, settlements, roads, resources"
+			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F4 borders, settlements, roads, resources\n" \
+		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside   Esc closes"
 	help.add_theme_font_size_override("font_size", 14)
 	for label: Label in [_status, help]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -855,7 +932,7 @@ func _build_ui() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.position += Vector2(-16, 16)
-	_panel.custom_minimum_size.x = 240
+	_panel.custom_minimum_size.x = 340
 	_panel.visible = false
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
@@ -865,7 +942,11 @@ func _build_ui() -> void:
 	_name.placeholder_text = "Name this place"
 	_name.text_submitted.connect(func(_text: String) -> void: grab_focus())
 	_name.focus_exited.connect(_rename)
-	for part: Control in [_title, _details, _name]: column.add_child(part)
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_details)
+	for part: Control in [_title, _scroll, _name]: column.add_child(part)
+	_details.minimum_size_changed.connect(_fit_panel) # its height is known only once it has been laid out
 	_panel.add_child(column)
 	add_child(_panel)
 

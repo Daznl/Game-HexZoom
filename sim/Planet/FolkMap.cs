@@ -11,7 +11,7 @@ namespace SimPlanet
     ///   G  the roads leaving it, a bit for each side as the simulation keeps them (bit side + 1), and how good they are
     ///      (0 a trail, 1 cart road, 2 paved road, 3 trade route) in bit 0 (low) and bit 7 (high);
     ///   B  the sides on which the neighbour has another owner, one bit a side (bits 0-5);
-    ///   A  where the settlement stands in its hex (bits 0-2: 0-5 towards that side, 6 in the middle), whether it is a capital (bit 3),
+    ///   A  where the settlement stands in its hex (bits 0-2: 0-5 towards that side, 6 in the middle; also where the roads meet in a river's hex), whether it is a capital (bit 3),
     ///      and how much of its full size it has room for beside the river (bits 4-7, 0-15).
     /// Levels 2 and 1 are summed up: the commonest owner (it takes a quarter of the hexes inside to own one), the biggest settlement, the
     /// roads that cross between hexes. Level 4 reads its level 3 parent. Display only: the simulation never reads this.
@@ -49,6 +49,9 @@ namespace SimPlanet
                 anchor[t.Tile] = Place(t.Level, rivers[t.Tile], flows[t.Tile], t.Capital);
             }
             byte[] roadClass = RoadClasses(nb3, owner, roads, roadClassByRace);
+            // Where roads meet in a river's hex, they meet on a bank and not in the water, so that each crossing is a clear bridge.
+            for (int n = 0; n < n3; n++)
+                if (tier[n] == 0 && roads[n] != 0 && (rivers[n] & 63) != 0) anchor[n] = Place(1, rivers[n], flows[n], false);
 
             for (int n = 0; n < n3; n++)
             {

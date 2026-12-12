@@ -701,6 +701,7 @@ func _build_layers() -> void:
 		button.button_pressed = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.tooltip_text = "Show or hide %s (%s)" % [String(layer[0]).to_lower(), OS.get_keycode_string(layer[2])]
+		_mark_chosen(button) # so it can be told at a glance which are on
 		button.pressed.connect(_toggle_layer.bind(layer[1]))
 		_layer_buttons[layer[1]] = button
 		row.add_child(button)
@@ -735,6 +736,7 @@ func _build_clock() -> void:
 	_pause_button.focus_mode = Control.FOCUS_NONE
 	_pause_button.tooltip_text = "Pause or go on (Space)"
 	_pause_button.pressed.connect(_toggle_pause)
+	_mark_chosen(_pause_button)
 	row.add_child(_pause_button)
 	for i in SPEEDS.size():
 		var button := Button.new()
@@ -743,6 +745,7 @@ func _build_clock() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.tooltip_text = "%s (%d)" % [SPEEDS[i], i + 1]
 		button.pressed.connect(_set_speed.bind(i))
+		_mark_chosen(button)
 		_speed_buttons.append(button)
 		row.add_child(button)
 
@@ -775,8 +778,9 @@ func _build_clock() -> void:
 	_news_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_news_label.position += Vector2(16, -172) # above the clock bar and the brushes
 	_news_label.add_theme_font_size_override("font_size", 14)
-	_news_label.custom_minimum_size.x = 520
+	_news_label.custom_minimum_size.x = 620
 	_news_label.clip_text = true
+	_news_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for label: Label in [_sim_note, _news_label]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		label.add_theme_constant_override("outline_size", 6)
@@ -893,16 +897,21 @@ func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else: button.text = text
+	_mark_chosen(button, 5)
+	button.pressed.connect(_pick_brush.bind(which))
+	_brushes[which] = button
+	row.add_child(button)
+
+
+## A gold frame for a button that is switched on.
+static func _mark_chosen(button: Button, margin := 4) -> void:
 	var chosen := StyleBoxFlat.new()
 	chosen.bg_color = Color(GOLD, 0.25)
 	chosen.border_color = GOLD
 	chosen.set_border_width_all(2)
 	chosen.set_corner_radius_all(6)
-	chosen.set_content_margin_all(5)
+	chosen.set_content_margin_all(margin)
 	for look in ["pressed", "hover_pressed"]: button.add_theme_stylebox_override(look, chosen)
-	button.pressed.connect(_pick_brush.bind(which))
-	_brushes[which] = button
-	row.add_child(button)
 
 
 ## One of a land's pictures: Forest.png, Forest2.png and so on.

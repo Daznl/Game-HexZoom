@@ -552,8 +552,10 @@ vec3 race_colour(int owner) { return RACES[(max(owner, 1) - 1) % 16]; }
 // Land that belongs to a race is tinted softly towards its colour, keeping its own light and dark.
 vec3 owned(vec3 colour, int owner) {
 	if (owner == 0) return colour;
+	// Lighter land takes less of it (sand would turn bright pink), and the tinted land keeps most of its own brightness (forest would go muddy).
 	float l = dot(colour, vec3(0.3, 0.59, 0.11));
-	return mix(colour, race_colour(owner) * (0.62 + 0.75 * l), 0.34);
+	vec3 tinted = mix(colour, race_colour(owner) * (0.62 + 0.75 * l), 0.34 - 0.14 * clamp(l * 1.4, 0.0, 1.0));
+	return tinted * mix(1.0, l / max(dot(tinted, vec3(0.3, 0.59, 0.11)), 0.02), 0.6);
 }
 
 // A line in the race's colour along the edges where the next hex has another owner, on the owner's side, and a faint glow inside it.
@@ -585,7 +587,7 @@ vec2 settlement_at(ivec4 f) {
 	return anchor >= 6 ? vec2(0.0) : 0.26 * side_way(anchor);
 }
 
-vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int on, float hex_px) {
+vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int on, float hex_px, float past) {
 	int tier = clamp(f.x >> 5, 1, 5);
 	int owner = f.x & 31;
 	vec3 hue = race_colour(owner);
@@ -617,16 +619,20 @@ vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int on, float hex_px) {
 		vec4 roof = textureLod(art, vec3(uv, float(SETTLE + 5 + tier - 1)), lod);
 		vec3 rgb = pic.rgb / max(pic.a, 0.01);
 		rgb = mix(rgb, rgb * hue * 1.3, clamp(roof.r / max(roof.a, 0.01), 0.0, 1.0));
-		colour = mix(colour, rgb, pic.a * near);
-		if (capital) {
-			vec4 flag = textureLod(art, vec3(uv, float(SETTLE + 10)), lod);
+		float dry = smoothstep(0.012, 0.045, past); // it stops at the river's bank, whatever bends the river takes
+		colour = mix(colour, rgb, pic.a * near * dry);
+	}
+	if (near > 0.0 && capital) { // the pennant leans towards the middle, so the hex's side doesn't cut it off
+		vec2 flag_uv = vec2(0.5) + vec2(off.x - 0.65 * where.x, 0.65 * where.y - off.y) / (2.0 * half_size);
+		if (max(abs(flag_uv.x - 0.5), abs(flag_uv.y - 0.5)) < 0.5) {
+			vec4 flag = textureLod(art, vec3(flag_uv, float(SETTLE + 10)), max(0.0, log2(256.0 / (hex_px * 2.0 * half_size))));
 			colour = mix(colour, flag.rgb / max(flag.a, 0.01), flag.a * near);
 		}
 	}
 	return colour;
 }
 
-float road_half(int quality, int on) { return (0.016 + 0.011 * float(quality)) * (on == 2 ? 0.55 : 1.0); }
+float road_half(int quality, int on) { return (0.020 + 0.010 * float(quality)) * (on == 2 ? 0.8 : 1.0); }
 
 // Where a road crosses the side between two hexes: both hexes work out the same spot (a different one from the river's).
 vec2 road_crossing(int number, int other, int side) {
@@ -636,11 +642,11 @@ vec2 road_crossing(int number, int other, int side) {
 
 // Roads run from each side they cross to the middle of the hex (to the settlement if there is one), bending as the rivers do, and are wider and
 // firmer the better the race's roads. Where one meets river water it turns into a bridge of planks between rails.
-vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, float hex_px, float past) {
+vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, bool wet, float hex_px, float past) {
 	int quality = (f.y & 1) | ((f.y >> 7) << 1);
-	vec2 hub = on == 2 ? vec2(0.0) : ((f.x >> 5) > 0 ? settlement_at(f) : 0.14 * (vec2(chance(number, 21), chance(number, 22)) - 0.5));
+	vec2 hub = on == 2 ? vec2(0.0) : ((f.x >> 5) > 0 || wet ? settlement_at(f) : 0.14 * (vec2(chance(number, 21), chance(number, 22)) - 0.5));
 	vec2 at = on_pixels(off, hex_px);
-	float half_wide = max(road_half(quality, on), 0.5 / hex_px);
+	float half_wide = max(road_half(quality, on), (on == 2 ? 1.1 : 0.7) / hex_px); // still a line you can see from far up
 	float nearest = 9.0;
 	float along = 0.0;
 	float across = 0.0;
@@ -668,26 +674,28 @@ vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, floa
 	}
 	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
 	float seen = smoothstep(2.0, 6.0, hex_px);
-	bool over_water = past < 0.012 + 0.7 * half_wide;
-	if (over_water) { // a bridge, a little wider than the road, with rails
-		float half_bridge = half_wide * 1.35;
+	bool over_water = past < 0.02 + 0.7 * half_wide;
+	if (over_water) { // a bridge, wider than the road, with dark rails
+		float half_bridge = max(max(half_wide * 1.6, on == 2 ? 0.0 : 0.038), 1.8 / hex_px);
 		float deck = 1.0 - smoothstep(half_bridge - fine, half_bridge + fine, nearest);
 		float plank = step(0.5, fract(along * 0.3 / max(half_wide, 0.004)));
-		vec3 wood = mix(vec3(0.50, 0.36, 0.22), vec3(0.62, 0.47, 0.30), plank);
-		float rail = smoothstep(half_bridge * 0.62, half_bridge * 0.78, abs(across));
-		wood = mix(wood, vec3(0.24, 0.17, 0.11), rail);
+		vec3 wood = mix(vec3(0.68, 0.53, 0.34), vec3(0.82, 0.68, 0.47), plank);
+		float rail = smoothstep(half_bridge * 0.58, half_bridge * 0.70, abs(across));
+		wood = mix(wood, vec3(0.17, 0.11, 0.07), rail);
 		return mix(colour, wood, deck * seen);
 	}
 	float cover = 1.0 - smoothstep(half_wide - fine, half_wide + fine, nearest);
-	vec3 dust = vec3(0.64, 0.52, 0.35);
-	vec3 dirt = vec3(0.58, 0.46, 0.31);
+	// A road has to show on pale sand and on dark forest alike: trails and cart roads are dark on light land and pale on dark land.
+	float on_dark = 1.0 - smoothstep(0.38, 0.50, dot(colour, vec3(0.3, 0.59, 0.11)));
+	vec3 dust = mix(vec3(0.40, 0.28, 0.16), vec3(0.80, 0.66, 0.45), on_dark);
+	vec3 dirt = mix(vec3(0.45, 0.33, 0.20), vec3(0.84, 0.71, 0.50), on_dark);
 	vec3 stone = vec3(0.76, 0.73, 0.67);
 	vec3 surface = quality == 0 ? dust : (quality == 1 ? dirt : stone);
 	vec2 spot = centre(h) + at;
 	surface *= 0.94 + 0.12 * speck(floor(spot * 63.0));
 	float kerb = smoothstep(half_wide * 0.55, half_wide, nearest) * (quality >= 2 ? 0.30 : 0.14);
 	surface *= 1.0 - kerb;
-	float strength = (quality == 0 ? 0.85 : 0.95) * (quality == 0 ? 0.75 + 0.25 * noise(spot * 30.0) : 1.0);
+	float strength = quality == 0 ? 0.92 * (0.85 + 0.15 * noise(spot * 30.0)) : 0.95;
 	return mix(colour, surface, cover * strength * seen);
 }
 
@@ -808,8 +816,8 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	}
 	if (history && land > 2) {
 		if ((layers & 1) != 0 && (folk_here.x & 31) != 0) colour = borders(colour, folk_here, number, on, others, lands, off, hex_px);
-		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, off, number, on, hex_px, past);
-		if ((layers & 2) != 0 && on >= 2 && (folk_here.x >> 5) > 0) colour = settlement(colour, folk_here, h, off, on, hex_px);
+		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, off, number, on, (river & 63) != 0, hex_px, past);
+		if ((layers & 2) != 0 && on >= 2 && (folk_here.x >> 5) > 0) colour = settlement(colour, folk_here, h, off, on, hex_px, past);
 	}
 	colour *= mix(vec3(0.54, 0.58, 0.69), vec3(1.04, 1.01, 0.96), shade); // warm in the sun, cool in the shade
 

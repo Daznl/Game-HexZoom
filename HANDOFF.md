@@ -20,15 +20,18 @@ technical fix that looks "forced" gets rejected.
 
 ## God simulator stage 6: save and load (2026-12-12, branch `god-6-save-and-load`, done, not pushed, not merged)
 
-`sim/Planet/Save/`, `hexzoom history --save/--save-at/--load`, `sim\reference\resume.ps1`. Decisions 75-79. A history saved and carried on is byte for byte the uninterrupted one.
+`sim/Planet/Save/`, `hexzoom history --save/--save-at/--load`, `sim\reference\resume.ps1`. Decisions 75-85; a fresh session starts from `.agenthub/handoff.md`. A history saved and carried on is byte for byte the uninterrupted one.
 **In the game** (decisions 80-85): the **Saves** button or Ctrl+O lists a world's histories (picture, name, year, people, races, date) with Load and Delete (which asks); **Save** (Ctrl+S) and **Save as** (Ctrl+Shift+S); autosaves every 10 game years and on leaving, the last 3 kept;
 opening a world carries its latest history on, paused, with the view, speed, layers and event list as they were. Files are in `<world name>.histories` beside the world file. `sim/Planet/LiveSaving.cs`, `sim/Planet/Save/SaveStore.cs`, `godot/SimHost.cs`, `godot/panels/SavesMenu.cs`.
 Checked by `drive.gd` (it restarts the game), `godot/tests/resume.gd` (year 100 to 150 in the game) and `SaveStoreTests`.
 Pictures of the menus: `..\HexZoomWorld\stage6-pictures`. A year-150 save: 14 MB, the history held 2.2 s, loading 4.9 s (decision 85).
 Loose ends:
 
-- The 2.2 s hold at year 150 is more than the 0.7 s measured before the menus; not looked into.
-- A save holds the planet its history started on: painting since is shown on screen but doesn't reach a loaded history (it says so).
+- **Saving holds the history 2.2 s at year 150,** against 0.7 s measured before the menus (`d23cf18`). Cause unknown. The game runs a Debug build of the sim; whether that is it hasn't been measured.
+- **Loading hitches the screen 0.2 s:** `SimHost.Open` reads and checks the whole file on the screen's thread before anything is given up for it.
+- **Old saves are refused after a change to the generator or the sim's name lists** (decision 79), and after a renamed or removed field without its line in `SaveMigrations.Current()`.
+- **The serializer relies on .NET internals:** `Slots.cs` reads the private fields of `Dictionary` and `HashSet` to keep their order. A new .NET that changes them makes saving fail with a message.
+- A save holds the planet its history started on: painting since is shown on screen but doesn't reach a loaded history (it says so). Stage 7 has to change this.
 - A save that fails on the simulation's thread (changed data files or generator) is found after the running history has been closed (and autosaved).
 - Deleting the running history's saves doesn't stop it: leaving saves it again if it has moved on.
 
@@ -394,7 +397,7 @@ both fall back to that when `tools\play.ps1` isn't there, as on `main`). The god
 - **E / Q** change `level` (1-4). Nothing else moves. **Wheel** zooms (`zoom_by`, eased, anchored under the mouse),
   from "whole planet fits" (`_whole_planet_px`) to deepest hexes ~320 px. **Drag / WASD** roll the planet. **Right-drag, R / F
   or the arrow keys** tilt and turn it (`orbit`), **T** looks straight down with north up and back, **- / +** make it flatter
-  or taller (`relief`, not saved). Click inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet
+  or taller (`relief`, not in the world file; a saved history keeps it with its view). Click inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet
   showing and slowly spinning.
 - **Saves** (top row, Ctrl+O) lists a world's saved histories; **Ctrl+S** saves, **Ctrl+Shift+S** saves under a new name.
 - **With a history** (bottom bar: New history, seed, speeds): **Space** pauses, **1-4** set the speed, **F1-F4** switch borders, settlements, roads and resources;
@@ -440,7 +443,7 @@ dotnet/HexZoom.Cli/             hexzoom command; list/find/render read whole lev
 godot/
   HexZoomGame.csproj, .sln      the game's C# (Godot.NET.Sdk 4.6.3, net9.0), references HexZoom.Core (built Release)
   SimHost.cs                    the history for GDScript: wraps sim/Planet/LiveSim
-  panels/*.cs                   the Races, Technology, People, Events and History panels (PanelDock holds them; race colours in Ui.cs)
+  panels/*.cs                   the Races, Technology, People, Events and History panels (PanelDock holds them; race colours in Ui.cs), SavesMenu
   map_names.gd                  the names on the map: the player's, races and settlements, none overlapping
   WorldBridge.cs                the world file, WorldMap and ShownWorld, handed over a whole level at a time as packed arrays
   hex_world.gd                  wraps WorldBridge for the rest of the game; loads on a thread; takes only the levels an edit changed
@@ -452,9 +455,11 @@ godot/
   tests/fingerprints.gd         the game's arrays against dotnet/HexZoom.Tests/fingerprints.json
   tests/shot.gd                 pictures of chosen places; --at for comparing two runs
   tests/live.gd, live_shots.gd, live_frames.gd, play150.gd    a history in the game: the same as hexzoom history, pictures, frame times
+  tests/resume.gd               a year 100 save carried to 150 by the game started again (~10 min)
 sim/                            the race simulation: Core, Races, Tests, reference histories
 sim/Planet/                     the planet as their world (HexGrid, PlanetWorld, Homelands) and the history in the game
-                                (LiveSim, SimSnapshot, FolkMap, Claims, TileReport, PanelViews, PanelReader, Chronicle)
+                                (LiveSim, LiveSaving, SimSnapshot, FolkMap, Claims, TileReport, PanelViews, PanelReader, Chronicle)
+sim/Planet/Save/                saving a history: the serializer, the file, the folder of saves beside a world (SaveStore)
 tools/play.ps1                  builds, then opens the game on the visible desktop
 ```
 
@@ -557,7 +562,7 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
 ### 6.1 The 3D map, next steps
 
 Not done: perspective (it's orthographic, so far hexes are as big as near ones), trees or other models standing on tiles, water
-that sits a little below its shore, the sea floor seen through water, saving the tilt and relief, and a touch or on-screen control.
+that sits a little below its shore, the sea floor seen through water, saving the tilt and relief with the world (only a saved history keeps them), and a touch or on-screen control.
 
 ### 6.2 The rest
 

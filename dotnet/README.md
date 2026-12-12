@@ -70,6 +70,8 @@ resource; `render --show height` draws the height map with its rivers, and `--sh
 `history` runs the god simulator's races on the planet for N years (`--years 150 --out DIR [--seed N] [--pictures no]`) and writes `history.txt`,
 the timeline files and `history.png`: where the races start, their settlements and why, contacts, plagues, famines and extinctions. It takes about
 8 minutes for 150 years. The simulation is in `../sim` (`sim/Planet` is its bridge to this library).
+`--save FILE` saves the history at the end, or at the times in `--save-at` (`1,50,day400,voyage@60`); `--load FILE` carries one on to `--years`, with the
+save's own seed. A history saved and carried on is the same, byte for byte, as one never stopped (`../sim/reference/resume.ps1`).
 
 `compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what,
 and how much is plain, plateau, hills or mountains.

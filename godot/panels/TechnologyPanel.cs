@@ -149,7 +149,7 @@ public partial class TechnologyPanel : VBoxContainer
 
     private void Build()
     {
-        var grid = new GridContainer { Columns = Tree.Eras.Count + 1 };
+        var grid = new GridContainer { Columns = Tree.Eras.Count + 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 4);
         grid.AddThemeConstantOverride("v_separation", 6);
         _scroll.AddChild(grid);
@@ -167,7 +167,7 @@ public partial class TechnologyPanel : VBoxContainer
             grid.AddChild(label);
             for (int era = 0; era < Tree.Eras.Count; era++)
             {
-                var cell = new VBoxContainer();
+                var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 cell.AddThemeConstantOverride("separation", 3);
                 foreach (TechnologyDefinition tech in Tree.Technologies.Where(t => t.Category == branch && t.Era == era)) cell.AddChild(MakeCard(tech));
                 grid.AddChild(cell);

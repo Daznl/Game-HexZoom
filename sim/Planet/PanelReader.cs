@@ -380,7 +380,9 @@ namespace SimPlanet
         };
 
         private static string Years(float years) =>
-            years < 1f ? $"{Math.Max(1, (int)Math.Round(years * 12))} months" : (int)years == 1 ? "1 year" : $"{(int)years} years";
+            years < 1f ? Months(Math.Max(1, (int)Math.Round(years * 12))) : (int)years == 1 ? "1 year" : $"{(int)years} years";
+
+        private static string Months(int months) => months == 1 ? "1 month" : $"{months} months";
 
         // The simulation keeps no health for each person, only their age and what their settlement is going through.
         private static List<string> Health(RaceManager r, Character c, Town town)

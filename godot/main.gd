@@ -926,7 +926,7 @@ func _build_dock() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_follow_label.add_theme_font_size_override("font_size", 14)
-	_follow_label.clip_text = true
+	_follow_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_follow_label.custom_minimum_size.x = 360
 	row.add_child(_follow_label)
 	var stop := Button.new()
@@ -979,6 +979,14 @@ func fly_to(tile: int) -> void:
 	_marked = _flying
 	_marked_for = 4.0
 	_come_close()
+	_clear_the_middle()
+
+
+## Beside a panel the inspector lies over the planet's middle, so it goes when the map is sent somewhere. A click brings it back.
+func _clear_the_middle() -> void:
+	if not dock.IsOpen: return
+	_inspector_wanted = false
+	_panel.visible = false
 
 
 ## Down to level 3, near enough to see what stands on a hex.
@@ -999,11 +1007,14 @@ func _glide(delta: float) -> void:
 	var following: bool = dock.Following
 	_follow_bar.visible = following
 	if following: _follow_label.text = dock.FollowText
+	if dock.IsOpen: # a hex inspected beside a panel sits under the line about who is followed
+		_panel.position.y = TOP + (_follow_bar.size.y + 8.0 if following else 0.0)
 	var tile: int = dock.FollowTile if following else -1
 	if tile >= 0 and not _followed:
 		_followed = true
 		_spinning = false
 		_come_close()
+		_clear_the_middle()
 	if not following: _followed = false
 	var hex := Vector2i(tile, 3) if tile >= 0 else _flying
 	if hex.y == 0: return
@@ -1033,6 +1044,13 @@ func _draw_places() -> void:
 		if at.z > 0.0:
 			_overlay.draw_arc(Vector2(at.x, at.y), 22.0, 0.0, TAU, 40, Color(0, 0, 0, minf(1.0, _marked_for)), 6.0, true)
 			_overlay.draw_arc(Vector2(at.x, at.y), 22.0, 0.0, TAU, 40, Color(GOLD, minf(1.0, _marked_for)), 3.0, true)
+	var followed: int = dock.FollowTile if dock.Following else -1
+	if followed >= 0: # a dot where whoever is followed now is
+		var hex := Vector2i(followed, 3)
+		var at := to_screen(world.planet.position_of(hex), top_of(hex))
+		if at.z > 0.0:
+			_overlay.draw_circle(Vector2(at.x, at.y), 9.0, Color(0, 0, 0, 0.85))
+			_overlay.draw_circle(Vector2(at.x, at.y), 6.0, GOLD)
 	for address: String in world.data.get("Edits", {}):
 		var called: String = world.edit_at(address).get("Name", "")
 		var hex := world.planet.find(address)

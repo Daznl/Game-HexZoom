@@ -2,17 +2,24 @@ extends SceneTree
 ## Plays a history in the real game to year 150, the way a player would watch it: close and tilted on the biggest settlement, with its
 ## inspector open. Says how long frames took up to years 1, 100 and 150, saves a picture at each, and checks that the history is byte for
 ## byte the one `hexzoom history` gives.
-##   godot --path godot -s tests/play150.gd -- --world COPY.json --ref FOLDER --out FOLDER [--uncapped yes]
+##   godot --path godot -s tests/play150.gd -- --world COPY.json --ref FOLDER --out FOLDER [--uncapped yes] [--panels yes] [--size 2560x1400]
+## --panels yes: the Races, Technology and People panels are all asked for from start to end, and used all the way (switched,
+## filtered, sorted, someone opened and followed); pictures of each at years 10, 100 and 150, and how long the People list takes to answer.
+## The history must still be byte for byte the same.
 ## --ref: `hexzoom history --world COPY.json --seed 1 --years 150 --pictures no --out FOLDER`, from that same copy. Needs a display.
 ## --uncapped yes turns vsync off, so a frame's real cost shows and not the screen's beat.
 
 # the year, how many years of frames before it to count, and the speed to get there (0 slow: a year in 5 seconds; 3 max)
 const MARKS := [[1, 1.0, 0], [100, 2.0, 3], [150, 1.0, 3]]
+const YOUNG := [10, 1.0, 3] # a young world, for the panels' pictures
 const FILES := ["timeline.txt", "timeline.csv", "timeline-events.csv"]
 
 var main: Control
 var sim: RefCounted
 var failures := 0
+var panels := false
+var random := RandomNumberGenerator.new()
+var used := 0 # things done with the panels while the history ran
 
 
 func _initialize() -> void:
@@ -33,6 +40,16 @@ func _play() -> void:
 	var ref := _args("--ref", "")
 	DirAccess.make_dir_recursive_absolute(out)
 	if _args("--uncapped", "") == "yes": DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	panels = _args("--panels", "") == "yes"
+	random.seed = 5
+	var size := _args("--size", "")
+	if size != "":
+		var wanted := Vector2i(int(size.split("x")[0]), int(size.split("x")[1]))
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_size(wanted)
+		DisplayServer.window_set_position(DisplayServer.screen_get_position())
+		for i in 30: await process_frame
+		_check(main.size == Vector2(wanted), "window size is %s" % main.size)
 	main._spinning = false
 	sim = main.sim
 	main._start_history(1)
@@ -41,7 +58,12 @@ func _play() -> void:
 	var began := Time.get_ticks_msec()
 	var longest := 0.0
 	print("%-34s %7s %8s %8s %8s %8s" % ["frames (ms)", "count", "mean", "p95", "p99", "max"])
-	for mark: Array in MARKS:
+	var marks := MARKS.duplicate()
+	if panels:
+		marks.insert(1, YOUNG)
+		main.dock.AskEverything = true
+	var next_use := 0
+	for mark: Array in marks:
 		var year: int = mark[0]
 		sim.SpeedIndex = mark[2]
 		sim.PauseAtYear(year)
@@ -60,6 +82,9 @@ func _play() -> void:
 				last = Time.get_ticks_usec()
 				continue
 			longest = maxf(longest, ms)
+			if panels and sim.HasSnapshot and Time.get_ticks_msec() >= next_use:
+				next_use = Time.get_ticks_msec() + 700
+				_use()
 			if sim.Day >= (year - float(mark[1])) * 360.0: times.append(ms)
 		if sim.StateCode != 2:
 			_check(false, "the history stopped: %s" % sim.Status)
@@ -76,10 +101,12 @@ func _play() -> void:
 			times.append((now - last) / 1000.0)
 			last = now
 		_report("paused at year %d" % year, times)
+		if panels and year > 1: await _look(out, year)
 		print("  year %d: %d people, %d settlements, %d races alive; inspector: %s" % [
 			sim.Year, sim.People, sim.SettlementCount, sim.RacesAlive, "settlement shown" if "People: " in main._details.text else "no settlement"])
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/play-year%03d.png" % [out, year])
+	if panels: _check(used > 40, "the panels were used %d times while it ran" % used)
 	print("longest frame while it ran: %.1f ms; 150 years took %.0f s" % [longest, (Time.get_ticks_msec() - began) / 1000.0])
 
 	var folder := out + "/timeline"
@@ -95,6 +122,132 @@ func _play() -> void:
 func _check(ok: bool, what: String) -> void:
 	print("%s  %s" % ["ok  " if ok else "FAIL", what])
 	if not ok: failures += 1
+
+
+## One thing done with the panels, as the history runs.
+func _use() -> void:
+	used += 1
+	var dock: Control = main.dock
+	if dock.Kind == 0 or random.randf() < 0.25:
+		dock.Open(random.randi_range(1, 3))
+	elif dock.Kind == 1:
+		var table: Tree = _shown("Tree")[0]
+		var tabs := ["Overview", "Lives", "Settlements", "Stores", "Work", "Scouting", "Nature", "Everything"]
+		_press(tabs[random.randi_range(0, tabs.size() - 1)])
+		table.column_title_clicked.emit(random.randi_range(0, 3), MOUSE_BUTTON_LEFT)
+		var root_item := table.get_root()
+		if root_item and root_item.get_first_child() and random.randf() < 0.5: root_item.get_first_child().select(0)
+	elif dock.Kind == 2:
+		var race: OptionButton = _shown("OptionButton")[0]
+		if race.item_count > 0:
+			var chosen := random.randi_range(0, race.item_count - 1)
+			race.select(chosen)
+			race.item_selected.emit(chosen)
+		_press("Buildings" if random.randf() < 0.5 else "Tree")
+	else:
+		var options := _shown("OptionButton")
+		var list: ItemList = _shown("ItemList")[0]
+		var roll := random.randf()
+		if roll < 0.35:
+			var box: OptionButton = options[random.randi_range(0, options.size() - 1)]
+			if box.item_count > 0:
+				var chosen := random.randi_range(0, box.item_count - 1)
+				box.select(chosen)
+				box.item_selected.emit(chosen)
+		elif roll < 0.45: _press("Reset")
+		elif list.item_count > 0:
+			var row := random.randi_range(0, list.item_count - 1)
+			list.select(row)
+			list.item_selected.emit(row)
+			if random.randf() < 0.3: _press("Follow")
+
+
+## A picture of each panel over the history as it stands, and how long the People list takes to answer.
+func _look(out: String, year: int) -> void:
+	var dock: Control = main.dock
+	dock.StopFollowing()
+	main._panel.visible = false
+	main.selected = Vector2i.ZERO
+	dock.Open(1)
+	await _settle()
+	_press("Overview")
+	await _settle()
+	await _save("%s/races-year%03d.png" % [out, year])
+	dock.Open(2)
+	await _settle()
+	_press("Tree")
+	var race: OptionButton = _shown("OptionButton")[0]
+	race.select(0)
+	race.item_selected.emit(0)
+	await _settle()
+	await _save("%s/technology-year%03d.png" % [out, year])
+	_press("Buildings")
+	await _settle()
+	await _save("%s/buildings-year%03d.png" % [out, year])
+	_press("Tree")
+	dock.Open(3)
+	await _settle()
+	_press("Reset")
+	var everyone: OptionButton = _shown("OptionButton")[0]
+	everyone.select(0)
+	everyone.item_selected.emit(0)
+	await _settle()
+	var list: ItemList = _shown("ItemList")[0]
+	var sorts: OptionButton = _shown("OptionButton").filter(func(o: OptionButton) -> bool: return o.get_item_text(0) == "By name")[0]
+	for way in [["most children", 5], ["by name", 0], ["highest level", 4]]:
+		var before := _rows(list)
+		var began := Time.get_ticks_usec()
+		sorts.select(way[1])
+		sorts.item_selected.emit(way[1])
+		var longest := 0.0
+		var last := began
+		# in a small world two orders can be the same, and then there is no change to wait for
+		var patience := 5000000 if sim.People > 1000 else 500000
+		while (list.item_count == 0 or _rows(list) == before) and Time.get_ticks_usec() - began < patience:
+			await process_frame
+			var now := Time.get_ticks_usec()
+			longest = maxf(longest, (now - last) / 1000.0)
+			last = now
+		var took := (Time.get_ticks_usec() - began) / 1000.0
+		print("  year %d, %d people: sorted %s in %.0f ms (longest frame %.1f ms)" % [year, sim.People, way[0], took, longest])
+		_check(list.item_count == mini(200, sim.People) and (sim.People <= 1000 or took < 2000.0), "the list answers, %d rows" % list.item_count)
+	list.select(0)
+	list.item_selected.emit(0)
+	await _settle()
+	await _save("%s/people-year%03d.png" % [out, year])
+	_press("Follow")
+	await _settle()
+	await _settle()
+	await _save("%s/following-year%03d.png" % [out, year])
+	dock.StopFollowing()
+
+
+func _rows(list: ItemList) -> PackedStringArray:
+	var texts := PackedStringArray()
+	for i in list.item_count: texts.append(list.get_item_text(i))
+	return texts
+
+
+func _settle() -> void:
+	var end := Time.get_ticks_msec() + 900
+	while Time.get_ticks_msec() < end: await process_frame
+
+
+func _save(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+
+
+func _shown(type: String) -> Array:
+	return main.dock.find_children("*", type, true, false).filter(func(n: Control) -> bool: return n.is_visible_in_tree())
+
+
+func _press(text: String) -> void:
+	for found: Button in _shown("Button"):
+		if found.text == text and not found.disabled:
+			if found.toggle_mode: found.button_pressed = not found.button_pressed
+			found.pressed.emit()
+			return
 
 
 ## Level 3, close and tilted, on the biggest settlement, with its inspector open.

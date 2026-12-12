@@ -231,14 +231,15 @@ public partial class PeoplePanel : VBoxContainer
         _rows = view.Rows;
         _towns = view.Towns;
         _kinds = view.Kinds;
-        Ui.Offer(_town, new[] { _filter.Race < 0 ? "Anywhere (choose a race)" : "Anywhere" }.Concat(_towns.Select(t => t.name)).ToList(),
+        Ui.Offer(_town, new[] { "Anywhere" }.Concat(_towns.Select(t => t.name)).ToList(),
             1 + Math.Max(-1, _towns.ToList().FindIndex(t => t.tile == _filter.Town)));
         int Chosen(string? id) => id == null ? 0 : id == "" ? 1 : 2 + Math.Max(0, _kinds.ToList().FindIndex(k => k.id == id));
         Ui.Offer(_work, new[] { "Any work now", "Out of work" }.Concat(_kinds.Select(k => k.title)).ToList(), Chosen(_filter.Work));
         Ui.Offer(_calling, new[] { "Any skill", "No skill yet" }.Concat(_kinds.Select(k => k.title)).ToList(), Chosen(_filter.Calling));
+        _town.TooltipText = _filter.Race < 0 ? "Choose a race to pick one of its settlements" : "Where they live";
         Ui.Offer(_level, new[] { "Any level" }.Concat(view.Levels).ToList(), _filter.Level + 1);
 
-        _summary.Text = $"{view.Alive:N0} alive   {view.Dead:N0} dead   {view.Masters:N0} masters at work";
+        _summary.Text = $"{view.Alive:N0} alive   {view.Dead:N0} dead   {view.Masters:N0} masters";
         int first = view.Page * PeopleFilter.PageSize;
         _count.Text = view.Total == 0 ? "Nobody matches" : $"{first + 1:N0}-{first + view.Rows.Count:N0} of {view.Total:N0}";
         _previous.Disabled = view.Page == 0;

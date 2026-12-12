@@ -43,7 +43,6 @@ public partial class RacesPanel : VBoxContainer
         }
 
         _table = Ui.Table();
-        _table.SizeFlagsStretchRatio = 1.6f;
         _table.ColumnTitleClicked += (column, button) => Sort((int)column);
         _table.ItemSelected += () =>
         {
@@ -89,6 +88,9 @@ public partial class RacesPanel : VBoxContainer
         _sortColumn = -1;
         for (int i = 0; i < _tabs.Count; i++) _tabs[i].SetPressedNoSignal(i == tab);
         _below.Visible = tab != Everything;
+        // A line a race takes only the room its lines need, and leaves the rest for what is said below it.
+        _table.SizeFlagsVertical = tab == Everything ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        if (tab == Everything) _table.CustomMinimumSize = Vector2.Zero;
         _built = "";
         if (_view != null) Show(_view);
     }
@@ -136,7 +138,8 @@ public partial class RacesPanel : VBoxContainer
         for (int i = 0; i < titles.Count; i++)
         {
             _table.SetColumnTitle(i, titles[i]);
-            _table.SetColumnExpand(i, i == 0);
+            _table.SetColumnExpand(i, true);
+            _table.SetColumnExpandRatio(i, i == 0 ? 2 : 1);
             _table.SetColumnClipContent(i, true);
             _table.SetColumnCustomMinimumWidth(i, i == 0 ? firstWidth : width);
         }
@@ -162,6 +165,8 @@ public partial class RacesPanel : VBoxContainer
             if (graph) _table.SetColumnCustomMinimumWidth(titles.Count - 1, 96);
             foreach (var _ in rows) _table.CreateItem(_table.GetRoot());
         }
+
+        _table.CustomMinimumSize = new Vector2(0, Math.Min(rows.Count * 22 + 46, Size.Y * 0.68f));
 
         var item = _table.GetRoot().GetFirstChild();
         foreach (RaceRow row in rows)

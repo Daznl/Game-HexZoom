@@ -1,6 +1,7 @@
 extends SceneTree
 ## Plays the real game with simulated input, checks the results and saves screenshots.
-##   godot --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER
+##   godot --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER [--size 1280x720]
+## --size: the window to play in (without a frame, so that it can be as big as the screen); 1280x800 if not given.
 ## It paints and renames, so give it a copy of a world (radius 3 or more; a history needs land for its races, as radius 30 has).
 
 var main: Control
@@ -23,7 +24,16 @@ func _play() -> void:
 	print("      the game was ready %d ms after it started (the planet itself %d ms)" % [
 		Time.get_ticks_msec() - began, main.world.build_ms])
 	await wait(0.5)
-	check(main.size == Vector2(1280, 800), "window size is %s" % main.size)
+	var wanted := Vector2i(1280, 800)
+	var at := OS.get_cmdline_user_args().find("--size")
+	if at >= 0:
+		var parts := OS.get_cmdline_user_args()[at + 1].split("x")
+		wanted = Vector2i(int(parts[0]), int(parts[1]))
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_size(wanted)
+		DisplayServer.window_set_position(DisplayServer.screen_get_position())
+		await wait(0.5)
+	check(main.size == Vector2(wanted), "window size is %s" % main.size)
 	var facing: Vector2 = main.cam
 	await wait(0.3)
 	check(main.cam != facing, "the planet turns until it's touched")
@@ -458,6 +468,11 @@ func panels() -> void:
 	await wait(1.5)
 	check(dock.Following and main._follow_bar.visible and main._follow_label.text.begins_with("Following "), "Follow: %s" % main._follow_label.text)
 	await shot("18-following")
+	check(not main._panel.visible, "following puts the inspector away, so that they can be seen")
+	click(main.middle())
+	await wait(0.5)
+	check(main._panel.visible and dock.Following and not main._follow_bar.get_global_rect().intersects(main._panel.get_global_rect()),
+		"a hex clicked while following is inspected clear of the line about who is followed")
 	key(KEY_ESCAPE)
 	check(not dock.visible and main._brush_bar.visible and main.shift == Vector2.ZERO, "Esc closes the panel, and the map comes back to the middle")
 	check(dock.Following, "still following with the panel closed")

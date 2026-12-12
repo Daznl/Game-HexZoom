@@ -2,11 +2,14 @@ extends SceneTree
 ## Plays the real game with simulated input, checks the results and saves screenshots.
 ##   godot --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER [--size 1280x720]
 ## --size: the window to play in (without a frame, so that it can be as big as the screen); 1280x800 if not given.
-## It paints and renames, so give it a copy of a world (radius 3 or more; a history needs land for its races, as radius 30 has).
+## It paints and renames, so give it a copy of a world (radius 3 or more; a history needs land for its races, as radius 30 has),
+## in a folder of its own with no "name.histories" beside it: saving and carrying on are tried too, and the game is started again
+## (--resume and --broken are how it starts itself; they aren't for a player).
 
 var main: Control
 var shots: String
 var failures := 0
+var main_world: String # the world file in full, for starting the game again
 
 
 func _initialize() -> void:
@@ -21,6 +24,12 @@ func _initialize() -> void:
 func _play() -> void:
 	var began := Time.get_ticks_msec()
 	while not main.loaded: await process_frame
+	if "--resume" in OS.get_cmdline_user_args():
+		await resume(argument("--resume"))
+		return
+	if "--broken" in OS.get_cmdline_user_args():
+		await broken(argument("--broken"))
+		return
 	print("      the game was ready %d ms after it started (the planet itself %d ms)" % [
 		Time.get_ticks_msec() - began, main.world.build_ms])
 	await wait(0.5)
@@ -210,9 +219,288 @@ func _play() -> void:
 	await history()
 	await panels()
 	await events_and_names()
+	await saving()
+	await started_again()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
-	print("      quitting with the history running")
-	quit(failures) # main stops the simulation's thread as it leaves the tree
+	quit(failures)
+
+
+func argument(called: String) -> String:
+	var arguments := OS.get_cmdline_user_args()
+	return arguments[arguments.find(called) + 1]
+
+
+## The Saves menu, used as a player would: save, save as, delete, load, and files that can't be loaded.
+func saving() -> void:
+	var sim: RefCounted = main.sim
+	var saves: Control = main.saves
+	sim.Paused = true
+	main._set_speed(2)
+	sim.Paused = true
+	while main.level > 2: key(KEY_Q)
+	while main.level < 2: key(KEY_E)
+	key(KEY_F4)
+	await wait(0.8)
+
+	button(main, "Saves").pressed.emit()
+	await wait(0.3)
+	check(saves.IsOpen, "the Saves button opens the list")
+	check(not await held_d_moves(), "held keys move nothing while it is open")
+	var first: String = sim.HistoryName
+	var year: int = sim.Year
+	var people: int = sim.People
+	button(saves, "Save").pressed.emit()
+	await until(func() -> bool: return not entry(first).is_empty(), 30.0)
+	var kept := entry(first)
+	check(kept.get("year", -1) == year and kept.get("people", -1) == people and kept.get("races", 0) > 0 and kept.get("picture_bytes", 0) > 1000,
+		"Save keeps '%s': year %s, %s people, %s races, a picture" % [first, kept.get("year"), kept.get("people"), kept.get("races")])
+	var path: String = kept.get("file", "")
+	check(path.get_base_dir().to_lower().ends_with(".histories"), "beside the world file, in %s" % path.get_base_dir().get_file())
+	await wait(0.2)
+	check(shown(saves, "Label").any(func(l: Label) -> bool: return l.text.begins_with("Saved \"%s\"" % first)), "and the list says it is saved")
+
+	var named: LineEdit = shown(saves, "LineEdit")[0]
+	named.text = "Second age"
+	button(saves, "Save as").pressed.emit()
+	await until(func() -> bool: return not entry("Second age").is_empty(), 30.0)
+	check(sim.HistoryName == "Second age", "Save as keeps it under a new name, which it goes by from then on")
+	named.text = first
+	button(saves, "Save as").pressed.emit()
+	await wait(0.2)
+	check("Replace" in saves.Message, "Save as onto another save asks first: %s" % saves.Message)
+	button(saves, "Cancel").pressed.emit()
+	await wait(0.2)
+	check(sim.HistoryName == "Second age", "and Cancel leaves it")
+	await shot("25-saves")
+
+	var doomed: String = entry("Second age")["file"]
+	button(row_of(doomed), "Delete").pressed.emit()
+	await wait(0.3)
+	check("Delete 'Second age'" in saves.Message, "Delete asks first: %s" % saves.Message)
+	await shot("26-delete-asks")
+	button(saves, "Cancel").pressed.emit()
+	await wait(0.2)
+	check(FileAccess.file_exists(doomed), "and Cancel keeps it")
+	button(row_of(doomed), "Delete").pressed.emit()
+	await wait(0.2)
+	button(saves.get_node("Confirm"), "Delete").pressed.emit()
+	await wait(0.3)
+	check(not FileAccess.file_exists(doomed) and entry("Second age").is_empty(), "Delete removes it")
+	button(saves, "Close").pressed.emit()
+
+	# Go on, change what is on the screen, then load: the history and the screen come back.
+	var events: int = sim.Events().size()
+	var speed: int = sim.SpeedIndex
+	sim.PauseAtYear(year + 3)
+	sim.Paused = false
+	await until(func() -> bool: return sim.Year >= year + 3, 120.0)
+	sim.PauseAtYear(0)
+	sim.Paused = true
+	key(KEY_F4)
+	key(KEY_Q)
+	main._set_speed(0)
+	sim.Paused = true
+	await wait(0.8)
+	key(KEY_O, true)
+	await wait(0.3)
+	check(saves.IsOpen, "Ctrl+O opens the list")
+	button(row_of(path), "Load").pressed.emit()
+	await until(func() -> bool: return sim.StateCode == 2 and sim.HasSnapshot, 120.0)
+	await wait(1.0)
+	check(sim.Year == year and sim.People == people and sim.Paused, "Load carries it on, paused, at year %d with %d people" % [sim.Year, sim.People])
+	check(main.level == 2 and main._layers == 7 and sim.SpeedIndex == speed, "with the view, the layers and the speed as saved (level %d, layers %d, speed %d)" % [main.level, main._layers, sim.SpeedIndex])
+	check(sim.Events().size() >= mini(events, 100), "and the events of the past (%d of %d)" % [sim.Events().size(), events])
+	check(saves.BannerShown, "and says which was loaded")
+	check(button(saves, "New history").visible, "offering to start a new one instead")
+	await shot("27-loaded")
+	key(KEY_F4)
+
+	# Files that can't be loaded say why, are left alone, and the running history goes on.
+	var folder := path.get_base_dir()
+	var whole := FileAccess.get_file_as_bytes(path)
+	await refused(write(folder + "/Cut short.hxz", whole.slice(0, whole.size() / 2)), "damaged", "a file cut short")
+	await shot("28-damaged")
+	button(saves, "OK").pressed.emit()
+	await refused(write(folder + "/Junk.hxz", "not a save at all".to_utf8_buffer()), "not a saved history", "a file that isn't a save")
+	button(saves, "OK").pressed.emit()
+	var newer := whole.slice(0, whole.size() - 32)
+	newer.encode_s32(6, 99) # the version, after the six letters
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(newer)
+	newer.append_array(hashing.finish())
+	await refused(write(folder + "/Later.hxz", newer), "newer version", "a save from a newer version")
+	button(saves, "OK").pressed.emit()
+	main._open_history(folder + "/Gone.hxz")
+	await wait(0.3)
+	check("no longer there" in saves.Message and sim.StateCode == 2, "a missing file: %s" % saves.Message.get_slice("\n", 0))
+	button(saves, "OK").pressed.emit()
+	key(KEY_O, true)
+	await wait(0.3)
+	named = shown(saves, "LineEdit")[0]
+	named.text = "Cut short"
+	button(saves, "Save as").pressed.emit()
+	await wait(0.3)
+	check("never written over" in saves.Message, "a save that failed to load is never written over: %s" % saves.Message)
+	button(saves, "OK").pressed.emit()
+	var listed: Array = sim.Saves().filter(func(e: Dictionary) -> bool: return e["problem"] != "").map(func(e: Dictionary) -> String: return "%s: %s" % [String(e["file"]).get_file(), e["problem"]])
+	check(listed.size() == 3, "the list says which can't be loaded: %s" % [listed])
+	await shot("29-damaged-listed")
+	button(saves, "Close").pressed.emit()
+
+	# Painting since the save: it loads, with a warning.
+	var original := saved()
+	main._change("9-000", {"Land": "Peak"})
+	main._open_history(path)
+	await until(func() -> bool: return sim.StateCode == 2 and sim.HasSnapshot, 120.0)
+	await wait(0.5)
+	check(saves.Message != "" and sim.StateCode == 2, "a world painted since: loaded, with a warning: %s" % saves.Message)
+	await shot("30-edited-world")
+	button(saves, "OK").pressed.emit()
+	main._undo_last()
+	await wait(0.3)
+	check(saved() == original, "the paint is undone")
+
+	# Autosaves: every so many years, and only the last three of a history are kept.
+	sim.AutosaveYears = 1
+	sim.AutosaveGapSeconds = 0.0
+	sim.SpeedIndex = 3
+	var from: int = sim.Year
+	sim.PauseAtYear(from + 5)
+	sim.Paused = false
+	await until(func() -> bool: return sim.Year >= from + 5, 180.0)
+	sim.Paused = true
+	sim.PauseAtYear(0)
+	await wait(3.0)
+	var autos: Array = sim.Saves().filter(func(e: Dictionary) -> bool: return e["auto"] and e["name"] == sim.HistoryName)
+	check(autos.size() == 3 and autos[0]["year"] == sim.Year, "autosaves: the last %d are kept, the newest of year %s" % [autos.size(), autos[0]["year"] if autos else "?"])
+	sim.AutosaveYears = 10
+	sim.AutosaveGapSeconds = 20.0
+	sim.SpeedIndex = 2
+	sim.Paused = true
+
+
+## The game is closed and started again, three times, each a process of its own.
+func started_again() -> void:
+	var sim: RefCounted = main.sim
+	# Days nobody saved, so that leaving has something to keep.
+	var from: int = sim.Year
+	sim.PauseAtYear(from + 2)
+	sim.Paused = false
+	await until(func() -> bool: return sim.Year >= from + 2, 120.0)
+	sim.PauseAtYear(0)
+	sim.Paused = true
+	await wait(1.0)
+	var expected := shots + "/expected.json"
+	note(expected)
+	print("      leaving, and starting again")
+	main.queue_free() # leaving the tree saves, as quitting does
+	await process_frame
+	await process_frame
+	child(["--resume", expected])
+	child(["--resume", expected]) # the second run ended by the window's close button
+	var histories: String = main_world.get_basename() + ".histories"
+	var last: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(histories + "/last.json"))
+	var latest: String = histories + "/" + last["File"]
+	var whole := FileAccess.get_file_as_bytes(latest)
+	write(latest, whole.slice(0, whole.size() - 1000))
+	child(["--broken", latest])
+
+
+func child(more: Array) -> void:
+	var arguments := ["--path", ProjectSettings.globalize_path("res://"), "-s", "tests/drive.gd", "--", "--world", main_world, "--shots", shots]
+	var said := []
+	var code := OS.execute(OS.get_executable_path(), arguments + more, said, true)
+	for line: String in "".join(said).split("\n"):
+		if line.begins_with("ok  ") or line.begins_with("FAIL") or "ERROR" in line or line.begins_with("Saved") or line.begins_with("Autosaved"):
+			print("    > ", line.strip_edges())
+	check(code == 0, "that run of the game ended well (exit %d)" % code)
+
+
+## What the next run of the game should find.
+func note(path: String) -> void:
+	var sim: RefCounted = main.sim
+	main_world = ProjectSettings.globalize_path(main.world.path)
+	write(path, JSON.stringify({
+		"day": sim.Day, "people": sim.People, "name": sim.HistoryName, "level": main.level, "layers": main._layers,
+		"speed": sim.SpeedIndex}).to_utf8_buffer())
+
+
+## The game, started again: it carries the latest history on. Then it plays on and is closed with the window's button.
+func resume(path: String) -> void:
+	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var sim: RefCounted = main.sim
+	await until(func() -> bool: return sim.StateCode == 2 and sim.HasSnapshot, 120.0)
+	await wait(1.0)
+	check(sim.StateCode == 2 and sim.Paused, "opening the world carries its history on, paused")
+	check(sim.Day == int(expected["day"]) and sim.People == int(expected["people"]), "at day %d with %d people (left at %d with %d)" % [sim.Day, sim.People, expected["day"], expected["people"]])
+	check(sim.HistoryName == expected["name"], "the history '%s'" % sim.HistoryName)
+	check(main.level == int(expected["level"]) and main._layers == int(expected["layers"]) and sim.SpeedIndex == int(expected["speed"]), "with its view, layers and speed")
+	check(main.saves.BannerShown and button(main.saves, "New history").visible, "saying so, and offering a new one")
+	await shot("31-carried-on")
+	var from: int = sim.Year
+	sim.PauseAtYear(from + 2)
+	sim.Paused = false
+	await until(func() -> bool: return sim.Year >= from + 2, 120.0)
+	sim.PauseAtYear(0)
+	sim.Paused = true
+	await wait(1.0)
+	note(path)
+	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
+	if failures > 0:
+		quit(failures)
+		return
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST) # main saves and quits
+
+
+## The game, started with its latest save damaged: it says so, starts nothing over it and leaves the file as it is.
+func broken(path: String) -> void:
+	var sim: RefCounted = main.sim
+	var before := FileAccess.get_file_as_bytes(path)
+	await wait(1.5)
+	check("damaged" in main.saves.Message and sim.StateCode == 0, "started with a damaged save: %s" % main.saves.Message.get_slice("\n", 0))
+	await shot("32-damaged-at-start")
+	button(main.saves, "OK").pressed.emit()
+	main.queue_free()
+	await process_frame
+	await process_frame
+	check(FileAccess.get_file_as_bytes(path) == before, "the file is as it was")
+	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
+	quit(failures)
+
+
+func refused(path: String, says: String, what: String) -> void:
+	var sim: RefCounted = main.sim
+	var day: int = sim.Day
+	var name: String = sim.HistoryName
+	var before := FileAccess.get_file_as_bytes(path)
+	main._open_history(path)
+	await wait(0.3)
+	check(says in main.saves.Message, "%s: %s" % [what, main.saves.Message.get_slice("\n", 0)])
+	check(sim.StateCode == 2 and sim.Day == day and sim.HistoryName == name and FileAccess.get_file_as_bytes(path) == before,
+		"the history goes on and the file is left alone")
+
+
+func write(path: String, bytes: PackedByteArray) -> String:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	return path
+
+
+## The newest save of this name that isn't an autosave.
+func entry(called: String) -> Dictionary:
+	for found: Dictionary in main.sim.Saves():
+		if found["name"] == called and not found["auto"]: return found
+	return {}
+
+
+## The line of the list for a file.
+func row_of(file: String) -> Node:
+	for row: Node in main.saves.find_children("*", "PanelContainer", true, false):
+		if row.has_meta("file") and String(row.get_meta("file")).get_file() == file.get_file(): return row
+	check(false, "the list has a line for %s" % file.get_file())
+	return main.saves
 
 
 ## A history in the game: the clock, the inspector on a settlement and on bigger hexes, the switches and the levels.

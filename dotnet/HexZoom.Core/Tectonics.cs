@@ -19,6 +19,7 @@ namespace HexZoom
             public short Thick;    // continental only
             public short Born;     // the round ocean floor formed in
             public short Struck;   // the last round a collision thickened it, or 0
+            public bool Core;      // part of a craton: old, cold, strong crust that doesn't tear
         }
 
         private const int Thickest = 600, Spreads = 135, ShelfReach = 7, Unit = 1024;
@@ -65,7 +66,7 @@ namespace HexZoom
         /// <param name="cells">Each hex's coordinates on its grid.</param>
         /// <param name="wrap">Which hex is at any coordinates.</param>
         /// <param name="start">Which hexes start as continent.</param>
-        public Tectonics(int[] neighbours, Hex[] cells, Func<Hex, int> wrap, bool[] start, int plates, ulong seed)
+        public Tectonics(int[] neighbours, Hex[] cells, Func<Hex, int> wrap, bool[] start, bool[] cores, int plates, ulong seed)
         {
             _nb = neighbours;
             _n = cells.Length;
@@ -82,7 +83,7 @@ namespace HexZoom
                     _wrapped[(q + _span) * side + r + _span] = wrap(new Hex(q, r));
             PlateOf = new int[_n];
             Ground = new Crust[_n];
-            for (int c = 0; c < _n; c++) Ground[c] = new Crust { Land = start[c], Thick = (short)(start[c] ? Normal : 0) };
+            for (int c = 0; c < _n; c++) Ground[c] = new Crust { Land = start[c], Core = start[c] && cores[c], Thick = (short)(start[c] ? Normal : 0) };
             Begin(plates);
         }
 
@@ -179,7 +180,7 @@ namespace HexZoom
         }
 
         /// <summary>Grows a region from each seed through the hexes allowed, ragged because each step is only taken sometimes.</summary>
-        private int[] Grow(List<int> seeds, int[] pace, Func<int, bool> allowed)
+        private int[] Grow(List<int> seeds, int[] pace, Func<int, bool> allowed, bool whole = false)
         {
             var owner = new int[_n];
             Array.Fill(owner, -1);
@@ -201,6 +202,17 @@ namespace HexZoom
                     {
                         owner[next] = owner[cell];
                         queue.Enqueue(next);
+                        if (!whole || !Ground[next].Core) continue;
+                        var core = new List<int> { next };
+                        for (int i = 0; i < core.Count; i++)
+                            for (int e = 0; e < 6; e++)
+                            {
+                                int more = _nb[core[i] * 6 + e];
+                                if (owner[more] >= 0 || !Ground[more].Core || !allowed(more)) continue;
+                                owner[more] = owner[cell];
+                                queue.Enqueue(more);
+                                core.Add(more);
+                            }
                     }
                     else open = true;
                 }
@@ -454,10 +466,9 @@ namespace HexZoom
                     int next = _nb[at * 6 + Below(6)];
                     if (!Ground[next].Land ? LandBeside(next) >= 2 && !Fresh(next) : Ground[next].Thick <= Ground[at].Thick) at = next;
                 }
-                if (at == c || (Ground[at].Land && Ground[at].Thick >= Normal)) continue;
                 Ground[c].Thick -= (short)worn;
                 // What reaches the deep sea is carried down with the floor under it, and lost.
-                if (Ground[at].Land) Ground[at].Thick += (short)worn;
+                if (Ground[at].Land && Ground[at].Thick < Normal) Ground[at].Thick += (short)worn;
             }
         }
 
@@ -480,7 +491,7 @@ namespace HexZoom
                         seen[next] = true;
                         patch.Add(next);
                     }
-                if (patch.Count >= _n / 250) continue;
+                if (patch.Count >= _n / 250 || patch.Exists(c => Ground[c].Core)) continue;
                 foreach (int c in patch) Ground[c].Thick = (short)Math.Max(Ground[c].Thick - 6, Normal * 4 / 10);
             }
         }
@@ -579,19 +590,19 @@ namespace HexZoom
             int target = Math.Max(Wanted, 2);
             for (int i = _plates.Count - 1; i >= 0; i--)
             {
-                if (_plates[i].Size > _n / 200) continue;
+                if (_plates[i].Size > _n / 100) continue;
                 Dissolve(i);
             }
             if (Round % 6 == 0)
                 for (int i = 0; i < _plates.Count; i++)
                     if (Round >= _plates[i].Settled && Below(4) == 0) Wander(_plates[i]);
 
-            if (Round % 4 == 3) Rift();
+            if (Round % 6 == 3) Rift();
 
             int largest = 0;
             for (int i = 1; i < _plates.Count; i++) if (_plates[i].Size > _plates[largest].Size) largest = i;
             if (_plates[largest].Size > _n * 28 / 100 || (Round % 4 == 0 && _plates.Count < target)) Split(largest);
-            else if (Round % 10 == 5 && _plates.Count < Wanted + 3) Split(Below(_plates.Count));
+            else if (Round % 10 == 5 && _plates.Count < Wanted) Split(Below(_plates.Count));
         }
 
         /// <summary>Heat builds up under a very large continent until it tears: the plate holding most of it is split.</summary>
@@ -614,7 +625,7 @@ namespace HexZoom
                     }
                 if (mass.Count > biggest.Count) biggest = mass;
             }
-            if (biggest.Count < _n * 14 / 100 || _plates.Count >= Wanted * 2) return;
+            if (biggest.Count < _n * 17 / 100 || _plates.Count >= Wanted + 4) return;
             var share = new int[_plates.Count];
             foreach (int c in biggest) share[PlateOf[c]]++;
             int most = 0;
@@ -674,7 +685,7 @@ namespace HexZoom
                 if (away > furthest) (b, furthest) = (c, away);
             }
             if (a == b) return;
-            int[] half = Grow(new List<int> { a, b }, new[] { 30 + Below(50), 30 + Below(50) }, c => PlateOf[c] == which);
+            int[] half = Grow(new List<int> { a, b }, new[] { 30 + Below(50), 30 + Below(50) }, c => PlateOf[c] == which, true);
             var first = new List<int>();
             var second = new List<int>();
             var near = new int[_n]; // steps from the tear, plus one
@@ -693,7 +704,7 @@ namespace HexZoom
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue();
-                if (Ground[c].Land) Ground[c].Thick = (short)(Ground[c].Thick * (55 + 45 * (near[c] - 1) / wide) / 100);
+                if (Ground[c].Land && !Ground[c].Core) Ground[c].Thick = (short)(Ground[c].Thick * (55 + 45 * (near[c] - 1) / wide) / 100);
                 if (near[c] >= wide) continue;
                 for (int d = 0; d < 6; d++)
                 {

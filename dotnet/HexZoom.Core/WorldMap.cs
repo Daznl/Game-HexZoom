@@ -149,7 +149,7 @@ namespace HexZoom
         private readonly int[] _worn; // how many metres of rock the waves have cut from the foot of each land hex
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
-        private const int ShelfFoot = -350, InlandHeight = 450; // metres
+        private const int ShelfFoot = -350, InlandHeight = 300; // metres
         private const int SlumpEvery = 100; // on a big world, one evening out of the raised rock for every so much of _wide
         private const int PressPasses = 6; // how far along an edge the push evens out
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
@@ -315,7 +315,7 @@ namespace HexZoom
 
         // ---- The rock ----
 
-        private const int HistoryRounds = 60, StartLand = 37, DefaultPlates = 12;
+        private const int HistoryRounds = 60, StartLand = 45, CoreLand = 26, DefaultPlates = 12;
 
         /// <summary>
         /// The plates and continents come out of the crust's history (see Tectonics), starting from scattered scraps of
@@ -331,15 +331,17 @@ namespace HexZoom
             var cells = new Hex[n];
             for (int i = 0; i < n; i++) cells[i] = Hex.FromSpiralIndex(i / 49).Child(i / 7 % 7).Child(i % 7);
 
-            int[] fertile = NoiseOn(tables, FertileSalt, 1000, 600, 300);
+            int[] fertile = NoiseOn(tables, FertileSalt, 1000, 400, 120); // broad pieces, not scraps
             var sorted = (int[])fertile.Clone();
             Array.Sort(sorted);
             int cut = sorted[n - 1 - n * StartLand / 100];
+            int heart = sorted[n - 1 - n * CoreLand / 100];
             var start = new bool[n];
-            for (int c = 0; c < n; c++) start[c] = fertile[c] > cut;
+            var cores = new bool[n];
+            for (int c = 0; c < n; c++) (start[c], cores[c]) = (fertile[c] > cut, fertile[c] > heart);
 
             int plates = Math.Clamp(PlatesAsked ?? DefaultPlates, HexWorld.MinPlates, HexWorld.MaxPlates);
-            var history = new Tectonics(tables[SimLevel], cells, h => (int)grid.NumberOf(grid.Wrap(SimLevel, h)), start, plates,
+            var history = new Tectonics(tables[SimLevel], cells, h => (int)grid.NumberOf(grid.Wrap(SimLevel, h)), start, cores, plates,
                 HexWorld.Mix(_seedMix ^ 0x7EC7)) { Wanted = plates };
             int[]? over = wide ? Warped() : null;
 
@@ -538,7 +540,7 @@ namespace HexZoom
                 if (_continental[c])
                 {
                     int sound = Math.Clamp((thick[c] - 50) * 1000 / 50, 0, 1000);
-                    ground = ShelfFoot + (InlandHeight - ShelfFoot) * sound / 1000 + Math.Max(thick[c] - Tectonics.Normal, 0) * 7;
+                    ground = ShelfFoot + (InlandHeight - ShelfFoot) * sound / 1000 + Math.Max(thick[c] - Tectonics.Normal, 0) * 6;
                     if (depth < 0) depth = depth * (1000 - sound * 2 / 3) / 1000;
                     else depth = depth * (400 + sound * 6 / 10) / 1000; // stretched crust lies flat: no scatter of islets on it
                 }
@@ -715,7 +717,7 @@ namespace HexZoom
             var sorted = (int[])height.Clone();
             Array.Sort(sorted);
             // The sea never drains off the continents' shelves onto the ocean floor: with little continent there's just less land.
-            int sea = Math.Max(sorted[(int)((long)_n * WaterShare / 100)], 2 * ShelfFoot);
+            int sea = Math.Max(sorted[(int)((long)_n * WaterShare / 100)], ShelfFoot / 3);
             for (int c = 0; c < _n; c++) height[c] -= sea;
         }
 

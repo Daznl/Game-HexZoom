@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using HexZoom;
 using RaceProgression.Compat;
+using SimPlanet.Saving;
 using Debug = RaceProgression.Compat.Debug;
 
 namespace SimPlanet
@@ -24,6 +25,12 @@ namespace SimPlanet
         public int TilePixels = 3;
         /// <summary>Whether to draw at all.</summary>
         public bool Pictures = true;
+        /// <summary>A saved history to carry on from (its seed is used, and its planet).</summary>
+        public string LoadFile;
+        /// <summary>Where to save the history, at SaveAt or else at the end.</summary>
+        public string SaveFile;
+        /// <summary>When to save (SavePoint.Parse), several to a comma; each then gets its own file.</summary>
+        public string SaveAt;
     }
 
     public sealed class HistoryResult
@@ -50,8 +57,6 @@ namespace SimPlanet
     /// </summary>
     public static class PlanetHistory
     {
-        private const double Frame = 1.0 / 60;
-
         /// <summary>Finds the sim's Data folder (name lists) above the program, or where HEXZOOM_SIM_DATA says.</summary>
         public static string FindData()
         {
@@ -125,7 +130,21 @@ namespace SimPlanet
         public static HistoryResult Run(PlanetWorld planet, HistoryOptions o, string dataDirectory, Stopwatch watch = null, Action<string> progress = null)
         {
             watch ??= Stopwatch.StartNew();
-            HistoryRun begun = Begin(planet, o.Seed, dataDirectory);
+            var points = SavePoint.Parse(o.SaveAt);
+            var saved = new List<string>();
+            HistorySession session;
+            if (o.LoadFile == null) session = HistorySession.Start(planet, o.Seed, dataDirectory, $"{Path.GetFileName(o.WorldFile)} seed {o.Seed}");
+            else
+            {
+                var loading = Stopwatch.StartNew();
+                session = HistorySession.Load(o.LoadFile, planet.Source, dataDirectory, out string warning);
+                if (warning != null) progress?.Invoke(warning);
+                progress?.Invoke(string.Format(CultureInfo.InvariantCulture, "loaded {0} (day {1}, year {2}) in {3:0.00} s", o.LoadFile, session.Day, session.Day / 360, loading.Elapsed.TotalSeconds));
+                planet = session.Planet;
+                o.Seed = session.Seed;
+                if (o.Years * 360 < session.Day) throw new SaveException($"The save is already at year {session.Day / 360}: ask for that many years or more.");
+            }
+            HistoryRun begun = session.Run;
             GameManager gameManager = begun.GameManager;
             var clock = begun.Clock;
             var races = begun.Races;
@@ -154,15 +173,31 @@ namespace SimPlanet
                 clock.OnYearIncremented += () => { if (clock.currentYear > 0 && clock.currentYear % o.PictureEvery == 0) Draw($"history-year-{clock.currentYear:0000}.png"); };
 
             progress?.Invoke($"Running {o.Years} years with {result.Races} races...");
-            clock.Update(true, Frame);
-            int reported = 0;
+            void Save(string path)
+            {
+                var saving = Stopwatch.StartNew();
+                session.Save(path);
+                saved.Add(path);
+                progress?.Invoke(string.Format(CultureInfo.InvariantCulture, "saved {0} (day {1}, year {2}, {3:N0} bytes) in {4:0.00} s",
+                    path, session.Day, session.Day / 360, new FileInfo(path).Length, saving.Elapsed.TotalSeconds));
+            }
+            string PathFor(SavePoint p) => points.Count == 1 ? o.SaveFile
+                : Path.Combine(Path.GetDirectoryName(o.SaveFile) ?? "", Path.GetFileNameWithoutExtension(o.SaveFile) + "-" + p.Label + Path.GetExtension(o.SaveFile));
+
+            int reported = clock.currentYear / 10 * 10;
             while (clock.totalDays < o.Years * clock.daysInYear)
             {
-                clock.Update(false, Frame);
+                session.AdvanceOneDay();
+                if (o.SaveFile != null)
+                    foreach (SavePoint point in points)
+                        if (point.Reached(session)) Save(PathFor(point));
                 if (clock.currentYear >= reported + 10) { reported = clock.currentYear; progress?.Invoke($"  year {reported}: {territoryRaces.Sum(r => r.aliveCharacters.Characters.Count):N0} people"); }
             }
+            if (o.SaveFile != null && points.Count == 0) Save(o.SaveFile);
+            foreach (SavePoint point in points.Where(p => !p.Done)) progress?.Invoke($"NOT SAVED: {point.Label} never came");
             watch.Stop();
             result.Elapsed = watch.Elapsed;
+            result.Files.AddRange(saved);
 
             result.People = territoryRaces.Sum(r => r.aliveCharacters.Characters.Count);
             result.Settlements = territoryRaces.Sum(r => r.buildingManager.AllTowns.Count);

@@ -52,7 +52,7 @@ namespace SimPlanet
         public IReadOnlyList<Ground> Grounds => grounds;
         private readonly bool[] water, sea;
 
-        private static readonly JsonSerializerOptions FileOptions = new JsonSerializerOptions
+        internal static readonly JsonSerializerOptions FileOptions = new JsonSerializerOptions
         {
             WriteIndented = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

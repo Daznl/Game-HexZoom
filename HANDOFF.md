@@ -18,6 +18,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
+## God simulator stage 4: the history on the map (2026-12-12, branch `god-4-watch-it-happen`, not pushed)
+
+Press **New history** in the game: races settle the planet while you watch. `sim/Planet/LiveSim.cs` runs the simulation on its own thread (through `godot/SimHost.cs`), `sim/Planet/FolkMap.cs` packs owners,
+settlements and roads into one texture, and `hex_map.gdshader` draws them. F1-F4 switch borders, settlements, roads and resources; Space and 1-4 run the clock. Decisions 44-58.
+Open: clicking a hex says little yet (the last stage 4 item); level 4 has no roads; a road can bend sharply where it meets another on a river bank.
+
 ## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
 
 The owner: "make sure that the rivers all run in the correct direction". The generator's rivers were right; the drawing wasn't. The shader

@@ -15,6 +15,11 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
   land becomes tiles and how it was balanced (`docs/PLANET_BALANCE.md`). `hexzoom history --world FILE --years 150 --out DIR` runs the races on a planet
   (about 8 min; one history per process because the sim keeps state in statics).
 
+**The history in the game** (stage 4): `sim/Planet/LiveSim.cs` runs the sim on its own thread (no Godot in it), `godot/SimHost.cs` wraps it for `main.gd`, `sim/Planet/FolkMap.cs` is the picture the shader draws
+(its bit layout is read by `hex_map.gdshader`: change them together; display only, the sim never reads it). Settlement pictures: `py art-source/make_settlements.py godot/art`, then `godot --headless --path godot --import`.
+F1-F4 are the layers. Tests, on a copy of a world and through `tools\play.ps1 -Script`: `tests/live.gd` (same history as `hexzoom history`; needs `--refs`), `tests/live_shots.gd --out DIR` (pictures at chosen years),
+`tests/live_frames.gd` (frame times; `--look big --uncapped yes`). A shader error doesn't stop the game: grep the output for `SHADER ERROR`.
+
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in
 `docs/DECISIONS.md`.

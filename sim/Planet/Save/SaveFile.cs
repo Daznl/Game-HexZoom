@@ -22,6 +22,15 @@ namespace SimPlanet.Saving
         public string TileHash { get; set; }
         /// <summary>Of the simulation's data files.</summary>
         public string DataHash { get; set; }
+
+        // For the list of saves; none of it is needed to carry the history on. A save without them (made before the game had a
+        // list, or by hexzoom history) reads all the same.
+        public string Name { get; set; }
+        public DateTime SavedAt { get; set; }          // UTC
+        public int People { get; set; }
+        public int Races { get; set; }                 // with anybody alive
+        public byte[] Picture { get; set; }            // a small PNG of the map
+        public string View { get; set; }               // how the screen looked, in the game's own words
     }
 
     /// <summary>
@@ -59,19 +68,43 @@ namespace SimPlanet.Saving
             File.Move(temporary, full, overwrite: true);
         }
 
+        /// <summary>Only what a save says of itself, for listing: nothing else is read, so damage further on isn't seen.</summary>
+        public static SaveHeader ReadHeader(string path)
+        {
+            if (!File.Exists(path)) throw new SaveException(SaveProblem.Missing, $"No saved history at {Path.GetFullPath(path)}.");
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var r = new BinaryReader(file);
+            try
+            {
+                if (!r.ReadBytes(Magic.Length).AsSpan().SequenceEqual(Magic)) throw new SaveException(SaveProblem.NotASave, $"{path} is not a saved history.");
+                CheckVersion(path, r.ReadInt32());
+                return JsonSerializer.Deserialize<SaveHeader>(r.ReadString()) ?? throw new JsonException();
+            }
+            catch (Exception e) when (e is EndOfStreamException || e is JsonException || e is FormatException)
+            {
+                throw new SaveException(SaveProblem.Damaged, $"{path} is damaged or cut short.", e);
+            }
+        }
+
+        private static void CheckVersion(string path, int version)
+        {
+            if (version > Version) throw new SaveException(SaveProblem.Newer, $"{path} is save version {version}; this program reads up to {Version}.");
+            if (version < 1) throw new SaveException(SaveProblem.Damaged, $"{path} is damaged (version {version}).");
+        }
+
         public static (SaveHeader header, byte[] state) Read(string path)
         {
-            if (!File.Exists(path)) throw new SaveException($"No saved history at {Path.GetFullPath(path)}.");
+            if (!File.Exists(path)) throw new SaveException(SaveProblem.Missing, $"No saved history at {Path.GetFullPath(path)}.");
             byte[] bytes = File.ReadAllBytes(path);
             if (bytes.Length < Magic.Length + 4 + HashLength || !bytes.AsSpan(0, Magic.Length).SequenceEqual(Magic))
-                throw new SaveException($"{path} is not a saved history.");
+                throw new SaveException(SaveProblem.NotASave, $"{path} is not a saved history.");
             int length = bytes.Length - HashLength;
             if (!SHA256.HashData(bytes.AsSpan(0, length)).AsSpan().SequenceEqual(bytes.AsSpan(length)))
-                throw new SaveException($"{path} is damaged or cut short (its check doesn't match).");
+                throw new SaveException(SaveProblem.Damaged, $"{path} is damaged or cut short (its check doesn't match).");
             var stream = new MemoryStream(bytes, Magic.Length, length - Magic.Length, writable: false);
             var r = new BinaryReader(stream);
             int version = r.ReadInt32();
-            if (version < 1 || version > Version) throw new SaveException($"{path} is save version {version}; this program reads up to {Version}.");
+            CheckVersion(path, version);
             // Version 1 is the only one so far: a later version branches here for the older layouts.
             SaveHeader header = JsonSerializer.Deserialize<SaveHeader>(r.ReadString());
             var state = new byte[r.ReadInt32()];
@@ -91,7 +124,7 @@ namespace SimPlanet.Saving
         {
             HexWorld then = WorldFrom(header.World);
             if (then.Seed != now.Seed || then.Radius != now.Radius || then.Levels != now.Levels)
-                throw new SaveException($"This history is of another world: it was saved on seed {then.Seed}, radius {then.Radius}, {then.Levels} levels; "
+                throw new SaveException(SaveProblem.OtherWorld, $"This history is of another world: it was saved on seed {then.Seed}, radius {then.Radius}, {then.Levels} levels; "
                     + $"this world is seed {now.Seed}, radius {now.Radius}, {now.Levels} levels.");
             var before = Edits(then);
             var after = Edits(now);

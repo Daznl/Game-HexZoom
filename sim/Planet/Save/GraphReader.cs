@@ -131,7 +131,7 @@ namespace SimPlanet.Saving
                 if (assembly.GetType(name) is Type found) return found;
             Type primitive = typeof(int).Assembly.GetType(name);
             if (primitive != null && primitive.IsPrimitive) return primitive;
-            throw new SaveException($"The save holds a {name}, which this version doesn't have (a migration is needed for it).");
+            throw new SaveException(SaveProblem.Older, $"The save holds a {name}, which this version doesn't have (a migration is needed for it).");
         }
 
         // The saved field names against today's fields.
@@ -150,12 +150,12 @@ namespace SimPlanet.Saving
                     field = renamed;
                 }
                 if (!current.Remove(field, out t.Targets[i]))
-                    throw new SaveException($"The save has {name}.{field}, which this version doesn't (a migration is needed for it).");
+                    throw new SaveException(SaveProblem.Older, $"The save has {name}.{field}, which this version doesn't (a migration is needed for it).");
             }
             t.Missing = current.Select(left =>
             {
                 if (!rules.Migrations.Added.TryGetValue((name, left.Key), out var make))
-                    throw new SaveException($"The save lacks {name}.{left.Key} (a migration is needed for it).");
+                    throw new SaveException(SaveProblem.Older, $"The save lacks {name}.{left.Key} (a migration is needed for it).");
                 return (left.Value, make);
             }).ToArray();
         }

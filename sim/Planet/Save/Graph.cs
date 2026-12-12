@@ -9,9 +9,14 @@ using System.Reflection;
 // order (and dictionaries and sets their free slots), and the file names its types and fields so a later version can still read it.
 namespace SimPlanet.Saving
 {
+    /// <summary>What is wrong with a save, so the game can say it plainly.</summary>
+    public enum SaveProblem { Other, Missing, NotASave, Damaged, Older, Newer, OtherWorld, ChangedProgram }
+
     public sealed class SaveException : Exception
     {
+        public SaveProblem Problem { get; }
         public SaveException(string message, Exception inner = null) : base(message, inner) { }
+        public SaveException(SaveProblem problem, string message, Exception inner = null) : base(message, inner) => Problem = problem;
     }
 
     // The first byte of every value in the file. The numbers are part of the format.

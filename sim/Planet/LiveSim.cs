@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using HexZoom;
+using SimPlanet.Saving;
 
 namespace SimPlanet
 {
@@ -20,7 +21,7 @@ namespace SimPlanet
     /// `hexzoom history` gives for the same world and seed. The simulation keeps a few things in statics (its dice, its logs), so
     /// only one LiveSim may run at a time: stop one before starting the next.
     /// </summary>
-    public sealed class LiveSim
+    public sealed partial class LiveSim
     {
         // Speeds, in days a second (a year is 360 days).
         public const double Slow = 72, Normal = 360, Fast = 1800, Max = double.PositiveInfinity;
@@ -30,14 +31,16 @@ namespace SimPlanet
         private const double BacklogSeconds = 2.0;     // further behind than this, the clock gives up catching up
 
         private readonly HexWorld source;
-        private readonly int seed;
+        private volatile int seed;
         private readonly string dataDirectory;
-        private readonly string title;
+        private string title;
+        private readonly string loadFile;       // a saved history to carry on, or null for a new one
         private readonly Thread thread;
         private readonly ConcurrentQueue<Action> mailbox = new ConcurrentQueue<Action>();
         private readonly AutoResetEvent wake = new AutoResetEvent(false);
 
         private volatile bool stopping;
+        private volatile bool saveOnStop;
         private volatile bool paused;
         private long speedBits = BitConverter.DoubleToInt64Bits(Normal);
         private int pauseAtDay;
@@ -56,7 +59,7 @@ namespace SimPlanet
         private List<RaceManager> races;
         private int day;
         private int version;
-        private readonly List<SimEvent> pending = new List<SimEvent>();
+        private HistorySession session;        // the history itself; its Events are all that has happened
         private Chronicle chronicle;
         private volatile int pauseOn;           // a bit for each EventCategory
         private SimEvent pausedFor;
@@ -70,8 +73,10 @@ namespace SimPlanet
 
         /// <param name="source">A world of this class's own: it must not be changed afterwards (the game passes a copy).</param>
         /// <param name="title">What the timeline report is headed, as `hexzoom history` heads it: "world.json seed 1".</param>
-        public LiveSim(HexWorld source, int seed, string dataDirectory, string title = null, bool startPaused = false, double speed = Normal)
+        public LiveSim(HexWorld source, int seed, string dataDirectory, string title = null, bool startPaused = false, double speed = Normal,
+            string loadFile = null)
         {
+            this.loadFile = loadFile;
             this.source = source;
             this.seed = seed;
             this.dataDirectory = dataDirectory;
@@ -84,6 +89,10 @@ namespace SimPlanet
         // ---- What the game asks of it ----
 
         public int Seed => seed;
+        /// <summary>The save being carried on, or null for a new history.</summary>
+        public string LoadFile => loadFile;
+        /// <summary>After a failed start: what was wrong with the save.</summary>
+        public SaveProblem Problem { get; private set; }
         public LiveState State => (LiveState)stateValue;
         /// <summary>What it is doing while it starts ("Making the planet...", "Making the races...") and "Running" after.</summary>
         public string Status => status;
@@ -112,8 +121,9 @@ namespace SimPlanet
         public void Start() => thread.Start();
 
         /// <summary>Stops the thread after the day it is in (a day can take up to a second late in a history). True if it stopped in time.</summary>
-        public bool Stop(int waitMilliseconds = 5000)
+        public bool Stop(int waitMilliseconds = 5000, bool save = false)
         {
+            saveOnStop = save;
             stopping = true;
             wake.Set();
             if (!thread.IsAlive) return true;
@@ -184,22 +194,39 @@ namespace SimPlanet
         {
             try
             {
-                status = "Making the planet...";
-                planet = new PlanetWorld(source);
-                if (stopping) return;
-                status = "Making the races...";
-                run = PlanetHistory.Begin(planet, seed, dataDirectory);
-                races = run.Races.RaceDataHolder.raceManagersList.Where(r => r.allocatedTerritory != null).OrderBy(r => r.allocatedTerritory.id).ToList();
+                if (loadFile == null)
+                {
+                    status = "Making the planet...";
+                    var made = new PlanetWorld(source);
+                    if (stopping) return;
+                    status = "Making the races...";
+                    session = HistorySession.Start(made, seed, dataDirectory, title);
+                }
+                else
+                {
+                    status = "Loading the history...";
+                    session = HistorySession.Load(loadFile, source, dataDirectory, out _);
+                    seed = session.Seed;
+                    title = session.Title;
+                }
+                planet = session.Planet;
+                run = session.Run;
+                races = session.Races;
+                chronicle = session.Chronicle;
                 panels = new PanelReader(run, races);
-                chronicle = new Chronicle(races, pending);
-                day = run.Clock.totalDays;
+                day = session.Day;
+                savedDay = day;
                 status = "Running";
                 stateValue = (int)LiveState.Running;
                 Publish();
                 Loop();
+                while (mailbox.TryDequeue(out Action work)) work();
+                if (saveOnStop) SaveOnLeaving();
+                writing.Wait();
             }
             catch (Exception e)
             {
+                Problem = (e as SaveException)?.Problem ?? SaveProblem.Other;
                 error = e.ToString();
                 status = "Stopped: " + e.Message;
                 stateValue = (int)LiveState.Failed;
@@ -243,7 +270,9 @@ namespace SimPlanet
                         run.Clock.AdvanceOneDay();
                         day++;
                         ran++;
-                        if (Chronicled()) break;
+                        bool halt = Chronicled();
+                        AutosaveIfDue();
+                        if (halt) break;
                         if (clock.ElapsedMilliseconds - sliceStart > SliceMilliseconds) break;
                     }
                 }
@@ -276,13 +305,14 @@ namespace SimPlanet
         // Writes down what the day brought. True if it was of a kind to pause on: the history halts here, between two days.
         private bool Chronicled()
         {
-            int before = pending.Count;
+            List<SimEvent> events = session.Events;
+            int before = events.Count;
             chronicle.Observe(day);
             int kinds = pauseOn;
-            for (int i = before; kinds != 0 && i < pending.Count; i++)
-                if ((kinds & (1 << (int)pending[i].Category)) != 0)
+            for (int i = before; kinds != 0 && i < events.Count; i++)
+                if ((kinds & (1 << (int)events[i].Category)) != 0)
                 {
-                    pausedFor = pending[i];
+                    pausedFor = events[i];
                     paused = true;
                     return true;
                 }
@@ -346,9 +376,11 @@ namespace SimPlanet
                 folkVersion++;
             }
 
+            // What the reader hasn't said it has: after loading, that is everything.
             int ack = Volatile.Read(ref acknowledged);
-            pending.RemoveAll(e => e.Seq <= ack);
-            if (pending.Count > 2000) pending.RemoveRange(0, pending.Count - 2000);
+            List<SimEvent> happened = session.Events;
+            int unread = happened.Count;
+            while (unread > 0 && happened[unread - 1].Seq > ack) unread--;
 
             int watching = reportedFor = watched;
             TileReport report = watching >= 0 && watching < planet.Grid.Count ? TileReport.Read(run, races, watching) : null;
@@ -360,7 +392,7 @@ namespace SimPlanet
                 Panels = panels.Read(wanted, day, still),
                 Report = report,
                 Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
-                Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = pending.ToArray(), PausedFor = paused ? pausedFor : null,
+                Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = happened.GetRange(unread, happened.Count - unread).ToArray(), PausedFor = paused ? pausedFor : null,
             };
             last = snapshot;
             latest = snapshot;

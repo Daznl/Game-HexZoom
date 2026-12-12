@@ -1,10 +1,9 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); god simulator parts updated 2026-12-12 (Claude Sonnet 5.5).
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-12 (Claude Sonnet 5.5), after the river bends.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
-for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-4. Stage 5 is done on
-`god-5-meet-the-people` (merged into `god-simulator`). Stage 6, save and load, is done on `god-6-save-and-load` (not merged).
+**Branch:** work is on `god-simulator`, which holds the god simulator's stages 0-6, `river-directions` and the river bends. `main` is at
+`map-art` (approved, pushed) and has none of that. Nothing here has been pushed.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -18,7 +17,32 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## God simulator stage 6: save and load (2026-12-12, branch `god-6-save-and-load`, done, not pushed, not merged)
+## River bends across tiles (2026-12-12, approved: "That looks perfect", merged into `god-simulator`)
+
+The owner asked for rivers that bend dramatically, cut new paths and look mature, without just cutting a thicker trench. They meant
+**across tiles**, and want each map level to reflect the levels below as closely as it can.
+
+- `WanderRivers` in `WorldMap.cs` (section 5, step 8) moves river courses on gentle ground on level 3, so every level follows the same
+  course. It uses whole numbers only, and its own salt (`CourseSalt`).
+- **Every world changed, including the owner's** (the world file didn't). Histories saved before this are refused (decision 79); the
+  owner's world had none.
+- Checked: the 49 planet tests, `fingerprints.gd` (fingerprints rewritten), `compare`: land with a river went from 13.9 to 15.4 % (Earth
+  14.2), as winding courses are longer.
+- **Rejected first, don't retry:** meanders and oxbow lakes drawn inside each hex by the shader. Each level drew its own, so zooming
+  changed the river. It's on the unmerged local branch `river-meanders`.
+
+Loose ends:
+
+- **One sim test fails: `SaveTests.Carries_on_after_a_race_has_died_out`** (295 of 296 pass). It fails on its setup line, before anything is
+  saved: it sets every living member of a race to a lifespan of 1, and on the new world one 8-year-old is alive afterwards. It passes on
+  the old world, and on the new one with history seed 1, 2 or 4 instead of 3. Why the child survives isn't known: they may have been
+  away when the list was taken, or it may be a real sim bug. **Trace it before changing the test**; the owner was told this and asked
+  for the merge anyway.
+- `drive.gd` on the owner's world: 8 checks fail (seven "columns fill" checks in the panels and one on map names). They fail the same way
+  without any of today's river work. Not looked into.
+- No oxbow lakes: a whole level 3 hex is too big to read as one. Not asked for again.
+
+## God simulator stage 6: save and load (2026-12-12, done, merged into `god-simulator`, not pushed)
 
 `sim/Planet/Save/`, `hexzoom history --save/--save-at/--load`, `sim\reference\resume.ps1`. Decisions 75-85; a fresh session starts from `.agenthub/handoff.md`. A history saved and carried on is byte for byte the uninterrupted one.
 **In the game** (decisions 80-85): the **Saves** button or Ctrl+O lists a world's histories (picture, name, year, people, races, date) with Load and Delete (which asks); **Save** (Ctrl+S) and **Save as** (Ctrl+Shift+S); autosaves every 10 game years and on leaving, the last 3 kept;
@@ -35,7 +59,7 @@ Loose ends:
 - A save that fails on the simulation's thread (changed data files or generator) is found after the running history has been closed (and autosaved).
 - Deleting the running history's saves doesn't stop it: leaving saves it again if it has moved on.
 
-## God simulator stage 5: meet the people (2026-12-12, branch `god-5-meet-the-people`, done, not pushed, not merged)
+## God simulator stage 5: meet the people (2026-12-12, done, merged into `god-simulator`, not pushed)
 
 **Races**, **Technology** (tree and Buildings) and **People** open from the top row, one at a time down the right side, with the planet moved into what is left. Esc or Close shuts them; H or ? shows the help.
 The panels are C# (`godot/panels/`) and read only the snapshot (`sim/Planet/PanelViews.cs`, filled by `PanelReader.cs`). Decisions 63-68. Pictures: `..\HexZoomWorld\stage5-pictures`.
@@ -65,7 +89,7 @@ Stage 4 is done. Pictures: `..\HexZoomWorld\stage4-pictures`. Loose ends:
 
 Next then: stage 6 (save and load), done above.
 
-## River directions (2026-12-11, branch `river-directions`, waiting for the owner to look)
+## River directions (2026-12-11, merged into `god-simulator`, not on `main`)
 
 The owner: "make sure that the rivers all run in the correct direction". The generator's rivers were right; the drawing wasn't. The shader
 took the lowest neighbour as the way out, so on flat ground (all the same height) it picked the first one: about 10 % of river hexes on
@@ -99,8 +123,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Not on `main`:** `river-directions` waits for the owner's look (above), and the god simulator (stages 0-4 on `god-simulator`, stage 5 on
-`god-5-meet-the-people`; see `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
+**Not on `main`:** everything on `god-simulator` (see the top, and `docs/DECISIONS.md`). Everything else is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -536,6 +559,10 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    where the ground drops over 500 m to the next hex (by the square of the slope, how real channels start, down to 2,500), and
    runs on to the sea or a lake that keeps its water. Then each is followed up to its source, always up the branch with the most
    water, until 600 is left or it comes to ice. The other streams aren't shown: that's what keeps the number like an atlas's.
+   **Bends** (`WanderRivers`): sources, lakes, mouths and drops of over 90 m a hex stay put. Between them a river, the biggest course
+   first, is led two hexes to one side and then the other every 3 hexes, over free ground no more than 60 m above where the stretch
+   starts, cutting only as deep as it takes to keep running downhill. A tributary left short follows the old channel until it's beside
+   the river. Then silt raises any low hex so no river runs uphill.
    Inside lake basins nothing shows but a full lake's outlet. Sizes: stream below 12,000, then river, big
    river (6x) and great river (40x).
 9. **Land** (`Classify`): see the code; ruggedness is the biggest drop to a neighbour's surface, scaled per level.

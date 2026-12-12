@@ -51,7 +51,7 @@ public static class Terrain
 
     // Share of a flat tile's food this tile gives the race (1 = flat land). Without a map, 1.
     public static float Fertility(RaceManager race, Block block) =>
-        block == null ? 1f : Fertility(race.raceProperties.LandPreference, block);
+        block == null ? 1f : Fertility(race.raceProperties.LandPreference, block) * (race.gameManager?.FertilityScale ?? 1f);
 
     public static float Fertility(RacePreference.RaceLandPreference preference, Block block)
     {

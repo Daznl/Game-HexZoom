@@ -43,6 +43,10 @@ public class GameManager
     // The bit for a grid side: side s is Direction s + 1, so the bits are as they were on the square map.
     public static byte RoadBit(int side) => (byte)(1 << (side + 1));
 
+    // How much food a tile's land gives, against a flat field of the square map (1 there). A planet sets it below 1 because a worker's
+    // reach of 3 steps covers 37 hexes where the square map's covers 25 (PlanetTuning.FarmYieldPercent). Read by Terrain.Fertility.
+    public float FertilityScale = 1f;
+
     // The block at (x, y); null where there is no such place or no map.
     public Block BlockAt(int x, int y)
     {

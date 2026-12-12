@@ -4,6 +4,12 @@ namespace SimPlanet
     // stage 3) tunes these and nothing else. Everything is whole numbers, so every machine makes the same world from a seed.
     public static class PlanetTuning
     {
+        // ---- The hex correction ----
+        // A worker's reach of 3 steps covers 37 hexes on the planet where it covered 25 squares on the map the sim was balanced on, so a
+        // town would feed half as many again. Each tile's food is scaled by this many per cent (25/37 = 68) to keep a town's fields
+        // worth what they were. This is the one number for it: the planet's generator is not touched.
+        public const int FarmYieldPercent = 85;
+
         // ---- Wood (richness 0-100; the sim's WoodPerPoint turns it into timber) ----
         // Forest and jungle: 15 at the driest forest (rain 90 % of what the warmth dries up), rising 1 for every 2 points wetter up to +50.
         public const int ForestBase = 15, ForestMostWetter = 50;

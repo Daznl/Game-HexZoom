@@ -102,7 +102,11 @@ namespace SimPlanet
         public static HLand LandOfTile(HexWorld world, int number) => world.Map.LandAt(HexGrid.Level, number);
 
         /// <summary>Hands the world to the simulation: its grid, its blocks, its shell.</summary>
-        public void LoadInto(GameManager gameManager) => gameManager.LoadMap(World, Grid, Blocks);
+        public void LoadInto(GameManager gameManager)
+        {
+            gameManager.FertilityScale = PlanetTuning.FarmYieldPercent / 100f;
+            gameManager.LoadMap(World, Grid, Blocks);
+        }
 
         // ---- One tile ----
 

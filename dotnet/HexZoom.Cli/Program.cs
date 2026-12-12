@@ -33,6 +33,9 @@ public static class Program
                                                 the race simulation on the planet: races, settlements, contacts, plagues, famines; writes
                                                 history.txt, the timeline files and history.png (a picture every N years with --every).
                                                 --seeds 1,2,3 runs several seeds side by side, one folder each.
+                                                --save FILE saves the history at the end, or at --save-at 1,50,day400,voyage@60
+                                                (also winter@, midmonth@, founding@, porters@, caravan@, outbreak@; several make
+                                                FILE-1, FILE-50, ...). --load FILE carries a saved history on to --years.
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
         The planet is --world FILE, or $HEXZOOM_WORLD, or world.json in this folder.
@@ -55,7 +58,7 @@ public static class Program
         ["clear"] = ([], 1, 1),
         ["compare"] = (["earth"], 0, 0),
         ["render"] = (["out", "level", "radius", "size", "show"], 0, 1),
-        ["history"] = (["years", "seed", "seeds", "out", "every", "scale", "pictures", "brief"], 0, 0),
+        ["history"] = (["years", "seed", "seeds", "out", "every", "scale", "pictures", "brief", "load", "save", "save-at"], 0, 0),
     };
 
     public static int Main(string[] args)

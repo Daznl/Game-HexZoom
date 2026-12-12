@@ -19,6 +19,10 @@ public static class History
         bool pictures = options.GetValueOrDefault("pictures", "yes") != "no";
         bool brief = options.GetValueOrDefault("brief", "no") == "yes";
         string? outFolder = options.GetValueOrDefault("out");
+        string? load = options.GetValueOrDefault("load"), save = options.GetValueOrDefault("save"), saveAt = options.GetValueOrDefault("save-at");
+        if (saveAt != null && save == null) throw new UsageException("--save-at needs --save FILE.");
+        if (load != null && options.ContainsKey("seed")) throw new UsageException("A loaded history keeps its own seed: leave --seed out.");
+        if (options.ContainsKey("seeds") && (load != null || save != null)) throw new UsageException("Save and load one history at a time (--seed, not --seeds).");
 
         if (options.TryGetValue("seeds", out string? list))
         {
@@ -32,8 +36,11 @@ public static class History
         var history = new HistoryOptions
         {
             WorldFile = file, Years = years, Seed = seed, OutDirectory = outFolder, PictureEvery = every, TilePixels = scale, Pictures = pictures,
+            LoadFile = load, SaveFile = save, SaveAt = saveAt,
         };
-        var result = PlanetHistory.Run(history, line => Console.Error.WriteLine(line));
+        HistoryResult result;
+        try { result = PlanetHistory.Run(history, line => Console.Error.WriteLine(line)); }
+        catch (Exception e) when (e is SimPlanet.Saving.SaveException or ArgumentException) { throw new UsageException(e.Message); }
         var sb = new StringBuilder();
         if (brief) sb.AppendLine(result.Summary);
         else sb.Append(result.Report).AppendLine(result.Summary);

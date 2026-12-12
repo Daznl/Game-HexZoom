@@ -7,6 +7,7 @@ signal open_chosen(path: String, watch: bool)
 const SIZES := [20, 30, 40, 50, 60] # radius: rings of level 1 hexes round hex 0
 const STEP_TIME := 0.09 # seconds a picture shows while a step is moving
 const HOLD_TIME := 1.1 # and the last picture of each step
+const END_TIME := 4.0 # and the finished world, before going to the planet by itself
 
 var _current := ""
 var _menu := ColorRect.new()
@@ -197,14 +198,18 @@ func _process(delta: float) -> void:
 	var ended := _made and _shown == count - 1
 	_done.disabled = not _made
 	_done.text = "See the planet" if ended else ("Skip to the planet" if _made else "Still making it...")
-	if _pause.button_pressed or ended: return
+	if _pause.button_pressed: return
 	_wait -= delta
+	if ended:
+		_caption.text = "Your planet is ready. Going there in %d..." % maxi(1, ceili(_wait))
+		if _wait <= 0.0: close()
+		return
 	if _wait > 0.0 or _shown + 1 >= count: return
 	_shown += 1
 	_picture.texture = ImageTexture.create_from_image(_bridge.FrameImage(_shown))
 	_caption.text = _bridge.FrameTitle(_shown)
 	var last: bool = _shown + 1 >= count or _bridge.FrameTitle(_shown + 1) != _caption.text
-	_wait = HOLD_TIME if last else STEP_TIME
+	_wait = END_TIME if _made and _shown + 1 >= count else (HOLD_TIME if last else STEP_TIME)
 
 
 # ---- Parts ----

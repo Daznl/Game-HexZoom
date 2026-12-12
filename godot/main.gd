@@ -852,6 +852,8 @@ func _build_saves() -> void:
 
 func _stop_history(note: String) -> void:
 	sim.End()
+	sim.TakeSaves() # leaving it autosaved: that mustn't be told over why it stopped
+	_note_left = 0.0
 	_watched = -1
 	_totals.visible = false
 	_material.set_shader_parameter("history", false)

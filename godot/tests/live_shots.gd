@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs a history in the real game and takes pictures of it at chosen years, on every level, flat and tilted, and says how long frames take.
 ##   godot --path godot -s tests/live_shots.gd -- --world COPY.json --out FOLDER [--years 10,50,100,150] [--size 1600x900] [--only 1,3]
-## --only limits the pictures to those view numbers (see VIEWS). Needs a display. Give it a copy of a world.
+## --only limits the pictures to those view numbers (see VIEWS, counting from 1). Needs a display. Give it a copy of a world.
 
 var main: Control
 var sim: RefCounted
@@ -22,6 +22,17 @@ const VIEWS := [
 	["l3-bridge-tilt", 3, 120.0, 1.0, 0.6, "bridge"],
 	["l4-flat", 4, 70.0, 0.0, 0.0, "big"],
 	["l4-tilt", 4, 70.0, 1.1, 0.9, "big"],
+	["l3-bridge-close", 3, 420.0, 0.0, 0.0, "bridge"],
+	["l3-camp", 3, 260.0, 0.0, 0.0, "camp"], # the smallest settlement that has a river in its hex
+	["l3-camp-tilt", 3, 260.0, 1.0, 0.8, "camp"],
+	# the settlement with the highest ground beside it, looked at from four sides: from one of them that ground is in front of it
+	["l3-behind-a", 3, 130.0, 1.25, 0.0, "hill"],
+	["l3-behind-b", 3, 130.0, 1.25, 1.57, "hill"],
+	["l3-behind-c", 3, 130.0, 1.25, 3.14, "hill"],
+	["l3-behind-d", 3, 130.0, 1.25, 4.71, "hill"],
+	# a seventh number: how far round the ball from the middle of the screen the place is, in radians (past 1.57 it's on the far side)
+	["l2-limb", 2, 0.0, 0.0, 0.0, "big", 1.35],
+	["l2-farside", 2, 0.0, 0.0, 0.0, "big", 2.8],
 ]
 
 
@@ -106,7 +117,23 @@ func _places() -> Dictionary:
 			if d < best:
 				best = d
 				bridge = n
-	return {"big": big, "cluster": cluster, "bridge": bridge if bridge >= 0 else big}
+	var camp := big
+	var smallest := 99
+	for t: Dictionary in towns:
+		if rivers[t["tile"]] & 63 != 0 and t["size"] < smallest:
+			smallest = t["size"]
+			camp = t["tile"]
+	var hill := big
+	var rise := -1.0
+	for t: Dictionary in towns:
+		var here := planet.position_of(Vector2i(t["tile"], 3))
+		for side in 6:
+			var beside := planet.at(3, here + Vector2.from_angle(side * PI / 3.0) / main.ROOT7 / main.ROOT7)
+			var up: float = main.top_of(beside) - main.top_of(Vector2i(t["tile"], 3))
+			if up > rise:
+				rise = up
+				hill = t["tile"]
+	return {"hill": hill, "big": big, "cluster": cluster, "bridge": bridge if bridge >= 0 else big, "camp": camp}
 
 
 func _take(view: Array, places: Dictionary, year: int) -> void:
@@ -126,6 +153,7 @@ func _take(view: Array, places: Dictionary, year: int) -> void:
 	main._target_px = main.px
 	var spot := planet.position_of(hex)
 	main.bring(Vector3(spot.x, spot.y, main.top_of(hex)), main.size / 2.0)
+	if view.size() > 6: main.cam = planet.way(Vector2.ZERO, spot - Vector2(0.0, float(view[6]) * planet.ball))
 	main._mouse_over = false
 	for i in 4: await process_frame
 	var started := Time.get_ticks_usec()

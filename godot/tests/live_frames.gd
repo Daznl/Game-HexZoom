@@ -1,6 +1,8 @@
 extends SceneTree
 ## Measures how long the game's frames take while a long history runs at full speed beside it, bracket by bracket, and saves a picture.
-##   godot --path godot -s tests/live_frames.gd -- --world COPY.json [--to-year 140] [--bracket 10] [--minutes 20] [--level 2] [--out FOLDER]
+##   godot --path godot -s tests/live_frames.gd -- --world COPY.json [--to-year 140] [--bracket 10] [--minutes 20] [--level 2] [--out FOLDER] [--look big] [--uncapped yes]
+## --look big keeps the view on level 3, close and tilted, on the biggest settlement (the most to draw), and at the end pauses and measures
+## the same view with the history drawn and with it off. --uncapped yes turns vsync off, so a frame's real cost shows.
 ## Needs a display. Give it a copy of a world (it does not paint, but the history reads it).
 
 var main: Control
@@ -26,6 +28,9 @@ func _play() -> void:
 	var out := _args("--out", OS.get_user_data_dir())
 	main.level = int(_args("--level", "2"))
 	var sim: RefCounted = main.sim
+	var look := _args("--look", "") == "big"
+	if _args("--uncapped", "") == "yes": DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	main._spinning = false
 	main._start_history(1)
 	while sim.StateCode == 1: await process_frame
 	sim.SpeedIndex = 3 # max: as fast as the thread can go
@@ -47,6 +52,9 @@ func _play() -> void:
 			times.clear()
 			from_year = sim.Year
 			from_ms = Time.get_ticks_msec()
+			if look:
+				_aim()
+				last = Time.get_ticks_usec()
 		if not shot and sim.Year >= to_year - bracket:
 			shot = true
 			await RenderingServer.frame_post_draw
@@ -54,9 +62,48 @@ func _play() -> void:
 			last = Time.get_ticks_usec()
 	if not times.is_empty(): _report(times, from_year, sim.Year, Time.get_ticks_msec() - from_ms)
 	print("reached year %d (day %d) in %.0f s, state %d: %s" % [sim.Year, sim.Day, (Time.get_ticks_msec() - began) / 1000.0, sim.StateCode, sim.Status])
+	if look and sim.StateCode == 2:
+		sim.Paused = true
+		_aim()
+		for i in 60: await process_frame
+		print("paused, year %d, %d people, %d settlements:" % [sim.Year, sim.People, sim.SettlementCount])
+		for drawn: bool in [true, false, true, false]:
+			main._material.set_shader_parameter("history", drawn)
+			for i in 30: await process_frame
+			var began_at := Time.get_ticks_usec()
+			for i in 600: await process_frame
+			print("  history %s: %.2f ms a frame" % ["drawn" if drawn else "off  ", (Time.get_ticks_usec() - began_at) / 600000.0])
+		main._material.set_shader_parameter("history", true)
+		for i in 10: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/frames-big-city.png" % out)
 	main.queue_free()
 	await process_frame
 	quit(0)
+
+
+## Level 3, close and tilted, on the biggest settlement.
+func _aim() -> void:
+	var tile := -1
+	var score := -1
+	for t: Dictionary in main.sim.Towns():
+		var s: int = t["size"] * 1000000 + t["people"]
+		if s > score:
+			score = s
+			tile = t["tile"]
+	if tile < 0: return
+	var planet: Planet = main.world.planet
+	var hex := Vector2i(tile, 3)
+	main.level = 3
+	main.tilt = 1.1
+	main._target_tilt = 1.1
+	main.turn = 0.9
+	main._target_turn = 0.9
+	main.px = 55.0 * planet.ball * pow(main.ROOT7, 2)
+	main._target_px = main.px
+	var spot := planet.position_of(hex)
+	main.bring(Vector3(spot.x, spot.y, main.top_of(hex)), main.size / 2.0)
+	main._mouse_over = false
 
 
 func _report(times: Array[float], from_year: int, to_year: int, ms: int) -> void:

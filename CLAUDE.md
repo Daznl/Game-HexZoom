@@ -20,6 +20,10 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
 F1-F4 are the layers, F5 the names (`godot/map_names.gd`). Events are `sim/Planet/Chronicle.cs`, which watches the sim after each day and only reads. The Races, Technology and People panels are C# (`godot/panels/`): they read only `SimSnapshot.Panels`, say what is open with `LiveSim.Ask(PanelQuery)`, and `sim/Planet/PanelReader.cs` answers on the sim's thread. Reading must not change the sim (some lookups create entries on first asking; `PanelTests` compares byte for byte). `drive.gd` and `play150.gd --panels yes` take `--size WxH`. Race colours are in `godot/panels/Ui.cs` and `hex_map.gdshader`: change them together. Tests, on a copy of a world and through `tools\play.ps1 -Script`: `tests/live.gd` (same history as `hexzoom history`; needs `--refs`), `tests/live_shots.gd --out DIR` (pictures at chosen years),
 `tests/live_frames.gd` (frame times; `--look big --uncapped yes`), `tests/play150.gd --ref DIR --out DIR` (150 years as played, against `hexzoom history`). The inspector's text is `sim/Planet/TileReport.cs`; reading it must not change the sim. A shader error doesn't stop the game: grep the output for `SHADER ERROR`.
 
+**Saving a history** (stage 6): `sim/Planet/Save/`. A serializer saves every field of every object by itself, so new state needs no saving code. What does need care: a new `static` (carry it in `SimState.cs`), a new subscription (make it in `PlanetHistory.Begin`), a renamed or
+removed field (a line in `SaveMigrations.Current()`, or older saves are refused). `StateGuardTests` fails on any change of the sim's fields: then rewrite `sim/Tests/state_fields.txt` with `$env:HEXZOOM_WRITE_STATE_FIELDS = 1`. `hexzoom history --save FILE [--save-at 1,50,voyage@60]` and `--load FILE`;
+`sim\reference\resume.ps1` runs 150 years without stopping and again from saves, each in a new process, and compares byte for byte (tens of minutes). The game has no save or load menu yet.
+
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in
 `docs/DECISIONS.md`.
@@ -58,7 +62,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), 4 pictures per land (`Forest.png`, `Forest2.png`...),
   made from `art-source/` by `make_art.py`. Keep them calm and low in contrast: things will be placed on the hexes later.
   Shores, rivers, waterfalls and the ragged edges between lands aren't pictures: the shader draws them.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 270, ~8 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
+- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 292, ~13 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
   real game (give it a world copy). `godot/tests/shot.gd` takes pictures (`--at` to compare two runs). On this PC `python` is
   only the Store stub: use `py`.
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.

@@ -4,7 +4,7 @@
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** `main` is at `map-art` (approved, "Looks good", pushed). On top of it, unmerged: `river-directions` (`3f8a017`, waiting
 for the owner to look), then `god-simulator` (the god simulator plan, `docs/GOD_SIMULATOR_PLAN.md`), which holds stages 0-4. Stage 5 is done on
-`god-5-meet-the-people`, not yet merged into `god-simulator`. Next is stage 6 (save and load).
+`god-5-meet-the-people` (merged into `god-simulator`). Stage 6's save format is on `god-6-save-and-load`; the game's save and load menus are next.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -17,6 +17,11 @@ Microsoft Store stub).
 builds. Show pictures of their own world (`hexzoom render`, before and after of the same spots, side by side) before
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
+
+## God simulator stage 6: the save format (2026-12-12, branch `god-6-save-and-load`, not pushed)
+
+`sim/Planet/Save/`, `hexzoom history --save/--save-at/--load`, `sim\reference\resume.ps1`. Decisions 75-79. A history saved and carried on is byte for byte the uninterrupted one.
+**Not done: anything in the game.** `LiveSim` needs Save and Load (run a `HistorySession` on its thread and save between two days with `Post`), its event log then being the session's (it now drains `pending` as the game reads), and the menus.
 
 ## God simulator stage 5: meet the people (2026-12-12, branch `god-5-meet-the-people`, done, not pushed, not merged)
 
@@ -328,7 +333,7 @@ from the .NET library (`HexZoom.Core`, through `godot/WorldBridge.cs`), so there
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # the hexzoom command: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 270 (~8 min)
+dotnet test dotnet/HexZoom.Net.sln -c Release           # 49 HexZoom tests (~20 s, with the fingerprints) + the sim's 292 (~13 min)
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates

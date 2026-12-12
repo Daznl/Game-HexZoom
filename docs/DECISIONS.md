@@ -665,9 +665,35 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 - **Slow frames while it runs:** the list of events cost 80-113 ms a rebuild at 300 lines; at 80 lines, at most once a second, the worst with it open was 40 ms (measured while another program was loading the PC).
   **The stalls of stage 4 (decision 62) are .NET garbage collections:** the slow-frame log shows frames of 191-518 ms that were almost all collection. Rare (one to three in 150 years at Max). Not fixed: worth trying `GCSettings.LatencyMode = SustainedLowLatency`, or allocating less in snapshots.
 
-## Stage 6: save and load (2026-12-12, branch `god-6-save-and-load`): planned, not built yet
+## Stage 6: save and load (2026-12-12, branch `god-6-save-and-load`): the save format; no menus in the game yet
 
 ### 75. Shape of the save (design only)
 - **Decision:** a separate file beside the world file (the world file is never written). It holds the format version, a hash of its contents, the world the history was started from (seed, radius, levels, edits: later painting never reaches a running history), hashes of the generated tiles and of the data files, and the compressed state. Written to a temporary file and swapped in. Saved only between two days, on the sim's thread. Loading runs `PlanetHistory.Begin` and then overwrites its state, the dice last.
 - **Why:** `Begin` rebuilds the planet, homelands, catalogues and clock subscriptions; everything else is state.
-- **To change it:** nothing is written yet. The state list and the traps are in `.agenthub/handoff.md` (not committed).
+- **To change it:** `sim/Planet/Save/` (`SaveFile.cs` for the file, `HistorySession.Load` for the order of loading).
+
+### 76. The state is written by a generic serializer, not field by field
+- **Decision:** `sim/Planet/Save/` walks the live objects and saves every instance field of each (`GraphWriter`, `GraphReader`). Shared objects stay shared, lists keep their order, and dictionaries and sets keep which slots are free and in what order (`Slots.cs`).
+  What `PlanetHistory.Begin` makes again is either referred to by a key (the planet, the catalogues, every `static readonly` table) or filled in place so that subscriptions stay (the races, their technology, the clock, the recorder, the chronicle). Blocks are saved only when they differ from how the history began. The statics are carried by name (`SimState.cs`), the dice last. No constructor runs on loading, and only the sim's own types and a few collections can be made from a file.
+- **Why, over hand-written binary:** about 90 classes with private and readonly fields. Written by hand, a forgotten field drifts silently, decades later; here a new field is saved without anyone doing anything. Older saves stay readable because the file names every type and field: a rename, removal or addition is one line in `SaveMigrations.Current()`, and without it the save is refused, never half read.
+- **The price:** the format follows the classes' private layout, so renaming a field needs that line. It reads .NET's private fields of `Dictionary` and `HashSet` (it says so if a new .NET changes them). Only one history per process, as before.
+- **To change it:** another format is a new `SaveFile.Version`, with version 1 still read through this reader.
+
+### 77. What guards the save
+- **Fingerprint:** `sim/Tests/StateFingerprint.cs` walks all the state its own way, without the saver's rules, and `SaveTests` compares it at each save point, after loading and after running on. It found the shared work-slot tables being copied.
+- **Field guard:** `StateGuardTests` lists every field of the sim in `sim/Tests/state_fields.txt`. A change fails it until the list is rewritten (`HEXZOOM_WRITE_STATE_FIELDS=1`), which is the moment to see that a new static is carried by `SimState`, a new subscription is made by `Begin`, and a rename has its migration.
+- **Omission:** the tests leave single fields out on purpose and check that it is noticed. A field that happens to hold its starting value at that moment can't be noticed.
+- **A count that runs on between histories** (`Profession.Changes`) only says whether a job's cached level is current; the fingerprint looks at just that.
+
+### 78. Saving from the command line, and the main test
+- **Decision:** `hexzoom history --save FILE [--save-at 1,50,day400,voyage@60]` and `--load FILE` (which keeps the save's seed). `sim/reference/resume.ps1` runs a history without stopping, then saving along the way, then carries on from each save in a new process, and compares the timeline files and `history.txt` byte for byte (apart from how long it took).
+  `history` now watches the chronicle too, so a save carries the events; it only reads.
+- **Measured** (radius 30, carried on to year 150, every file identical: seed 1 from years 1, 50, 100; seed 2 from an outbreak in year 88, a voyage in year 110 and year 150):
+  seed 1: 578 KB at year 1, 822 KB at 50, 2.7 MB at 100; seed 2: 1.8 MB at 88, 3.2 MB at 110, 10.2 MB at 150. Saving took 0.9-1.4 s up to year 110 and 4.0 s at 150; loading 2.9-4.1 s, most of it making the planet.
+- **To change it:** `SavePoint.Parse` for the times.
+
+### 79. When a save is refused
+- **Decision:** refused: not a save, damaged or cut short, a newer version, another seed, radius or number of levels, tiles that the program now makes differently, or changed name lists (`sim/Data/TextFile`). Only edits differ: a warning, and the history carries on with the planet it was saved on.
+- **Why:** carrying on with different land or names would be a different history without saying so.
+- **To change it:** `HistorySession.Load` and `SaveFile.Compare`. A later version that changes the generator or the name lists on purpose must decide what to do with older saves.
+

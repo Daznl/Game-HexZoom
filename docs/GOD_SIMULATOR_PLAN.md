@@ -1,6 +1,6 @@
 # Plan: the god simulator on the hex planet
 
-**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stages 0-5 are done (see below); stage 6 is next. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
+**Status:** a plan, written 2026-12-11 by Claude (Opus 5.5). Stages 0-5 are done (see below); stage 6 has its save format, not yet its menus. The questions at the end were settled by taking the suggestions (`docs/DECISIONS.md`); every session follows
 `docs/GOD_BUILD_RULES.md`.
 **Where from:** `C:\Users\danie\Desktop\Gamemaker\God-Simulator-Rebuilt`, branch `detailed-terrain` (`8998d86`), which holds every stage
 so far, including the ones that never reached its `main`.
@@ -133,6 +133,7 @@ game, fish, ore and stones, names, homelands, `hexzoom history`, and the balance
 *You see: close the game, open it tomorrow, carry on.*
 - Everything kept beside the world file: people, families, stores, technology, roads, scouts' maps and the dice.
 - **Done when:** saving at year 100, loading and running to 150 gives exactly the same history as never stopping.
+- **The format is done** (branch `god-6-save-and-load`, `docs/DECISIONS.md` 75-79), from the command line. The game's save and load menus are not built.
 - It comes before the god powers because those make a world worth keeping.
 
 ### Stage 7: be a god (L; designed with the owner first)

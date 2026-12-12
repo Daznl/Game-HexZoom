@@ -123,7 +123,8 @@ namespace SimPlanet.Saving
         public static string Compare(SaveHeader header, HexWorld now)
         {
             HexWorld then = WorldFrom(header.World);
-            if (then.Seed != now.Seed || then.Radius != now.Radius || then.Levels != now.Levels)
+            if (then.Seed != now.Seed || then.Radius != now.Radius || then.Levels != now.Levels
+                || then.Plates != now.Plates || then.Continents != now.Continents)
                 throw new SaveException(SaveProblem.OtherWorld, $"This history is of another world: it was saved on seed {then.Seed}, radius {then.Radius}, {then.Levels} levels; "
                     + $"this world is seed {now.Seed}, radius {now.Radius}, {now.Levels} levels.");
             var before = Edits(then);

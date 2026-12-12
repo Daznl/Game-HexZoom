@@ -56,7 +56,7 @@ namespace HexZoom
     ///
     /// The Godot game uses this too (godot/WorldBridge.cs). FingerprintTests notices any change to the worlds it makes.
     /// </summary>
-    public sealed class WorldMap
+    public sealed partial class WorldMap
     {
         /// <summary>The level the world is worked out on.</summary>
         public const int SimLevel = 3;
@@ -198,8 +198,11 @@ namespace HexZoom
         private const int RisingRain = 200; // how much more of the air's water falls where it rises, per thousand
         private const int Breathed = 750, RisingBreathed = 100; // how much of the rain plants and lakes give back to the air, per thousand
 
-        public WorldMap(int seed, Planet planet)
+        public WorldMap(int seed, Planet planet, int? plates = null, int? continents = null, Action<MakingFrame>? watch = null)
         {
+            PlatesAsked = plates;
+            ContinentsAsked = continents;
+            _watch = watch;
             Seed = seed;
             Radius = planet.Radius;
             Neighbours = planet.NeighbourTables(Deepest);
@@ -224,6 +227,9 @@ namespace HexZoom
             _down = new int[_n];
             _downSide = new int[_n];
             _group = new int[_n];
+            Array.Fill(_crust, -1);
+            Array.Fill(_group, -1);
+            Array.Fill(_down, -1);
             _waves = new int[_n];
             _sand = new int[_n];
             _worn = new int[_n];
@@ -248,19 +254,31 @@ namespace HexZoom
             GrowPlates();
             GrowContinents();
             int[] height = Raise();
+            Show(MakingStep.Mountains, height: height);
             FillWithWater(height);
+            Show(MakingStep.Sea, height: height);
             LevelLand(height);
+            Show(MakingStep.Plains, height: height);
             PlaceResources(height);
             // The water, working on that land: weather, rivers wearing it down, waves cutting cliffs and spreading the sand,
             // lakes, then land types from it all.
             MakeWeather(height);
+            Show(MakingStep.Weather, height: height);
             FindOcean(height);
-            for (int pass = 0; pass < ErosionPasses; pass++) Erode(height, pass == ErosionPasses - 1);
+            for (int pass = 0; pass < ErosionPasses; pass++)
+            {
+                Erode(height, pass == ErosionPasses - 1);
+                Show(MakingStep.Rivers, height: height);
+            }
             WearCoasts(height);
+            Show(MakingStep.Coasts, height: height);
             SettleWater(height);
+            Show(MakingStep.Lakes, height: height);
             FinishLevel3(height);
+            Show(MakingStep.Land, height: height);
             AddDetail();
             for (int level = SimLevel - 1; level >= 1; level--) SumUp(level);
+            _watch = null;
         }
 
         /// <summary>A hex's land on any level. Deeper than level 4, it's its level 4 hex's.</summary>
@@ -289,7 +307,9 @@ namespace HexZoom
         /// <summary>Plates grow from scattered seeds, breadth first through one shared queue, each at its own pace.</summary>
         private void GrowPlates()
         {
-            int plates = Math.Clamp(Isqrt(_n) / 16, 4, 24);
+            int plates = PlatesAsked ?? Math.Clamp(Isqrt(_n) / 16, 4, 24);
+            plates = Math.Clamp(plates, HexWorld.MinPlates, HexWorld.MaxPlates);
+            int grown = plates, next30 = _n / 30;
             Array.Fill(_plate, -1);
             var queue = new Queue<int>();
             for (int p = 0; p < plates; p++)
@@ -315,6 +335,11 @@ namespace HexZoom
                     {
                         _plate[next] = plate.Id;
                         queue.Enqueue(next);
+                        if (++grown >= next30)
+                        {
+                            Show(MakingStep.Plates);
+                            next30 += _n / 30;
+                        }
                     }
                     else open = true;
                 }
@@ -331,7 +356,8 @@ namespace HexZoom
         {
             int[] fertile = Noise(FertileSalt, 1000, 600, 300);
             for (int c = 0; c < _n; c++) fertile[c] = Math.Clamp(50 + fertile[c] / 3, 5, 95);
-            int continents = Math.Clamp(Plates.Count / 3 + _dice.Below(2), 2, 8);
+            int continents = Math.Clamp(Plates.Count / 3 + _dice.Below(2), 2, 8); // rolled either way, to keep the dice in step
+            if (ContinentsAsked is { } asked) continents = Math.Clamp(asked, HexWorld.MinContinents, HexWorld.MaxContinents);
             int target = _n * (40 + _dice.Below(8)) / 100;
 
             var middles = new List<int> { _dice.Below(_n) };
@@ -355,6 +381,7 @@ namespace HexZoom
             var budgets = new int[continents];
             var sizes = new int[continents];
             var queue = new Queue<int>();
+            int filled = continents, next30 = target / 30;
             for (int i = 0; i < continents; i++)
             {
                 budgets[i] = Math.Max(1, target * weights[i] / total);
@@ -377,6 +404,11 @@ namespace HexZoom
                         _crust[next] = i;
                         sizes[i]++;
                         queue.Enqueue(next);
+                        if (++filled >= next30)
+                        {
+                            Show(MakingStep.Continents);
+                            next30 += target / 30;
+                        }
                     }
                     else open = true;
                 }

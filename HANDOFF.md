@@ -17,6 +17,16 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
+## Bigger worlds, and watching one being made (branch `bigger-worlds`, off `god-simulator`, not merged)
+
+- A world file may hold `Plates` and `Continents`; without them the generator chooses as before, so existing worlds are unchanged
+  (fingerprints pass). `hexzoom new --plates 15 --continents 7`. The radius cap is 60 (was 40).
+- In the game: **Worlds** (top row, Ctrl+N) makes a new world file beside the current one (size, plates, continents, seed) or opens
+  another (`godot/worlds.gd`). "Watch it being made" plays pictures of the generator's steps: `dotnet/HexZoom.Core/Making.cs`
+  (frames), `godot/MakingPainter.cs` (pictures). `godot/tests/worlds.gd` drives it (world copy in an empty folder, `--shots DIR`).
+- **Still to do:** continents come out roundish and alike, and big worlds are much too green (radius 60: grassland 48% against
+  Earth's 14%, desert 1.6% against 12%). Tuning that changes worlds: decide whether radius 20-30 worlds must stay as they are.
+
 ## River bends across tiles (2026-12-12, approved: "That looks perfect", merged into `god-simulator`)
 
 The owner asked for rivers that bend dramatically, cut new paths and look mature, without just cutting a thicker trench. They meant

@@ -24,7 +24,8 @@ namespace HexZoom
     public sealed class HexWorld
     {
         public const int MaxLevels = 8;
-        public const int MaxRadius = 40;
+        public const int MaxRadius = 60;
+        public const int MinPlates = 2, MaxPlates = 40, MinContinents = 1, MaxContinents = 12;
         public const int NewRadius = 30; // for new worlds. Files without a radius are from when it was always 5.
 
         public int Seed { get; set; }
@@ -32,6 +33,10 @@ namespace HexZoom
         /// <summary>How many rings of level 1 hexes there are round hex 0. 5 makes 91 and 30 makes 2,791.</summary>
         public int Radius { get; set; } = 5;
         public int Levels { get; set; } = 4;
+        /// <summary>How many tectonic plates and continents to make. Null (files from before they could be chosen) leaves it
+        /// to the planet's size and the seed.</summary>
+        public int? Plates { get; set; }
+        public int? Continents { get; set; }
         public Dictionary<string, HexEdit> Edits { get; set; } = new Dictionary<string, HexEdit>();
 
         private Planet? _planet;
@@ -205,7 +210,11 @@ namespace HexZoom
         private WorldMap? _map;
 
         /// <summary>The generated world: rock, water, weather and land. Made when first needed.</summary>
-        public WorldMap Map => _map != null && _map.Seed == Seed && _map.Radius == Radius ? _map : _map = new WorldMap(Seed, Planet);
+        public WorldMap Map => _map != null && _map.Seed == Seed && _map.Radius == Radius && _map.PlatesAsked == Plates
+            && _map.ContinentsAsked == Continents ? _map : _map = new WorldMap(Seed, Planet, Plates, Continents);
+
+        /// <summary>Makes <see cref="Map"/> now, telling <paramref name="watch"/> how it's coming along.</summary>
+        public void MakeMap(Action<MakingFrame> watch) => _map = new WorldMap(Seed, Planet, Plates, Continents, watch);
 
         private ulong Random(HexAddress address)
         {

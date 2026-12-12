@@ -49,7 +49,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 ## Changing the code
 
 - `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
-- A world file is only a seed, a radius and edits. `WorldMap.cs` makes the whole world on level 3, rock first (plates,
+- A world file is only a seed, a radius, edits and optionally how many plates and continents. `WorldMap.cs` makes the whole world on level 3, rock first (plates,
   sea level, plains and plateaus, resources, weather, rivers cutting valleys, waves cutting cliffs and moving sand, lakes), then land types from height and climate; level 4 adds
   detail and levels 1-2 sum up. `HexWorld.TerrainAt` applies edits. Changing any of that, the hashing, the tables in
   `Terrain.cs` or the numbering in `Planet` changes every existing world.

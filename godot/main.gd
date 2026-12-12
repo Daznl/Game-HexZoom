@@ -99,6 +99,7 @@ const INSPECTOR := 356.0 # the inspector's right edge, beside a panel
 const TOP := 96.0 # below the two top rows
 var dock: PanelContainer = load("res://panels/PanelDock.cs").new()
 var saves: Control = load("res://panels/SavesMenu.cs").new() # saved histories, messages and the "carried on" banner
+var worlds: Control = load("res://worlds.gd").new() # making and opening worlds
 var _quiet_feed := false # just loaded: what comes is the past, not news
 var _view_due := 0.0 # seconds until the screen's state is noted again, for saves
 var _note_left := 0.0 # seconds a note about saving has still to show
@@ -128,6 +129,8 @@ func _ready() -> void:
 	_build_layers()
 	_build_dock()
 	_build_saves()
+	add_child(worlds)
+	worlds.open_chosen.connect(_switch_world)
 
 	var arguments := OS.get_cmdline_user_args()
 	var at := arguments.find("--world")
@@ -176,6 +179,39 @@ func _quit() -> void:
 	get_tree().quit()
 
 
+## Leaves this world for another, saving its history first. watch: show it being made.
+func _switch_world(path: String, watch: bool) -> void:
+	if _reloading: return
+	if sim.StateCode != 0:
+		_note_view()
+		_stop_history("")
+	dock.Close()
+	dock.StopFollowing()
+	saves.HideBanner()
+	_clear_history_view()
+	world = HexWorld.new()
+	world.path = path
+	sim.SetWorld(ProjectSettings.globalize_path(path))
+	loaded = false
+	_sent = -1
+	_undo.clear()
+	selected = Vector2i.ZERO
+	hover = Vector2i.ZERO
+	_flying = Vector2i.ZERO
+	_marked = Vector2i.ZERO
+	_show_selected()
+	level = 1
+	cam = Vector2.ZERO
+	_spinning = true
+	_map.visible = false
+	_status.text = "Making the planet..."
+	if watch:
+		world.bridge().Record = true
+		worlds.watch(world.bridge())
+	world.start_reload()
+	_reloading = true
+
+
 func _fail(message: String) -> void:
 	_status.text = message
 	set_process(false)
@@ -194,6 +230,8 @@ func _check_for_changes() -> void:
 func _finish_reload() -> bool:
 	if world.busy(): return false
 	_reloading = false
+	world.bridge().Record = false
+	worlds.made()
 	if not loaded:
 		if not world.changed or world.planet == null:
 			_fail("%s isn't a world file." % world.path)
@@ -468,7 +506,7 @@ func _process(delta: float) -> void:
 		bring(_anchor_at, _anchor)
 	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
 
-	if not _typing() and not dock.IsOpen and not saves.IsOpen: # held keys move nothing while something is being typed or read
+	if not _typing() and not dock.IsOpen and not saves.IsOpen and not worlds.is_open(): # held keys move nothing while something is being typed or read
 		var push := Vector2(
 			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
@@ -550,9 +588,13 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not loaded or _reloading: return
 	_spinning = false
+	if worlds.is_open():
+		if event.pressed and event.keycode == KEY_ESCAPE: worlds.close()
+		return
 	if not event.pressed or _typing() or saves.IsOpen: return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
 	elif event.keycode == KEY_O and event.ctrl_pressed: saves.Open()
+	elif event.keycode == KEY_N and event.ctrl_pressed: worlds.open(world.path)
 	elif event.keycode == KEY_S and event.ctrl_pressed:
 		if event.shift_pressed or sim.StateCode != 2: saves.OpenToName()
 		else: saves.Save()
@@ -1059,6 +1101,12 @@ func _build_layers() -> void:
 		_panel_buttons[panel[1]] = button
 		row.add_child(button)
 	row.add_child(VSeparator.new())
+	var planets := Button.new()
+	planets.text = "Worlds"
+	planets.focus_mode = Control.FOCUS_NONE
+	planets.tooltip_text = "Make a new world, or open another (Ctrl+N)"
+	planets.pressed.connect(func() -> void: if loaded and not _reloading: worlds.open(world.path))
+	row.add_child(planets)
 	var saved := Button.new()
 	saved.text = "Saves"
 	saved.focus_mode = Control.FOCUS_NONE
@@ -1377,7 +1425,8 @@ func _build_ui() -> void:
 			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F5 borders, settlements, roads, resources, names\n" \
 		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside\n" \
 		+ "Races, Technology, People, Events and History (top) look into the history; Esc closes them.   H or ? shows and hides this\n" \
-		+ "Ctrl+S saves the history, Ctrl+Shift+S saves it under a new name, Ctrl+O or Saves (top) lists them; it autosaves too"
+		+ "Ctrl+S saves the history, Ctrl+Shift+S saves it under a new name, Ctrl+O or Saves (top) lists them; it autosaves too\n" \
+		+ "Worlds (top) or Ctrl+N makes a new world, of the size you choose, or opens another"
 	help.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_status.add_theme_constant_override("outline_size", 6)

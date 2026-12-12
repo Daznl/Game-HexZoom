@@ -15,7 +15,7 @@ public static class Program
           Petal 0 is the middle one.
 
         COMMANDS
-          new   [--radius 30] [--levels 4] [--seed N] [--force]   make a planet
+          new   [--radius 30] [--levels 4] [--seed N] [--plates N] [--continents N] [--force]   make a planet
           info                                  its size, and every edit made to it
           look  <address>                       terrain, neighbours, parent and what's inside
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
@@ -46,7 +46,7 @@ public static class Program
 
     private static readonly Dictionary<string, (string[] Options, int Min, int Max)> Commands = new()
     {
-        ["new"] = (["radius", "levels", "seed", "force"], 0, 0),
+        ["new"] = (["radius", "levels", "seed", "plates", "continents", "force"], 0, 0),
         ["info"] = ([], 0, 0),
         ["look"] = ([], 1, 1),
         ["at"] = (["level"], 2, 2),
@@ -126,6 +126,9 @@ public static class Program
             Levels = Number(options, "levels", 4, 1, HexWorld.MaxLevels),
             Seed = Number(options, "seed", Random.Shared.Next(1_000_000), 0, int.MaxValue),
         };
+        if (options.ContainsKey("plates")) world.Plates = Number(options, "plates", 15, HexWorld.MinPlates, HexWorld.MaxPlates);
+        if (options.ContainsKey("continents"))
+            world.Continents = Number(options, "continents", 7, HexWorld.MinContinents, HexWorld.MaxContinents);
         WorldFile.Save(world, file);
         return $"Created {Path.GetFullPath(file)}\n{Info(world)}";
     }

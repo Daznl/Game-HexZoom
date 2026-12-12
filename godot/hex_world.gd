@@ -78,10 +78,13 @@ func file_changed() -> bool:
 
 
 ## Writes a new world with a random seed, without making it yet: reload() or start_reload() does that.
-func create(random_seed: int) -> bool:
+func create(random_seed: int, radius := NEW_RADIUS, plates := 0, continents := 0) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null: return false
-	file.store_string(JSON.stringify({"Seed": random_seed, "Radius": NEW_RADIUS, "Levels": 4, "Edits": {}}, "  ", false))
+	var made := {"Seed": random_seed, "Radius": radius, "Levels": 4, "Edits": {}}
+	if plates > 0: made["Plates"] = plates
+	if continents > 0: made["Continents"] = continents
+	file.store_string(JSON.stringify(made, "  ", false))
 	file.close()
 	return true
 

@@ -13,8 +13,8 @@ using GDictionary = Godot.Collections.Dictionary;
 /// </summary>
 public partial class WorldBridge : RefCounted
 {
-    public const int MaxLevels = 4, MaxRadius = 40, NewRadius = 30;
-    public const int MaxHexes = 1000000; // on the deepest level. Fewer levels are shown if there would be more.
+    public const int MaxLevels = 4, MaxRadius = 60, NewRadius = 30;
+    public const int MaxHexes = 4000000; // on the deepest level. Fewer levels are shown if there would be more.
 
     private static readonly string[] BiomeNames = Enum.GetNames(typeof(Biome));
     private static readonly string[] AltitudeNames = Enum.GetNames(typeof(Altitude));
@@ -32,6 +32,20 @@ public partial class WorldBridge : RefCounted
     public int Seed => _world?.Seed ?? 0;
     public int Radius => _world?.Radius ?? 0;
     public int Levels => _shown?.Levels ?? 0;
+
+    // ---- Watching a world being made: see MakingPainter ----
+
+    /// <summary>Set before a Reload to have pictures taken of the world as it's made.</summary>
+    public bool Record { get; set; }
+    private readonly List<(byte[] Pixels, string Title)> _frames = new(); // added to on the loading thread
+    internal void AddFrame(byte[] pixels, string title) { lock (_frames) _frames.Add((pixels, title)); }
+    public int FrameCount() { lock (_frames) return _frames.Count; }
+    public string FrameTitle(int i) { lock (_frames) return _frames[i].Title; }
+    public Image FrameImage(int i)
+    {
+        lock (_frames) return Image.CreateFromData(MakingPainter.Width, MakingPainter.Height, false, Image.Format.Rgb8, _frames[i].Pixels);
+    }
+    public void ForgetFrames() { lock (_frames) _frames.Clear(); }
 
     private HexWorld? _world;
     private ShownWorld? _shown;
@@ -70,14 +84,21 @@ public partial class WorldBridge : RefCounted
         int seed = data["Seed"].AsInt32();
         int radius = Math.Clamp(data["Radius"].AsInt32(), 1, MaxRadius);
         int levels = Math.Clamp(data["Levels"].AsInt32(), 1, MaxLevels);
+        int? Asked(string key) => data.TryGetValue(key, out Variant v) && v.VariantType is Variant.Type.Float or Variant.Type.Int
+            ? (int)v.AsDouble() : null;
+        int? plates = Asked("Plates"), continents = Asked("Continents");
+        if (plates != null) data["Plates"] = plates.Value;
+        if (continents != null) data["Continents"] = continents.Value;
         var planet = new Planet(radius);
         while (levels > 1 && planet.CountAt(levels) > MaxHexes) levels--;
         Dictionary<string, HexEdit> read = ReadEdits(data["Edits"].AsGodotDictionary());
 
-        if (_world == null || _shown == null || _world.Seed != seed || _world.Radius != radius || _shown.Levels != levels)
+        if (_world == null || _shown == null || _world.Seed != seed || _world.Radius != radius || _shown.Levels != levels
+            || _world.Plates != plates || _world.Continents != continents)
         {
             var timer = Stopwatch.StartNew();
-            var world = new HexWorld { Seed = seed, Radius = radius, Levels = levels, Edits = read };
+            var world = new HexWorld { Seed = seed, Radius = radius, Levels = levels, Plates = plates, Continents = continents, Edits = read };
+            if (Record) world.MakeMap(new MakingPainter(world.Planet, this).Paint);
             _shown = new ShownWorld(world, levels);
             _world = world;
             BuildMilliseconds = (int)timer.ElapsedMilliseconds;
@@ -172,7 +193,8 @@ public partial class WorldBridge : RefCounted
     public HexWorld CopyOfWorld()
     {
         HexWorld world = _world ?? throw new InvalidOperationException("No world is loaded.");
-        return new HexWorld { Seed = world.Seed, Radius = world.Radius, Levels = world.Levels, Edits = new Dictionary<string, HexEdit>(world.Edits) };
+        return new HexWorld { Seed = world.Seed, Radius = world.Radius, Levels = world.Levels,
+            Plates = world.Plates, Continents = world.Continents, Edits = new Dictionary<string, HexEdit>(world.Edits) };
     }
 
     // ---- Whole levels ----

@@ -57,4 +57,22 @@ public class PlanetHistoryTests
         var wrong = Ledger.Mismatches(gm, r.Races_.RaceDataHolder.raceManagersList.Where(x => x.aliveCharacters != null).ToList());
         Assert.True(wrong.Count == 0, string.Join("; ", wrong));
     }
+
+    [Fact]
+    public void Every_race_on_six_planets_starts_with_trees_and_farmland_in_reach_and_food_is_scaled_for_the_hex_reach()
+    {
+        foreach (int seed in new[] { 7, 42, 99, 1234, 5, 2024 })
+        {
+            var r = Run(1, 1, worldSeed: seed);
+            Assert.Equal(PlanetTuning.FarmYieldPercent / 100f, r.GameManager.FertilityScale);
+            var gm = r.GameManager;
+            var finder = new FindSpawnPointsByPreference();
+            finder.initialize(gm);
+            foreach (var race in r.Races_.RaceDataHolder.raceManagersList.Where(x => x.spawnPoint != null))
+            {
+                Assert.True(finder.S.HasWoodInReach(race.spawnPoint), $"world {seed}: {race.raceProperties.RaceName} starts with no trees in reach");
+                Assert.True(finder.S.FertilityInReach(race.spawnPoint) >= PlanetTuning.MinStartFertility, $"world {seed}: {race.raceProperties.RaceName} starts on poor farmland");
+            }
+        }
+    }
 }

@@ -38,7 +38,11 @@ the added cost at level 4 is there with the history off: the shader is bigger.
 **Seen in the data, to tell the owner:** camps are nearly as common as fields (5,162 small hexes to 6,127), mostly food gathered without
 agriculture or in woods; logging is rare (84). Settlements are still the small flat pictures (stage 2).
 
-**Not run:** `drive.gd`, the sim tests, the long game test (all before a merge). No Core or sim code changed, so no fingerprints.
+**Checks before merging** (2026-12-14): `fingerprints.gd` passed; `play150.gd` passed, its history byte for byte the one the previous
+commit's build (`5de407a`) makes, so this stage changes no history; `dotnet test` fails only the 3 `Climate_zones...` tests, which failed
+before this stage too (those worlds have fewer than five weather zones: a generator matter, to raise with the owner). Three other old
+failures were out-of-date tests and are fixed. Two of them had needed a settlement by a set year: **settlements are now founded later than
+when those tests were written**, which is still worth looking into as balance. `drive.gd` was not run.
 
 ## Before that: the handover before stage 1 (branch `god-13-farms`)
 

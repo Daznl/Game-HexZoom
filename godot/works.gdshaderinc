@@ -30,13 +30,14 @@ bool first_of(int number, int use) {
 	return true;
 }
 
-// What a camp's small hex holds: the camp itself (3 tents, 2 racks, a fire), or out on the hunting ground a lone tent with a
-// rack (1 tent), or just racks and a fire (none).
-int tents_at(int number) { return first_of(number, USE_CAMP) ? 3 : (chance(number, 424) < 0.45 ? 1 : 0); }
+// What a camp's small hex holds besides two drying racks: the camp itself has 3 tents and a fire, the hunting ground round it
+// a lone tent and two hides pegged out to cure.
+int tents_at(int number) { return first_of(number, USE_CAMP) ? 3 : 1; }
 
 // Which way a small hex's things are laid out, so that the marks and the standing things agree.
 float laid(int number) { return 6.2831853 * chance(number, 420); }
 vec2 around(float angle, float reach) { return reach * vec2(cos(angle), sin(angle)); }
+vec2 hide_at(int number, int i) { return around(laid(number) + 1.7 + float(i) * 0.95, 0.20 + 0.07 * float(i)); }
 
 // Where a boat goes: on the river if the hex has one and is land.
 vec2 boat_spot(int number, int i, bool water, int river) {
@@ -112,8 +113,13 @@ vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_
 			drawn = mix(drawn, p.x + p.y > 0.0 ? vec3(0.72, 0.56, 0.36) : vec3(0.95, 0.83, 0.60), disc(p, 0.09, fine));
 			drawn = mix(drawn, vec3(0.25, 0.16, 0.10), disc(p, 0.025, fine));
 		}
-		if (tents != 1) drawn = mix(drawn, vec3(1.0, 0.55, 0.12), disc(off, 0.05, fine));
-		for (int i = 0; i < (tents == 1 ? 1 : 2); i++) {
+		if (tents > 1) drawn = mix(drawn, vec3(1.0, 0.55, 0.12), disc(off, 0.05, fine));
+		else for (int i = 0; i < 2; i++) {
+			vec2 p = off - hide_at(number, i);
+			drawn = mix(drawn, vec3(0.35, 0.22, 0.13), step(max(abs(p.x), abs(p.y)), 0.085));
+			drawn = mix(drawn, vec3(0.80, 0.55, 0.34), step(max(abs(p.x), abs(p.y)), 0.062));
+		}
+		for (int i = 0; i < 2; i++) {
 			vec2 at = around(turned + 3.9 + float(i) * 1.0, 0.27);
 			vec2 way = vec2(-at.y, at.x) / length(at) * 0.10;
 			drawn = mix(drawn, vec3(0.62, 0.20, 0.14), bar(off, at - way, at + way, 0.025, fine));
@@ -282,10 +288,11 @@ void group_of(inout Group g, int i, int use, int number, bool water, int river) 
 	if (use == USE_CAMP) { // up to 3 tents, up to 2 drying racks, a fire
 		int tents = tents_at(number);
 		if (i < tents) stands(g, 0, i, 4, around(turned + float(i) * 1.25, 0.24), vec2(1.0, 0.0), 0.125);
-		else if (i >= 3 && i < 3 + (tents == 1 ? 1 : 2)) {
+		else if (i >= 3 && i < 5) {
 			vec2 at = around(turned + 3.9 + float(i - 3), 0.27);
 			stands(g, 1, i - 3, 7, at, vec2(-at.y, at.x) / length(at), 0.125);
-		} else if (i == 5 && tents != 1) stands(g, 2, 0, 3, vec2(0.0), vec2(1.0, 0.0), 0.06);
+		} else if (i == 5 && tents > 1) stands(g, 2, 0, 3, vec2(0.0), vec2(1.0, 0.0), 0.06);
+		else if (i >= 6 && i < 8 && tents == 1) stands(g, 3, i - 6, 2, hide_at(number, i - 6), heading(turned + float(i)), 0.11);
 	} else if (use == USE_LOGGING) { // 2 stacks of felled trunks, 8 stumps
 		if (i < 2) stands(g, 0, i, 6, around(turned + 1.2 + float(i) * 3.1, 0.22), heading(turned + float(i) * 1.9), 0.14);
 		else {
@@ -334,7 +341,10 @@ void camp_part(inout Part p, Group g, int k, int number, float clock) {
 	} else if (g.kind == 1) { // a drying rack hung with meat
 		if (k < 2) solid(p, BOX, vec3(k == 0 ? -0.10 : 0.10, 0.0, 0.065), vec3(0.009, 0.009, 0.065), TIMBER, 0.2);
 		else if (k == 2) solid(p, BOX, vec3(0.0, 0.0, 0.128), vec3(0.115, 0.008, 0.008), TIMBER * 1.2, 0.2);
-		else solid(p, BOX, vec3(-0.066 + 0.044 * float(k - 3), 0.0, 0.095 - 0.006 * float((k - 3) % 2)), vec3(0.013, 0.006, 0.028), k % 2 == 1 ? vec3(0.68, 0.19, 0.13) : vec3(0.80, 0.36, 0.20), 0.3);
+		else solid(p, BOX, vec3(-0.066 + 0.044 * float(k - 3), 0.0, 0.095 - 0.006 * float((k - 3) % 2)), vec3(0.015, 0.022, 0.028), k % 2 == 1 ? vec3(0.68, 0.19, 0.13) : vec3(0.80, 0.36, 0.20), 0.3);
+	} else if (g.kind == 3) { // a hide pegged out on the ground
+		if (k == 0) solid(p, BOX, vec3(0.0, 0.0, 0.008), vec3(0.082, 0.064, 0.008), TIMBER * 0.75, 0.3);
+		else solid(p, BOX, vec3(0.0, 0.0, 0.018), vec3(0.062, 0.046, 0.006), g.n == 0 ? vec3(0.82, 0.57, 0.35) : vec3(0.70, 0.45, 0.28), 0.7);
 	} else { // the fire on its stones
 		float lick = 0.012 * sin(clock * 9.0 + float(number % 17));
 		if (k == 0) solid(p, CONE, vec3(0.0), vec3(0.055, 0.050, 0.018), vec3(0.55, 0.52, 0.50), 0.8);

@@ -81,6 +81,7 @@ const vec3 RACES[16] = {
 	vec3(0.60, 0.12, 0.78), vec3(1.00, 0.50, 0.10), vec3(0.10, 0.88, 0.92), vec3(0.96, 0.25, 0.85),
 	vec3(0.55, 0.33, 0.12), vec3(0.00, 0.45, 0.50), vec3(0.62, 0.55, 1.00), vec3(0.60, 0.62, 0.05),
 	vec3(1.00, 0.58, 0.72), vec3(0.05, 0.10, 0.55), vec3(0.98, 0.90, 0.62), vec3(0.45, 0.85, 0.65) };
+const float STANDING = 18.0; // level 4 hexes at least this many pixels across have trees and deposits standing on them
 const int SETTLE = 74; // the first of the settlements' layers in art: LANDS * VERSIONS + 10 resources. Then 5 masks (where the roofs are), then the capital's pennant.
 const float CANVAS[6] = { 0.0, 0.40, 0.38, 0.37, 0.36, 0.36 }; // half the width of each size's picture in a level 3 hex, in hex widths
 
@@ -206,7 +207,15 @@ float meets(vec3 from, vec3 way, float size_of, float which) {
 	return under < 0.0 ? 1e9 : -b + which * sqrt(under);
 }
 
+#include "res://scenery.gdshaderinc"
+
 struct Hit {
+	bool thing;   // a tree or a deposit standing on the hex
+	vec3 normal;  // of the thing, in the hex's space
+	vec3 tint;
+	float grain;
+	float facing; // how squarely we see it
+	vec3 spot;    // where on it, in the hex's space
 	bool any;
 	bool wall;    // the side of a column, not its top
 	float along;  // how far along the line
@@ -226,15 +235,92 @@ float leaves(vec2 off, vec2 over_there) {
 	return share;
 }
 
+float speck(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
+
+// A number from 0 to 1 that's always the same for a whole number.
+float chance(int number, int salt) {
+	uint x = (uint(number) + uint(salt) * 7919u) * 2654435761u;
+	x ^= x >> 15u;
+	x *= 2246822519u;
+	x ^= x >> 13u;
+	return float(x & 65535u) / 65535.0;
+}
+
+int side_of(vec2 off) { return int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6; }
+vec2 side_way(int side) { return vec2(cos(float(side) * 1.0471976), sin(float(side) * 1.0471976)); }
+
+// Half as wide as a river carrying so much water is, in hexes. The flow is 2 ^ (8 + code / 16). Four times the water makes it 1.8 times as
+// wide, much as with real rivers, until it's nearly half the hex. On the upper levels a hex is so big that it's drawn narrower.
+float river_wide(int code, int on) {
+	float wide = 0.00061 * exp2(0.43 * (8.0 + float(code) / 16.0));
+	return wide / sqrt(sqrt(1.0 + pow(wide / 0.26, 4.0))) * (0.4 + 0.15 * float(on));
+}
+
+// How far a spot in a hex is from the middle of its river's branches, less half their width.
+float from_river(vec2 at, int river, int code) {
+	float near = 9.0;
+	float wide = river_wide(code, 4);
+	for (int s = 0; s < 6; s++) {
+		if ((river & (1 << s)) == 0) continue;
+		vec2 to = 0.5 * side_way(s);
+		near = min(near, length(at - to * clamp(dot(at, to) / dot(to, to), 0.0, 1.0)) - wide);
+	}
+	return near;
+}
+
+// What stands on a level 4 hex, tried against a line o + d * t through it, up to t = far. Nothing is kept beyond that.
+Thing stands_on(int number, vec3 o, vec3 d, float far) {
+	Thing best;
+	best.t = far;
+	best.normal = vec3(0.0, 0.0, 1.0);
+	best.colour = vec3(0.0);
+	best.grain = 0.0;
+	int land = min(land_of(number, 4), LANDS - 1);
+	if (land <= 2) return best;
+	ivec4 extra = extra_of(number, 4);
+	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);
+	// A settlement has this hex to itself, and clears the trees from the others round it.
+	bool settled = (layers & 2) != 0 && (folk_here.x >> 5) > 0;
+	if (settled && number % 7 == ((folk_here.w & 7) >= 6 ? 0 : (folk_here.w & 7) + 1)) return best;
+	int resource = (layers & 8) != 0 ? min(extra.y & 15, 10) : 0;
+	if (resource > 0) deposit(best, o, d, resource, chance(number, 31));
+
+	// How many of its seven places have a tree, and what kinds grow there. Neighbouring hexes mostly share a kind, in groves.
+	float grove = chance(number / 7, 40);
+	float filled = 0.0;
+	ivec3 kinds = ivec3(6);
+	if (land == 12) { filled = 0.72; kinds = grove < 0.4 ? ivec3(0, 0, 6) : (grove < 0.75 ? ivec3(1, 1, 2) : (grove < 0.9 ? ivec3(2, 2, 1) : ivec3(0, 1, 2))); }
+	else if (land == 14) { filled = 0.92; kinds = grove < 0.7 ? ivec3(3, 3, 6) : ivec3(4, 3, 4); }
+	else if (land == 13) { filled = 0.32; kinds = grove < 0.65 ? ivec3(5, 6, 5) : ivec3(7, 5, 6); }
+	else if (land == 15) { filled = grove < 0.45 ? 0.3 : 0.03; kinds = ivec3(8, 8, 7); }
+	else if (land == 4) { filled = 0.025; kinds = ivec3(9, 9, 9); }
+	else if (land == 5 || land == 6 || land == 7) { filled = chance(number, 41) < 0.08 ? 0.3 : 0.012; kinds = grove < 0.5 ? ivec3(1, 6, 6) : ivec3(2, 6, 1); }
+	if (filled <= 0.0 || settled) return best;
+	float turned = chance(number, 42) * 6.2831853;
+	for (int i = 0; i < 7; i++) {
+		if (chance(number, 50 + i) > filled) continue;
+		float angle = turned + float(i) * 1.0471976;
+		vec2 at = (i == 6 ? vec2(0.0) : 0.27 * vec2(cos(angle), sin(angle))) + 0.09 * (vec2(chance(number, 60 + i), chance(number, 70 + i)) - 0.5);
+		if (resource > 0 && length(at) < 0.33) continue; // room round the deposit
+		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
+		float pick = chance(number, 80 + i);
+		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
+		tree(best, o, d, at, kind, 0.82 + 0.4 * chance(number, 90 + i), chance(number, 100 + i));
+	}
+	return best;
+}
+
 // Follows a line through the columns until it runs into one, going from each hex straight to the next one it crosses.
 // most is how many moves it may take: if that might not get it to the end, it makes longer ones and misses some corners.
 // grid turns level 1 hexes into this level's, and copy is how far over the copy of the map we're looking at is.
-Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec2 grid, vec2 copy) {
+Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec2 grid, vec2 copy, bool scenery) {
 	float shortest = far / hex_wide * 2.2 < float(most) ? 0.0 : far / float(most);
 	Hit hit;
 	hit.any = false;
 	hit.wall = false;
+	hit.thing = false;
 	hit.along = 0.0;
+	float above = scenery ? TALL * hex_wide : 0.0; // how far things stand over the tops
 	for (int i = 0; i <= most; i++) {
 		vec3 at = from + way * hit.along;
 		vec2 here = spot_of(at) - copy;
@@ -243,7 +329,7 @@ Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec
 			vec2 wide_spot = times(here, ZOOM);
 			ivec2 wide_hex = hex_at(wide_spot);
 			int number = number_of(wide_hex, 2);
-			float roof = ball + (metres(texelFetch(roofs, ivec2(number % WIDE, number / WIDE), 0)) + 5.0) * lift;
+			float roof = ball + (metres(texelFetch(roofs, ivec2(number % WIDE, number / WIDE), 0)) + 5.0) * lift + above;
 			if (length(at) > roof) {
 				vec2 wide_over = times(spot_of(at + way / ROOT7) - copy, ZOOM) - wide_spot;
 				float next = hit.along + max((leaves(wide_spot - centre(wide_hex), wide_over) + 0.002) / ROOT7, shortest);
@@ -267,6 +353,22 @@ Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec
 		// Where does it leave this hex? Over such a short way the map is as good as flat.
 		vec2 over_there = times(spot_of(at + way * hex_wide) - copy, grid) - spot;
 		float next = min(hit.along + max((leaves(hit.off, over_there) + 0.004) * hex_wide, shortest), far);
+		if (scenery && min(length(at), length(from + way * next)) < top + above) {
+			vec3 local_from = vec3(hit.off, (length(at) - top) / hex_wide);
+			vec3 local_way = vec3(over_there, dot(way, at / length(at)));
+			Thing found = stands_on(hit.number, local_from, local_way, (next - hit.along) / hex_wide);
+			if (found.t < (next - hit.along) / hex_wide) {
+				hit.any = true;
+				hit.thing = true;
+				hit.normal = found.normal;
+				hit.tint = found.colour;
+				hit.grain = found.grain;
+				hit.facing = abs(dot(found.normal, normalize(local_way)));
+				hit.spot = local_from + local_way * found.t;
+				hit.along += found.t * hex_wide;
+				return hit;
+			}
+		}
 		if (length(from + way * next) <= top) { // it comes down on the top before then
 			float exact = meets(from, way, top, -1.0);
 			hit.any = true;
@@ -279,9 +381,6 @@ Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec
 	}
 	return hit;
 }
-
-int side_of(vec2 off) { return int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6; }
-vec2 side_way(int side) { return vec2(cos(float(side) * 1.0471976), sin(float(side) * 1.0471976)); }
 
 bool inside(int number, int on, ivec2 hex) { return hex.y > 0 && hex.y <= on && up(number, on - hex.y) == hex.x; }
 
@@ -304,17 +403,6 @@ vec3 outline(vec3 colour, int number, int other, int on, float e, float hex_px) 
 		from = to;
 	}
 	return colour;
-}
-
-float speck(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
-
-// A number from 0 to 1 that's always the same for a whole number.
-float chance(int number, int salt) {
-	uint x = (uint(number) + uint(salt) * 7919u) * 2654435761u;
-	x ^= x >> 15u;
-	x *= 2246822519u;
-	x ^= x >> 13u;
-	return float(x & 65535u) / 65535.0;
 }
 
 // Close up, what's drawn here is in the same pixels as the art.
@@ -401,13 +489,6 @@ vec3 picture_of(int land, int number, vec2 off, float lod) {
 	int version = min(int(chance(number, 1) * float(VERSIONS)), VERSIONS - 1);
 	vec4 picture = textureLod(art, vec3(uv, float(land * VERSIONS + version)), lod);
 	return mix(BASE[land], picture.rgb, picture.a);
-}
-
-// Half as wide as a river carrying so much water is, in hexes. The flow is 2 ^ (8 + code / 16). Four times the water makes it 1.8 times as
-// wide, much as with real rivers, until it's nearly half the hex. On the upper levels a hex is so big that it's drawn narrower.
-float river_wide(int code, int on) {
-	float wide = 0.00061 * exp2(0.43 * (8.0 + float(code) / 16.0));
-	return wide / sqrt(sqrt(1.0 + pow(wide / 0.26, 4.0))) * (0.4 + 0.15 * float(on));
 }
 
 // Where a river crosses the side between two hexes: not always the middle, but with room for all its width. Both hexes get the same spot.
@@ -808,7 +889,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, past);
 
 	// A resource is a small icon off the middle of the hex, so there's room for something else there.
-	if (resource > 0 && on >= 3 && (layers & 8) != 0) { // above level 3 it's only the best one inside, which would be everywhere
+	if (resource > 0 && on >= 3 && (layers & 8) != 0 && !(on == 4 && hex_px > STANDING)) { // above level 3 it's only the best one inside, which would be everywhere
 		vec2 from_icon = (off - vec2(0.2, -0.2)) / 0.25;
 		if (max(abs(from_icon.x), abs(from_icon.y)) < 0.5) {
 			vec4 icon = textureLod(art, vec3(0.5 + from_icon.x, 0.5 - from_icon.y, float(LANDS * VERSIONS + resource - 1)), max(0.0, lod + 2.0));
@@ -918,7 +999,8 @@ vec3 space(vec2 at, float from_middle) {
 	return vec3(0.025, 0.03, 0.055) + star * 0.8 + vec3(0.25, 0.5, 0.9) * air * 0.45;
 }
 
-vec3 look(vec2 pixel, float seconds) {
+// only_things: all that's wanted is a tree or deposit there; w is 0 if there's none.
+vec4 look(vec2 pixel, float seconds, bool scenery, bool only_things) {
 	vec2 p = (pixel - size * 0.5 - shift) / px * ball;
 	p.y = -p.y;
 	vec3 to_us = vec3(0.0, -sin(tilt), cos(tilt));
@@ -927,9 +1009,10 @@ vec3 look(vec2 pixel, float seconds) {
 	float from_middle = length(vec2(p.x, p.y + ball * pivot * sin(tilt))) / ball;
 	vec3 nothing = space(pixel, max(1.0, from_middle));
 
-	float outer = ball + (tallest + 1.0) * lift;
+	float above = scenery ? TALL * pow(ROOT7, -float(level - 1)) : 0.0;
+	float outer = ball + (tallest + 1.0) * lift + above;
 	float start = meets(from, -to_us, outer, -1.0);
-	if (start > 1e8) return nothing;
+	if (start > 1e8) return vec4(nothing, 0.0);
 	float far = min(meets(from, -to_us, ball + lowest * lift - 1e-5, -1.0), meets(from, -to_us, outer, 1.0)) - start;
 	from -= to_us * start;
 
@@ -938,8 +1021,8 @@ vec3 look(vec2 pixel, float seconds) {
 	float hex_wide = 1.0 / length(grid);
 	vec2 copy = times(centre(hex_at(over(spot_of(from - to_us * far), period))), period);
 
-	Hit hit = follow(from, -to_us, far, hex_wide, 220, level, grid, copy);
-	if (!hit.any) return nothing;
+	Hit hit = follow(from, -to_us, far, hex_wide, 220, level, grid, copy, scenery);
+	if (!hit.any || (only_things && !hit.thing)) return vec4(nothing, 0.0);
 
 	vec3 at = from - to_us * hit.along;
 	float high = length(at);
@@ -964,19 +1047,35 @@ vec3 look(vec2 pixel, float seconds) {
 		outward = normalize(across - ground * dot(across, ground));
 	}
 	float shade = clamp(dot(outward, sun) * 4.0, 0.0, 1.0);
+	// A thing is lit from the same side, in the hex's own space.
+	vec3 sun_here = normalize(vec3(sun_flat * 1.0, 0.95));
+	if (hit.thing) {
+		outward = ground;
+		shade = 1.0;
+	}
 	float small = smoothstep(2.5, 6.0, hex_px);
 	if (shade > 0.0 && small > 0.0) {
 		vec3 begin = at + (outward * 0.02 + sun * 0.01) * hex_wide;
-		float until = (tallest * lift + ball - high) / dot(ground, sun);
+		float until = (tallest * lift + above + ball - high) / dot(ground, sun);
 		if (until > 0.0) {
-			Hit block = follow(begin, sun, until, hex_wide, 60, level, grid, copy);
+			Hit block = follow(begin, sun, until, hex_wide, 60, level, grid, copy, scenery);
 			if (block.any) shade = 0.0;
 		}
 	}
 	shade = mix(1.0, shade, small);
 
 	vec3 colour;
-	if (hit.wall) {
+	if (hit.thing) { // a few flat tones and a rough grain, as pixel art has
+		float lit = dot(hit.normal, sun_here);
+		float tone = lit > 0.62 ? 1.18 : (lit > 0.18 ? 0.96 : 0.68);
+		vec3 cell = floor(hit.spot * 42.0);
+		float grain = speck(cell.xy + cell.z * 17.31) - 0.5;
+		colour = hit.tint * (tone + hit.grain * 0.55 * grain);
+		colour *= hit.facing < 0.28 ? 0.62 : 1.0; // a dark rim
+		colour *= 0.82 + 0.18 * smoothstep(0.0, 0.14, hit.spot.z); // darker at the foot
+		colour *= mix(vec3(0.62, 0.66, 0.79), vec3(1.04, 1.01, 0.96), shade);
+		if (inside(hit.number, level, hover)) colour = colour * 1.12 + 0.05;
+	} else if (hit.wall) {
 		colour = draw_wall(hit.hex, hit.off, hit.number, (high - ball) / lift, hex_px, level, sqrt(max(0.0, 1.0 - facing * facing)), seconds);
 		colour *= mix(vec3(0.6, 0.64, 0.73), vec3(1.16, 1.12, 1.04), max(0.0, dot(outward, sun)) * shade);
 	} else colour = draw_top(hit.hex, hit.off, hit.number, hex_px, level, sun_flat, shade, facing, seconds);
@@ -985,13 +1084,28 @@ vec3 look(vec2 pixel, float seconds) {
 	vec3 seen_from_here = vec3(ground.x, dot(ground, upward), facing);
 	float day = dot(seen_from_here, normalize(vec3(-0.45, 0.45, 1.0)));
 	colour *= 0.35 + 0.75 * smoothstep(-0.15, 0.85, day);
-	return mix(colour, vec3(0.45, 0.68, 0.95), pow(1.0 - clamp(facing, 0.0, 1.0), 3.0) * 0.55);
+	return vec4(mix(colour, vec3(0.45, 0.68, 0.95), pow(1.0 - clamp(facing, 0.0, 1.0), 3.0) * 0.55), hit.thing ? 1.0 : 0.0);
 }
 
 void fragment() {
 	// Several looks per pixel smooth the edges of the columns. main.gd asks for fewer if the game runs slowly.
 	const vec2 SPREAD[4] = { vec2(-0.125, -0.375), vec2(0.375, -0.125), vec2(-0.375, 0.125), vec2(0.125, 0.375) };
-	vec3 colour = vec3(0.0);
-	for (int i = 0; i < samples; i++) colour += look(UV * size + (samples == 1 ? vec2(0.0) : SPREAD[i]), TIME);
-	COLOR = vec4(colour / float(samples), 1.0);
+	float wide_px = px / ball * pow(ROOT7, -float(level - 1));
+	bool scenery = level == 4 && wide_px > STANDING;
+	// Trees and deposits are drawn in square blocks, the size of the pixels in the art under them.
+	float block = scenery ? max(1.0, floor(wide_px / 63.0 + 0.5)) : 1.0;
+	bool done = false;
+	if (block > 1.0) {
+		vec2 middle = size * 0.5 + shift;
+		vec4 thing = look(middle + (floor((UV * size - middle) / block) + 0.5) * block, TIME, true, true);
+		if (thing.w > 0.5) {
+			COLOR = vec4(thing.rgb, 1.0);
+			done = true;
+		}
+	}
+	if (!done) {
+		vec3 colour = vec3(0.0);
+		for (int i = 0; i < samples; i++) colour += look(UV * size + (samples == 1 ? vec2(0.0) : SPREAD[i]), TIME, scenery && block <= 1.0, false).rgb;
+		COLOR = vec4(colour / float(samples), 1.0);
+	}
 }

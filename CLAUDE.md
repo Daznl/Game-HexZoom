@@ -74,6 +74,8 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
   hexes and colours. Look at several seeds side by side with it after any change to the generator.
 - The game draws every hex as a column at its real height, traced per pixel in `hex_map.gdshader`. `main.gd`'s `pick` and
   `to_screen` do the same maths for the mouse: change them together, and `drive.gd` checks they agree.
+- Level 4 trees and resource deposits are solid shapes traced in the shader (`godot/scenery.gdshaderinc`, `stands_on` in `hex_map.gdshader`): display only, placed by
+  hex number and land, and a settlement clears its level 3 hex. Keep every shape within 0.5 of its hex's middle and under `TALL`, or it gets cut off.
 - River bends are part of the world, made on level 3 (`WanderRivers` in `WorldMap.cs`), so every level shows the same course. Never add bends
   that only one level draws: the levels above must reflect the ones below.
 - Which way a river runs comes from `Outlets` / `outlets`, never from comparing heights: flat ground is all the same height.

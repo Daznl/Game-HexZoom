@@ -896,11 +896,48 @@ namespace HexZoom
         /// <summary>Which level 4 hexes hold loose gold in a river's gravel and not the rock it came from.</summary>
         public bool[] Washed { get; private set; } = Array.Empty<bool>();
 
+        // One land hex in so many holds each resource, about as easy to come by as it was for early people: iron and salt
+        // nearly everywhere, copper in places, tin in few. 0 keeps what the rocks scattered (gems are a fifth of it).
+        private static int OneIn(Resource r)
+        {
+            switch (r)
+            {
+                case Resource.Iron: return 10;
+                case Resource.Salt: return 30;
+                case Resource.Copper: return 40;
+                case Resource.Gold: return 80;
+                case Resource.Coal: return 100;
+                case Resource.Silver: return 250;
+                case Resource.Marble: return 250;
+                case Resource.Tin: return 400;
+                default: return 0;
+            }
+        }
+
+        // The ground each is looked for in, once the places the rocks first gave are used up.
+        private bool Likely(Resource r, int c)
+        {
+            int province = Province(c);
+            switch (r)
+            {
+                case Resource.Iron: return province >= 4;
+                case Resource.Salt: return province == 3 || (province == 6 && _fromSea[c] >= 0 && _fromSea[c] < 4);
+                case Resource.Copper: return province >= 1 && province <= 3;
+                case Resource.Gold: return province == 1 || province == 4 || province == 5;
+                case Resource.Silver: return province == 1 || province == 2 || province == 5;
+                case Resource.Marble: return province == 2 || province == 4 || province == 5;
+                case Resource.Tin: return province == 2 || province == 5;
+                case Resource.Coal: return province == 6;
+                default: return false;
+            }
+        }
+
         /// <summary>
         /// Draws the scattered finds together. Some of them, taken by lot, each start a vein, bed, mass or pipe, which grows
         /// through ground of the same kind until there is as much of that resource as there should be. A hex may end up with
         /// several: they are placed one resource at a time and don't keep each other out, and some keep company (gold and silver
-        /// with copper, silver with gold, oil under salt). Far fewer gems than were scattered, and far more copper.
+        /// with copper, silver with gold, oil under salt). How much there is on land is set by OneIn; what's under the sea
+        /// stays as scattered.
         /// </summary>
         private void Gather(int[] height, Resource[] scattered, ulong salt)
         {
@@ -913,11 +950,12 @@ namespace HexZoom
                 lot[c] = HexWorld.Mix(Hash(salt, c) ^ 0x5EA1);
                 if (scattered[c] != Resource.None) wanted[Kind(scattered[c], c)]++;
             }
-            for (int dry = 0; dry < 2; dry++)
-            {
-                wanted[(int)Resource.Gems * 2 + dry] = (wanted[(int)Resource.Gems * 2 + dry] + 4) / 5;
-                wanted[(int)Resource.Copper * 2 + dry] = wanted[(int)Resource.Copper * 2 + dry] * 7 / 2;
-            }
+            int land = 0;
+            for (int c = 0; c < _n; c++)
+                if (height[c] > 0) land++;
+            for (int dry = 0; dry < 2; dry++) wanted[(int)Resource.Gems * 2 + dry] = (wanted[(int)Resource.Gems * 2 + dry] + 4) / 5;
+            for (var r = Resource.Marble; r <= Resource.Gems; r++)
+                if (OneIn(r) > 0) wanted[(int)r * 2 + 1] = land / OneIn(r);
             _placerGold = wanted[(int)Resource.Gold * 2 + 1] / 5;
             wanted[(int)Resource.Gold * 2 + 1] -= _placerGold;
 
@@ -942,15 +980,36 @@ namespace HexZoom
             foreach (Resource r in turns)
             {
                 seeds.Clear();
+                // First where the rocks gave it, then in likely ground, then (for what's found nearly everywhere) anywhere dry.
+                var rank = new Dictionary<int, int>();
                 for (int c = 0; c < _n; c++)
-                    if (r == Resource.Iron ? OldGround(Province(c)) : scattered[c] == r) seeds.Add(c);
+                {
+                    int when = scattered[c] == r ? 0 : height[c] <= 0 || OneIn(r) == 0 ? -1 : Likely(r, c) ? 1 : 2;
+                    if (r == Resource.Iron && height[c] > 0 && _continental[c] && OldGround(Province(c))) when = 0; // its great beds
+                    if (when < 0) continue;
+                    seeds.Add(c);
+                    rank[c] = when;
+                }
+                // Only a third of the iron goes into the great beds: the rest is small showings, spread wide.
+                int great = r == Resource.Iron ? wanted[(int)r * 2 + 1] * 2 / 3 : 0; // what's left when the great beds stop
                 seeds.Sort((x, y) =>
                 {
-                    // Iron begins in the oldest hearts first.
-                    if (r == Resource.Iron && Province(x) != Province(y)) return Province(x).CompareTo(Province(y));
+                    if (rank[x] != rank[y]) return rank[x].CompareTo(rank[y]);
                     ulong a = HexWorld.Mix(lot[x] ^ (ulong)r), b = HexWorld.Mix(lot[y] ^ (ulong)r);
                     return a != b ? a.CompareTo(b) : x.CompareTo(y);
                 });
+                if (r == Resource.Iron)
+                {
+                    // Old ground is at the front. After it, everything again in an order that takes no notice of the ground.
+                    var anywhere = new List<int>(seeds);
+                    anywhere.Sort((x, y) =>
+                    {
+                        ulong a = HexWorld.Mix(lot[x] ^ 0x1B06), b = HexWorld.Mix(lot[y] ^ 0x1B06);
+                        return a != b ? a.CompareTo(b) : x.CompareTo(y);
+                    });
+                    seeds.RemoveAll(c => rank[c] != 0);
+                    seeds.AddRange(anywhere);
+                }
 
                 foreach (int seed in seeds)
                 {
@@ -959,7 +1018,9 @@ namespace HexZoom
                     ulong hash = HexWorld.Mix(lot[seed] ^ (ulong)r ^ 0x99);
                     int province = Province(seed);
                     bool dry = height[seed] > 0;
-                    bool Open(int c) => !Has(c, r) && height[c] > 0 == dry && (r == Resource.Iron ? OldGround(Province(c)) : Province(c) == province);
+                    // Iron: the great beds take a third, on old ground; after that only little ones, anywhere.
+                    bool little = r == Resource.Iron && dry && (wanted[kind] <= great || !OldGround(province));
+                    bool Open(int c) => !Has(c, r) && height[c] > 0 == dry && (r == Resource.Iron && !little ? OldGround(Province(c)) : Province(c) == province);
                     void Lay(int c)
                     {
                         Put(c, r);
@@ -972,7 +1033,7 @@ namespace HexZoom
                     if (!Veined(r))
                     {
                         int size = r == Resource.Gems ? 1 + Roll(hash, 2) : r == Resource.Salt || r == Resource.Copper ? 3 + Roll(hash, 5)
-                            : r == Resource.Iron ? 6 + Roll(hash, 9) : 5 + Roll(hash, 10);
+                            : r == Resource.Iron ? (little ? 1 + Roll(hash, 3) : 6 + Roll(hash, 9)) : 5 + Roll(hash, 10);
                         var body = new List<int> { seed };
                         while (body.Count < size && wanted[kind] > 0)
                         {
@@ -2387,7 +2448,10 @@ namespace HexZoom
                     bool shown = false;
                     for (int k = 0; k < 7; k++) shown |= Resources[L][a * 7 + k] == r;
                     if (shown) continue;
-                    int places = Veined(r) || r == Resource.Gems ? 1 : r == Resource.Oil ? 2 : 3;
+                    int beside = 0;
+                    for (int d = 0; d < 6; d++)
+                        if (Has(_nb[a * 6 + d], r)) beside++;
+                    int places = Veined(r) || r == Resource.Gems || beside < 3 ? 1 : r == Resource.Oil ? 2 : 3;
                     ulong hash = Hash(deposit ^ (ulong)r, a);
                     bool loose = r == Resource.Gold && _washedHex[a];
                     if (loose) places = 2;

@@ -17,7 +17,27 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## NOW: farms, waiting on the owner's verdict (branch `god-13-farms`, on `god-12-fish`, not merged or pushed)
+## START HERE (2026-12-13, branch `god-13-farms`, all local)
+
+**Next work:** `docs/ALIVE_PLAN.md`, a world that looks lived in. Proposed and discussed, **not yet approved**: wait for the owner to say
+start. Stage 1 is working regions (hunting grounds, logging, mines, pasture, fishing grounds), one thing per level 4 hex.
+`LiveSim.ReadFarms` → `FolkMap`'s second half → `godot/farms.gdshaderinc` is the pattern to follow (`FolkMap` has no spare bits in its
+first half; the second half's alpha is free).
+
+**What the owner said this session:**
+- Populations are huge and a hex stands for a region: show only significant things. Level 4 is the closest view for now.
+- Test windows must not show: use `tools/hidden.ps1`, never `tools/play.ps1`, unless showing the owner.
+- They asked why adding farms took long tests. Match checks to the change: build, pictures, frame time. Replaying a history or running
+  `drive.gd` takes minutes; reuse a saved history (a world opens on its latest one) and keep the long tests for before a merge.
+
+**Branches stack**, each waiting on the owner's verdict: `god-11-waves` → `god-12-fish` → `god-13-farms`. None merged or pushed.
+
+**Not run:** `drive.gd` on the farms (stopped partway); the full sim tests since the animals. Known failures: 3 climate tests,
+`LiveSimTests.Snapshots_...`, `SaveTests.Carries_on_exactly_on_other_seeds(seed: 5)`, and `drive.gd` "close: names".
+
+**Untracked and not Claude's, left alone:** `TODO.md`, `orchestration/`, `.agenthub/`.
+
+## Farms, waiting on the owner's verdict (branch `god-13-farms`, on `god-12-fish`, not merged or pushed)
 
 Decision 97. `LiveSim.ReadFarms` → the second half of `FolkMap`'s texture → `godot/farms.gdshaderinc`. Fields first appear between years 40
 and 90 (`plates-preview.json`, seed 1). Seen in pictures by Claude, not yet by the owner. Offered next: pastures for the herds, and fields

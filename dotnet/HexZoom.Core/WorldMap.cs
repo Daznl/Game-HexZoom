@@ -93,6 +93,8 @@ namespace HexZoom
         /// </summary>
         public byte[][] Outlets { get; } = new byte[Deepest + 1][];
         public Resource[][] Resources { get; } = new Resource[Deepest + 1][];
+        /// <summary>Everything under each hex, a bit for each resource (bit r - 1). Resources holds the best of them.</summary>
+        public ushort[][] Holds { get; } = new ushort[Deepest + 1][];
         /// <summary>
         /// What the waves do, for the sea and, on levels 3 and 4, the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
         /// a beach, 2 plenty). Bits 2-3: how strong the waves are. Bit 4: a cliff. Elsewhere it's 0.
@@ -262,6 +264,7 @@ namespace HexZoom
                 Flows[level] = new byte[size];
                 Outlets[level] = new byte[size];
                 Resources[level] = new Resource[size];
+                Holds[level] = new ushort[size];
                 Shores[level] = new byte[size];
             }
 
@@ -309,7 +312,7 @@ namespace HexZoom
         public Ground GroundAt(int level, long number)
         {
             int l = Math.Min(level, Deepest), n = Deep(level, number);
-            return new Ground(Heights[l][n], Surfaces[l][n], Waters[l][n], Temperatures[l][n], Rains[l][n], Rivers[l][n], Resources[l][n], Shores[l][n]);
+            return new Ground(Heights[l][n], Surfaces[l][n], Waters[l][n], Temperatures[l][n], Rains[l][n], Rivers[l][n], Resources[l][n], Shores[l][n], Holds[l][n]);
         }
 
         private static int Deep(int level, long number)
@@ -857,11 +860,22 @@ namespace HexZoom
             Gather(height, scattered, salt);
         }
 
-        /// <summary>Metals and marble run in veins; coal, oil and salt lie in beds; gems come in tight pipes.</summary>
-        private static bool Veined(Resource r) =>
-            r == Resource.Marble || r == Resource.Iron || r == Resource.Tin || r == Resource.Copper || r == Resource.Silver || r == Resource.Gold;
+        /// <summary>Gold, silver, tin and marble run in veins; iron, coal, oil and salt lie in beds; copper in round masses; gems in pipes.</summary>
+        private static bool Veined(Resource r) => r == Resource.Marble || r == Resource.Tin || r == Resource.Silver || r == Resource.Gold;
 
-        /// <summary>The kind of ground a hex is, as far as what lies under it goes. A vein or bed never leaves its own.</summary>
+        private static int Bit(Resource r) => r == Resource.None ? 0 : 1 << ((int)r - 1);
+
+        private bool Has(int c, Resource r) => (Holds[SimLevel][c] & Bit(r)) != 0;
+
+        /// <summary>The best of what a hex holds: the later in the list.</summary>
+        private static Resource Best(int holds)
+        {
+            int best = 0;
+            for (; holds != 0; holds >>= 1) best++;
+            return (Resource)best;
+        }
+
+        /// <summary>The kind of ground a hex is, as far as what lies under it goes.</summary>
         private int Province(int c)
         {
             int kind = _tectonic[c], k = _fromEdge[c] < 0 ? -1 : FromEdge(c) / 1000;
@@ -873,98 +887,178 @@ namespace HexZoom
             return _struck[c] < HistoryRounds ? 5 : 6;                                          // an old worn range, or quiet ground
         }
 
+        // Iron's great beds lie in any old, still ground.
+        private static bool OldGround(int province) => province >= 4;
+
+        private int _placerGold; // how much of the gold is left to wash down the rivers
+
         /// <summary>
-        /// Draws the scattered finds together. Some of them, taken by lot, each start a vein, bed or pipe, which grows through
-        /// ground of the same kind until there is as much of that resource as was scattered. A vein runs along its structure:
-        /// beside the plate edge that made it, or away from one, the same way as the others on its plate.
+        /// Draws the scattered finds together. Some of them, taken by lot, each start a vein, bed, mass or pipe, which grows
+        /// through ground of the same kind until there is as much of that resource as there should be. A hex may end up with
+        /// several: they are placed one resource at a time and don't keep each other out, and some keep company (gold and silver
+        /// with copper, silver with gold, oil under salt). Far fewer gems than were scattered, and far more copper.
         /// </summary>
         private void Gather(int[] height, Resource[] scattered, ulong salt)
         {
-            var resources = Resources[SimLevel];
-            var wanted = new int[Enum.GetValues(typeof(Resource)).Length * 2]; // on land and under the sea apart
+            int kinds = Enum.GetValues(typeof(Resource)).Length;
+            var wanted = new int[kinds * 2]; // on land and under the sea apart
             int Kind(Resource r, int c) => (int)r * 2 + (height[c] > 0 ? 1 : 0);
-            var order = new List<int>();
             var lot = new ulong[_n];
             for (int c = 0; c < _n; c++)
             {
-                resources[c] = Resource.None;
-                if (scattered[c] == Resource.None) continue;
-                wanted[Kind(scattered[c], c)]++;
                 lot[c] = HexWorld.Mix(Hash(salt, c) ^ 0x5EA1);
-                order.Add(c);
+                if (scattered[c] != Resource.None) wanted[Kind(scattered[c], c)]++;
             }
-            order.Sort((x, y) => lot[x] != lot[y] ? lot[x].CompareTo(lot[y]) : x.CompareTo(y));
-
-            foreach (int seed in order)
+            for (int dry = 0; dry < 2; dry++)
             {
-                Resource r = scattered[seed];
-                int kind = Kind(r, seed);
-                if (wanted[kind] <= 0 || resources[seed] != Resource.None) continue;
-                ulong hash = lot[seed];
-                int province = Province(seed);
-                bool dry = height[seed] > 0;
-                bool Open(int c) => resources[c] == Resource.None && Province(c) == province && height[c] > 0 == dry;
-                void Put(int c) { resources[c] = r; wanted[kind]--; }
-                Put(seed);
+                wanted[(int)Resource.Gems * 2 + dry] = (wanted[(int)Resource.Gems * 2 + dry] + 4) / 5;
+                wanted[(int)Resource.Copper * 2 + dry] = wanted[(int)Resource.Copper * 2 + dry] * 7 / 2;
+            }
+            _placerGold = wanted[(int)Resource.Gold * 2 + 1] / 5;
+            wanted[(int)Resource.Gold * 2 + 1] -= _placerGold;
 
-                if (!Veined(r))
+            void Put(int c, Resource r)
+            {
+                Holds[SimLevel][c] |= (ushort)Bit(r);
+                wanted[Kind(r, c)]--;
+            }
+            // What keeps it company here, if there's still some of that to be had.
+            void Company(int c, Resource with, int percent)
+            {
+                if (!Has(c, with) && wanted[Kind(with, c)] > 0 && Roll(HexWorld.Mix(lot[c] ^ (ulong)with), 100) < percent) Put(c, with);
+            }
+
+            // Copper first, then iron, gold, silver and salt, so that their company is counted before the rest are placed.
+            var turns = new[]
+            {
+                Resource.Copper, Resource.Iron, Resource.Gold, Resource.Silver, Resource.Salt, Resource.Marble, Resource.Coal,
+                Resource.Tin, Resource.Oil, Resource.Gems,
+            };
+            var seeds = new List<int>();
+            foreach (Resource r in turns)
+            {
+                seeds.Clear();
+                for (int c = 0; c < _n; c++)
+                    if (r == Resource.Iron ? OldGround(Province(c)) : scattered[c] == r) seeds.Add(c);
+                seeds.Sort((x, y) =>
                 {
-                    // A bed spreads round where it began; a pipe stays small.
-                    int size = r == Resource.Gems ? 1 + Roll(hash, 3) : r == Resource.Salt ? 3 + Roll(hash, 5) : 5 + Roll(hash, 10);
-                    var rim = new List<int> { seed };
-                    for (int i = 1; i < size && rim.Count > 0 && wanted[kind] > 0;)
+                    // Iron begins in the oldest hearts first.
+                    if (r == Resource.Iron && Province(x) != Province(y)) return Province(x).CompareTo(Province(y));
+                    ulong a = HexWorld.Mix(lot[x] ^ (ulong)r), b = HexWorld.Mix(lot[y] ^ (ulong)r);
+                    return a != b ? a.CompareTo(b) : x.CompareTo(y);
+                });
+
+                foreach (int seed in seeds)
+                {
+                    int kind = Kind(r, seed);
+                    if (wanted[kind] <= 0 || Has(seed, r)) continue;
+                    ulong hash = HexWorld.Mix(lot[seed] ^ (ulong)r ^ 0x99);
+                    int province = Province(seed);
+                    bool dry = height[seed] > 0;
+                    bool Open(int c) => !Has(c, r) && height[c] > 0 == dry && (r == Resource.Iron ? OldGround(Province(c)) : Province(c) == province);
+                    void Lay(int c)
                     {
-                        hash = HexWorld.Mix(hash);
-                        int at = Roll(hash, rim.Count), from = rim[at], d = Roll(HexWorld.Mix(hash), 6);
-                        int found = -1;
-                        for (int t = 0; t < 6 && found < 0; t++)
+                        Put(c, r);
+                        if (r == Resource.Copper) { Company(c, Resource.Gold, 20); Company(c, Resource.Silver, 10); }
+                        else if (r == Resource.Gold) Company(c, Resource.Silver, 25);
+                        else if (r == Resource.Salt) Company(c, Resource.Oil, 15);
+                    }
+                    Lay(seed);
+
+                    if (!Veined(r))
+                    {
+                        int size = r == Resource.Gems ? 1 + Roll(hash, 2) : r == Resource.Salt || r == Resource.Copper ? 3 + Roll(hash, 5)
+                            : r == Resource.Iron ? 6 + Roll(hash, 9) : 5 + Roll(hash, 10);
+                        var body = new List<int> { seed };
+                        while (body.Count < size && wanted[kind] > 0)
                         {
-                            int next = _nb[from * 6 + (d + t) % 6];
-                            if (Open(next)) found = next;
+                            // The next hex beside it: for a round mass of copper, the one most closed in by it already.
+                            int found = -1;
+                            ulong best = 0;
+                            foreach (int from in body)
+                                for (int d = 0; d < 6; d++)
+                                {
+                                    int next = _nb[from * 6 + d];
+                                    if (!Open(next)) continue;
+                                    int round = 0;
+                                    if (r == Resource.Copper)
+                                        for (int t = 0; t < 6; t++)
+                                            if (Has(_nb[next * 6 + t], r)) round++;
+                                    ulong score = ((ulong)round << 32) + (HexWorld.Mix(hash ^ (ulong)next) >> 32);
+                                    if (found < 0 || score > best) (found, best) = (next, score);
+                                }
+                            if (found < 0) break;
+                            Lay(found);
+                            body.Add(found);
                         }
-                        if (found < 0) { rim.RemoveAt(at); continue; }
-                        Put(found);
-                        rim.Add(found);
-                        i++;
+                        continue;
                     }
-                    continue;
-                }
 
-                // How far a hex is across the structure from the seed: a vein keeps this small, so it runs along it.
-                int Across(int c) => province <= 3 && _fromEdge[seed] >= 0 && _fromEdge[c] >= 0 ? Math.Abs(FromEdge(c) - FromEdge(seed)) : 0;
-                int strike = Roll(Hash(salt ^ 0x57, _plate[seed]), 6);
-                if (province <= 3)
-                {
-                    int best = int.MaxValue;
-                    for (int t = 0; t < 6; t++)
+                    // How far a hex is across the structure from the seed: a vein keeps this small, so it runs along it.
+                    int Across(int c) => province <= 3 && _fromEdge[seed] >= 0 && _fromEdge[c] >= 0 ? Math.Abs(FromEdge(c) - FromEdge(seed)) : 0;
+                    int strike = Roll(Hash(salt ^ 0x57, _plate[seed]), 6);
+                    if (province <= 3)
                     {
-                        int d = (strike + t) % 6, next = _nb[seed * 6 + d];
-                        if (Open(next) && Across(next) < best) (best, strike) = (Across(next), d);
+                        int least = int.MaxValue;
+                        for (int t = 0; t < 6; t++)
+                        {
+                            int d = (strike + t) % 6, next = _nb[seed * 6 + d];
+                            if (Open(next) && Across(next) < least) (least, strike) = (Across(next), d);
+                        }
                     }
-                }
-                int length = r == Resource.Marble ? 2 + Roll(hash, 4) : 4 + Roll(hash, 9);
-                int forth = seed, back = seed, ahead = strike, behind = (strike + 3) % 6;
-                for (int i = 1; i < length && wanted[kind] > 0; i++)
-                {
-                    // Turn about between its two ends.
-                    bool other = i % 2 == 0;
-                    int tip = other ? back : forth, way = other ? behind : ahead;
-                    int best = int.MaxValue, step = -1, to = -1;
-                    hash = HexWorld.Mix(hash);
-                    for (int turn = -1; turn <= 1; turn++)
+                    int length = r == Resource.Marble ? 2 + Roll(hash, 2) : 2 + Roll(hash, 3);
+                    int forth = seed, back = seed, ahead = strike, behind = (strike + 3) % 6;
+                    for (int i = 1; i < length && wanted[kind] > 0; i++)
                     {
-                        int d = (way + turn + 6) % 6, next = _nb[tip * 6 + d];
-                        if (!Open(next)) continue;
-                        // Mostly straight on, now and then a kink.
-                        int cost = Across(next) + (turn == 0 ? 0 : 600) + Roll(HexWorld.Mix(hash ^ (ulong)(turn + 2)), 900);
-                        if (cost < best) (best, step, to) = (cost, d, next);
+                        // Turn about between its two ends.
+                        bool other = i % 2 == 0;
+                        int tip = other ? back : forth, way = other ? behind : ahead;
+                        int best = int.MaxValue, step = -1, to = -1;
+                        hash = HexWorld.Mix(hash);
+                        for (int turn = -1; turn <= 1; turn++)
+                        {
+                            int d = (way + turn + 6) % 6, next = _nb[tip * 6 + d];
+                            if (!Open(next)) continue;
+                            // Mostly straight on, now and then a kink.
+                            int cost = Across(next) + (turn == 0 ? 0 : 600) + Roll(HexWorld.Mix(hash ^ (ulong)(turn + 2)), 900);
+                            if (cost < best) (best, step, to) = (cost, d, next);
+                        }
+                        if (to < 0) continue;
+                        Lay(to);
+                        if (other) (back, behind) = (to, step);
+                        else (forth, ahead) = (to, step);
                     }
-                    if (to < 0) continue;
-                    Put(to);
-                    if (other) (back, behind) = (to, step);
-                    else (forth, ahead) = (to, step);
                 }
             }
+        }
+
+        /// <summary>
+        /// Some of the gold is washed out of its veins and settles in the gravel of the rivers below. Then every hex's best
+        /// resource is set from all that it holds.
+        /// </summary>
+        private void SettleResources(int[] height)
+        {
+            ulong salt = Salt(ResourceSalt) ^ 0x61AC;
+            var sources = new List<int>();
+            for (int c = 0; c < _n; c++)
+                if (Has(c, Resource.Gold) && height[c] > 0) sources.Add(c);
+            sources.Sort((x, y) =>
+            {
+                ulong a = Hash(salt, x), b = Hash(salt, y);
+                return a != b ? a.CompareTo(b) : x.CompareTo(y);
+            });
+            foreach (int source in sources)
+            {
+                int c = _down[source];
+                for (int far = 0; far < 6 && c >= 0 && _placerGold > 0 && height[c] > 0 && !_ocean[c]; far++, c = _down[c])
+                {
+                    if (Has(c, Resource.Gold) || _down[c] < 0 || Roll(Hash(salt, c), 100) >= 45) continue;
+                    Holds[SimLevel][c] |= (ushort)Bit(Resource.Gold);
+                    _placerGold--;
+                }
+                if (_placerGold <= 0) break;
+            }
+            for (int c = 0; c < _n; c++) Resources[SimLevel][c] = Best(Holds[SimLevel][c]);
         }
 
         // ---- The weather ----
@@ -1681,7 +1775,6 @@ namespace HexZoom
 
             var waters = Waters[SimLevel];
             var surfaces = Surfaces[SimLevel];
-            var resources = Resources[SimLevel];
             ulong drySalt = Salt(DrySalt);
             for (int c = 0; c < _n; c++)
             {
@@ -1691,7 +1784,7 @@ namespace HexZoom
                 else if (g >= 0)
                 {
                     (waters[c], surfaces[c]) = (WaterKind.DryLake, height[c]);
-                    if (resources[c] == Resource.None && Roll(Hash(drySalt, c), 100) < 15) resources[c] = Resource.Salt;
+                    if (Holds[SimLevel][c] == 0 && Roll(Hash(drySalt, c), 100) < 15) Holds[SimLevel][c] = (ushort)Bit(Resource.Salt);
                 }
                 else (waters[c], surfaces[c]) = (WaterKind.None, height[c]);
             }
@@ -1702,6 +1795,7 @@ namespace HexZoom
                 if (_group[c] >= 0) through[c] = surface[_group[c]] < rims[_group[c]] ? DeadEnd : isOutlet[c] ? Open : Hidden;
             RunRivers(height, down, order, through);
             WanderRivers(height, order);
+            SettleResources(height);
         }
 
         // Bends. On gentle ground a river wears its outer bank and swings from side to side, over several level 3 hexes.
@@ -2259,31 +2353,46 @@ namespace HexZoom
                 Join(inner, b * 7, _flow[a]);
             }
 
-            // A vein is one unbroken line on level 4, from middle to middle like a river. A bed shows in a few places in each of
-            // its hexes, and anything on its own in one.
+            // A vein is one unbroken line on level 4, from middle to middle like a river. Whatever else a hex holds shows in a few
+            // of its places each, in empty ones while there are any.
             ulong deposit = Salt(DepositSalt);
-            var veins = new bool[_n];
-            for (int a = 0; a < _n; a++)
+            for (var r = Resource.Marble; r <= Resource.Gems; r++)
             {
-                Resource r = Resources[SimLevel][a];
-                if (r == Resource.None || !Veined(r)) continue;
-                for (int d = 0; d < 6; d++)
+                if (!Veined(r)) continue;
+                for (int a = 0; a < _n; a++)
                 {
-                    int b = _nb[a * 6 + d];
-                    if (Resources[SimLevel][b] != r) continue;
-                    veins[a] = true;
-                    Resources[L][a * 7] = Resources[L][a * 7 + d + 1] = r;
-                    Resources[L][b * 7] = Resources[L][b * 7 + (d + 3) % 6 + 1] = r;
+                    if (!Has(a, r)) continue;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int b = _nb[a * 6 + d];
+                        if (!Has(b, r)) continue;
+                        Resources[L][a * 7] = Resources[L][a * 7 + d + 1] = r;
+                        Resources[L][b * 7] = Resources[L][b * 7 + (d + 3) % 6 + 1] = r;
+                    }
                 }
             }
             for (int a = 0; a < _n; a++)
             {
-                Resource r = Resources[SimLevel][a];
-                if (r == Resource.None || veins[a]) continue;
-                ulong hash = Hash(deposit, a);
-                int places = Veined(r) ? 1 : r == Resource.Gems ? 2 : 3;
-                for (int i = 0; i < places; i++, hash = HexWorld.Mix(hash)) Resources[L][a * 7 + Roll(hash, 7)] = r;
+                if (Holds[SimLevel][a] == 0) continue;
+                for (var r = Resource.Gems; r > Resource.None; r--)
+                {
+                    if (!Has(a, r)) continue;
+                    bool shown = false;
+                    for (int k = 0; k < 7; k++) shown |= Resources[L][a * 7 + k] == r;
+                    if (shown) continue;
+                    int places = Veined(r) || r == Resource.Gems ? 1 : r == Resource.Oil ? 2 : 3;
+                    ulong hash = Hash(deposit ^ (ulong)r, a);
+                    int start = Roll(hash, 7), step = 1 + Roll(HexWorld.Mix(hash), 6);
+                    for (int i = 0, put = 0; i < 7 && put < places; i++)
+                    {
+                        int at = a * 7 + (start + i * step) % 7;
+                        if (Resources[L][at] != Resource.None) continue;
+                        Resources[L][at] = r;
+                        put++;
+                    }
+                }
             }
+            for (int c = 0; c < _n * 7; c++) Holds[L][c] = (ushort)Bit(Resources[L][c]);
 
             var waves = new int[_n * 7];
             var sand = new int[_n * 7];
@@ -2320,7 +2429,7 @@ namespace HexZoom
                 Array.Clear(counts, 0, counts.Length);
                 long height = 0, wetHeight = 0, surface = 0, warmth = 0, rain = 0;
                 int lake = 0, ocean = 0, sandy = 0, buried = 0, waves = 0;
-                Resource best = Resource.None;
+                int held = 0;
                 for (int c = x * span; c < (x + 1) * span; c++)
                 {
                     counts[(int)Lands[SimLevel][c]]++;
@@ -2337,7 +2446,7 @@ namespace HexZoom
                         if (_sand[c] >= PlentyOfSand) buried++;
                     }
                     if (Waters[SimLevel][c] is WaterKind.Lake or WaterKind.Ocean) wetHeight += Heights[SimLevel][c];
-                    if (Resources[SimLevel][c] > best) best = Resources[SimLevel][c];
+                    held |= Holds[SimLevel][c];
                 }
                 int most = 0;
                 for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[most]) most = i;
@@ -2350,7 +2459,8 @@ namespace HexZoom
                 Surfaces[level][x] = Waters[level][x] == WaterKind.Ocean ? 0 : Math.Max((int)(surface / span), 1);
                 Temperatures[level][x] = (int)(warmth / span);
                 Rains[level][x] = (int)(rain / span);
-                Resources[level][x] = best;
+                Holds[level][x] = (ushort)held;
+                Resources[level][x] = Best(held);
                 // A beach if a good part of the shore in it has one: about 2 of 7 hexes or 7 of 49 are by the land.
                 int few = level == 1 ? 4 : 2;
                 if (Waters[level][x] == WaterKind.Ocean)

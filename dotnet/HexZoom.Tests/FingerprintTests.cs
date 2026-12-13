@@ -61,6 +61,7 @@ public class FingerprintTests
                 ["flow"] = Hash(map.Flows[level]),
                 ["outlets"] = Hash(map.Outlets[level]),
                 ["resource"] = Hash(Bytes(map.Resources[level])),
+                ["holds"] = Hash(Array.ConvertAll(map.Holds[level], h => (int)h)),
                 ["shore"] = Hash(map.Shores[level]),
             };
         }

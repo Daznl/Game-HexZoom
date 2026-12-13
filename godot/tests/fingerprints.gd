@@ -27,7 +27,7 @@ func _init() -> void:
 		var wrong: Array[String] = []
 		for level in range(1, world.planet.levels + 1):
 			var fields := {"land": world.lands[level - 1], "top": world.tops[level - 1].to_byte_array(), "river": world.rivers[level],
-				"flow": world.flows[level], "outlets": world.outlets[level], "resource": world.resources[level], "shore": world.shores[level]}
+				"flow": world.flows[level], "outlets": world.outlets[level], "resource": world.resources[level], "holds": world._bridge.HoldsOn(level).to_byte_array(), "shore": world.shores[level]}
 			for field: String in fields:
 				if _hash(fields[field]) != expected[str(level)][field]: wrong.append("level %d %s" % [level, field])
 		if _hash(world.roofs.to_byte_array()) != expected["roofs"]["roofs"]: wrong.append("roofs")

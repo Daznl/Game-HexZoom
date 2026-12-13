@@ -764,7 +764,11 @@ static func _describe(ground: Dictionary) -> Array[String]:
 	if shore != 0:
 		lines.append(["Calm water", "Small waves", "Big waves", "Huge waves"][shore >> 2 & 3] + (", a cliff" if shore & 16 else "")
 			+ ["", ", a sandy beach", ", sand piled up along the shore"][shore & 3])
-	if ground["resource"] != 0: lines.append("Resource: %s" % HexWorld.RESOURCES[ground["resource"]])
+	if ground["holds"] != 0:
+		var held := PackedStringArray()
+		for r in range(HexWorld.RESOURCES.size() - 1, 0, -1):
+			if ground["holds"] & 1 << (r - 1): held.append(HexWorld.RESOURCES[r])
+		lines.append("%s: %s" % ["Resource" if held.size() == 1 else "Resources", ", ".join(held)])
 	return lines
 
 

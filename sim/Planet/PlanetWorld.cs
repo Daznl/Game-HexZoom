@@ -153,10 +153,11 @@ namespace SimPlanet
                 }
                 Wood(block, n, land, g, wet);
                 Game(block, n, land, g, wet);
-                Minerals(block, n, g.Resource);
+                for (var r = Resource.Marble; r <= Resource.Gems; r++)
+                    if (g.Has(r)) Minerals(block, n, r);
                 block.fishStock = ShoreFish(block, g, coast);
             }
-            if (g.Resource == Resource.Oil)
+            if (g.Has(Resource.Oil))
                 Oil[n] = (byte)(30 + Roll(Hash(OreSalt + 7, n), 61));
             return block;
         }
@@ -289,13 +290,13 @@ namespace SimPlanet
             if (kind == Resource.None || kind == Resource.Oil) return;
             int same = 0;
             for (int side = 0; side < 6; side++)
-                if (grounds[Grid.NeighbourNumber(n, side)].Resource == kind) same++;
+                if (grounds[Grid.NeighbourNumber(n, side)].Has(kind)) same++;
             int richness = OreBase(kind) + Roll(Hash(OreSalt, n), 40) + 8 * same;
             bool ore = kind == Resource.Iron || kind == Resource.Copper || kind == Resource.Tin || kind == Resource.Coal;
             richness = Clamp(richness * (ore ? OreScale : StoneScale) / 100, 1, 100);
-            if (kind == Resource.Iron || kind == Resource.Copper) { block.hasMainOre = true; block.resourcesAmount[4] = richness; }
-            else if (ore) { block.hasBonusOre = true; block.resourcesAmount[5] = richness; }
-            else { block.hasLuxuryResource = true; block.resourcesAmount[6] = richness; }
+            if (kind == Resource.Iron || kind == Resource.Copper) { block.hasMainOre = true; block.resourcesAmount[4] = Math.Max(block.resourcesAmount[4], richness); }
+            else if (ore) { block.hasBonusOre = true; block.resourcesAmount[5] = Math.Max(block.resourcesAmount[5], richness); }
+            else { block.hasLuxuryResource = true; block.resourcesAmount[6] = Math.Max(block.resourcesAmount[6], richness); }
         }
 
         // ---- Fish ----

@@ -152,7 +152,7 @@ public static class Program
         int rivers = Enumerable.Range(0, count).Count(c => map.Rivers[sim][c] != 0 && map.Waters[sim][c] != WaterKind.Ocean);
         text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins ({map.Waters[sim].Count(w => w == WaterKind.Lake):N0} level {sim} hexes of lake), {rivers:N0} with a river");
         text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
-        text.AppendLine($"  Resources: {string.Join(", ", map.Resources[sim].Where(r => r != Resource.None).GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
+        text.AppendLine($"  Resources: {string.Join(", ", Enum.GetValues<Resource>().Where(r => r != Resource.None).Select(r => (r, n: map.Holds[sim].Count(h => (h & 1 << ((int)r - 1)) != 0))).OrderByDescending(x => x.n).Select(x => $"{x.r} {x.n}"))}");
         PlanetCell MiddleOf(Zone zone) => world.Planet.Find(new HexAddress(zone.Middle))!.Value;
         text.AppendLine($"  Climate zones, each 7 level 1 hexes at the middle of a landmass: {string.Join(", ", map.Zones.Select(z => $"{z.Climate} {z.Middle}"))}");
         if (map.Zones.Count > 1)
@@ -323,7 +323,7 @@ public static class Program
         Land LandOf(PlanetCell cell) => lands[world.Planet.NumberOf(cell)];
         var found = world.Planet.AllAt(level)
             .Where(h => isLand ? LandOf(h.Cell) == land
-                : isResource ? world.Map.GroundAt(level, world.Planet.NumberOf(h.Cell)).Resource == resource
+                : isResource ? world.Map.GroundAt(level, world.Planet.NumberOf(h.Cell)).Has(resource)
                 : world.BiomeAt(h.Address) == biome)
             .OrderBy(h => world.Planet.Distance(from, h.Cell)).ToList();
         if (found.Count == 0) return $"No {what} on level {level}.";
@@ -452,7 +452,8 @@ public static class Program
             string sand = new[] { "", ", a sandy beach", ", sand piled up along the shore" }[ground.Sand];
             text.Append($" {waves}{(ground.Cliff ? ", a cliff" : "")}{sand}.");
         }
-        if (ground.Resource != Resource.None) text.Append(level < WorldMap.SimLevel ? $" Best resource inside: {ground.Resource}." : level == WorldMap.SimLevel ? $" Resource somewhere inside: {ground.Resource}." : $" Resource: {ground.Resource}.");
+        string held = string.Join(", ", Enum.GetValues<Resource>().Reverse().Where(ground.Has));
+        if (held.Length > 0) text.Append(level <= WorldMap.SimLevel ? $" Resources inside: {held}." : $" Resource: {held}.");
         return text.ToString();
     }
 

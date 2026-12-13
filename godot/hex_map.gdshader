@@ -285,9 +285,15 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 	int resource = (layers & 8) != 0 ? min(extra.y & 15, 10) : 0;
 	if (resource > 0) { // no two quite the same size: a vein is a line of a few big outcrops and many small ones
 		float roll = chance(number, 32);
+		bool washed = resource == 9 && (extra.x & 63) != 0; // gold in a river's gravel: only nuggets
 		float size_of = resource == 2 || resource == 7 || resource == 10 ? 0.7 + 0.35 * roll : (roll < 0.55 ? 0.35 + 0.3 * roll : 0.6 + 0.45 * roll);
 		Thing found = best;
-		deposit(found, o / size_of, d / size_of, resource, chance(number, 31));
+		if (washed) {
+			for (int i = 0; i < 4; i++) {
+				vec2 at = 0.22 * vec2(cos(float(i) * 1.7 + 6.0 * chance(number, 33)), sin(float(i) * 1.7 + 6.0 * chance(number, 33)));
+				if (from_river(at, extra.x & 63, extra.z) > 0.01) blob(found, o / size_of, d / size_of, vec3(at / size_of, 0.015), vec3(0.04, 0.034, 0.028) / size_of, vec3(1.0, 0.80, 0.20), 0.2);
+			}
+		} else deposit(found, o / size_of, d / size_of, resource, chance(number, 31));
 		best = found;
 	}
 
@@ -910,7 +916,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, past);
 
 	// A vein shows in the ground as a ragged seam from one outcrop to the next.
-	if (on == 4 && hex_px > STANDING && (layers & 8) != 0 && (resource == 1 || resource == 4 || resource == 5 || resource == 6 || resource == 8 || resource == 9)) {
+	if (on == 4 && hex_px > STANDING && (layers & 8) != 0 && (river & 63) == 0 && (resource == 1 || resource == 5 || resource == 8 || resource == 9)) {
 		vec2 grain = on_pixels(off, hex_px);
 		vec2 spot = centre(h) + grain;
 		vec2 bent = grain + 0.24 * (vec2(noise(spot * 4.0), noise(spot * 4.0 + 9.0)) - 0.5);

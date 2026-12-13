@@ -998,6 +998,7 @@ namespace HexZoom
                     ulong a = HexWorld.Mix(lot[x] ^ (ulong)r), b = HexWorld.Mix(lot[y] ^ (ulong)r);
                     return a != b ? a.CompareTo(b) : x.CompareTo(y);
                 });
+                int oldGround = 0; // how many of iron's seeds, at the front, are for its great beds
                 if (r == Resource.Iron)
                 {
                     // Old ground is at the front. After it, everything again in an order that takes no notice of the ground.
@@ -1008,12 +1009,15 @@ namespace HexZoom
                         return a != b ? a.CompareTo(b) : x.CompareTo(y);
                     });
                     seeds.RemoveAll(c => rank[c] != 0);
+                    oldGround = seeds.Count;
                     seeds.AddRange(anywhere);
                 }
 
-                foreach (int seed in seeds)
+                for (int s = 0; s < seeds.Count; s++)
                 {
-                    int kind = Kind(r, seed);
+                    int seed = seeds[s], kind = Kind(r, seed);
+                    // Once the great beds have their share, the rest goes anywhere and not just on old ground.
+                    if (s < oldGround && height[seed] > 0 && wanted[kind] <= great) continue;
                     if (wanted[kind] <= 0 || Has(seed, r)) continue;
                     ulong hash = HexWorld.Mix(lot[seed] ^ (ulong)r ^ 0x99);
                     int province = Province(seed);

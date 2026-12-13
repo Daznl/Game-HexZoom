@@ -40,6 +40,7 @@ uniform sampler2D extra1 : filter_nearest, repeat_disable;
 uniform sampler2D extra2 : filter_nearest, repeat_disable;
 uniform sampler2D extra3 : filter_nearest, repeat_disable;
 uniform sampler2D extra4 : filter_nearest, repeat_disable;
+uniform sampler2D swell_map : filter_nearest, repeat_disable; // level 3: which way the waves travel (r, g) and how big (b)
 uniform sampler2D height1 : filter_nearest, repeat_disable;
 uniform sampler2D height2 : filter_nearest, repeat_disable;
 uniform sampler2D height3 : filter_nearest, repeat_disable;
@@ -468,14 +469,55 @@ float noise(vec2 at) {
 	return mix(mix(speck(box), speck(box + vec2(1.0, 0.0)), f.x), mix(speck(box + vec2(0.0, 1.0)), speck(box + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// The waves over one hex of any level: which way they travel on the map and how big, or nothing on land and lakes.
+vec3 waves_over(int number, int of) {
+	for (int i = of; i > 3; i--) number /= 7;
+	for (int i = of; i < 3; i++) number *= 7; // the middle child
+	vec4 v = texelFetch(swell_map, ivec2(number % WIDE, number / WIDE), 0);
+	vec2 way = (v.rg * 255.0 - 128.0) / 127.0;
+	return vec3(way * v.b, v.b);
+}
+
+// The open sea: long crests travelling the way the wind drives them, taller and breaking into whitecaps where they have run
+// far. Each of the six directions has its own unbroken train of crests, and here they are mixed by how close the way is to
+// each, so nothing jumps from hex to hex. way is a direction in this level's grid, size from 0 to 1.
+vec3 open_sea(vec3 colour, vec2 spot, vec2 way, float tall, float hex_px, float seconds) {
+	float height = 0.0, crest = 0.0, all = 0.0001;
+	for (int k = 0; k < 6; k++) {
+		vec2 to = side_way(k);
+		float share = pow(max(0.0, dot(way, to)), 14.0);
+		if (share < 0.01) continue;
+		vec2 q = vec2(dot(spot, to), dot(spot, vec2(-to.y, to.x)));
+		// Crests bend and run out, and no two gaps are quite the same.
+		float bend = 0.7 * noise(q * vec2(0.5, 0.8) + float(k) * 7.3) + 0.12 * noise(q * vec2(1.6, 2.2));
+		float long_wave = fract(q.x / 0.36 - seconds * 0.35 + bend);
+		float short_wave = fract(q.x / 0.17 - seconds * 0.55 + 0.8 * noise(q * vec2(0.9, 1.6) + 3.0));
+		float run = smoothstep(0.28, 0.62, noise(vec2((q.x - seconds * 0.09) * 1.2, q.y * 1.7) + float(k)));
+		float front = smoothstep(0.45, 0.82, long_wave) * (1.0 - smoothstep(0.82, 0.92, long_wave));
+		float back = smoothstep(0.0, 0.2, long_wave) * (1.0 - smoothstep(0.2, 0.55, long_wave));
+		height += share * (front * run - 0.6 * back * run + 0.35 * run * (smoothstep(0.5, 0.75, short_wave) - smoothstep(0.75, 0.95, short_wave)));
+		crest += share * front * run * smoothstep(0.74, 0.84, long_wave);
+		all += share;
+	}
+	height /= all;
+	crest /= all;
+	float seen = smoothstep(20.0, 55.0, hex_px);
+	colour += vec3(0.45, 0.7, 0.85) * height * (0.02 + 0.09 * tall) * seen;
+	// Whitecaps: only where the waves are big, and only here and there along a crest.
+	float torn = noise(spot * 9.0 + way * seconds * -0.8) * noise(spot * 2.3 - vec2(seconds * 0.11, seconds * 0.07));
+	float cap = crest * smoothstep(0.34, 0.5, torn + 0.22 * smoothstep(0.4, 0.95, tall) - 0.08) * smoothstep(0.45, 0.75, tall);
+	return mix(colour, FOAM, min(1.0, cap * 1.2) * 0.65 * seen);
+}
+
 // The sea, and the beach along either side of the line between sea and land. A sea hex knows how much sand and how big the waves are;
 // near a border those blend into the next hex's, and so does the colour of the water, so nothing changes suddenly
 // from hex to hex. covered is how much of what's here is sand.
-vec3 draw_shore(vec3 colour, ivec2 h, vec2 off, int land, int own, float high, int lands[6], int shores[6], float hex_px, float seconds, out float covered) {
+vec3 draw_shore(vec3 colour, ivec2 h, vec2 off, int land, int own, float high, int lands[6], int shores[6], float hex_px, float seconds, vec3 rolling, out float covered) {
 	covered = 0.0;
 	bool sea = land <= 2;
 	off = on_pixels(off, hex_px);
 	float shore = 9.0; // how far it is to the line between land and sea, in hexes
+	vec2 landward = vec2(0.0); // which way the nearest land is
 	float all = sea ? 1.0 : 0.0001;
 	float sand = sea ? float(own & 3) : 0.0;
 	float waves = sea ? float(own >> 2) : 0.0;
@@ -485,7 +527,11 @@ vec3 draw_shore(vec3 colour, ivec2 h, vec2 off, int land, int own, float high, i
 		float e = 0.5 - dot(off, outward);
 		if (e > 0.5) continue;
 		bool wet = lands[s] <= 2;
-		if (wet != sea) shore = min(shore, length(vec2(e, max(0.0, abs(dot(off, vec2(-outward.y, outward.x))) - 0.288675))));
+		if (wet != sea) {
+			float near_land = length(vec2(e, max(0.0, abs(dot(off, vec2(-outward.y, outward.x))) - 0.288675)));
+			shore = min(shore, near_land);
+			landward += outward * max(0.0, 0.6 - near_land);
+		}
 		if (!wet) continue;
 		float share = max(0.0, 1.0 - e / 0.5);
 		if (!sea) share *= share;
@@ -498,6 +544,11 @@ vec3 draw_shore(vec3 colour, ivec2 h, vec2 off, int land, int own, float high, i
 	if (shore > 0.5) return colour;
 	sand /= all;
 	waves /= all * 3.0;
+	// Surf is heavy on a shore that faces the waves and slack in its lee.
+	if (sea && dot(landward, landward) > 0.0 && rolling.z > 0.0) {
+		float facing = dot(normalize(landward), normalize(rolling.xy + vec2(1e-5)));
+		waves = clamp(waves * mix(0.35, 1.5, smoothstep(-0.5, 0.9, facing)), 0.0, 1.0);
+	}
 
 	vec2 spot = centre(h) + off;
 	float ragged = noise(spot * 4.0) - 0.5;
@@ -885,7 +936,29 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	// Each hex is a slightly different shade, and so is each family. Less so for water, so the sea looks like one thing.
 	colour *= 1.0 + (land > 2 ? 0.07 : 0.025) * (chance(number, 5) - 0.5) + (on > 1 && land > 2 ? 0.06 * (chance(number / 7, 6) - 0.5) : 0.0);
 	float covered = 0.0; // by sand
-	if (coast || mixed) colour = draw_shore(colour, h, off, land, extra.y >> 4, high, lands, shores, hex_px, seconds, covered);
+	// The waves here, mixed with those of the hexes beside it, their way turned into this level's grid.
+	vec3 rolling = vec3(0.0);
+	if (hex_px > 20.0 && (land <= 2 || coast)) {
+		vec3 sum = vec3(0.0);
+		float weight = 0.0;
+		vec3 mine = waves_over(number, on);
+		if (mine.z > 0.0) { sum = mine; weight = 1.0; }
+		for (int s = 0; s < 6; s++) {
+			if (others[s] == number || lands[s] > 2) continue;
+			float share = max(0.0, 1.0 - (0.5 - dot(off, side_way(s))) / 0.5);
+			vec3 theirs = waves_over(others[s], on);
+			if (theirs.z <= 0.0) continue;
+			sum += share * theirs;
+			weight += share;
+		}
+		if (weight > 0.0 && dot(sum.xy, sum.xy) > 0.0) {
+			vec2 way = sum.xy;
+			for (int i = 1; i < on; i++) way = times(way, ZOOM);
+			rolling = vec3(normalize(way), sum.z / weight);
+		}
+	}
+	if (land <= 2 && rolling.z > 0.0) colour = open_sea(colour, centre(h) + on_pixels(off, hex_px), rolling.xy, rolling.z, hex_px, seconds);
+	if (coast || mixed) colour = draw_shore(colour, h, off, land, extra.y >> 4, high, lands, shores, hex_px, seconds, rolling, covered);
 	if (land <= 2 && hex_px > 20.0) { // light catching the swell as it moves
 		vec2 spot = centre(h) + on_pixels(off, hex_px);
 		float swell = noise(spot * 1.3 + vec2(seconds * 0.09, seconds * 0.05)) * noise(spot * 2.9 - vec2(seconds * 0.12, seconds * 0.03));

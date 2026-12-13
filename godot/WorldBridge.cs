@@ -226,6 +226,8 @@ public partial class WorldBridge : RefCounted
     public byte[] OutletsOn(int level) => Map.Outlets[level];
     public byte[] ResourcesOn(int level) => Bytes(Map.Resources[level]);
     public byte[] ShoresOn(int level) => Map.Shores[level];
+    /// <summary>Which way the waves travel over each level 3 hex and how big they are (see WorldMap.SwellPicture).</summary>
+    public byte[] Swell() => Map.SwellPicture();
     /// <summary>The wild species on each level 3 hex, as bits (see Wildlife): none where water shows.</summary>
     public int[] Animals()
     {

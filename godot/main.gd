@@ -287,6 +287,11 @@ func _upload() -> void:
 			extra[n * 4 + 2] = flows[n]
 			extra[n * 4 + 3] = outlets[n]
 		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, extra))
+	# The waves, one texel for each level 3 hex.
+	if fresh and not world.swell.is_empty():
+		var waves := world.swell.duplicate()
+		waves.resize(ceili(float(waves.size() / 4) / WIDE) * WIDE * 4)
+		_send("swell_map", 3 * planet.levels + 2, Image.create_from_data(WIDE, waves.size() / 4 / WIDE, false, Image.FORMAT_RGBA8, waves))
 	# The wild animals, a whole number for each level 3 hex; painting water over them or back changes them.
 	if not world.animals.is_empty():
 		var beasts := world.animals.duplicate()

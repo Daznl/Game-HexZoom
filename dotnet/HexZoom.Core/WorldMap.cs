@@ -106,6 +106,59 @@ namespace HexZoom
         /// <summary>For each level 3 sea hex, how strong the waves are, from 0 to 1000. 0 on land.</summary>
         public int[] Waves => _waves;
 
+        /// <summary>
+        /// Which way the waves travel over each level 3 hex and how big they are, for drawing them: four bytes a hex, the
+        /// direction's east and north (128 is none, 255 and 1 are all one way) and the size, 0 to 255. Display only.
+        /// Each hex's way is eased into its neighbours', as real swell bends gradually where the wind shifts.
+        /// </summary>
+        public byte[] SwellPicture()
+        {
+            int count = _waves.Length;
+            int[] east = { 1000, 500, -500, -1000, -500, 500 }, north = { 0, 866, 866, 0, -866, -866 };
+            var x = new long[count];
+            var y = new long[count];
+            for (int c = 0; c < count; c++)
+                if (_waves[c] > 0)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        x[c] += (long)_swell[c * 6 + d] * east[d] / 16;
+                        y[c] += (long)_swell[c * 6 + d] * north[d] / 16;
+                    }
+            for (int pass = 0; pass < 24; pass++)
+            {
+                var easedX = new long[count];
+                var easedY = new long[count];
+                for (int c = 0; c < count; c++)
+                {
+                    if (_waves[c] == 0) continue;
+                    long sumX = 2 * x[c], sumY = 2 * y[c];
+                    int of = 2;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[c * 6 + d];
+                        if (_waves[next] == 0) continue;
+                        sumX += x[next];
+                        sumY += y[next];
+                        of++;
+                    }
+                    easedX[c] = sumX / of;
+                    easedY[c] = sumY / of;
+                }
+                x = easedX;
+                y = easedY;
+            }
+            var picture = new byte[count * 4];
+            for (int c = 0; c < count; c++)
+            {
+                double length = Math.Sqrt((double)x[c] * x[c] + (double)y[c] * y[c]);
+                picture[4 * c] = (byte)(128 + (length > 0 ? Math.Round(127 * x[c] / length) : 0));
+                picture[4 * c + 1] = (byte)(128 + (length > 0 ? Math.Round(127 * y[c] / length) : 0));
+                picture[4 * c + 2] = (byte)Math.Min(255, _waves[c] * 255 / 1000);
+                picture[4 * c + 3] = 255;
+            }
+            return picture;
+        }
+
         /// <summary>For each level 3 hex, the level 3 hex its river runs into, or -1 if it has no river leaving it.</summary>
         public int[] Downstream => _down;
 

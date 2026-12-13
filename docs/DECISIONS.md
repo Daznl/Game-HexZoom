@@ -767,3 +767,7 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 ### 94. Taming needs the right animal
 - **Decision (the owner: towards husbandry if they have the right animal near):** husbandry, riding, the wheel, the plough and pack loads each need a species that lived on the race's worked land or came from a herding neighbour.
 - **To change it:** `HasAnimalsFor` and `LookForAnimals` in `TechnologyManager.cs`; the lists in `sim/Core/MapData/Animals.cs`.
+
+### 95. Waves on the sea
+- **Decision (the owner: add waves, make them real):** the sea is drawn with swell that travels the way the world's waves do (`WorldMap.SwellPicture`, from the wind and open water), bigger where it has run far, with whitecaps on big seas, and surf that is heavy on shores facing it and slack in their lee. Display only: the world, its fingerprints and histories are unchanged.
+- **To change it:** `open_sea` (crests, whitecaps) and `draw_shore` (surf) in `godot/hex_map.gdshader`; the smoothing of directions in `SwellPicture`.

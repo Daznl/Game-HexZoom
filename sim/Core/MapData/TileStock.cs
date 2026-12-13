@@ -13,6 +13,10 @@ public class TileStock
     public double Wood, WoodFull, Ore, OreFull, Stone, StoneFull, Game, GameFull, Fish, FishFull;
     // 1 = full strength; fields that are cropped every year tire (later phase).
     public double Soil = 1;
+    // The wild animals of the tile (Block.animals). Where there are some, hunting takes what the game gives, no more.
+    public int Animals;
+    // The part of a hunter's catch under one unit, carried to the next day.
+    public double GameCarry;
     // How the forest is managed, and the years it began being cleared and was cleared (-1: not).
     public Forestry Forest;
     public int ClearingYear = -1, ClearedYear = -1;

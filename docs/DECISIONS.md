@@ -725,3 +725,18 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 - **Measured** (the game, which runs a Debug build of the sim): at year 150 (27,468 people) the file is 14.2 MB, the sim is held 2.2-2.3 s, the file is in place after 3.5 s and the screen's longest frame meanwhile is 21-27 ms. Loading takes 4.9 s, of which the screen waits about 0.2 s while the file is checked; opening the world shows it 3.6 s after the planet. At year 100: 2.7 MB, held 0.5 s.
 - **Not done:** the 2.2 s is more than the 0.7 s measured before (`d23cf18`); why hasn't been looked into.
 - **While developing:** `godot/tests/resume.gd` takes about 10 minutes. It is worth running after a change to what is saved or how.
+
+## Stage 9, animals, first part: wild animals (2026-12-13, branch `god-9-wild-animals`; see `sim/docs/ANIMALS.md`)
+
+### 86. Animals are native
+- **Decision (the owner):** each species lives only where it arose and could spread to over land, so lands with the same climate have different animals.
+- **To change it:** `sim/Planet/Wildlife.cs` (where each can live, how many origins, how far it spreads).
+
+### 87. Ranges are worked out, not stored in the world
+- **Decision:** `Wildlife.Live` works them out from land, climate and the world's seed each time the planet is loaded. The world file, Core and the fingerprints are unchanged. 22 species as bits of `Block.animals`.
+- **Why:** Core knows nothing of the sim, and every existing world gets animals.
+
+### 88. Hunting is limited by the game on the tile
+- **Decision:** a game tile holds richness x 500 (was 20); a hunter gets a full load while it is half full or more, less below; it grows back at its species' rate; under 2 % it is empty until animals can wander in from next door. Square maps are unchanged.
+- **Measured** (`plates-preview.json`, seed 1, 150 years, before and after): people 24,332 and 25,677, settlements 85 and 91, hunters at year 150 384 and 368.
+- **To change it:** `WildGamePerPoint`, `EasyHunting`, `GoneShare` in `sim/Races/Settlements/Land.cs`; `Animals.All` for the rates.

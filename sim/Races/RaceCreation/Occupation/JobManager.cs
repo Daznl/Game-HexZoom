@@ -596,7 +596,7 @@ public class JobManager
                     job.Priority = (int)(job.ResourcesGathered * store.OrePriority);
                     break;
                 case GameResource.BonusFood:
-                    job.Priority = (int)(job.ResourcesGathered * store.BonusFoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * Land.Abundance(job) * store.BonusFoodPriority);
                     break;
                 case GameResource.BonusWood:
                     job.Priority = (int)(job.ResourcesGathered * store.BonusWoodPriority);
@@ -695,7 +695,7 @@ public class JobManager
         // Fields, fishing, herds and hunting, best first.
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && IsOpen(j, raceManager))
-                                                 .OrderByDescending(j => j.ResourcesGathered));
+                                                 .OrderByDescending(j => j.ResourcesGathered * Land.Abundance(j)));
         while (farmed < target && fields.Count > 0)
         {
             Job field = fields.Dequeue();

@@ -17,7 +17,19 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## NOW: level 4 scenery and resources (2026-12-13, branch `level4-scenery`, not merged or pushed)
+## NOW: animals, stage 1, wild animals (2026-12-13, branch `god-9-wild-animals`, on `level4-scenery`, not merged or pushed)
+
+The owner asked for realistic animals and agreed they should be native to certain lands. `sim/docs/ANIMALS.md` has the four stages; stage 1
+is built (decisions 86-88): 22 species with ranges worked out from the world, hunting limited by the game on the tile, a hex's animals in the
+inspector during a history, and `hexzoom animals --world FILE --out DIR`. The owner hasn't seen the ranges yet. 150 years on the preview world: 25,677 people against 24,332 without animals (one seed). Next is stage 2 (herds), to be
+planned with them.
+
+Five tests already failed before this work, on `level4-scenery`: the three climate ones,
+`PlanetWorldTests.Iron_copper_tin_and_coal_are_ore...` and `SaveTests.Carries_on_exactly_from_awkward_moments` (no voyage on day 40).
+`drive.gd` on a copy of `plates-preview.json` fails 2 checks with or without the animals: "a race's line tells of its capital and
+scouting" (no scouts have reported yet) and "close: names" (only one name in view).
+
+## Before that: level 4 scenery and resources (2026-12-13, branch `level4-scenery`, not merged or pushed)
 
 The owner on the trees: "Perfect looks amazing"; on the final resource amounts: "these quantities look better".
 

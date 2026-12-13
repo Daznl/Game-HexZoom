@@ -1,3 +1,8 @@
+Animals+Species.Animal : field Animal
+Animals+Species.Growth : field Single
+Animals+Species.Name : field String
+Animals+Species.Predator : field Boolean
+Animals.All : static readonly IReadOnlyList<Species>
 BlockArrayCreator.loadedMapBlocks : field Block[,]
 BuilderCompany.FoundedYear : field Int32
 BuilderCompany.Leader : field Character
@@ -412,6 +417,7 @@ LivingGroup.Town : field Town
 LivingTogetherManager.LivingGroups : field List<LivingGroup>
 MapData+Block.Coordinate : field GenericCoordinate
 MapData+Block.Lake : field Int32
+MapData+Block.animals : field Int32
 MapData+Block.blockType : field Blocktype
 MapData+Block.features : field List<MapFeature>
 MapData+Block.fishStock : field Int32
@@ -1205,6 +1211,11 @@ SimPlanet.TownInfo.Tile : field Int32
 SimPlanet.Traveller.Kind : field TravellerKind
 SimPlanet.Traveller.Race : field Int32
 SimPlanet.Traveller.Tile : field Int32
+SimPlanet.Wildlife+Site.Coast : field Boolean
+SimPlanet.Wildlife+Site.Height : field Int32
+SimPlanet.Wildlife+Site.Land : field Land
+SimPlanet.Wildlife+Site.Temperature : field Int32
+SimPlanet.Wildlife+Site.Wet : field Int32
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]
@@ -1282,6 +1293,7 @@ TextFileFunctions.cache : static readonly Dictionary<String,String[]>
 TileInspectorFormatter.riverSpriteManager : static readonly RiverSpriteManager
 TileLayer`1.Grid : field IGrid
 TileLayer`1.tiles : field T[]
+TileStock.Animals : field Int32
 TileStock.ClearedYear : field Int32
 TileStock.ClearingYear : field Int32
 TileStock.Fish : field Double
@@ -1289,6 +1301,7 @@ TileStock.FishFull : field Double
 TileStock.FishTaken : field Double
 TileStock.Forest : field Forestry
 TileStock.Game : field Double
+TileStock.GameCarry : field Double
 TileStock.GameFull : field Double
 TileStock.GameTaken : field Double
 TileStock.Ore : field Double

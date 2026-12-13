@@ -16,6 +16,12 @@ public static class Land
     // A kept forest of richness 50 (50,000 wood) regrows about 1,400 a year at half: about what one
     // woodcutter brings in, so a kept forest tile keeps one woodcutter busy for good.
     public const float WoodPerPoint = 1000f, OrePerPoint = 100f, StonePerPoint = 50f, GamePerPoint = 20f;
+    // On a planet, where the animals are known, a game tile holds enough to keep about one hunter busy if it is not overhunted.
+    public const float WildGamePerPoint = 500f;
+    // Hunters bring home a full load while the game is at least this share of full; thinner game is harder to find.
+    public const float EasyHunting = 0.5f;
+    // Under this share of full the last animals are gone; they come back only if some wander in from next door.
+    public const float GoneShare = 0.02f;
     public const float SeaFish = 5000f, LakeFish = 2000f, ShoreFish = 1000f;
     // Regrowth a year at its fastest (a logistic curve: fastest at half full, slowest near empty
     // and near full). Wood takes about 40 years from a tenth to nine tenths, game about 9, fish 7.
@@ -51,7 +57,8 @@ public static class Land
         stock.Wood = stock.WoodFull = ((block.hasWood ? r[2] : 0) + (block.hasBonusWood ? r[3] : 0)) * WoodPerPoint;
         stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
         stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
-        stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * GamePerPoint;
+        stock.Animals = block.animals;
+        stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * (block.animals != 0 ? WildGamePerPoint : GamePerPoint);
         stock.Fish = stock.FishFull = block.fishStock >= 0 ? block.fishStock
                                     : block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
                                     : ExpeditionManager.IsWater(block) ? SeaFish : 0;
@@ -77,6 +84,13 @@ public static class Land
     // its floor). Returns what was taken; wood burnt in clearing is booked as burnt.
     public static float Take(LandStocks land, TileStock stock, GameResource resource, float wanted, WorldLedger ledger = null)
     {
+        // Thinned game is a smaller catch over many days, not a smaller whole number each day.
+        if (resource == GameResource.BonusFood && stock.Animals != 0)
+        {
+            stock.GameCarry += wanted * Abundance(stock);
+            wanted = (float)Math.Floor(stock.GameCarry);
+            stock.GameCarry -= wanted;
+        }
         double amount = Math.Floor(wanted);
         switch (resource)
         {
@@ -96,7 +110,14 @@ public static class Land
             case GameResource.LuxuryResource:
                 amount = Math.Floor(Math.Min(amount, stock.Stone)); stock.Stone -= amount; stock.StoneTaken += amount; return (float)amount;
             case GameResource.BonusFood:
-                amount = Math.Floor(Math.Min(amount, stock.Game)); stock.Game -= amount; stock.GameTaken += amount; break;
+                amount = Math.Floor(Math.Min(amount, stock.Game)); stock.Game -= amount; stock.GameTaken += amount;
+                if (stock.Animals != 0 && stock.Game < GoneShare * stock.GameFull)
+                {
+                    ledger?.Out(Ledger.Game, "died out", stock.Game);
+                    stock.Game = 0;
+                    land.Regrowing.Add(stock);
+                }
+                break;
             case GameResource.Fish:
                 amount = Math.Floor(Math.Min(amount, stock.Fish)); stock.Fish -= amount; stock.FishTaken += amount; break;
             default: return (float)amount;
@@ -106,11 +127,20 @@ public static class Land
     }
 
     // Whether the store gets only what the land gave (a resource whose phase is built), rather than
-    // the job's full yield (see the plan's phases): wood since phase 2.
-    public static bool Limits(GameResource resource) => resource is GameResource.MainWood or GameResource.BonusWood;
+    // the job's full yield (see the plan's phases): wood since phase 2, game where the animals are known.
+    public static bool Limits(GameResource resource, TileStock stock) =>
+        resource is GameResource.MainWood or GameResource.BonusWood || (resource == GameResource.BonusFood && stock.Animals != 0);
+
+    // The share of a full load a hunter brings home from this tile (1 where animals aren't known).
+    public static float Abundance(TileStock stock) =>
+        stock.Animals == 0 || stock.GameFull <= 0 ? 1f : (float)Math.Min(1.0, stock.Game / (EasyHunting * stock.GameFull));
+
+    // The same for a job: 1 for anything but hunting.
+    public static float Abundance(Job job) => job.ResourceType == GameResource.BonusFood && job.Stock != null ? Abundance(job.Stock) : 1f;
 
     // Monthly: wood, game and fish grow back on the tiles below full (booked as grown).
-    public static void Month(LandStocks land, WorldLedger ledger = null)
+    // gameNextDoor: whether animals could wander into a tile where they are gone (always, if not said).
+    public static void Month(LandStocks land, WorldLedger ledger = null, Func<TileStock, bool> gameNextDoor = null)
     {
         if (land.Regrowing.Count == 0) return;
         double wood = 0, game = 0, fish = 0;
@@ -118,7 +148,9 @@ public static class Land
         {
             // Fields on cleared land, and a forest being cut down, don't grow back.
             if (s.Forest is Forestry.Kept or Forestry.WorkedHard) wood += Grow(ref s.Wood, s.WoodFull, WoodGrowth);
-            game += Grow(ref s.Game, s.GameFull, GameGrowth);
+            if (s.Animals == 0) game += Grow(ref s.Game, s.GameFull, GameGrowth);
+            else if (s.Game > 0 || gameNextDoor == null || gameNextDoor(s))
+                game += Grow(ref s.Game, s.GameFull, global::Animals.Growth(s.Animals));
             fish += Grow(ref s.Fish, s.FishFull, FishGrowth);
             bool woodDone = s.Wood >= s.WoodFull || s.Forest is Forestry.Clearing or Forestry.Cleared;
             if (woodDone && s.Game >= s.GameFull && s.Fish >= s.FishFull) land.Regrowing.Remove(s);
@@ -126,6 +158,18 @@ public static class Land
         ledger?.In(TradeMaterial.Wood, Ledger.Grown, wood);
         ledger?.In(Ledger.Game, Ledger.Grown, game);
         ledger?.In(Ledger.Fish, Ledger.Grown, fish);
+    }
+
+    // Whether any tile beside this one still has the same animals: wild country, or a hunting ground not yet emptied.
+    public static bool GameNextDoor(GameManager gm, TileStock stock)
+    {
+        foreach (var (x, y) in gm.Grid.Neighbours(stock.X, stock.Y))
+        {
+            if (!gm.globalMap.TryGetValue(new GenericCoordinate(x, y), out Block block) || (block.animals & stock.Animals) == 0) continue;
+            TileStock next = gm.Land.At(x, y);
+            if (next == null || next.GameFull <= 0 || next.Game >= 0.1 * next.GameFull) return true;
+        }
+        return false;
     }
 
     // A month's growth along the logistic curve; returns what grew.

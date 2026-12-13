@@ -29,6 +29,7 @@ public static class Program
           clear <address>                       remove every edit on that hex
           render --out map.png [--level N] [--size 1200] [--show land|height|warmth|rain|waves]    the whole planet, laid out flat
           render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
+          animals [--out FOLDER] [--scale 2]            where each wild species lives, in figures and with --out in pictures
           history [--years 150] [--seed 1] [--out FOLDER] [--every N] [--scale 3] [--pictures no]
                                                 the race simulation on the planet: races, settlements, contacts, plagues, famines; writes
                                                 history.txt, the timeline files and history.png (a picture every N years with --every).
@@ -58,6 +59,7 @@ public static class Program
         ["clear"] = ([], 1, 1),
         ["compare"] = (["earth"], 0, 0),
         ["render"] = (["out", "level", "radius", "size", "show"], 0, 1),
+        ["animals"] = (["out", "scale"], 0, 0),
         ["history"] = (["years", "seed", "seeds", "out", "every", "scale", "pictures", "brief", "load", "save", "save-at"], 0, 0),
     };
 
@@ -99,6 +101,7 @@ public static class Program
         if (args[0] == "compare" && options.TryGetValue("earth", out string? earth)) return CountEarth(earth);
 
         if (args[0] == "history") return History.Run(file, options);
+        if (args[0] == "animals") return AnimalRanges.Run(file, options);
         HexWorld world = WorldFile.Load(file);
         return args[0] switch
         {

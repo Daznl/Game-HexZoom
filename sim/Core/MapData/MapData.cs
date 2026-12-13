@@ -47,6 +47,8 @@ public static class MapData
         public int riverFlow;
         // What the water or the shore holds to fish, when the map says (a planet's); -1 gives the old fixed amounts.
         public int fishStock = -1;
+        // The wild animals living here, one bit a species (see Animals); none on the square maps.
+        public int animals;
         public bool isLake { get; set; }
         public int Lake { get; set; }
         public bool isTerritory { get; set; }

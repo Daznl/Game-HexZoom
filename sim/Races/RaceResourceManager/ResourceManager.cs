@@ -212,7 +212,12 @@ public class ResourceManager
             if (job.Stock != null)
             {
                 float taken = Land.Take(land, job.Stock, job.ResourceType, gathered, ledger);
-                if (Land.Limits(job.ResourceType)) gathered = (int)taken;
+                if (Land.Limits(job.ResourceType, job.Stock))
+                {
+                    gathered = (int)taken;
+                    // Wood only moves from the tile to the store; game is used up to make food.
+                    if (job.ResourceType == GameResource.BonusFood) ledger?.Out(Ledger.Game, "hunted", taken);
+                }
                 else if (ledger != null)
                 {
                     string material = Ledger.MaterialOf(job.ResourceType);
@@ -297,8 +302,11 @@ public class ResourceManager
     // Output of one job after technology bonuses and its worker's skill.
     public static int JobYield(Job job, TechnologyManager tech)
     {
-        if (tech == null) return job.ResourcesGathered;
-        return Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech), ProfessionManager.SkillOf(tech.Race, job));
+        int gathered = tech == null ? job.ResourcesGathered
+            : Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech), ProfessionManager.SkillOf(tech.Race, job));
+        // Thinned game gives a hunter less.
+        float abundance = Land.Abundance(job);
+        return abundance >= 1f ? gathered : (int)Math.Round(gathered * abundance);
     }
 
     // A skilled worker brings in more (see ProfessionManager.Skill: 0.8 for a Novice to 1.3 for a Master).

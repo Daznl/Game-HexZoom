@@ -31,6 +31,7 @@ namespace SimPlanet
             bool untouched = stock == null;
             stock ??= global::Land.Untouched(block, x, y);
             Left(land, stock, untouched);
+            if (block.animals != 0) land.Add("Wild animals: " + string.Join(", ", Animals.In(block.animals).Select(a => a.Name)));
             Workers(land, races, x, y);
 
             foreach (RaceManager race in races)

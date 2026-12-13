@@ -171,6 +171,25 @@ namespace SimPlanet
             return Encode(rgb, width, height);
         }
 
+        /// <summary>The map in muted colours with the tiles asked for picked out: where a species lives.</summary>
+        public byte[] DrawRange(Func<int, bool> lives, (int r, int g, int b) colour)
+        {
+            var baseColour = new (byte r, byte g, byte b)[grid.Count];
+            for (int n = 0; n < grid.Count; n++)
+            {
+                var c = Mix(Terrain(planet.Blocks[n]), (128, 128, 128), 45);
+                baseColour[n] = lives(n) ? Mix(c, colour, 75) : c;
+            }
+            var rgb = new byte[width * height * 3];
+            for (int i = 0; i < width * height; i++)
+            {
+                int n = tileAt[i];
+                (byte r, byte g, byte b) c = n < 0 ? ((byte)12, (byte)12, (byte)16) : baseColour[n];
+                rgb[i * 3] = c.r; rgb[i * 3 + 1] = c.g; rgb[i * 3 + 2] = c.b;
+            }
+            return Encode(rgb, width, height);
+        }
+
         private static (byte r, byte g, byte b) Colour(int race) => RaceColours[race % RaceColours.Length];
 
         private void Put(byte[] rgb, int x, int y, (byte r, byte g, byte b) c)

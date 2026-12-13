@@ -226,6 +226,7 @@ public partial class WorldBridge : RefCounted
     public byte[] OutletsOn(int level) => Map.Outlets[level];
     public byte[] ResourcesOn(int level) => Bytes(Map.Resources[level]);
     public byte[] ShoresOn(int level) => Map.Shores[level];
+    public byte[] WashedOn() => Array.ConvertAll(Map.Washed, w => w ? (byte)1 : (byte)0);
     public int[] HoldsOn(int level) => Array.ConvertAll(Map.Holds[level], h => (int)h);
 
     private static byte[] Bytes<T>(T[] values) where T : Enum

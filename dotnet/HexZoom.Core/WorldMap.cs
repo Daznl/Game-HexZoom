@@ -891,6 +891,10 @@ namespace HexZoom
         private static bool OldGround(int province) => province >= 4;
 
         private int _placerGold; // how much of the gold is left to wash down the rivers
+        private bool[] _washedHex = Array.Empty<bool>(); // level 3 hexes whose gold was washed there
+
+        /// <summary>Which level 4 hexes hold loose gold in a river's gravel and not the rock it came from.</summary>
+        public bool[] Washed { get; private set; } = Array.Empty<bool>();
 
         /// <summary>
         /// Draws the scattered finds together. Some of them, taken by lot, each start a vein, bed, mass or pipe, which grows
@@ -1039,6 +1043,7 @@ namespace HexZoom
         private void SettleResources(int[] height)
         {
             ulong salt = Salt(ResourceSalt) ^ 0x61AC;
+            _washedHex = new bool[_n];
             var sources = new List<int>();
             for (int c = 0; c < _n; c++)
                 if (Has(c, Resource.Gold) && height[c] > 0) sources.Add(c);
@@ -1054,6 +1059,7 @@ namespace HexZoom
                 {
                     if (Has(c, Resource.Gold) || _down[c] < 0 || Roll(Hash(salt, c), 100) >= 45) continue;
                     Holds[SimLevel][c] |= (ushort)Bit(Resource.Gold);
+                    _washedHex[c] = true;
                     _placerGold--;
                 }
                 if (_placerGold <= 0) break;
@@ -2365,12 +2371,13 @@ namespace HexZoom
                     for (int d = 0; d < 6; d++)
                     {
                         int b = _nb[a * 6 + d];
-                        if (!Has(b, r)) continue;
+                        if (!Has(b, r) || (r == Resource.Gold && (_washedHex[a] || _washedHex[b]))) continue; // loose gold is no vein
                         Resources[L][a * 7] = Resources[L][a * 7 + d + 1] = r;
                         Resources[L][b * 7] = Resources[L][b * 7 + (d + 3) % 6 + 1] = r;
                     }
                 }
             }
+            Washed = new bool[_n * 7];
             for (int a = 0; a < _n; a++)
             {
                 if (Holds[SimLevel][a] == 0) continue;
@@ -2382,12 +2389,15 @@ namespace HexZoom
                     if (shown) continue;
                     int places = Veined(r) || r == Resource.Gems ? 1 : r == Resource.Oil ? 2 : 3;
                     ulong hash = Hash(deposit ^ (ulong)r, a);
+                    bool loose = r == Resource.Gold && _washedHex[a];
+                    if (loose) places = 2;
                     int start = Roll(hash, 7), step = 1 + Roll(HexWorld.Mix(hash), 6);
                     for (int i = 0, put = 0; i < 7 && put < places; i++)
                     {
                         int at = a * 7 + (start + i * step) % 7;
-                        if (Resources[L][at] != Resource.None) continue;
+                        if (Resources[L][at] != Resource.None || (loose && Rivers[L][at] == 0)) continue; // it lies in the water
                         Resources[L][at] = r;
+                        Washed[at] = loose;
                         put++;
                     }
                 }

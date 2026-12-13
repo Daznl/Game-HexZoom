@@ -169,6 +169,9 @@ ivec4 extra_of(int number, int on) {
 
 float metres(vec4 v) { return floor(v.r * 255.0 + 0.5) + floor(v.g * 255.0 + 0.5) * 256.0 - (v.a > 0.5 ? 65536.0 : 0.0); }
 
+// Its resource. 11 is loose gold in a river, which is gold.
+int resource_of(ivec4 extra) { int found = extra.y & 15; return found == 11 ? 9 : min(found, 10); }
+
 // Metres above sea level of the surface: the ground, or the water on it.
 float height_of(int number, int on) {
 	ivec2 t = ivec2(number % WIDE, number / WIDE);
@@ -282,10 +285,10 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 	// A settlement has this hex to itself, and clears the trees from the others round it.
 	bool settled = (layers & 2) != 0 && (folk_here.x >> 5) > 0;
 	if (settled && number % 7 == ((folk_here.w & 7) >= 6 ? 0 : (folk_here.w & 7) + 1)) return best;
-	int resource = (layers & 8) != 0 ? min(extra.y & 15, 10) : 0;
+	int resource = (layers & 8) != 0 ? resource_of(extra) : 0;
 	if (resource > 0) { // no two quite the same size: a vein is a line of a few big outcrops and many small ones
 		float roll = chance(number, 32);
-		bool washed = resource == 9 && (extra.x & 63) != 0; // gold in a river's gravel: only nuggets
+		bool washed = (extra.y & 15) == 11; // gold washed into a river's gravel: only nuggets
 		float size_of = resource == 2 || resource == 7 || resource == 10 ? 0.7 + 0.35 * roll : (roll < 0.55 ? 0.35 + 0.3 * roll : 0.6 + 0.45 * roll);
 		Thing found = best;
 		if (washed) {
@@ -813,7 +816,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	int land = min(land_of(number, on), LANDS - 1);
 	ivec4 extra = extra_of(number, on);
 	int river = extra.x;
-	int resource = min(extra.y & 15, 10);
+	int resource = resource_of(extra);
 
 	float lod = max(0.0, log2(256.0 / (hex_px * sqrt(max(slant, 0.1)))));
 	vec3 colour = picture_of(land, number, off, lod);
@@ -916,7 +919,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, past);
 
 	// A vein shows in the ground as a ragged seam from one outcrop to the next.
-	if (on == 4 && hex_px > STANDING && (layers & 8) != 0 && (river & 63) == 0 && (resource == 1 || resource == 5 || resource == 8 || resource == 9)) {
+	if (on == 4 && hex_px > STANDING && (layers & 8) != 0 && (extra.y & 15) != 11 && (resource == 1 || resource == 5 || resource == 8 || resource == 9)) {
 		vec2 grain = on_pixels(off, hex_px);
 		vec2 spot = centre(h) + grain;
 		vec2 bent = grain + 0.24 * (vec2(noise(spot * 4.0), noise(spot * 4.0 + 9.0)) - 0.5);
@@ -930,7 +933,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		vec3 ore = resource == 1 ? vec3(0.88, 0.86, 0.82) : resource == 4 ? vec3(0.62, 0.29, 0.16) :
 			resource == 5 ? vec3(0.62, 0.68, 0.74) : resource == 6 ? vec3(0.18, 0.62, 0.50) : resource == 8 ? vec3(0.83, 0.86, 0.92) : vec3(0.95, 0.73, 0.16);
 		float fleck = speck(floor(spot * 63.0));
-		if (land > 2 && near < wide) colour = mix(colour, mix(ore * 0.55, ore, step(0.45, fleck)), near < wide * 0.55 || fleck > 0.7 ? 0.9 : 0.5);
+		if (land > 2 && near < wide && past > 0.02) colour = mix(colour, mix(ore * 0.55, ore, step(0.45, fleck)), near < wide * 0.55 || fleck > 0.7 ? 0.9 : 0.5);
 	}
 
 	// A resource is a small icon off the middle of the hex, so there's room for something else there.

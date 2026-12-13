@@ -278,11 +278,12 @@ func _upload() -> void:
 		var flows: PackedByteArray = world.flows[i + 1]
 		var outlets: PackedByteArray = world.outlets[i + 1]
 		var shores: PackedByteArray = world.shores[i + 1]
+		var washed: PackedByteArray = world._bridge.WashedOn() if i == 3 else PackedByteArray() # loose gold, sent as resource 11
 		var extra := PackedByteArray()
 		extra.resize(rows * WIDE * 4)
 		for n in size:
 			extra[n * 4] = sides[n]
-			extra[n * 4 + 1] = found[n] | (shores[n] & 15) << 4
+			extra[n * 4 + 1] = (11 if n < washed.size() and washed[n] else found[n]) | (shores[n] & 15) << 4
 			extra[n * 4 + 2] = flows[n]
 			extra[n * 4 + 3] = outlets[n]
 		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, extra))

@@ -56,6 +56,8 @@ uniform bool history = false;   // whether a history is being shown at all; if n
 uniform int layers = 31;        // what to show: 1 owners and borders, 2 settlements, 4 roads, 8 resources, 16 animals
 // The wild species on each level 3 hex, one bit each (lowest byte in red), placed like the lands.
 uniform sampler2D beasts : filter_nearest, repeat_disable;
+// The fish on each level 3 hex, one bit each (red, then green), and in blue whether it has a coral reef.
+uniform sampler2D sealife : filter_nearest, repeat_disable;
 uniform ivec3 folk_rows = ivec3(0, 0, 0); // the first row of level 1's hexes, level 2's and level 3's
 
 const int WIDE = 2048;
@@ -594,6 +596,8 @@ vec3 picture_of(int land, int number, vec2 off, float lod) {
 	return mix(BASE[land], picture.rgb, picture.a);
 }
 
+#include "res://fish.gdshaderinc"
+
 // Where a river crosses the side between two hexes: not always the middle, but with room for all its width. Both hexes get the same spot.
 vec2 crossing(int number, int other, int side, float wide) {
 	vec2 way = side_way(side % 3);
@@ -685,7 +689,7 @@ River river_at(ivec2 h, vec2 off, int number, int river, int outlets, int code, 
 }
 
 // A river, its banks, and the foam where one lands.
-vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outlets, int code, int land, float high, float covered, float hex_px, int on, float hex_wide, float seconds, out float past) {
+vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outlets, int code, int land, float high, float covered, float hex_px, int on, float hex_wide, float seconds, int number_fish, out float past) {
 	bool sea = land <= 2;
 	off = on_pixels(off, hex_px);
 	River here = river_at(h, off, number, river, outlets, code, sea, high, hex_px, on, hex_wide);
@@ -725,6 +729,7 @@ vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outle
 		wet = mix(wet, mix(BASE[3] * 0.94, BASE[5] * 0.95, smoothstep(0.03, 0.04, island)), smoothstep(-fine, fine, island) * near);
 	}
 	colour = mix(colour, wet, water);
+	if (number_fish >= 0 && !sea) colour = river_fish(colour, here.along, here.across, here.wide, water, number, number_fish, hex_px, seconds);
 	float spray = here.splash * (0.55 + 0.75 * noise(off * 26.0 + vec2(0.0, seconds * 3.0)));
 	return mix(colour, FOAM, smoothstep(0.35, 0.75, spray) * 0.9 * seen * near);
 }
@@ -957,6 +962,33 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 			rolling = vec3(normalize(way), sum.z / weight);
 		}
 	}
+	// What lives in the water: reefs, and on level 4 the fish. Waves, surf and glints pass over them.
+	int here_lives = on == 4 && (layers & 16) != 0 ? sea_of(number / 7) : 0;
+	if (land <= 2) {
+		float much = reef_share(number, on);
+		float all = 1.0;
+		// Reefs run into each other and thin out into the next hex, so they don't stop at a hex's side.
+		for (int s = 0; s < 6; s++) {
+			float share = max(0.0, 1.0 - (0.5 - dot(off, side_way(s))) / 0.45);
+			if (share <= 0.0 || on < 3) continue;
+			int next = number_of(h + PETALS[s + 1], on);
+			if (land_of(next, on) > 2) continue;
+			much += share * reef_share(next, on);
+			all += share;
+		}
+		much /= all;
+		if (much > 0.0) colour = draw_reef(colour, centre(h) + on_pixels(off, hex_px), much, hex_px);
+		if (here_lives != 0 && hex_px > 26.0) {
+			// Reef fish crowd a reef; elsewhere two or three of the seven small hexes hold the school of their level 3 hex.
+			int kind = -1;
+			if ((here_lives >> 16) != 0 && chance(number, 302) < 0.6) kind = 7;
+			else {
+				int school = school_of(number / 7, here_lives);
+				if (school >= 0 && chance(number, 303) < 0.4) kind = school;
+			}
+			if (kind >= 0) colour = draw_fish(colour, on_pixels(off, hex_px), number, kind, hex_px, seconds);
+		}
+	}
 	if (land <= 2 && rolling.z > 0.0) colour = open_sea(colour, centre(h) + on_pixels(off, hex_px), rolling.xy, rolling.z, hex_px, seconds);
 	if (coast || mixed) colour = draw_shore(colour, h, off, land, extra.y >> 4, high, lands, shores, hex_px, seconds, rolling, covered);
 	if (land <= 2 && hex_px > 20.0) { // light catching the swell as it moves
@@ -1011,7 +1043,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 
 	// In the sea a river only shows where it crosses the beach, or falls in over a cliff.
 	float past = 9.0;
-	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, past);
+	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, river_kind(number, here_lives), past);
 
 	// A vein shows in the ground as a ragged seam from one outcrop to the next.
 	if (on == 4 && hex_px > STANDING && (layers & 8) != 0 && (extra.y & 15) != 11 && (resource == 1 || resource == 5 || resource == 8 || resource == 9)) {

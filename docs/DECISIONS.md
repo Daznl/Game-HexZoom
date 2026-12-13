@@ -771,3 +771,9 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 ### 95. Waves on the sea
 - **Decision (the owner: add waves, make them real):** the sea is drawn with swell that travels the way the world's waves do (`WorldMap.SwellPicture`, from the wind and open water), bigger where it has run far, with whitecaps on big seas, and surf that is heavy on shores facing it and slack in their lee. Display only: the world, its fingerprints and histories are unchanged.
 - **To change it:** `open_sea` (crests, whitecaps) and `draw_shore` (surf) in `godot/hex_map.gdshader`; the smoothing of directions in `SwellPicture`.
+
+96. **Fish and coral reefs** (the owner: "add in fish now ... maybe add in reefs too"). `HexZoom.Core/Sealife.cs`, on level 3, worked out from
+    the world like the wild animals: nothing in the world file, fingerprints unchanged. Sea fish go by the warmth and depth of the water;
+    fresh water fish (and salmon) each arise in a few places and spread over that land, living in its rivers and lakes. Reefs: warm
+    (21 C and up) shallow sea by a coast or the shelf's edge, away from river mouths, on 55 of 100 places fit. Drawn in the shader
+    (`godot/fish.gdshaderinc`): reefs on every level, fish on level 4, under the Animals switch. **Display only**: the races fish as before.

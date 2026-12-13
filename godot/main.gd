@@ -297,6 +297,11 @@ func _upload() -> void:
 		var beasts := world.animals.duplicate()
 		beasts.resize(ceili(float(beasts.size()) / WIDE) * WIDE)
 		_send("beasts", 3 * planet.levels + 1, Image.create_from_data(WIDE, beasts.size() / WIDE, false, Image.FORMAT_RGBA8, beasts.to_byte_array()))
+	# The fish and reefs, likewise.
+	if not world.fish.is_empty():
+		var sea := world.fish.duplicate()
+		sea.resize(ceili(float(sea.size()) / WIDE) * WIDE)
+		_send("sealife", 3 * planet.levels + 3, Image.create_from_data(WIDE, sea.size() / WIDE, false, Image.FORMAT_RGBA8, sea.to_byte_array()))
 	var roofs := world.roofs.duplicate()
 	roofs.resize(maxi(1, ceili(float(roofs.size()) / WIDE)) * WIDE)
 	_send("roofs", 3 * planet.levels, Image.create_from_data(WIDE, roofs.size() / WIDE, false, Image.FORMAT_RGBA8, roofs.to_byte_array()))
@@ -780,6 +785,10 @@ static func _describe(ground: Dictionary) -> Array[String]:
 		for r in range(HexWorld.RESOURCES.size() - 1, 0, -1):
 			if ground["holds"] & 1 << (r - 1): held.append(HexWorld.RESOURCES[r])
 		lines.append("%s: %s" % ["Resource" if held.size() == 1 else "Resources", ", ".join(held)])
+	if ground["reef"]:
+		lines.append("A coral reef")
+	if ground["fish"] != "":
+		lines.append("Fish: %s" % ground["fish"])
 	if ground["animals"] != "":
 		lines.append("Wild animals: %s" % ground["animals"])
 	return lines

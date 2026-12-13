@@ -17,7 +17,18 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## NOW: waves, waiting on the owner's verdict (2026-12-13, branch `god-11-waves`, not merged or pushed)
+## NOW: fish and coral reefs, waiting on the owner's verdict (branch `god-12-fish`, on `god-11-waves`, not merged or pushed)
+
+Decision 96. `Sealife.cs` → `WorldBridge.Fish` → texture `sealife` → `godot/fish.gdshaderinc`. `hexzoom fish --world FILE` gives the figures:
+on `plates-preview.json`, 392 reef hexes (0.41 % of the sea, 14 % of its shallows). Seen in pictures by Claude, not yet by the owner.
+Display only: the history is unchanged. Offered next: reefs and fish kinds counting in what the races catch (`PlanetTuning`, fish stocks).
+
+Checks: HexZoom tests 48 of 51 pass (the 3 old climate ones fail); `drive.gd` fails only "close: names" (old). Sim tests not run (sim untouched).
+
+**Windows for tests must not show** (the owner asked). Running the .NET Godot through `CreateProcess` with `lpDesktop` set to a desktop made
+by `CreateDesktop` renders normally and is never seen; use `--log-file` to read the output. `tools/play.ps1` is for showing the owner.
+
+## Before that: waves, waiting on the owner's verdict (2026-12-13, branch `god-11-waves`, not merged or pushed)
 
 Branches stack: `level4-scenery` → `god-9-wild-animals` → `god-10-hunting` → `god-11-waves` (all local; nothing is in `god-simulator` or
 `main` yet).

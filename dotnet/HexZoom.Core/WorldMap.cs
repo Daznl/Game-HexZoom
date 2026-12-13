@@ -74,6 +74,12 @@ namespace HexZoom
         private int[]? _animals;
         /// <summary>The wild species living on each level 3 hex, as bits (see Wildlife). Worked out when first asked for.</summary>
         public int[] Animals => _animals ??= Wildlife.Live(this, Seed);
+        private (int[] Fish, bool[] Reefs)? _sealife;
+        private (int[] Fish, bool[] Reefs) Sealife => _sealife ??= HexZoom.Sealife.Live(this, Seed);
+        /// <summary>The fish living on each level 3 hex, as bits (see Sealife). Worked out when first asked for.</summary>
+        public int[] Fish => Sealife.Fish;
+        /// <summary>The level 3 hexes with a coral reef.</summary>
+        public bool[] Reefs => Sealife.Reefs;
         public int Radius { get; }
 
         /// <summary>On level L, hex n's neighbour in direction d is Neighbours[L][6n + d].</summary>

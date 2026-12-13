@@ -236,6 +236,22 @@ public partial class WorldBridge : RefCounted
             if (Shown.Lands[Wildlife.Level][n] <= (byte)HexZoom.Land.ShallowWater) animals[n] = 0;
         return animals;
     }
+
+    /// <summary>
+    /// The sea life of each level 3 hex: the fish there in bits 0-13 and a coral reef in bit 16 (see Sealife). None where
+    /// painting has turned water to land or land to water, and a reef only where the shallows still show.
+    /// </summary>
+    public int[] Fish()
+    {
+        var sea = (int[])Map.Fish.Clone();
+        for (int n = 0; n < sea.Length; n++)
+        {
+            var shown = (HexZoom.Land)Shown.Lands[Sealife.Level][n];
+            if (Map.Reefs[n] && shown == HexZoom.Land.ShallowWater) sea[n] |= 1 << 16;
+            if (shown <= HexZoom.Land.ShallowWater != Map.Lands[Sealife.Level][n] <= HexZoom.Land.ShallowWater) sea[n] = 0;
+        }
+        return sea;
+    }
     public byte[] WashedOn() => Array.ConvertAll(Map.Washed, w => w ? (byte)1 : (byte)0);
     public int[] HoldsOn(int level) => Array.ConvertAll(Map.Holds[level], h => (int)h);
 
@@ -266,8 +282,14 @@ public partial class WorldBridge : RefCounted
         // Animals are known on level 3 and the hexes inside it.
         int animals = level < Wildlife.Level || Shown.LandOf(level, number) <= HexZoom.Land.ShallowWater ? 0
             : Map.Animals[level > Wildlife.Level ? number / 7 : number];
+        // Fish and reefs too.
+        int under = level < Sealife.Level ? -1 : level > Sealife.Level ? number / 7 : number;
+        bool wet = Shown.LandOf(level, number) <= HexZoom.Land.ShallowWater;
+        bool fits = under >= 0 && wet == Map.Lands[Sealife.Level][under] <= HexZoom.Land.ShallowWater;
         return new GDictionary
         {
+            ["fish"] = fits ? string.Join(", ", Sealife.Named(Map.Fish[under])) : "",
+            ["reef"] = fits && wet && Map.Reefs[under],
             ["height"] = ground.Height, ["surface"] = ground.Surface, ["water"] = (int)ground.Water,
             ["temperature"] = ground.Temperature, ["rain"] = ground.Rain, ["sides"] = ground.RiverSides, ["size"] = ground.RiverSize,
             ["resource"] = (int)ground.Resource, ["holds"] = ground.Holds, ["shore"] = ground.Shore,

@@ -31,6 +31,8 @@ var outlets: Array[PackedByteArray] = [] # which of its sides the water leaves t
 var resources: Array[PackedByteArray] = []
 ## The wild animals of each level 3 hex, one bit a species.
 var animals := PackedInt32Array()
+## The fish and reefs of each level 3 hex (see WorldBridge.Fish).
+var fish := PackedInt32Array()
 var shores: Array[PackedByteArray] = []
 var swell := PackedByteArray() # which way the waves go over each level 3 hex and how big they are
 var generation := 0 # goes up each time a new planet is made, but not for edits
@@ -130,6 +132,7 @@ func _take(fresh: bool) -> void:
 			lands.append(PackedByteArray())
 			tops.append(PackedInt32Array())
 	animals = _bridge.Animals() if levels >= 3 else PackedInt32Array()
+	fish = _bridge.Fish() if levels >= 3 else PackedInt32Array()
 	if fresh: swell = _bridge.Swell() if levels >= 3 else PackedByteArray()
 	for level in range(_bridge.TakeChangedFrom(), levels + 1):
 		lands[level - 1] = _bridge.LandsOn(level)

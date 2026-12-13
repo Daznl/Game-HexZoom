@@ -134,6 +134,7 @@ namespace HexZoom
         private readonly bool[] _sinking; // a rift valley's floor, which sinks as fast as mud fills it
         private readonly int[] _squeeze; // how hard two plates crumple the crust here, per thousand, or 0
         private readonly bool[] _volcanic; // under a volcano: hard rock the waves wear slowly
+        private readonly bool[] _core; // the old, strong heart of a continent
         // The weather and the water
         private readonly int[] _warmth; // tenths of a degree at sea level
         private readonly int[] _rain;
@@ -232,6 +233,7 @@ namespace HexZoom
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
             _volcanic = new bool[_n];
+            _core = new bool[_n];
             _squeeze = new int[_n];
             _sinking = new bool[_n];
             _warmth = new int[_n];
@@ -356,6 +358,7 @@ namespace HexZoom
                     Tectonics.Crust crust = history.Ground[from];
                     _plate[c] = history.PlateOf[from];
                     _continental[c] = crust.Land;
+                    _core[c] = crust.Land && crust.Core;
                     _crust[c] = crust.Land ? 0 : -1;
                     _thick[c] = crust.Thick;
                     _age[c] = history.Round - crust.Born;
@@ -815,11 +818,12 @@ namespace HexZoom
         /// <summary>
         /// Ores and fuels where those rocks form: copper, gold and silver in volcanoes, iron, tin, gems and marble where
         /// continents crumple, salt and copper in rifts, coal and oil in low basins and under shallow seas, and iron, gold and
-        /// diamonds in the old hearts of continents.
+        /// diamonds in the old hearts of continents. First how much of each and in which rocks, hex by hex; then Gather
+        /// draws them together into veins, beds and pipes.
         /// </summary>
         private void PlaceResources(int[] height)
         {
-            var resources = Resources[SimLevel];
+            var scattered = new Resource[_n]; // how much of each there is, and in which rocks
             ulong salt = Salt(ResourceSalt);
             for (int c = 0; c < _n; c++)
             {
@@ -848,7 +852,118 @@ namespace HexZoom
                     if (roll < 30) found = pick < 50 ? Resource.Iron : pick < 75 ? Resource.Gold : Resource.Gems;
                 }
                 else if (height[c] > 0 && roll < 5) found = pick < 50 ? Resource.Iron : pick < 80 ? Resource.Copper : Resource.Marble;
-                resources[c] = found;
+                scattered[c] = found;
+            }
+            Gather(height, scattered, salt);
+        }
+
+        /// <summary>Metals and marble run in veins; coal, oil and salt lie in beds; gems come in tight pipes.</summary>
+        private static bool Veined(Resource r) =>
+            r == Resource.Marble || r == Resource.Iron || r == Resource.Tin || r == Resource.Copper || r == Resource.Silver || r == Resource.Gold;
+
+        /// <summary>The kind of ground a hex is, as far as what lies under it goes. A vein or bed never leaves its own.</summary>
+        private int Province(int c)
+        {
+            int kind = _tectonic[c], k = _fromEdge[c] < 0 ? -1 : FromEdge(c) / 1000;
+            if (_hotspot[c] || (kind == Andes && k <= 2) || (kind == Arc && k <= 1)) return 1; // volcanoes
+            if (kind == Collision && k <= 4) return 2;                                          // a range being raised
+            if (kind == Rift && k <= 2) return 3;
+            if (!_continental[c] || kind != NoEdge) return 0;
+            if (_core[c]) return 4;                                                             // an old heart
+            return _struck[c] < HistoryRounds ? 5 : 6;                                          // an old worn range, or quiet ground
+        }
+
+        /// <summary>
+        /// Draws the scattered finds together. Some of them, taken by lot, each start a vein, bed or pipe, which grows through
+        /// ground of the same kind until there is as much of that resource as was scattered. A vein runs along its structure:
+        /// beside the plate edge that made it, or away from one, the same way as the others on its plate.
+        /// </summary>
+        private void Gather(int[] height, Resource[] scattered, ulong salt)
+        {
+            var resources = Resources[SimLevel];
+            var wanted = new int[Enum.GetValues(typeof(Resource)).Length * 2]; // on land and under the sea apart
+            int Kind(Resource r, int c) => (int)r * 2 + (height[c] > 0 ? 1 : 0);
+            var order = new List<int>();
+            var lot = new ulong[_n];
+            for (int c = 0; c < _n; c++)
+            {
+                resources[c] = Resource.None;
+                if (scattered[c] == Resource.None) continue;
+                wanted[Kind(scattered[c], c)]++;
+                lot[c] = HexWorld.Mix(Hash(salt, c) ^ 0x5EA1);
+                order.Add(c);
+            }
+            order.Sort((x, y) => lot[x] != lot[y] ? lot[x].CompareTo(lot[y]) : x.CompareTo(y));
+
+            foreach (int seed in order)
+            {
+                Resource r = scattered[seed];
+                int kind = Kind(r, seed);
+                if (wanted[kind] <= 0 || resources[seed] != Resource.None) continue;
+                ulong hash = lot[seed];
+                int province = Province(seed);
+                bool dry = height[seed] > 0;
+                bool Open(int c) => resources[c] == Resource.None && Province(c) == province && height[c] > 0 == dry;
+                void Put(int c) { resources[c] = r; wanted[kind]--; }
+                Put(seed);
+
+                if (!Veined(r))
+                {
+                    // A bed spreads round where it began; a pipe stays small.
+                    int size = r == Resource.Gems ? 1 + Roll(hash, 3) : r == Resource.Salt ? 3 + Roll(hash, 5) : 5 + Roll(hash, 10);
+                    var rim = new List<int> { seed };
+                    for (int i = 1; i < size && rim.Count > 0 && wanted[kind] > 0;)
+                    {
+                        hash = HexWorld.Mix(hash);
+                        int at = Roll(hash, rim.Count), from = rim[at], d = Roll(HexWorld.Mix(hash), 6);
+                        int found = -1;
+                        for (int t = 0; t < 6 && found < 0; t++)
+                        {
+                            int next = _nb[from * 6 + (d + t) % 6];
+                            if (Open(next)) found = next;
+                        }
+                        if (found < 0) { rim.RemoveAt(at); continue; }
+                        Put(found);
+                        rim.Add(found);
+                        i++;
+                    }
+                    continue;
+                }
+
+                // How far a hex is across the structure from the seed: a vein keeps this small, so it runs along it.
+                int Across(int c) => province <= 3 && _fromEdge[seed] >= 0 && _fromEdge[c] >= 0 ? Math.Abs(FromEdge(c) - FromEdge(seed)) : 0;
+                int strike = Roll(Hash(salt ^ 0x57, _plate[seed]), 6);
+                if (province <= 3)
+                {
+                    int best = int.MaxValue;
+                    for (int t = 0; t < 6; t++)
+                    {
+                        int d = (strike + t) % 6, next = _nb[seed * 6 + d];
+                        if (Open(next) && Across(next) < best) (best, strike) = (Across(next), d);
+                    }
+                }
+                int length = r == Resource.Marble ? 2 + Roll(hash, 4) : 4 + Roll(hash, 9);
+                int forth = seed, back = seed, ahead = strike, behind = (strike + 3) % 6;
+                for (int i = 1; i < length && wanted[kind] > 0; i++)
+                {
+                    // Turn about between its two ends.
+                    bool other = i % 2 == 0;
+                    int tip = other ? back : forth, way = other ? behind : ahead;
+                    int best = int.MaxValue, step = -1, to = -1;
+                    hash = HexWorld.Mix(hash);
+                    for (int turn = -1; turn <= 1; turn++)
+                    {
+                        int d = (way + turn + 6) % 6, next = _nb[tip * 6 + d];
+                        if (!Open(next)) continue;
+                        // Mostly straight on, now and then a kink.
+                        int cost = Across(next) + (turn == 0 ? 0 : 600) + Roll(HexWorld.Mix(hash ^ (ulong)(turn + 2)), 900);
+                        if (cost < best) (best, step, to) = (cost, d, next);
+                    }
+                    if (to < 0) continue;
+                    Put(to);
+                    if (other) (back, behind) = (to, step);
+                    else (forth, ahead) = (to, step);
+                }
             }
         }
 
@@ -2144,9 +2259,31 @@ namespace HexZoom
                 Join(inner, b * 7, _flow[a]);
             }
 
+            // A vein is one unbroken line on level 4, from middle to middle like a river. A bed shows in a few places in each of
+            // its hexes, and anything on its own in one.
             ulong deposit = Salt(DepositSalt);
+            var veins = new bool[_n];
             for (int a = 0; a < _n; a++)
-                if (Resources[SimLevel][a] != Resource.None) Resources[L][a * 7 + Roll(Hash(deposit, a), 7)] = Resources[SimLevel][a];
+            {
+                Resource r = Resources[SimLevel][a];
+                if (r == Resource.None || !Veined(r)) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    int b = _nb[a * 6 + d];
+                    if (Resources[SimLevel][b] != r) continue;
+                    veins[a] = true;
+                    Resources[L][a * 7] = Resources[L][a * 7 + d + 1] = r;
+                    Resources[L][b * 7] = Resources[L][b * 7 + (d + 3) % 6 + 1] = r;
+                }
+            }
+            for (int a = 0; a < _n; a++)
+            {
+                Resource r = Resources[SimLevel][a];
+                if (r == Resource.None || veins[a]) continue;
+                ulong hash = Hash(deposit, a);
+                int places = Veined(r) ? 1 : r == Resource.Gems ? 2 : 3;
+                for (int i = 0; i < places; i++, hash = HexWorld.Mix(hash)) Resources[L][a * 7 + Roll(hash, 7)] = r;
+            }
 
             var waves = new int[_n * 7];
             var sand = new int[_n * 7];

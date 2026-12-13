@@ -189,6 +189,19 @@ void tree(inout Thing best, vec3 o, vec3 d, vec2 at, int kind, float s, float se
 	}
 }
 
+// Loose rock lying about: a big one and a couple of chips.
+void rocks(inout Thing best, vec3 o, vec3 d, vec2 at, float s, float seed, vec3 colour) {
+	vec2 rel = o.xy - at;
+	float a = dot(d.xy, d.xy);
+	vec2 miss = rel + d.xy * (a < 1e-6 ? 0.0 : max(0.0, -dot(rel, d.xy) / a));
+	if (dot(miss, miss) > 0.04) return;
+	float spin = seed * 17.0;
+	vec3 c = vec3(at, 0.0);
+	stone(best, o, d, c, 0.085 * s, 0.05 * s, 0.13 * s, spin, vec2(cos(spin), sin(spin)) * 0.2, 0.7, colour, 0.5);
+	stone(best, o, d, c + vec3(0.09 * s * cos(spin), 0.09 * s * sin(spin), 0.0), 0.048 * s, 0.025 * s, 0.065 * s, spin + 1.0, vec2(0.0), 0.7, colour * 0.88, 0.5);
+	stone(best, o, d, c + vec3(0.08 * s * cos(spin + 2.4), 0.08 * s * sin(spin + 2.4), 0.0), 0.032 * s, 0.018 * s, 0.042 * s, spin + 2.0, vec2(0.0), 0.7, colour * 1.1, 0.5);
+}
+
 // What a deposit looks like where it breaks out of the ground (see the Resource list in Terrain.cs).
 void deposit(inout Thing best, vec3 o, vec3 d, int resource, float seed) {
 	float spin = seed * 6.0;

@@ -283,7 +283,28 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 	bool settled = (layers & 2) != 0 && (folk_here.x >> 5) > 0;
 	if (settled && number % 7 == ((folk_here.w & 7) >= 6 ? 0 : (folk_here.w & 7) + 1)) return best;
 	int resource = (layers & 8) != 0 ? min(extra.y & 15, 10) : 0;
-	if (resource > 0) deposit(best, o, d, resource, chance(number, 31));
+	if (resource > 0) { // no two quite the same size: a vein is a line of a few big outcrops and many small ones
+		float roll = chance(number, 32);
+		float size_of = resource == 2 || resource == 7 || resource == 10 ? 0.7 + 0.35 * roll : (roll < 0.55 ? 0.35 + 0.3 * roll : 0.6 + 0.45 * roll);
+		Thing found = best;
+		deposit(found, o / size_of, d / size_of, resource, chance(number, 31));
+		best = found;
+	}
+
+	// Loose rock: a great deal on the mountains, some on high ground, shores and cold land, a little anywhere.
+	float stony = land == 9 || land == 10 ? 0.55 : (land == 8 ? 0.22 : (land == 7 ? 0.13 : (land == 15 ? 0.07 : (land == 3 || land == 4 ? 0.025 : (land == 11 ? 0.04 : 0.012)))));
+	if (!settled) {
+		vec3 stone_colour = land == 3 || land == 4 ? vec3(0.72, 0.57, 0.39) : (land == 11 ? vec3(0.68, 0.78, 0.86) : vec3(0.52, 0.49, 0.46));
+		for (int i = 0; i < 5; i++) {
+			if (chance(number, 110 + i) > stony) continue;
+			float angle = 6.2831853 * chance(number, 115 + i);
+			vec2 at = (0.08 + 0.22 * chance(number, 120 + i)) * vec2(cos(angle), sin(angle));
+			if (resource > 0 && length(at) < 0.33) continue;
+			if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.09) continue;
+			float big = (land == 9 || land == 10 ? 1.25 : 0.8) * (0.55 + 0.7 * chance(number, 125 + i));
+			rocks(best, o, d, at, big, chance(number, 130 + i), stone_colour * (0.9 + 0.2 * chance(number / 7, 45)));
+		}
+	}
 
 	// How many of its seven places have a tree, and what kinds grow there. Neighbouring hexes mostly share a kind, in groves.
 	float grove = chance(number / 7, 40);
@@ -887,6 +908,24 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	// In the sea a river only shows where it crosses the beach, or falls in over a cliff.
 	float past = 9.0;
 	if ((river & 63) != 0 && hex_px > 2.0) colour = draw_river(colour, h, off, number, river, extra.w, extra.z, land, high, covered, hex_px, on, hex_wide, seconds, past);
+
+	// A vein shows in the ground as a ragged seam from one outcrop to the next.
+	if (on == 4 && hex_px > STANDING && (layers & 8) != 0 && (resource == 1 || resource == 4 || resource == 5 || resource == 6 || resource == 8 || resource == 9)) {
+		vec2 grain = on_pixels(off, hex_px);
+		vec2 spot = centre(h) + grain;
+		vec2 bent = grain + 0.24 * (vec2(noise(spot * 4.0), noise(spot * 4.0 + 9.0)) - 0.5);
+		float near = 9.0;
+		for (int s = 0; s < 6; s++) {
+			if ((extra_of(number_of(h + PETALS[s + 1], on), on).y & 15) != resource) continue;
+			vec2 to = 0.52 * side_way(s);
+			near = min(near, length(bent - to * clamp(dot(bent, to) / dot(to, to), 0.0, 1.0)));
+		}
+		float wide = max(0.0, 0.085 * noise(spot * 9.0) + 0.07 * noise(spot * 3.0) - 0.035); // it pinches out and swells
+		vec3 ore = resource == 1 ? vec3(0.88, 0.86, 0.82) : resource == 4 ? vec3(0.62, 0.29, 0.16) :
+			resource == 5 ? vec3(0.62, 0.68, 0.74) : resource == 6 ? vec3(0.18, 0.62, 0.50) : resource == 8 ? vec3(0.83, 0.86, 0.92) : vec3(0.95, 0.73, 0.16);
+		float fleck = speck(floor(spot * 63.0));
+		if (land > 2 && near < wide) colour = mix(colour, mix(ore * 0.55, ore, step(0.45, fleck)), near < wide * 0.55 || fleck > 0.7 ? 0.9 : 0.5);
+	}
 
 	// A resource is a small icon off the middle of the hex, so there's room for something else there.
 	if (resource > 0 && on >= 3 && (layers & 8) != 0 && !(on == 4 && hex_px > STANDING)) { // above level 3 it's only the best one inside, which would be everywhere

@@ -260,15 +260,16 @@ public class PlanetWorldTests
         foreach (int n in Tiles(Planet))
         {
             Block b = Planet.Blocks[n];
-            Resource kind = Planet.Shown.GroundOf(3, n).Resource;
+            Ground ground = Planet.Shown.GroundOf(3, n);
+            Resource kind = ground.Resource; // the best of what it holds: a hex may hold several, and the sim gets them all
             Assert.Equal(kind, Planet.Deposits[n]);
             if (kind != Resource.None) found[kind] = found.GetValueOrDefault(kind) + 1;
             bool onLand = !IsWaterBlock(b);
-            Assert.Equal(onLand && (kind == Resource.Iron || kind == Resource.Copper), b.hasMainOre);
-            Assert.Equal(onLand && (kind == Resource.Tin || kind == Resource.Coal), b.hasBonusOre);
-            Assert.Equal(onLand && (kind == Resource.Gold || kind == Resource.Silver || kind == Resource.Gems || kind == Resource.Marble || kind == Resource.Salt), b.hasLuxuryResource);
-            Assert.Equal(kind == Resource.Oil, Planet.Oil[n] > 0);
-            if (kind == Resource.Oil) Assert.False(b.hasMainOre || b.hasBonusOre || b.hasLuxuryResource);
+            bool Has(params Resource[] any) => any.Any(ground.Has);
+            Assert.Equal(onLand && Has(Resource.Iron, Resource.Copper), b.hasMainOre);
+            Assert.Equal(onLand && Has(Resource.Tin, Resource.Coal), b.hasBonusOre);
+            Assert.Equal(onLand && Has(Resource.Gold, Resource.Silver, Resource.Gems, Resource.Marble, Resource.Salt), b.hasLuxuryResource);
+            Assert.Equal(Has(Resource.Oil), Planet.Oil[n] > 0); // oil waits: it is nothing to the sim yet
             // a richness from 1 to 100 for each, 0 where there is none
             Assert.InRange(b.resourcesAmount[4], b.hasMainOre ? 1 : 0, b.hasMainOre ? 100 : 0);
             Assert.InRange(b.resourcesAmount[5], b.hasBonusOre ? 1 : 0, b.hasBonusOre ? 100 : 0);

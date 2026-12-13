@@ -879,9 +879,6 @@ SimPlanet.Chronicle.seq : field Int32
 SimPlanet.Chronicle.watched : field Watched[]
 SimPlanet.Chronicle.worldEra : field Int32
 SimPlanet.Claims.ReachBySize : static readonly Int32[]
-SimPlanet.Farm.Farmers : field Byte
-SimPlanet.Farm.Irrigated : field Boolean
-SimPlanet.Farm.Tile : field Int32
 SimPlanet.FolkMap.HalfSize : static readonly Double[]
 SimPlanet.FolkMap.Pixels : field Byte[]
 SimPlanet.FolkMap.RowLevel1 : field Int32
@@ -972,8 +969,6 @@ SimPlanet.LiveSim.chronicle : field Chronicle
 SimPlanet.LiveSim.dataDirectory : field String
 SimPlanet.LiveSim.day : field Int32
 SimPlanet.LiveSim.error : field String
-SimPlanet.LiveSim.farms : field Farm[]
-SimPlanet.LiveSim.farmsMonth : field Int32
 SimPlanet.LiveSim.folkSignature : field UInt64
 SimPlanet.LiveSim.folkVersion : field Int32
 SimPlanet.LiveSim.historyName : field String
@@ -1012,6 +1007,8 @@ SimPlanet.LiveSim.version : field Int32
 SimPlanet.LiveSim.view : field String
 SimPlanet.LiveSim.wake : field AutoResetEvent
 SimPlanet.LiveSim.watched : field Int32
+SimPlanet.LiveSim.worked : field Worked[]
+SimPlanet.LiveSim.workedMonth : field Int32
 SimPlanet.LiveSim.writing : field Task
 SimPlanet.Names.Coda : static readonly String[]
 SimPlanet.Names.Onset : static readonly String[]
@@ -1223,6 +1220,9 @@ SimPlanet.TownInfo.Tile : field Int32
 SimPlanet.Traveller.Kind : field TravellerKind
 SimPlanet.Traveller.Race : field Int32
 SimPlanet.Traveller.Tile : field Int32
+SimPlanet.Worked.Hands : field Int32[]
+SimPlanet.Worked.Irrigated : field Boolean
+SimPlanet.Worked.Tile : field Int32
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]

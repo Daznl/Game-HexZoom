@@ -166,7 +166,7 @@ public class LiveSimTests
     public void Snapshots_are_finished_pictures_with_owners_towns_roads_and_events_and_share_what_has_not_changed()
     {
         LiveSim sim = Live(1, LiveSim.Max);
-        sim.PauseAtDay = 50 * 360;
+        sim.PauseAtDay = 100 * 360;
         sim.Start();
         try
         {
@@ -174,7 +174,7 @@ public class LiveSimTests
             Assert.NotNull(first);
             Assert.Equal(LiveState.Running, sim.State);
             Assert.True(first.Races.Count >= 11); // races start in their own years, so on day 0 there are few people and no settlements yet
-            SimSnapshot late = sim.WaitForDay(50 * 360, 240000);
+            SimSnapshot late = sim.WaitForDay(100 * 360, 240000);
             Assert.NotNull(late);
 
             Assert.True(late.Version > first.Version);
@@ -217,8 +217,8 @@ public class LiveSimTests
             Assert.Contains(late.Events, e => e.Kind == EventKind.Arrival);
             int top = late.Events[^1].Seq;
             sim.Acknowledge(top);
-            sim.PauseAtDay = 51 * 360;
-            SimSnapshot next = sim.WaitForDay(51 * 360, 120000);
+            sim.PauseAtDay = 101 * 360;
+            SimSnapshot next = sim.WaitForDay(101 * 360, 120000);
             Assert.NotNull(next);
             Assert.All(next.Events, e => Assert.True(e.Seq > top));
 

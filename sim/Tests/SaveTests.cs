@@ -77,7 +77,7 @@ public class SaveTests
     [Theory]
     [InlineData(2)]
     [InlineData(5)]
-    public void Carries_on_exactly_on_other_seeds(int seed) => SaveAndCarryOn(seed, 55, "midmonth@20,founding@30,porters@35");
+    public void Carries_on_exactly_on_other_seeds(int seed) => SaveAndCarryOn(seed, 85, "midmonth@20,founding@30,porters@35");
 
     [Fact]
     public void Carries_on_after_a_race_has_died_out()

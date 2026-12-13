@@ -17,18 +17,20 @@ or cattle has no riding or plough until it gets them. Few animals can be tamed, 
 **Species** (`sim/Core/MapData/Animals.cs`): 22, one bit each in `Block.animals`, with how fast the hunted ones grow back.
 
 **Ranges** (`dotnet/HexZoom.Core/Wildlife.cs`): each species arises in one or a few places that suit it (chosen by the world's seed) and
-spreads over land: a step costs 1 through country that suits it, 3 where it can get by, 12 across country where it does not
-live, and it never crosses water. They are part of the world, like resources: worked out from the
+migrates over land into all the country that suits it or that it can get by in, however far. It stops at the sea and at a belt of
+country it can't live in wider than 3 to 8 tiles (by species). They are part of the world, like resources: worked out from the
 generated level 3 land when first asked for, so painting doesn't move them (painted water has none). The world file and its
 fingerprints are unchanged. `hexzoom animals --world FILE --out DIR` lists and draws them.
 
 **Hunting** (`sim/Races/Settlements/Land.cs`), only on tiles with animals (square maps behave as before):
 
 - **Game wherever animals live:** the rich game tiles (about 6 % of land) hold what they held; all other land with a hunted
-  species holds 3 points of thin game, soon hunted down.
+  species holds 5 points of thin game, soon hunted down.
+- **Hunters give up poor ground:** under 0.4 of a full load of deer a job closes and its hunter goes back to other work, so a young
+  people lives much on hunting and less as the game around it thins.
 - **Species matter** (`Animals.All`): what a day brings home beside deer's 1 (small game 0.8, bison and cattle 1.4, elephants 1.6),
   and the chance a year that a hunter is killed (none for small game, 0.2 % deer, 1.2 % bison, 2.5 % elephants). A mixed tile takes
-  the mean. Tools that cut accidents cut this too. Land under 5 points of game gives 0.6 of a load.
+  the mean. Tools that cut accidents cut this too.
 
 - A game tile holds `richness x 500` (was 20, when nothing was limited).
 - A hunter brings home only what the tile gives: a full load while it is at least half full, less in proportion below that.
@@ -47,3 +49,12 @@ them. Switch: **Animals** or F6. Wild bees are not drawn. Keep every shape withi
 
 **Not yet:** predators, seals away from game tiles, and the species that are not hunted (junglefowl, wildcats, bees) do nothing
 in the history until stages 2 and 3.
+
+## Taming (first part of stage 2, built)
+
+A people's animals at hand (`TechnologyManager.AnimalsAtHand`) are those that have lived on land its settlements work, plus herd
+animals from contacts that know husbandry. Without a herd animal there is no husbandry; riding needs horses or camels; the wheel
+cattle, buffalo, horses or asses; the plough cattle or buffalo; porters carry double only with a pack animal. Square maps, with no
+animals, hold nothing back.
+
+**Not yet:** herds counted as animals (fed, bred, slaughtered), herd yield by species, wool only from woolly ones, dogs.

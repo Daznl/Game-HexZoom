@@ -5,6 +5,11 @@ Animals+Species.Meat : field Single
 Animals+Species.Name : field String
 Animals+Species.Predator : field Boolean
 Animals.All : static readonly IReadOnlyList<Species>
+Animals.Carrying : static readonly Int32
+Animals.Draught : static readonly Int32
+Animals.Herded : static readonly Int32
+Animals.Ploughing : static readonly Int32
+Animals.Ridden : static readonly Int32
 BlockArrayCreator.loadedMapBlocks : field Block[,]
 BuilderCompany.FoundedYear : field Int32
 BuilderCompany.Leader : field Character
@@ -1254,6 +1259,7 @@ TechnologyManager+Discovery.TechId : field String
 TechnologyManager+Discovery.Year : field Int32
 TechnologyManager.Activities : static readonly TechActivity[]
 TechnologyManager.ActivityTotals : field Dictionary<TechActivity,Single>
+TechnologyManager.AnimalsAtHand : field Int32
 TechnologyManager.Contacts : field HashSet<RaceManager>
 TechnologyManager.Race : field RaceManager
 TechnologyManager.TechnologyDiscovered : subscription Action<TechnologyManager,Discovery>

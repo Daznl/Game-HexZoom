@@ -46,6 +46,18 @@ public static class Animals
     };
 
     public static int Bit(Animal animal) => 1 << (int)animal;
+
+    private static int Bits(params Animal[] animals) => animals.Aggregate(0, (bits, a) => bits | Bit(a));
+
+    // What a people can do with the animals at hand (see TechnologyManager.ConditionsMet).
+    /// <summary>Species that can be herded.</summary>
+    public static readonly int Herded = Bits(Animal.WildCattle, Animal.WaterBuffalo, Animal.WildBoar, Animal.WildSheep, Animal.WildGoat,
+        Animal.WildHorse, Animal.WildAss, Animal.WildCamel, Animal.Guanaco, Animal.Reindeer);
+    public static readonly int Ridden = Bits(Animal.WildHorse, Animal.WildCamel);
+    /// <summary>Strong enough to pull a cart.</summary>
+    public static readonly int Draught = Bits(Animal.WildCattle, Animal.WaterBuffalo, Animal.WildHorse, Animal.WildAss);
+    public static readonly int Ploughing = Bits(Animal.WildCattle, Animal.WaterBuffalo);
+    public static readonly int Carrying = Bits(Animal.WildCattle, Animal.WildHorse, Animal.WildAss, Animal.WildCamel, Animal.Guanaco, Animal.Reindeer);
     public static bool Has(int animals, Animal animal) => (animals & Bit(animal)) != 0;
     public static IEnumerable<Species> In(int animals) => All.Where(s => Has(animals, s.Animal));
     public static bool AnyHunted(int animals) => In(animals).Any(s => s.Hunted);

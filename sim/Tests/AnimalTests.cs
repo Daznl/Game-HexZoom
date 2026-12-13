@@ -55,8 +55,6 @@ public class AnimalTests
         var land = new LandStocks();
         Assert.Equal(140f, Land.Take(land, Ground(Animals.Bit(Animal.Bison)), GameResource.BonusFood, 100));
         Assert.Equal(80f, Land.Take(land, Ground(Animals.Bit(Animal.SmallGame)), GameResource.BonusFood, 100));
-        var thin = new TileStock { Animals = Deer, Game = 1_500, GameFull = 1_500 };
-        Assert.Equal(60f, Land.Take(land, thin, GameResource.BonusFood, 100));
         Assert.True(Animals.Danger(Animals.Bit(Animal.Elephant)) > Animals.Danger(Deer));
         Assert.Equal(0f, Animals.Danger(Animals.Bit(Animal.SmallGame) | Animals.Bit(Animal.Wolf)));
         Assert.Equal(0f, Animals.Danger(0));
@@ -93,5 +91,17 @@ public class AnimalTests
         Assert.Equal(0, stock.Game);
         for (int month = 0; month < 12 * 40; month++) Land.Month(land, null, _ => true);
         Assert.True(stock.Game > 9_000, $"{stock.Game}");
+    }
+
+    [Fact]
+    public void Only_some_animals_can_be_ridden_or_yoked()
+    {
+        Assert.Equal(0, Animals.Ridden & Animals.Bit(Animal.WildCattle));
+        Assert.NotEqual(0, Animals.Ploughing & Animals.Bit(Animal.WildCattle));
+        // Pigs and sheep can be herded, but pull and carry nothing.
+        int small = Animals.Bit(Animal.WildBoar) | Animals.Bit(Animal.WildSheep);
+        Assert.Equal(small, Animals.Herded & small);
+        Assert.Equal(0, (Animals.Ridden | Animals.Draught | Animals.Carrying) & small);
+        Assert.Equal(0, Animals.Herded & (Animals.Bit(Animal.Deer) | Animals.Bit(Animal.Zebra) | Animals.Bit(Animal.Elephant)));
     }
 }

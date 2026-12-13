@@ -746,10 +746,11 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 - **Decision (the owner: show and animate them):** `godot/animals.gdshaderinc` draws herds on level 4 as solid shapes that graze and walk a small ring; a switch (F6). Which small hexes show them is display only, about a third of level 3 hexes to keep the map calm.
 - **To change it:** `herd_of` (how many herds), `showing` (which species), `shape` (the looks), `animals` (the movement).
 
-### 90. Game wherever animals live
-- **Decision (handed over by the owner: hunting matches what is seen):** land with a hunted species but no game tile holds 3 points of game (1,500), and a hunter there brings home 0.6 of a load. The rich game tiles are unchanged.
-- **Why:** the herds on the map are on ordinary land, so there must be something to hunt there, but not a living to be made for good.
-- **To change it:** `ThinGamePoints`, `RichGamePoints`, `Huntable`, `Catch` in `sim/Races/Settlements/Land.cs`.
+### 90. Game wherever animals live, and hunters give up poor ground
+- **Decision (the owner: hunting should affect a people as it would have then, much at first, then husbandry):** land with a hunted species but no game tile holds 5 points of game. A hunting job closes under 0.4 of a full load and its hunter takes other work.
+- **Why:** without giving up, hunters stayed on emptied ground for ever: 11,892 people after 150 years and 4 races dead, against 25,677 and none before.
+- **Measured** (`plates-preview.json`, seed 1, with decisions 93 and 94): 33,012 people, 108 settlements, no race dead; hunters to farmers 12:1 at year 10, 97:74 at 50, 528:1,570 at 100, 3,527:9,603 at 150.
+- **To change it:** `ThinGamePoints`, `WorthHunting` in `sim/Races/Settlements/Land.cs`; `HuntedThin` in `JobManager.cs`.
 
 ### 91. Species differ in meat and danger
 - **Decision:** `Animals.All` gives each hunted species a load (beside deer's 1) and a chance a year of killing its hunter. A tile takes the mean of its species. Hunting deaths are their own cause ("Killed hunting") and are counted with accidents in the tables and timeline, so their columns add up as before.
@@ -758,3 +759,11 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 ### 92. Herds thin on the map
 - **Decision:** bit 7 of `FolkMap`'s blue marks a level 3 hex whose game is under half full: fewer small hexes show a herd, with one animal each. Gone is still bit 6.
 - **To change it:** `LiveSim` (which hexes), `stands_on` in `hex_map.gdshader`.
+
+### 93. Animals migrate until something stops them
+- **Decision (the owner: not distance based):** a species spreads from where it arose over all connected country it can live in. The sea stops it, and so does unfit country wider than its gap (3, 5 or 8 tiles).
+- **To change it:** `Spread` and `Flood` in `dotnet/HexZoom.Core/Wildlife.cs`.
+
+### 94. Taming needs the right animal
+- **Decision (the owner: towards husbandry if they have the right animal near):** husbandry, riding, the wheel, the plough and pack loads each need a species that lived on the race's worked land or came from a herding neighbour.
+- **To change it:** `HasAnimalsFor` and `LookForAnimals` in `TechnologyManager.cs`; the lists in `sim/Core/MapData/Animals.cs`.

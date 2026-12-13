@@ -66,7 +66,8 @@ public static class Founding
     public static int Load(RaceManager race, bool byBoat)
     {
         int load = CarryLoad;
-        if (race.technology?.Knows("husbandry") == true) load *= 2;
+        if (race.technology?.Knows("husbandry") == true
+            && (race.technology.AnimalsAtHand == 0 || (race.technology.AnimalsAtHand & Animals.Carrying) != 0)) load *= 2;
         if (race.technology?.Knows("the_wheel") == true) load *= 2;
         return byBoat ? Math.Max(load, BoatLoad) : load;
     }

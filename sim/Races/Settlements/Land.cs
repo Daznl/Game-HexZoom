@@ -20,9 +20,11 @@ public static class Land
     public const float WildGamePerPoint = 500f;
     // Hunters bring home a full load while the game is at least this share of full; thinner game is harder to find.
     public const float EasyHunting = 0.5f;
-    // Land with animals that isn't one of the rich game tiles holds this much (in the map's points of richness): enough to live on
-    // for a while, soon hunted thin. A tile under RichGame points is thinner country too, and a hunter brings home less there.
-    public const int ThinGamePoints = 3, RichGamePoints = 5;
+    // Land with animals that isn't one of the rich game tiles holds this much (in the map's points of richness; game tiles hold 5 and
+    // up): enough to live on for a while, soon hunted thin.
+    public const int ThinGamePoints = 5;
+    // Below this share of a full load of deer, hunting is not worth the walk.
+    public const float WorthHunting = 0.4f;
     // Under this share of full the last animals are gone; they come back only if some wander in from next door.
     public const float GoneShare = 0.02f;
     public const float SeaFish = 5000f, LakeFish = 2000f, ShoreFish = 1000f;
@@ -145,14 +147,10 @@ public static class Land
     public static float Abundance(TileStock stock) =>
         stock.Animals == 0 || stock.GameFull <= 0 ? 1f : (float)Math.Min(1.0, stock.Game / (EasyHunting * stock.GameFull));
 
-    // What a hunter brings home here, beside a full load of deer on a game tile: how plentiful the game is, what kind it is,
-    // and how rich the country (1 where animals aren't known).
-    public static float Catch(TileStock stock)
-    {
-        if (stock.Animals == 0) return 1f;
-        float country = Math.Clamp(stock.GameFull > 0 ? (float)(stock.GameFull / (RichGamePoints * WildGamePerPoint)) : 0f, 0.6f, 1f);
-        return Abundance(stock) * global::Animals.Meat(stock.Animals) * country;
-    }
+    // What a hunter brings home here, beside a full load of deer: how plentiful the game is and what kind it is (1 where animals
+    // aren't known).
+    public static float Catch(TileStock stock) =>
+        stock.Animals == 0 ? 1f : Abundance(stock) * global::Animals.Meat(stock.Animals);
 
     // The same for a job: 1 for anything but hunting.
     public static float Catch(Job job) => job.ResourceType == GameResource.BonusFood && job.Stock != null ? Catch(job.Stock) : 1f;

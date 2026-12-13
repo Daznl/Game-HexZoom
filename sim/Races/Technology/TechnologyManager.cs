@@ -77,6 +77,10 @@ public class TechnologyManager
     // ExpeditionManager).
     public HashSet<RaceManager> Contacts { get; } = new HashSet<RaceManager>();
 
+    // The species that have lived on the land the race works, and those its neighbours' herds brought (bits, see Animals). What it
+    // can tame, ride and yoke comes from these. 0 where the animals aren't known (the square maps): nothing is held back there.
+    public int AnimalsAtHand { get; private set; }
+
     public IReadOnlyCollection<string> Known => known;
     public IReadOnlyList<Discovery> Discoveries => discoveries;
 
@@ -116,7 +120,30 @@ public class TechnologyManager
 
     public bool ConditionsMet(TechnologyDefinition tech)
     {
-        return Population >= tech.MinPopulation && Towns >= tech.MinTowns && Contacts.Count >= tech.MinContacts;
+        return Population >= tech.MinPopulation && Towns >= tech.MinTowns && Contacts.Count >= tech.MinContacts && HasAnimalsFor(tech.Id);
+    }
+
+    private bool HasAnimalsFor(string id)
+    {
+        int needed = id switch
+        {
+            "husbandry" => Animals.Herded,
+            "horseback_riding" => Animals.Ridden,
+            "the_wheel" => Animals.Draught,
+            "plough" => Animals.Ploughing,
+            _ => 0,
+        };
+        return needed == 0 || AnimalsAtHand == 0 || (AnimalsAtHand & needed) != 0;
+    }
+
+    // Once a month: what lives on the worked land, and what races in contact that keep herds can pass on.
+    public void LookForAnimals()
+    {
+        if (Race == null) return;
+        AnimalsAtHand |= Race.jobManager.AnimalsOnWorkedLand(Race);
+        if (AnimalsAtHand == 0) return;
+        foreach (RaceManager other in Contacts)
+            if (other.technology?.Knows("husbandry") == true) AnimalsAtHand |= other.technology.AnimalsAtHand & Animals.Herded;
     }
 
     public int Population => Race?.aliveCharacters?.Characters.Count ?? 0;

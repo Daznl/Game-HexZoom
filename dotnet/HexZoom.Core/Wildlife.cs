@@ -17,9 +17,9 @@ namespace HexZoom
 
     /// <summary>
     /// Where each wild species lives, as resources lie where the world put them. A species arises in one or a few places that suit
-    /// it and spreads over land from there: easily through country that suits it, slowly through country it can only get by in,
-    /// with difficulty across country that doesn't suit it at all (where it does not stay), and never over water. So each is
-    /// native to some lands and missing from others with the same climate. Worked out on level 3 from the generated land (painting
+    /// it and migrates over land from there into all the country that suits it or that it can get by in, however far. What stops
+    /// it is what stops real animals: the sea, and any wide belt of country it can't live in (it crosses a narrow one). So each
+    /// is native to some lands and missing from others with the same climate. Worked out on level 3 from the generated land (painting
     /// doesn't move it) in whole numbers; nothing is stored in the world file.
     /// </summary>
     public static class Wildlife
@@ -37,8 +37,6 @@ namespace HexZoom
         /// <summary>The names of the species in a hex's bits.</summary>
         public static List<string> Named(int animals) => Names.Where((name, i) => (animals & 1 << i) != 0).ToList();
 
-        // What a step costs while spreading, against a species' budget: a tile is about 60 km, so a budget of 90 is a continent.
-        private const int GoodStep = 1, FairStep = 3, CrossingStep = 12;
         // An origin that leads to fewer tiles than this (a small island) is passed over, unless nothing better is found.
         private const int SmallestRange = 150;
         private const int Tries = 40;
@@ -55,19 +53,21 @@ namespace HexZoom
             }
         }
 
-        /// <summary>How many origins a species has, and how far it spreads from each.</summary>
-        private static (int origins, int budget) Spread(Creature animal) => animal switch
+        /// <summary>
+        /// How many places a species arose, and how many tiles in a row (about 60 km each) of country it can't live in it gets
+        /// across on the way.
+        /// </summary>
+        private static (int origins, int gap) Spread(Creature animal) => animal switch
         {
-            Creature.SmallGame => (8, 200),
-            Creature.Deer => (4, 150),
-            Creature.Wolf => (4, 150),
-            Creature.Bear => (3, 120),
-            Creature.BigCat => (3, 120),
-            Creature.Bees => (3, 100),
-            Creature.Seal => (4, 120),
-            Creature.WildBoar => (2, 120),
-            Creature.WildSheep or Creature.WildGoat or Creature.Wildcat or Creature.WildCattle => (2, 90),
-            _ => (1, 90),
+            Creature.SmallGame => (8, 8),
+            Creature.Deer or Creature.Wolf => (4, 5),
+            Creature.Bear or Creature.BigCat => (3, 5),
+            Creature.Bees => (3, 3),
+            Creature.Seal => (4, 3),
+            Creature.WildBoar => (2, 5),
+            Creature.WildSheep or Creature.WildGoat or Creature.Wildcat or Creature.WildCattle => (2, 3),
+            Creature.Bison or Creature.WildHorse or Creature.Reindeer or Creature.Elephant => (1, 5),
+            _ => (1, 3),
         };
 
         // 2 suits it, 1 it can get by, 0 it doesn't live there.
@@ -141,7 +141,7 @@ namespace HexZoom
             for (var species = Creature.SmallGame; species <= Creature.Bear; species++)
             {
                 for (int n = 0; n < count; n++) suits[n] = land[n] ? (byte)Suits(species, sites[n]) : (byte)0;
-                var (origins, budget) = Spread(species);
+                var (origins, gap) = Spread(species);
                 ulong salt = Mix(Mix(Salt + (ulong)species) ^ (ulong)(uint)seed);
                 // The places it could have arisen, in an order the world's seed decides.
                 var candidates = Enumerable.Range(0, count).Where(n => suits[n] == 2).OrderBy(n => Mix(salt ^ (ulong)n)).ToList();
@@ -154,7 +154,7 @@ namespace HexZoom
                     foreach (int start in candidates)
                     {
                         if (range[start]) continue;
-                        var reached = Flood(neighbours, land, suits, start, budget);
+                        var reached = Flood(neighbours, land, suits, start, gap);
                         if (best == null || reached.Count > best.Count) best = reached;
                         if (best.Count >= SmallestRange || ++tried >= Tries) break;
                     }
@@ -175,31 +175,29 @@ namespace HexZoom
             return x ^ (x >> 31);
         }
 
-        // Every tile that suits the species and can be walked to from the start within the budget.
-        private static List<int> Flood(int[] neighbours, bool[] land, byte[] suits, int start, int budget)
+        // Every tile that suits the species and can be walked to from the start, never crossing more than `gap` tiles in a row
+        // that don't.
+        private static List<int> Flood(int[] neighbours, bool[] land, byte[] suits, int start, int gap)
         {
-            var cost = new Dictionary<int, int> { [start] = 0 };
-            var queue = new List<int>?[budget + 1];
-            queue[0] = new List<int> { start };
-            var reached = new List<int>();
-            for (int at = 0; at <= budget; at++)
+            // The fewest tiles of unfit country behind each tile reached.
+            var behind = new Dictionary<int, int> { [start] = 0 };
+            var queue = new Queue<int>();
+            queue.Enqueue(start);
+            var reached = new List<int> { start };
+            while (queue.Count > 0)
             {
-                List<int>? due = queue[at];
-                if (due == null) continue;
-                for (int i = 0; i < due.Count; i++)
+                int n = queue.Dequeue();
+                for (int side = 0; side < 6; side++)
                 {
-                    int n = due[i];
-                    if (cost[n] != at) continue; // reached more cheaply already
-                    if (suits[n] > 0) reached.Add(n);
-                    for (int side = 0; side < 6; side++)
-                    {
-                        int next = neighbours[6 * n + side];
-                        if (!land[next]) continue;
-                        int to = at + (suits[next] == 2 ? GoodStep : suits[next] == 1 ? FairStep : CrossingStep);
-                        if (to > budget || (cost.TryGetValue(next, out int known) && known <= to)) continue;
-                        cost[next] = to;
-                        (queue[to] ??= new List<int>()).Add(next);
-                    }
+                    int next = neighbours[6 * n + side];
+                    if (!land[next]) continue;
+                    int run = suits[next] > 0 ? 0 : behind[n] + 1;
+                    if (run > gap) continue;
+                    bool seen = behind.TryGetValue(next, out int known);
+                    if (seen && known <= run) continue;
+                    behind[next] = run;
+                    queue.Enqueue(next);
+                    if (!seen && suits[next] > 0) reached.Add(next);
                 }
             }
             return reached;

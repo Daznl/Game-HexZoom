@@ -132,7 +132,11 @@ public class JobManager
         && block.blockType != Blocktype.Swamp && block.blockType != Blocktype.Swamplowland;
 
     // Whether the race can take this job yet, and its settlement hasn't closed it.
-    public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager);
+    public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager) && !HuntedThin(job);
+
+    // Game so scarce that nobody would set out after it (see Land.WorthHunting). The ground is left to recover.
+    private static bool HuntedThin(Job job) =>
+        job.ResourceType == GameResource.BonusFood && job.Stock != null && job.Stock.Animals != 0 && Land.Catch(job.Stock) < Land.WorthHunting;
 
     // Whether the race knows what the job needs (closed or not).
     public static bool Unlocked(Job job, RaceManager raceManager) =>
@@ -422,6 +426,17 @@ public class JobManager
         Add(block != null ? block.hasLuxuryResource : On(territory.luxuryResource), GameResource.LuxuryResource, "luxury resource");
     }
 
+    // The wild animals living on the land the race's settlements work (see TechnologyManager.LookForAnimals).
+    public int AnimalsOnWorkedLand(RaceManager raceManager)
+    {
+        int animals = 0;
+        var map = raceManager.gameManager?.globalMap;
+        if (map == null) return 0;
+        foreach (var (x, y) in workedTiles.Keys)
+            if (map.TryGetValue(new GenericCoordinate(x, y), out Block block)) animals |= block.animals;
+        return animals;
+    }
+
     // Sets the yield of every job on the tile from its distance and today's walking cost, and adds
     // the slots that now bring in something. Jobs are never removed, so workers keep their places.
     private void Refresh(RaceManager raceManager, WorkedTile tile)
@@ -680,6 +695,14 @@ public class JobManager
 
     private void BalanceFoodWorkers(RaceManager raceManager, Town town, List<Character> idle)
     {
+        // Hunters whose ground has given out come home and look for other work, the fields first.
+        foreach (Job spent in HeldIn(raceManager, town, HuntedThin).ToList())
+        {
+            Character hunter = spent.AssignedCharacter;
+            UnassignJob(raceManager, hunter, spent);
+            (idle ??= new List<Character>()).Add(hunter);
+        }
+
         TownFood food = town.FoodState;
         int dailyNeed = Settlements.People(town, raceManager) * raceManager.raceProperties.FoodConsumption;
         // Low: under half of what the settlement can store (food beyond storage only rots).

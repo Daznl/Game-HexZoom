@@ -203,6 +203,7 @@ public class RaceManager
         if (!hasSpawnedInitialCharacters) return;
         // Each settlement's food rots, and its stock sets its people's rations and births.
         resourceManager.Month(this);
+        technology?.LookForAnimals();
         // People with no work where they live move to a sister settlement that has some.
         Settlements.Migrate(this);
         // Houses are built when households need them (see HousingPlanner).

@@ -53,6 +53,7 @@ public static class LifeRecorder
         DeathCause.Hunger => $"Died of hunger, aged {age}",
         DeathCause.Disease => $"Died of illness, aged {age}",
         DeathCause.Expedition => $"Died on an expedition, aged {age}",
+        DeathCause.Hunting => $"Killed hunting, aged {age}",
         _ => $"Died, aged {age}",
     };
 }

@@ -50,6 +50,28 @@ public class AnimalTests
     }
 
     [Fact]
+    public void A_hunters_load_depends_on_the_animal_and_the_country()
+    {
+        var land = new LandStocks();
+        Assert.Equal(140f, Land.Take(land, Ground(Animals.Bit(Animal.Bison)), GameResource.BonusFood, 100));
+        Assert.Equal(80f, Land.Take(land, Ground(Animals.Bit(Animal.SmallGame)), GameResource.BonusFood, 100));
+        var thin = new TileStock { Animals = Deer, Game = 1_500, GameFull = 1_500 };
+        Assert.Equal(60f, Land.Take(land, thin, GameResource.BonusFood, 100));
+        Assert.True(Animals.Danger(Animals.Bit(Animal.Elephant)) > Animals.Danger(Deer));
+        Assert.Equal(0f, Animals.Danger(Animals.Bit(Animal.SmallGame) | Animals.Bit(Animal.Wolf)));
+        Assert.Equal(0f, Animals.Danger(0));
+    }
+
+    [Fact]
+    public void Ordinary_land_with_animals_holds_a_little_game()
+    {
+        MapData.Block Tile(int animals) => new MapData.Block { blockType = MapData.Blocktype.Lowland, animals = animals, resourcesAmount = new int[7], fishStock = 0 };
+        Assert.Equal(Land.ThinGamePoints * Land.WildGamePerPoint, Land.Untouched(Tile(Deer), 0, 0).GameFull);
+        Assert.Equal(0, Land.Untouched(Tile(Animals.Bit(Animal.Wolf)), 0, 0).GameFull);
+        Assert.Equal(0, Land.Untouched(Tile(0), 0, 0).GameFull);
+    }
+
+    [Fact]
     public void Quick_breeders_come_back_faster_than_slow_ones()
     {
         var land = new LandStocks();

@@ -126,7 +126,7 @@ namespace SimPlanet
             {
                 new[] { Num(people), Num(born), Num(died), Num(r.resourceManager.UnfedFraction * 100, "0'%'"), Num(towns.Count), Num(census.GetValueOrDefault(capital)) },
                 new[] { Num(r.CharactersEverBorn), Num(r.deadCharacters.Characters.Count), Num(Deaths(DeathCause.OldAge)), Num(Deaths(DeathCause.Hunger)),
-                        Num(Deaths(DeathCause.Disease)), Num(Deaths(DeathCause.Accident)), Num(Deaths(DeathCause.Expedition)) },
+                        Num(Deaths(DeathCause.Disease)), Num(Deaths(DeathCause.Accident) + Deaths(DeathCause.Hunting)), Num(Deaths(DeathCause.Expedition)) },
                 new[] { Words(capital.Name), Num(towns.Count(t => t.TownLevel == 1)), Num(towns.Count(t => t.TownLevel == 2)), Num(towns.Count(t => t.TownLevel == 3)),
                         Num(towns.Count(t => t.TownLevel >= 4)), Num(towns.Sum(t => t.Beds)), Num(r.housing?.HomelessPeople ?? 0) },
                 new[] { Num(store.Food + store.BonusFood), Num(people == 0 ? 0 : (store.Food + store.BonusFood) / eat), Num(store.Wood + store.BonusWood),
@@ -376,6 +376,7 @@ namespace SimPlanet
             DeathCause.Hunger => "hunger",
             DeathCause.Disease => "illness",
             DeathCause.Expedition => "lost on an expedition",
+            DeathCause.Hunting => "killed hunting",
             _ => "unknown",
         };
 

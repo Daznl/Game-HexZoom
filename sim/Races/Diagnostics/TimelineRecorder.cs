@@ -44,7 +44,7 @@ public class TimelineRecorder
         new Metric("clothes%",  MetricKind.MonthlyMean, r => 100f * (r.trades?.Coverage.GetValueOrDefault("clothing") ?? 0)),
         new Metric("births",    MetricKind.Flow,       r => r.aliveCharacters.Characters.Count + r.deadCharacters.Characters.Count),
         new Metric("d.old",     MetricKind.Flow,       r => Deaths(r, DeathCause.OldAge)),
-        new Metric("d.accid",   MetricKind.Flow,       r => Deaths(r, DeathCause.Accident)),
+        new Metric("d.accid",   MetricKind.Flow,       r => Deaths(r, DeathCause.Accident) + Deaths(r, DeathCause.Hunting)),
         new Metric("d.hunger",  MetricKind.Flow,       r => Deaths(r, DeathCause.Hunger)),
         new Metric("d.disease", MetricKind.Flow,       r => Deaths(r, DeathCause.Disease)),
         new Metric("d.epidem", MetricKind.Flow,       r => r.health?.EpidemicDeaths ?? 0),

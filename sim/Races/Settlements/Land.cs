@@ -20,6 +20,9 @@ public static class Land
     public const float WildGamePerPoint = 500f;
     // Hunters bring home a full load while the game is at least this share of full; thinner game is harder to find.
     public const float EasyHunting = 0.5f;
+    // Land with animals that isn't one of the rich game tiles holds this much (in the map's points of richness): enough to live on
+    // for a while, soon hunted thin. A tile under RichGame points is thinner country too, and a hunter brings home less there.
+    public const int ThinGamePoints = 3, RichGamePoints = 5;
     // Under this share of full the last animals are gone; they come back only if some wander in from next door.
     public const float GoneShare = 0.02f;
     public const float SeaFish = 5000f, LakeFish = 2000f, ShoreFish = 1000f;
@@ -58,12 +61,19 @@ public static class Land
         stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
         stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
         stock.Animals = block.animals;
-        stock.Game = stock.GameFull = (block.hasBonusFood ? r[1] : 0) * (block.animals != 0 ? WildGamePerPoint : GamePerPoint);
+        int game = block.hasBonusFood ? r[1] : ThinGame(block) ? ThinGamePoints : 0;
+        stock.Game = stock.GameFull = game * (block.animals != 0 ? WildGamePerPoint : GamePerPoint);
         stock.Fish = stock.FishFull = block.fishStock >= 0 ? block.fishStock
                                     : block.isOcean ? SeaFish : block.isLake ? LakeFish : block.isRiver || block.isCoast ? ShoreFish
                                     : ExpeditionManager.IsWater(block) ? SeaFish : 0;
         return stock;
     }
+
+    // Whether the tile has only the thin game of ordinary land: something to hunt lives there, but it isn't a game tile.
+    private static bool ThinGame(Block block) => block.animals != 0 && !ExpeditionManager.IsWater(block) && Animals.AnyHunted(block.animals);
+
+    // Whether there is any hunting to be done on the tile at all.
+    public static bool Huntable(Block block) => block.hasBonusFood || ThinGame(block);
 
     // How low each way of managing a forest lets its wood be cut (a share of full): a kept forest
     // only to half (where it regrows fastest, so the most wood year after year), one worked hard to
@@ -87,7 +97,7 @@ public static class Land
         // Thinned game is a smaller catch over many days, not a smaller whole number each day.
         if (resource == GameResource.BonusFood && stock.Animals != 0)
         {
-            stock.GameCarry += wanted * Abundance(stock);
+            stock.GameCarry += wanted * Catch(stock);
             wanted = (float)Math.Floor(stock.GameCarry);
             stock.GameCarry -= wanted;
         }
@@ -135,8 +145,17 @@ public static class Land
     public static float Abundance(TileStock stock) =>
         stock.Animals == 0 || stock.GameFull <= 0 ? 1f : (float)Math.Min(1.0, stock.Game / (EasyHunting * stock.GameFull));
 
+    // What a hunter brings home here, beside a full load of deer on a game tile: how plentiful the game is, what kind it is,
+    // and how rich the country (1 where animals aren't known).
+    public static float Catch(TileStock stock)
+    {
+        if (stock.Animals == 0) return 1f;
+        float country = Math.Clamp(stock.GameFull > 0 ? (float)(stock.GameFull / (RichGamePoints * WildGamePerPoint)) : 0f, 0.6f, 1f);
+        return Abundance(stock) * global::Animals.Meat(stock.Animals) * country;
+    }
+
     // The same for a job: 1 for anything but hunting.
-    public static float Abundance(Job job) => job.ResourceType == GameResource.BonusFood && job.Stock != null ? Abundance(job.Stock) : 1f;
+    public static float Catch(Job job) => job.ResourceType == GameResource.BonusFood && job.Stock != null ? Catch(job.Stock) : 1f;
 
     // Monthly: wood, game and fish grow back on the tiles below full (booked as grown).
     // gameNextDoor: whether animals could wander into a tile where they are gone (always, if not said).

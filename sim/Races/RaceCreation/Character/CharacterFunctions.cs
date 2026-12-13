@@ -247,6 +247,7 @@ public class CharacterFunctions
                 float crowding = raceManager.TownCrowding.GetValueOrDefault(home);
                 float accident = accidentChance * home.FoodState.DeathModifier;
                 if (ProcessRandomDeath(raceManager, character, crowding > 1f ? accident * Settlements.AccidentFactor(crowding) : accident)) continue;
+                if (ProcessHuntingDeath(raceManager, character)) continue;
                 if (ProcessNaturalDeath(raceManager, character)) continue;
                 if (ProcessHungerDeath(raceManager, character, home)) continue;
                 // Everyday illness and epidemics (HealthManager.Day worked out today's chances).
@@ -491,6 +492,18 @@ public class CharacterFunctions
             return true;
         }
         return false;
+    }
+
+    // Big game fights back: whoever hunts it for a living may be killed by it (see Animals.Danger). No dice are thrown for
+    // anyone else, or where the animals aren't known.
+    private bool ProcessHuntingDeath(RaceManager raceManager, Character character)
+    {
+        Job job = character.Data.job;
+        if (job?.ResourceType != GameResource.BonusFood || job.Stock == null || job.Stock.Animals == 0) return false;
+        float danger = Animals.Danger(job.Stock.Animals) * TechMultiplier(raceManager, TechEffect.Accidents) / character.timeCounter.daysInYear;
+        if (danger <= 0 || Rng.Range(0f, 1f) >= danger) return false;
+        ProcessDeath(raceManager, character, DeathCause.Hunting);
+        return true;
     }
 
     private bool ProcessNaturalDeath(RaceManager raceManager, Character character)
@@ -854,7 +867,7 @@ public class CharacterFunctions
             new CounterStat("Causes of Death", "Old Age", V(Deaths(DeathCause.OldAge), white)),
             new CounterStat("Causes of Death", "Hunger", V(Deaths(DeathCause.Hunger), red)),
             new CounterStat("Causes of Death", "Disease", V(Deaths(DeathCause.Disease), orange)),
-            new CounterStat("Causes of Death", "Accident", V(Deaths(DeathCause.Accident), yellow)),
+            new CounterStat("Causes of Death", "Accident", V(Deaths(DeathCause.Accident) + Deaths(DeathCause.Hunting), yellow)),
             new CounterStat("Causes of Death", "Expedition", V(Deaths(DeathCause.Expedition), yellow)),
 
             new CounterStat("Health", "Child Deaths", V($"{health?.ChildMortality() ?? 0:P0} of children", (health?.ChildMortality() ?? 0) > 0.3f ? red : orange)),

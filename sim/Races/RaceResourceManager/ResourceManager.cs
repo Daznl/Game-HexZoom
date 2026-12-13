@@ -304,9 +304,9 @@ public class ResourceManager
     {
         int gathered = tech == null ? job.ResourcesGathered
             : Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech), ProfessionManager.SkillOf(tech.Race, job));
-        // Thinned game gives a hunter less.
-        float abundance = Land.Abundance(job);
-        return abundance >= 1f ? gathered : (int)Math.Round(gathered * abundance);
+        // Thinned or poor game gives a hunter less, big game more.
+        float catches = Land.Catch(job);
+        return catches == 1f ? gathered : (int)Math.Round(gathered * catches);
     }
 
     // A skilled worker brings in more (see ProfessionManager.Skill: 0.8 for a Novice to 1.3 for a Master).

@@ -368,16 +368,24 @@ namespace SimPlanet
             int[] classes = races.Select(RoadClass).ToArray();
             ulong folkSig = townSignature * 31 + (ulong)roadVersion;
             foreach (int c in classes) folkSig = folkSig * 7 + (ulong)c;
-            // The hunting grounds with nothing left on them (only reading).
+            // The hunting grounds that are thinned or have nothing left on them (only reading).
             var huntedOut = new List<int>();
+            var thinned = new List<int>();
             foreach (TileStock s in run.GameManager.Land.Tiles.Values)
-                if (s.Animals != 0 && s.GameFull > 0 && s.Game <= 0) huntedOut.Add(planet.Grid.Index(s.X, s.Y));
+            {
+                if (s.Animals == 0 || s.GameFull <= 0) continue;
+                if (s.Game <= 0) huntedOut.Add(planet.Grid.Index(s.X, s.Y));
+                else if (Land.Abundance(s) < 1f) thinned.Add(planet.Grid.Index(s.X, s.Y));
+            }
             huntedOut.Sort();
+            thinned.Sort();
             foreach (int n in huntedOut) folkSig = folkSig * 1099511628211UL + (ulong)n;
+            folkSig = folkSig * 31 + (ulong)thinned.Count;
+            foreach (int n in thinned) folkSig = folkSig * 1099511628211UL + (ulong)n;
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
             {
-                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut);
+                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned);
                 folkSignature = folkSig;
                 folkVersion++;
             }

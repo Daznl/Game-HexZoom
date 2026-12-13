@@ -312,12 +312,15 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 
 	// Wild animals: none by a settlement, on a deposit, or where the history has hunted the game out (bit 6 of folk's blue).
 	int herd = -1;
+	bool thinned = false;
 	if ((layers & 16) != 0 && resource == 0 && !(history && ((folk_here.x >> 5) > 0 || (folk_here.z & 64) != 0))) {
 		int kind = herd_of(number / 7, beasts_of(number / 7));
 		// A herd fills two or three of the seven small hexes; a hunter goes alone, on one of them.
-		if (kind >= 0 && (kind >= 17 ? number % 7 == int(chance(number / 7, 205) * 6.99) : chance(number, 202) < 0.34)) herd = kind;
+		// Where the history has thinned the game (bit 7), fewer small hexes show it, and one animal each.
+		thinned = history && (folk_here.z & 128) != 0;
+		if (kind >= 0 && (kind >= 17 ? number % 7 == int(chance(number / 7, 205) * 6.99) : chance(number, 202) < (thinned ? 0.16 : 0.34))) herd = kind;
 	}
-	if (herd >= 0) animals(best, o, d, number, number / 7, herd, extra.x & 63, extra.z, clock);
+	if (herd >= 0) animals(best, o, d, number, number / 7, herd, extra.x & 63, extra.z, clock, thinned);
 
 	// Loose rock: a great deal on the mountains, some on high ground, shores and cold land, a little anywhere.
 	float stony = land == 9 || land == 10 ? 0.55 : (land == 8 ? 0.22 : (land == 7 ? 0.13 : (land == 15 ? 0.07 : (land == 3 || land == 4 ? 0.025 : (land == 11 ? 0.04 : 0.012)))));

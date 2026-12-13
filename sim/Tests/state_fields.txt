@@ -1,5 +1,7 @@
 Animals+Species.Animal : field Animal
+Animals+Species.Danger : field Single
 Animals+Species.Growth : field Single
+Animals+Species.Meat : field Single
 Animals+Species.Name : field String
 Animals+Species.Predator : field Boolean
 Animals.All : static readonly IReadOnlyList<Species>
@@ -1211,11 +1213,6 @@ SimPlanet.TownInfo.Tile : field Int32
 SimPlanet.Traveller.Kind : field TravellerKind
 SimPlanet.Traveller.Race : field Int32
 SimPlanet.Traveller.Tile : field Int32
-SimPlanet.Wildlife+Site.Coast : field Boolean
-SimPlanet.Wildlife+Site.Height : field Int32
-SimPlanet.Wildlife+Site.Land : field Land
-SimPlanet.Wildlife+Site.Temperature : field Int32
-SimPlanet.Wildlife+Site.Wet : field Int32
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]

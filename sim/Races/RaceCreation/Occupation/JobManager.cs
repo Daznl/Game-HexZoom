@@ -413,8 +413,8 @@ public class JobManager
         Add(!water && block != null && (block.isRiver || block.isCoast), GameResource.Fish, "fish", ShoreFishSlots);
         if (IsPasture(block)) Add(true, GameResource.Herd, "herd", IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots);
 
-        // Game animals live on the bonus food tiles.
-        Add(block != null ? block.hasBonusFood : On(territory.bonusFood), GameResource.BonusFood, "game");
+        // Game animals live on the bonus food tiles and, where the animals are known, thinly on all the land they range over.
+        Add(block != null ? Land.Huntable(block) : On(territory.bonusFood), GameResource.BonusFood, "game");
         Add(block != null ? block.hasWood : On(territory.mainWood), GameResource.MainWood, "main wood");
         Add(block != null ? block.hasBonusWood : On(territory.bonusWood), GameResource.BonusWood, "bonus wood");
         Add(block != null ? block.hasMainOre : On(territory.mainOre), GameResource.MainOre, "main ore");
@@ -596,7 +596,7 @@ public class JobManager
                     job.Priority = (int)(job.ResourcesGathered * store.OrePriority);
                     break;
                 case GameResource.BonusFood:
-                    job.Priority = (int)(job.ResourcesGathered * Land.Abundance(job) * store.BonusFoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * Land.Catch(job) * store.BonusFoodPriority);
                     break;
                 case GameResource.BonusWood:
                     job.Priority = (int)(job.ResourcesGathered * store.BonusWoodPriority);
@@ -695,7 +695,7 @@ public class JobManager
         // Fields, fishing, herds and hunting, best first.
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && IsOpen(j, raceManager))
-                                                 .OrderByDescending(j => j.ResourcesGathered * Land.Abundance(j)));
+                                                 .OrderByDescending(j => j.ResourcesGathered * Land.Catch(j)));
         while (farmed < target && fields.Count > 0)
         {
             Job field = fields.Dequeue();

@@ -745,3 +745,16 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 ### 89. Animals on the map
 - **Decision (the owner: show and animate them):** `godot/animals.gdshaderinc` draws herds on level 4 as solid shapes that graze and walk a small ring; a switch (F6). Which small hexes show them is display only, about a third of level 3 hexes to keep the map calm.
 - **To change it:** `herd_of` (how many herds), `showing` (which species), `shape` (the looks), `animals` (the movement).
+
+### 90. Game wherever animals live
+- **Decision (handed over by the owner: hunting matches what is seen):** land with a hunted species but no game tile holds 3 points of game (1,500), and a hunter there brings home 0.6 of a load. The rich game tiles are unchanged.
+- **Why:** the herds on the map are on ordinary land, so there must be something to hunt there, but not a living to be made for good.
+- **To change it:** `ThinGamePoints`, `RichGamePoints`, `Huntable`, `Catch` in `sim/Races/Settlements/Land.cs`.
+
+### 91. Species differ in meat and danger
+- **Decision:** `Animals.All` gives each hunted species a load (beside deer's 1) and a chance a year of killing its hunter. A tile takes the mean of its species. Hunting deaths are their own cause ("Killed hunting") and are counted with accidents in the tables and timeline, so their columns add up as before.
+- **To change it:** `sim/Core/MapData/Animals.cs`; `ProcessHuntingDeath` in `CharacterFunctions.cs`.
+
+### 92. Herds thin on the map
+- **Decision:** bit 7 of `FolkMap`'s blue marks a level 3 hex whose game is under half full: fewer small hexes show a herd, with one animal each. Gone is still bit 6.
+- **To change it:** `LiveSim` (which hexes), `stands_on` in `hex_map.gdshader`.

@@ -154,10 +154,10 @@ void shape(inout Thing best, vec3 o, vec3 d, int kind, float graze, float step_a
 }
 
 // The animals of a level 4 hex. Each grazes for a while, then walks on round a small ring, smoothly; clock 0 holds them still.
-void animals(inout Thing best, vec3 o, vec3 d, int number, int parent, int kind, int river, int flow, float clock) {
+void animals(inout Thing best, vec3 o, vec3 d, int number, int parent, int kind, int river, int flow, float clock, bool thinned) {
 	bool big = kind == 16 || kind == 2 || kind == 21;
 	bool alone = kind >= 17 && kind != 18;
-	int count = alone ? 1 : (big ? 2 : (chance(number, 203) < 0.5 ? 2 : 3));
+	int count = alone || (thinned && kind < 17) ? 1 : (big ? 2 : (chance(number, 203) < 0.5 ? 2 : 3));
 	float herd_way = 6.2831853 * chance(parent, 204);
 	for (int i = 0; i < count; i++) {
 		float own = chance(number, 210 + i);

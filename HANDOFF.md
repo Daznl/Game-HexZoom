@@ -17,7 +17,47 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## NOW: animals (2026-12-13, branch `god-9-wild-animals`, on `level4-scenery`, not merged or pushed)
+## NOW: waves, waiting on the owner's verdict (2026-12-13, branch `god-11-waves`, not merged or pushed)
+
+Branches stack: `level4-scenery` → `god-9-wild-animals` → `god-10-hunting` → `god-11-waves` (all local; nothing is in `god-simulator` or
+`main` yet).
+
+**Waves** (decision 95, `ef6e206`), asked for as "add in some waves make it real". `WorldMap.SwellPicture` (display only: way and size per
+level 3 hex, directions eased over 24 passes) → `WorldBridge.Swell` → texture `swell_map` → `open_sea` and `draw_shore` in
+`hex_map.gdshader`. Swell travels with the wind, whitecaps on big seas, heavy surf on shores facing it. Under 8 ms a frame at
+1600x1000. The game was opened on `plates-preview.json` for the owner to look; **they haven't said what they think.**
+
+**Shader errors don't fail the build.** Run `tests/shot.gd` and grep for `SHADER ERROR` (new names easily clash with uniforms such as
+`size`, `level`). Warn the owner before anything opens a window.
+
+## Animals: hunting, ranges and taming (2026-12-13, branch `god-10-hunting`, decisions 90-94, `sim/docs/ANIMALS.md`)
+
+The owner asked for ranges set by nature and not by distance, and hunting that affects a people as it would have: much at first, then
+husbandry where the right animal is near. **Built, and not yet seen by them in the game** (the drawn herds themselves they called great).
+
+- Ranges: a species migrates over all connected country it can live in; the sea and wide unfit country stop it (`Wildlife.cs`).
+- Thin game (5 points) on all land with animals; hunters give up under 0.4 of a load; species differ in meat and danger; herds on
+  the map thin with their game.
+- Husbandry, riding, the wheel, the plough and pack loads each need the right species at hand (`TechnologyManager.HasAnimalsFor`).
+
+**150 years, `plates-preview.json`, simulation seed 1:** 33,012 people, 108 settlements, no race dead (before: 25,677, 91, none).
+Hunters to farmers 12:1 at year 10, 97:74 at 50, 3,527:9,603 at 150. 12 of 13 races herd; only one rides. One seed only.
+Saved histories from before are refused.
+
+**Tests** (full run on `5719f38`): 6 of 354 fail. Four are older (three `Climate_zones...`, `PlanetWorldTests.Iron_copper_tin...`).
+**Two are new and open:** `LiveSimTests.Snapshots_...` (no settlement founded by year 50 on its world) and
+`SaveTests.Carries_on_exactly_on_other_seeds(seed: 5)` (none by year 30, so no moment to save at). Both suggest some young peoples now
+grow more slowly; check that before changing tests or balance. Since the waves only the fingerprint and wave tests were run.
+`drive.gd` hasn't been run since the herds were drawn (it failed 2 checks on this world before that: race's line, close names).
+`dotnet test` in the repo locks the build output: to work meanwhile, clone into a scratch folder.
+
+**Next:**
+1. The owner's verdict on the waves.
+2. The two new test failures.
+3. Herds as counted animals (fed, bred, slaughtered): yield by species, wool only from woolly ones, dogs. Today all herds give the same.
+4. Then trouble: predators on stock, crop raids, goats stripping woodland, disease.
+
+## Before that: wild animals (2026-12-13, branch `god-9-wild-animals`, on `level4-scenery`, not merged or pushed)
 
 The owner asked for realistic animals, **native** to certain lands. `sim/docs/ANIMALS.md` has the stages; decisions 86-89.
 
@@ -28,7 +68,7 @@ The owner asked for realistic animals, **native** to certain lands. `sim/docs/AN
 **How the world interacts with them (told to the owner):** barely. Only hunting, on the ~6 % of land with game; species only sets regrowth;
 the herds drawn are not counted animals; settlements and hunted-out hexes clear them. Predators, raids, taming: nothing.
 
-**NEXT, handed over by the owner:** proposed to them, to be done in this order. They said to hand it to the next session; they haven't
+**The plan handed over then** (1 is done, 2 partly): proposed to them, to be done in this order. They said to hand it to the next session; they haven't
 said anything about the details, so give a short plan first (their way of working, see the top of this file).
 1. **Hunting matches what is seen:** game wherever animals live; catch and danger by species; herds on screen thin as they are hunted.
    It moves the population balance: measure 150 years on `plates-preview.json` seed 1 (now 25,677 people, 91 settlements; without

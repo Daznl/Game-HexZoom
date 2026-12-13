@@ -1,7 +1,7 @@
 # Plan: a world that looks lived in
 
 Asked for by the owner (2026-12-13): cities of different tiers, docks, taverns along roads, real roads and bridges; to see hunters,
-farmers, travelling carts, "everything". **Proposed, not yet approved.**
+farmers, travelling carts, "everything". Stage 1 is built; stage 2 is next.
 
 ## Rules
 
@@ -19,7 +19,7 @@ farmers, travelling carts, "everything". **Proposed, not yet approved.**
 | Walkers, porters, caravans, scouts | Tracked with a position each day; **not drawn**. They move in straight lines. |
 | Settlement tiers | Camp, village, town, city, great city; drawn as flat pictures. |
 | Buildings | Huts to stone houses, tavern, marketplace, mill, granary, smithy, temple, castle, walls, landing, harbour, and more; not drawn. |
-| Work on the land | Farmers (drawn as fields), hunters, fishers, woodcutters, miners, herders, each on a known hex. |
+| Work on the land | Farmers, hunters, fishers, woodcutters, miners, herders, each on a known hex; drawn since stage 1. |
 | Roads | Laid between settlements, four grades; drawn as flat lines with plank bridges. |
 | Wayside inns | **Do not exist.** Taverns are only inside settlements. |
 

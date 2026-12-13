@@ -65,7 +65,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), 4 pictures per land (`Forest.png`, `Forest2.png`...),
   made from `art-source/` by `make_art.py`. Keep them calm and low in contrast: things will be placed on the hexes later.
   Shores, rivers, waterfalls and the ragged edges between lands aren't pictures: the shader draws them.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 49 and the sim 296, ~12 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
+- Tests: `dotnet test dotnet/HexZoom.Net.sln -c Release` (HexZoom 51, of which 3 `Climate_zones` fail, and the sim 305; ~20 min; `--filter FullyQualifiedName~HexZoom` for HexZoom alone), `godot/tests/fingerprints.gd` (headless), and `godot/tests/drive.gd` plays the
   real game (give it a world copy). `godot/tests/shot.gd` takes pictures (`--at` to compare two runs). On this PC `python` is
   only the Store stub: use `py`.
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.

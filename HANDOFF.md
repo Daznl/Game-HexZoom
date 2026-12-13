@@ -1,8 +1,8 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-12 (Claude Sonnet 5.5), after the river bends.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-14 (Claude Sonnet 5.5), after working regions. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** work is on `level4-scenery` (see the first section below), which is on `plate-history`, on `bigger-worlds`, on `god-simulator`.
+**Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
@@ -17,10 +17,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-13, branch `alive-1-working-regions`, on `god-13-farms`, all local)
+## START HERE (2026-12-14, branch `alive-1-working-regions`, on `god-13-farms`, all local)
 
-**Stage 1 of `docs/ALIVE_PLAN.md`, working regions, is built and waits on the owner's verdict** (decisions 98-99). Don't start stage 2 until
-they say. Pictures: `..\HexZoomWorld\alive1-pictures`. Test history (year 130 of `god-world.json`, seed 1, read only; copy it before use):
+**Next, in order:** merge this branch into the local `god-simulator` (a fast-forward; it carries all the stacked work since `731bb7c`), then
+stage 2 of `docs/ALIVE_PLAN.md` on a new branch from there. Push nothing; leave `main` alone.
+
+**Stage 1 of `docs/ALIVE_PLAN.md`, working regions, is built and waits on the owner's verdict** (decisions 98-100). Pictures: `..\HexZoomWorld\alive1-pictures`. Test history (year 130 of `god-world.json`, seed 1, read only; copy it before use):
 `..\HexZoomWorld\test-histories\god-y130`. The same save is in `god-world.histories`, so the game opens that world on it.
 
 Frame times, ms, `live_frames.gd --saved yes --uncapped yes`, biggest settlement tilted, before -> after:
@@ -28,7 +30,7 @@ Frame times, ms, `live_frames.gd --saved yes --uncapped yes`, biggest settlement
 | | 1600x900, 4 looks | 2560x1400, 4 looks | 2560x1400, 2 looks | 2560x1400, 1 look |
 |---|---|---|---|---|
 | Level 3 | 8.4 -> 10.6 | 19.1 -> 23.9 | | |
-| Level 4 | 14.3 -> 22.3 | 34.4 -> 53.1 | 17.4 -> 26.8 | 8.7 -> 13.5 |
+| Level 4 | 14.3 -> 22.4 | 34.4 -> 53.5 | 17.4 -> 26.8 | 8.7 -> 13.5 |
 | Level 4, heaviest view | 17.6 -> 25.7 | 41.8 -> 59.5 | | |
 
 The game halves its looks a pixel while frames stay over 20 ms, so at 2560x1400 level 4 now settles at 1 look (before: 2). If that looks

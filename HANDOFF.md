@@ -17,12 +17,33 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## NOW: animals, stage 1, wild animals (2026-12-13, branch `god-9-wild-animals`, on `level4-scenery`, not merged or pushed)
+## NOW: animals (2026-12-13, branch `god-9-wild-animals`, on `level4-scenery`, not merged or pushed)
 
-The owner asked for realistic animals and agreed they should be native to certain lands. `sim/docs/ANIMALS.md` has the four stages; stage 1
-is built (decisions 86-88): 22 species with ranges worked out from the world, hunting limited by the game on the tile, a hex's animals in the
-inspector during a history, and `hexzoom animals --world FILE --out DIR`. The owner hasn't seen the ranges yet. 150 years on the preview world: 25,677 people against 24,332 without animals (one seed). Next is stage 2 (herds), to be
-planned with them.
+The owner asked for realistic animals, **native** to certain lands. `sim/docs/ANIMALS.md` has the stages; decisions 86-89.
+
+**Built:** 22 species with ranges worked out from the world (`HexZoom.Core/Wildlife.cs`, like resources); drawn and animated on level 4
+(`godot/animals.gdshaderinc`, switch Animals / F6); listed in a hex's panel; hunting limited by the game on the tile;
+`hexzoom animals --world FILE --out DIR`. The owner saw them in their world: **"looks great"**.
+
+**How the world interacts with them (told to the owner):** barely. Only hunting, on the ~6 % of land with game; species only sets regrowth;
+the herds drawn are not counted animals; settlements and hunted-out hexes clear them. Predators, raids, taming: nothing.
+
+**NEXT, handed over by the owner:** proposed to them, to be done in this order. They said to hand it to the next session; they haven't
+said anything about the details, so give a short plan first (their way of working, see the top of this file).
+1. **Hunting matches what is seen:** game wherever animals live; catch and danger by species; herds on screen thin as they are hunted.
+   It moves the population balance: measure 150 years on `plates-preview.json` seed 1 (now 25,677 people, 91 settlements; without
+   animals 24,332 and 85).
+2. **Taming and herds:** only species a people lives near or gets from others; riding needs horses, the plough cattle or buffalo.
+   Replaces the generic herds.
+3. **Trouble:** predators on stock, boar and elephants raiding fields, goats stripping woodland, disease from pigs and poultry.
+
+**To check:**
+- The full test run with the drawing changes had not reported when this was written: run `dotnet test dotnet/HexZoom.Net.sln -c Release`
+  (~18 min). Before the drawing, only the five known ones below failed.
+- `drive.gd` hasn't been run since the drawing (it now expects layer bits 31, 23, 30).
+- Frame cost at 1600x1000: 0.2-1.3 ms on nine views, but the first view measured 49 ms against 22 and was never re-measured.
+- Old saved histories are refused (new fields). Their saved view is still applied first; a switch newer than the view now stays on.
+- The owner closed the test windows that kept popping up: warn them before running anything that opens one.
 
 Five tests already failed before this work, on `level4-scenery`: the three climate ones,
 `PlanetWorldTests.Iron_copper_tin_and_coal_are_ore...` and `SaveTests.Carries_on_exactly_from_awkward_moments` (no voyage on day 40).

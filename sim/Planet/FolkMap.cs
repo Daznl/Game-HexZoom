@@ -10,7 +10,8 @@ namespace SimPlanet
     ///   R  the owner (race number + 1, bits 0-4) and the size of the settlement (1-5, bits 5-7);
     ///   G  the roads leaving it, a bit for each side as the simulation keeps them (bit side + 1), and how good they are
     ///      (0 a trail, 1 cart road, 2 paved road, 3 trade route) in bit 0 (low) and bit 7 (high);
-    ///   B  the sides on which the neighbour has another owner, one bit a side (bits 0-5);
+    ///   B  the sides on which the neighbour has another owner, one bit a side (bits 0-5), and on level 3 whether the game has been
+    ///      hunted out there (bit 6: its wild animals aren't drawn);
     ///   A  where the settlement stands in its hex (bits 0-2: 0-5 towards that side, 6 in the middle; also where the roads meet in a river's hex), whether it is a capital (bit 3),
     ///      and how much of its full size it has room for beside the river (bits 4-7, 0-15).
     /// Levels 2 and 1 are summed up: the commonest owner (it takes a quarter of the hexes inside to own one), the biggest settlement, the
@@ -30,7 +31,7 @@ namespace SimPlanet
 
         public static int RowsFor(int hexes) => (hexes + Wide - 1) / Wide;
 
-        public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace)
+        public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut)
         {
             WorldMap map = planet.Source.Map;
             int[] nb3 = map.Neighbours[3], nb2 = map.Neighbours[2], nb1 = map.Neighbours[1];
@@ -68,6 +69,7 @@ namespace SimPlanet
                 px[at + 2] = Borders(nb3, owner, n);
                 px[at + 3] = anchor[n];
             }
+            foreach (int n in huntedOut) px[(folk.RowLevel3 * Wide + n) * 4 + 2] |= 64;
 
             // ---- Level 2: the 7 hexes inside each ----
             var owner2 = new byte[n2];

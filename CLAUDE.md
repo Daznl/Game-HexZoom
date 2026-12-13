@@ -76,6 +76,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
   `to_screen` do the same maths for the mouse: change them together, and `drive.gd` checks they agree.
 - Level 4 trees and resource deposits are solid shapes traced in the shader (`godot/scenery.gdshaderinc`, `stands_on` in `hex_map.gdshader`): display only, placed by
   hex number and land, and a settlement clears its level 3 hex. Keep every shape within 0.5 of its hex's middle and under `TALL`, or it gets cut off.
+- Wild animals: ranges in `HexZoom.Core/Wildlife.cs`, drawn and animated on level 4 by `godot/animals.gdshaderinc` (`sim/docs/ANIMALS.md`).
 - A hex may hold several resources: `WorldMap.Holds` / `Ground.Has` is what to ask; `Resources` is only the best one (icons, level 4's single deposit a hex).
 - River bends are part of the world, made on level 3 (`WanderRivers` in `WorldMap.cs`), so every level shows the same course. Never add bends
   that only one level draws: the levels above must reflect the ones below.

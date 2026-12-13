@@ -71,6 +71,9 @@ namespace HexZoom
         private const long SourceFlow = 600; // a river is followed up to where it has this much left
 
         public int Seed { get; }
+        private int[]? _animals;
+        /// <summary>The wild species living on each level 3 hex, as bits (see Wildlife). Worked out when first asked for.</summary>
+        public int[] Animals => _animals ??= Wildlife.Live(this, Seed);
         public int Radius { get; }
 
         /// <summary>On level L, hex n's neighbour in direction d is Neighbours[L][6n + d].</summary>

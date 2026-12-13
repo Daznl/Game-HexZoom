@@ -19,6 +19,13 @@ public class AnimalTests
     }
 
     [Fact]
+    public void The_worlds_list_of_species_is_the_simulations()
+    {
+        Assert.Equal(Enum.GetNames(typeof(Animal)), Enum.GetNames(typeof(HexZoom.Creature)));
+        for (int i = 0; i < Animals.All.Count; i++) Assert.Equal(Animals.All[i].Name, HexZoom.Wildlife.Names[i]);
+    }
+
+    [Fact]
     public void Thinned_game_gives_a_hunter_less()
     {
         var land = new LandStocks();

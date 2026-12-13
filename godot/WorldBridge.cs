@@ -226,6 +226,14 @@ public partial class WorldBridge : RefCounted
     public byte[] OutletsOn(int level) => Map.Outlets[level];
     public byte[] ResourcesOn(int level) => Bytes(Map.Resources[level]);
     public byte[] ShoresOn(int level) => Map.Shores[level];
+    /// <summary>The wild species on each level 3 hex, as bits (see Wildlife): none where water shows.</summary>
+    public int[] Animals()
+    {
+        var animals = (int[])Map.Animals.Clone();
+        for (int n = 0; n < animals.Length; n++)
+            if (Shown.Lands[Wildlife.Level][n] <= (byte)HexZoom.Land.ShallowWater) animals[n] = 0;
+        return animals;
+    }
     public byte[] WashedOn() => Array.ConvertAll(Map.Washed, w => w ? (byte)1 : (byte)0);
     public int[] HoldsOn(int level) => Array.ConvertAll(Map.Holds[level], h => (int)h);
 
@@ -253,11 +261,15 @@ public partial class WorldBridge : RefCounted
     public GDictionary GroundOf(int level, int number)
     {
         Ground ground = Shown.GroundOf(level, number);
+        // Animals are known on level 3 and the hexes inside it.
+        int animals = level < Wildlife.Level || Shown.LandOf(level, number) <= HexZoom.Land.ShallowWater ? 0
+            : Map.Animals[level > Wildlife.Level ? number / 7 : number];
         return new GDictionary
         {
             ["height"] = ground.Height, ["surface"] = ground.Surface, ["water"] = (int)ground.Water,
             ["temperature"] = ground.Temperature, ["rain"] = ground.Rain, ["sides"] = ground.RiverSides, ["size"] = ground.RiverSize,
             ["resource"] = (int)ground.Resource, ["holds"] = ground.Holds, ["shore"] = ground.Shore,
+            ["animals"] = string.Join(", ", Wildlife.Named(animals)),
         };
     }
 }

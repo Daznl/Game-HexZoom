@@ -308,7 +308,7 @@ func saving() -> void:
 	await until(func() -> bool: return sim.StateCode == 2 and sim.HasSnapshot, 120.0)
 	await wait(1.0)
 	check(sim.Year == year and sim.People == people and sim.Paused, "Load carries it on, paused, at year %d with %d people" % [sim.Year, sim.People])
-	check(main.level == 2 and main._layers == 7 and sim.SpeedIndex == speed, "with the view, the layers and the speed as saved (level %d, layers %d, speed %d)" % [main.level, main._layers, sim.SpeedIndex])
+	check(main.level == 2 and main._layers == 23 and sim.SpeedIndex == speed, "with the view, the layers and the speed as saved (level %d, layers %d, speed %d)" % [main.level, main._layers, sim.SpeedIndex])
 	check(sim.Events().size() >= mini(events, 100), "and the events of the past (%d of %d)" % [sim.Events().size(), events])
 	check(saves.BannerShown, "and says which was loaded")
 	check(button(saves, "New history").visible, "offering to start a new one instead")
@@ -581,7 +581,7 @@ func history() -> void:
 	await wait(0.2)
 	await shot("9-switched-off")
 	for i in 4: key([KEY_F1, KEY_F2, KEY_F3, KEY_F4][i])
-	check(main._layers == 15, "and shows them again")
+	check(main._layers == 31, "and shows them again")
 
 	# Bigger hexes list the settlements inside; a smaller one shows the level 3 hex it is in.
 	key(KEY_Q)
@@ -785,7 +785,7 @@ func panels() -> void:
 	check(await held_d_moves(), "and the keys move the map again")
 	main._panel_buttons[1].pressed.emit()
 	key(KEY_F1)
-	check(main._layers == 14, "F1 with a panel open")
+	check(main._layers == 30, "F1 with a panel open")
 	key(KEY_F1)
 	button(dock, "Close").pressed.emit()
 	check(not dock.visible, "the Close button")

@@ -94,9 +94,10 @@ namespace SimPlanet
                 sea[n] = water[n] && grounds[n].Water == WaterKind.Ocean;
             }
             for (int n = 0; n < count; n++) Blocks[n] = MakeBlock(n);
-            int[] animals = Wildlife.Live(this);
+            int[] animals = (int[])Shown.Map.Animals.Clone();
             for (int n = 0; n < count; n++)
             {
+                if (water[n]) animals[n] = 0; // painted over
                 // Game worth hunting is always something: where no larger beast lives it is small game.
                 if (Blocks[n].hasBonusFood && !Animals.AnyHunted(animals[n])) animals[n] |= Animals.Bit(Animal.SmallGame);
                 Blocks[n].animals = animals[n];

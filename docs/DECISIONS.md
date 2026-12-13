@@ -735,8 +735,13 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
 ### 87. Ranges are worked out, not stored in the world
 - **Decision:** `Wildlife.Live` works them out from land, climate and the world's seed each time the planet is loaded. The world file, Core and the fingerprints are unchanged. 22 species as bits of `Block.animals`.
 - **Why:** Core knows nothing of the sim, and every existing world gets animals.
+- **Changed the same day:** the owner wanted them on the land like resources, so the ranges moved to `dotnet/HexZoom.Core/Wildlife.cs`, from the generated land (painting doesn't move them). The species names are in Core too; a test keeps them in step with the sim's.
 
 ### 88. Hunting is limited by the game on the tile
 - **Decision:** a game tile holds richness x 500 (was 20); a hunter gets a full load while it is half full or more, less below; it grows back at its species' rate; under 2 % it is empty until animals can wander in from next door. Square maps are unchanged.
 - **Measured** (`plates-preview.json`, seed 1, 150 years, before and after): people 24,332 and 25,677, settlements 85 and 91, hunters at year 150 384 and 368.
 - **To change it:** `WildGamePerPoint`, `EasyHunting`, `GoneShare` in `sim/Races/Settlements/Land.cs`; `Animals.All` for the rates.
+
+### 89. Animals on the map
+- **Decision (the owner: show and animate them):** `godot/animals.gdshaderinc` draws herds on level 4 as solid shapes that graze and walk a small ring; a switch (F6). Which small hexes show them is display only, about a third of level 3 hexes to keep the map calm.
+- **To change it:** `herd_of` (how many herds), `showing` (which species), `shape` (the looks), `animals` (the movement).

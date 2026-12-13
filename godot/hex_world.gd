@@ -29,6 +29,8 @@ var rivers: Array[PackedByteArray] = [] # bits 0-5: the sides a river runs throu
 var flows: Array[PackedByteArray] = [] # how much water it carries
 var outlets: Array[PackedByteArray] = [] # which of its sides the water leaves through
 var resources: Array[PackedByteArray] = []
+## The wild animals of each level 3 hex, one bit a species.
+var animals := PackedInt32Array()
 var shores: Array[PackedByteArray] = []
 var generation := 0 # goes up each time a new planet is made, but not for edits
 var build_ms := 0 # how long the last new planet took to make
@@ -126,6 +128,7 @@ func _take(fresh: bool) -> void:
 			shores.append(_bridge.ShoresOn(level))
 			lands.append(PackedByteArray())
 			tops.append(PackedInt32Array())
+	animals = _bridge.Animals() if levels >= 3 else PackedInt32Array()
 	for level in range(_bridge.TakeChangedFrom(), levels + 1):
 		lands[level - 1] = _bridge.LandsOn(level)
 		tops[level - 1] = _bridge.TopsOn(level)

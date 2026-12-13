@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 // The wild animals of the world (see sim/docs/ANIMALS.md). A tile's animals are bits of a number (Block.animals), one bit a
-// species, in this order: add new species at the end. Which tiles each lives on is the planet's business (sim/Planet/Wildlife.cs);
+// species, in this order: add new species at the end. Which tiles each lives on is the planet's business (dotnet/HexZoom.Core/Wildlife.cs, the same list in the same order);
 // square maps have none, and behave as before.
 public enum Animal
 {

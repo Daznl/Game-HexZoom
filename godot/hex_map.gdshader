@@ -52,7 +52,9 @@ uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
 // blue the sides where the neighbour has another owner, alpha where the settlement stands, if it is a capital and how much room it has.
 uniform sampler2D folk : filter_nearest, repeat_disable;
 uniform bool history = false;   // whether a history is being shown at all; if not, none of this is touched
-uniform int layers = 15;        // what to show: 1 owners and borders, 2 settlements, 4 roads, 8 resources
+uniform int layers = 31;        // what to show: 1 owners and borders, 2 settlements, 4 roads, 8 resources, 16 animals
+// The wild species on each level 3 hex, one bit each (lowest byte in red), placed like the lands.
+uniform sampler2D beasts : filter_nearest, repeat_disable;
 uniform ivec3 folk_rows = ivec3(0, 0, 0); // the first row of level 1's hexes, level 2's and level 3's
 
 const int WIDE = 2048;
@@ -212,6 +214,11 @@ float meets(vec3 from, vec3 way, float size_of, float which) {
 
 #include "res://scenery.gdshaderinc"
 
+int beasts_of(int number) {
+	ivec4 v = ivec4(texelFetch(beasts, ivec2(number % WIDE, number / WIDE), 0) * 255.0 + 0.5);
+	return v.x | (v.y << 8) | (v.z << 16);
+}
+
 struct Hit {
 	bool thing;   // a tree or a deposit standing on the hex
 	vec3 normal;  // of the thing, in the hex's space
@@ -271,8 +278,11 @@ float from_river(vec2 at, int river, int code) {
 	return near;
 }
 
+#include "res://animals.gdshaderinc"
+
 // What stands on a level 4 hex, tried against a line o + d * t through it, up to t = far. Nothing is kept beyond that.
-Thing stands_on(int number, vec3 o, vec3 d, float far) {
+// clock moves the animals.
+Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	Thing best;
 	best.t = far;
 	best.normal = vec3(0.0, 0.0, 1.0);
@@ -300,6 +310,15 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 		best = found;
 	}
 
+	// Wild animals: none by a settlement, on a deposit, or where the history has hunted the game out (bit 6 of folk's blue).
+	int herd = -1;
+	if ((layers & 16) != 0 && resource == 0 && !(history && ((folk_here.x >> 5) > 0 || (folk_here.z & 64) != 0))) {
+		int kind = herd_of(number / 7, beasts_of(number / 7));
+		// A herd fills two or three of the seven small hexes; a hunter goes alone, on one of them.
+		if (kind >= 0 && (kind >= 17 ? number % 7 == int(chance(number / 7, 205) * 6.99) : chance(number, 202) < 0.34)) herd = kind;
+	}
+	if (herd >= 0) animals(best, o, d, number, number / 7, herd, extra.x & 63, extra.z, clock);
+
 	// Loose rock: a great deal on the mountains, some on high ground, shores and cold land, a little anywhere.
 	float stony = land == 9 || land == 10 ? 0.55 : (land == 8 ? 0.22 : (land == 7 ? 0.13 : (land == 15 ? 0.07 : (land == 3 || land == 4 ? 0.025 : (land == 11 ? 0.04 : 0.012)))));
 	if (!settled) {
@@ -308,7 +327,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 			if (chance(number, 110 + i) > stony) continue;
 			float angle = 6.2831853 * chance(number, 115 + i);
 			vec2 at = (0.08 + 0.22 * chance(number, 120 + i)) * vec2(cos(angle), sin(angle));
-			if (resource > 0 && length(at) < 0.33) continue;
+			if ((resource > 0 || herd >= 0) && length(at) < 0.33) continue;
 			if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.09) continue;
 			float big = (land == 9 || land == 10 ? 1.25 : 0.8) * (0.55 + 0.7 * chance(number, 125 + i));
 			rocks(best, o, d, at, big, chance(number, 130 + i), stone_colour * (0.9 + 0.2 * chance(number / 7, 45)));
@@ -331,7 +350,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 		if (chance(number, 50 + i) > filled) continue;
 		float angle = turned + float(i) * 1.0471976;
 		vec2 at = (i == 6 ? vec2(0.0) : 0.27 * vec2(cos(angle), sin(angle))) + 0.09 * (vec2(chance(number, 60 + i), chance(number, 70 + i)) - 0.5);
-		if (resource > 0 && length(at) < 0.33) continue; // room round the deposit
+		if ((resource > 0 || herd >= 0) && length(at) < 0.34) continue; // room round the deposit or the animals
 		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
 		float pick = chance(number, 80 + i);
 		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
@@ -343,7 +362,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far) {
 // Follows a line through the columns until it runs into one, going from each hex straight to the next one it crosses.
 // most is how many moves it may take: if that might not get it to the end, it makes longer ones and misses some corners.
 // grid turns level 1 hexes into this level's, and copy is how far over the copy of the map we're looking at is.
-Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec2 grid, vec2 copy, bool scenery) {
+Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec2 grid, vec2 copy, bool scenery, float clock) {
 	float shortest = far / hex_wide * 2.2 < float(most) ? 0.0 : far / float(most);
 	Hit hit;
 	hit.any = false;
@@ -386,7 +405,7 @@ Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec
 		if (scenery && min(length(at), length(from + way * next)) < top + above) {
 			vec3 local_from = vec3(hit.off, (length(at) - top) / hex_wide);
 			vec3 local_way = vec3(over_there, dot(way, at / length(at)));
-			Thing found = stands_on(hit.number, local_from, local_way, (next - hit.along) / hex_wide);
+			Thing found = stands_on(hit.number, local_from, local_way, (next - hit.along) / hex_wide, clock);
 			if (found.t < (next - hit.along) / hex_wide) {
 				hit.any = true;
 				hit.thing = true;
@@ -1069,7 +1088,9 @@ vec4 look(vec2 pixel, float seconds, bool scenery, bool only_things) {
 	float hex_wide = 1.0 / length(grid);
 	vec2 copy = times(centre(hex_at(over(spot_of(from - to_us * far), period))), period);
 
-	Hit hit = follow(from, -to_us, far, hex_wide, 220, level, grid, copy, scenery);
+	// Too far off to see them move, the animals stand still.
+	float clock = px / ball * hex_wide > 40.0 ? seconds : 0.0;
+	Hit hit = follow(from, -to_us, far, hex_wide, 220, level, grid, copy, scenery, clock);
 	if (!hit.any || (only_things && !hit.thing)) return vec4(nothing, 0.0);
 
 	vec3 at = from - to_us * hit.along;
@@ -1106,7 +1127,7 @@ vec4 look(vec2 pixel, float seconds, bool scenery, bool only_things) {
 		vec3 begin = at + (outward * 0.02 + sun * 0.01) * hex_wide;
 		float until = (tallest * lift + above + ball - high) / dot(ground, sun);
 		if (until > 0.0) {
-			Hit block = follow(begin, sun, until, hex_wide, 60, level, grid, copy, scenery);
+			Hit block = follow(begin, sun, until, hex_wide, 60, level, grid, copy, scenery, clock);
 			if (block.any) shade = 0.0;
 		}
 	}

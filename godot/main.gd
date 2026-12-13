@@ -85,10 +85,10 @@ var _auto_stop_year := 0 # --stop-year N: pause there
 
 # What is drawn of a history, and what can be switched off. The bits are the shader's `layers`.
 const SIZES := ["camp", "village", "town", "city", "great city"]
-const LAYERS := [["Borders", 1, KEY_F1], ["Settlements", 2, KEY_F2], ["Roads", 4, KEY_F3], ["Resources", 8, KEY_F4]]
+const LAYERS := [["Borders", 1, KEY_F1], ["Settlements", 2, KEY_F2], ["Roads", 4, KEY_F3], ["Resources", 8, KEY_F4], ["Animals", 16, KEY_F6]]
 # The settlements are drawn by art-source/make_settlements.py: a picture for each size, a mask of its roofs (which take the race's colour), a pennant.
 const SETTLEMENT_ART := ["Camp", "Village", "Town", "City", "GreatCity", "CampMask", "VillageMask", "TownMask", "CityMask", "GreatCityMask", "Capital"]
-var _layers := 15
+var _layers := 31
 var _layer_buttons := {}
 var _folk_sent := -1 # the sim.FolkVersion the shader has
 
@@ -287,6 +287,11 @@ func _upload() -> void:
 			extra[n * 4 + 2] = flows[n]
 			extra[n * 4 + 3] = outlets[n]
 		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RGBA8, extra))
+	# The wild animals, a whole number for each level 3 hex; painting water over them or back changes them.
+	if not world.animals.is_empty():
+		var beasts := world.animals.duplicate()
+		beasts.resize(ceili(float(beasts.size()) / WIDE) * WIDE)
+		_send("beasts", 3 * planet.levels + 1, Image.create_from_data(WIDE, beasts.size() / WIDE, false, Image.FORMAT_RGBA8, beasts.to_byte_array()))
 	var roofs := world.roofs.duplicate()
 	roofs.resize(maxi(1, ceili(float(roofs.size()) / WIDE)) * WIDE)
 	_send("roofs", 3 * planet.levels, Image.create_from_data(WIDE, roofs.size() / WIDE, false, Image.FORMAT_RGBA8, roofs.to_byte_array()))
@@ -601,7 +606,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		else: saves.Save()
 	elif event.keycode == KEY_H or event.unicode == 63 or event.keycode == KEY_QUESTION: _help.visible = not _help.visible
 	elif event.keycode == KEY_SPACE: _toggle_pause()
-	elif event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4]: _toggle_layer(LAYERS[[KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)][1])
+	elif event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F6]: _toggle_layer(LAYERS[[KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F6].find(event.keycode)][1])
 	elif event.keycode == KEY_F5: _names_button.button_pressed = not _names_button.button_pressed
 	elif event.keycode in SPEED_KEYS: _set_speed(SPEED_KEYS.find(event.keycode))
 	elif event.keycode == KEY_E: change_level(1)
@@ -770,6 +775,8 @@ static func _describe(ground: Dictionary) -> Array[String]:
 		for r in range(HexWorld.RESOURCES.size() - 1, 0, -1):
 			if ground["holds"] & 1 << (r - 1): held.append(HexWorld.RESOURCES[r])
 		lines.append("%s: %s" % ["Resource" if held.size() == 1 else "Resources", ", ".join(held)])
+	if ground["animals"] != "":
+		lines.append("Wild animals: %s" % ground["animals"])
 	return lines
 
 
@@ -829,8 +836,14 @@ func _note_view() -> void:
 	if not loaded: return
 	sim.SetView(JSON.stringify({
 		"cam": [cam.x, cam.y], "px": _target_px, "tilt": _target_tilt, "turn": _target_turn, "relief": relief, "level": level,
-		"speed": sim.SpeedIndex, "layers": _layers, "names": _names_button.button_pressed, "selected": [selected.x, selected.y],
+		"speed": sim.SpeedIndex, "layers": _layers, "layer_bits": _all_layers(), "names": _names_button.button_pressed, "selected": [selected.x, selected.y],
 		"seed": _seed_edit.text, "events": Array(dock.EventsState())}))
+
+
+static func _all_layers() -> int:
+	var bits := 0
+	for layer: Array in LAYERS: bits |= layer[1]
+	return bits
 
 
 ## Puts the screen, the speed, the layers and the list of events back as a save has them.
@@ -850,7 +863,9 @@ func _restore_view(text: String) -> void:
 	relief = float(view.get("relief", relief))
 	_anchor_at = Vector3.INF
 	sim.SpeedIndex = int(view.get("speed", 1))
-	var layers := int(view.get("layers", _layers))
+	# A switch that didn't exist when the view was saved stays as it is. Before "layer_bits" there were the first four.
+	var known := int(view.get("layer_bits", 15))
+	var layers := (int(view.get("layers", _layers)) & known) | (_layers & ~known)
 	for layer: Array in LAYERS:
 		if (layers ^ _layers) & layer[1]: _toggle_layer(layer[1])
 	_names_button.button_pressed = view.get("names", true)
@@ -1427,7 +1442,7 @@ func _build_ui() -> void:
 	var help := Label.new()
 	help.text = "E / Q to go down / up a level   Scroll to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo\n" \
 		+ "Right-drag, R / F or the arrow keys to tilt and turn   T for straight down   - / + for flatter or taller\n" \
-			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F5 borders, settlements, roads, resources, names\n" \
+			+ "New history (bottom) lets races live on this world   Space pause   1-4 speed   F1-F6 borders, settlements, roads, resources, names, animals\n" \
 		+ "Click a hex for whose it is, what's left there and its settlement; on levels 1 and 2, the settlements inside\n" \
 		+ "Races, Technology, People, Events and History (top) look into the history; Esc closes them.   H or ? shows and hides this\n" \
 		+ "Ctrl+S saves the history, Ctrl+Shift+S saves it under a new name, Ctrl+O or Saves (top) lists them; it autosaves too\n" \

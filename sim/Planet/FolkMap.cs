@@ -16,7 +16,18 @@ namespace SimPlanet
     ///      and how much of its full size it has room for beside the river (bits 4-7, 0-15).
     /// Levels 2 and 1 are summed up: the commonest owner (it takes a quarter of the hexes inside to own one), the biggest settlement, the
     /// roads that cross between hexes. Level 4 reads its level 3 parent. Display only: the simulation never reads this.
+    ///
+    /// The second half of the rows holds the fields, laid out the same way: R how much of the hex is farmed (on level 3 its farmers,
+    /// 0 to 6, as 0 to 255), G the crop (0 wheat, 1 barley, 2 millet, 3 rice), B irrigated (bit 0).
     /// </summary>
+    public readonly struct Farm
+    {
+        public readonly int Tile;       // a level 3 hex
+        public readonly byte Farmers;
+        public readonly bool Irrigated;
+        public Farm(int tile, byte farmers, bool irrigated) { Tile = tile; Farmers = farmers; Irrigated = irrigated; }
+    }
+
     public sealed class FolkMap
     {
         public const int Wide = 2048;
@@ -31,13 +42,15 @@ namespace SimPlanet
 
         public static int RowsFor(int hexes) => (hexes + Wide - 1) / Wide;
 
-        public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut, IReadOnlyCollection<int> thinned)
+        public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut, IReadOnlyCollection<int> thinned,
+            IReadOnlyList<Farm> farms)
         {
             WorldMap map = planet.Source.Map;
             int[] nb3 = map.Neighbours[3], nb2 = map.Neighbours[2], nb1 = map.Neighbours[1];
             int n3 = nb3.Length / 6, n2 = nb2.Length / 6, n1 = nb1.Length / 6;
             var folk = new FolkMap { RowLevel3 = 0, RowLevel2 = RowsFor(n3), RowLevel1 = RowsFor(n3) + RowsFor(n2) };
-            folk.Rows = folk.RowLevel1 + RowsFor(n1);
+            int half = folk.RowLevel1 + RowsFor(n1);
+            folk.Rows = 2 * half;
             byte[] px = folk.Pixels = new byte[folk.Rows * Wide * 4];
 
             // ---- Level 3 ----
@@ -147,7 +160,49 @@ namespace SimPlanet
                 px[at + 2] = Borders(nb1, owner1, q);
                 px[at + 3] = 6 | 15 << 4;
             }
+            AddFields(map, px, folk, half, n3, n2, farms);
             return folk;
+        }
+
+        private static void AddFields(WorldMap map, byte[] px, FolkMap folk, int half, int n3, int n2, IReadOnlyList<Farm> farms)
+        {
+            var share = new int[n2];
+            var crop = new byte[n2];
+            var watered = new byte[n2];
+            int[] temperatures = map.Temperatures[3], rains = map.Rains[3];
+            foreach (Farm farm in farms)
+            {
+                int n = farm.Tile, at = ((half + folk.RowLevel3) * Wide + n) * 4;
+                byte grows = Crop(temperatures[n], rains[n], farm.Irrigated || (map.Rivers[3][n] & 63) != 0);
+                px[at] = (byte)(Math.Min((int)farm.Farmers, 6) * 255 / 6);
+                px[at + 1] = grows;
+                px[at + 2] = (byte)(farm.Irrigated ? 1 : 0);
+                share[n / 7] += px[at];
+                crop[n / 7] = grows;
+                if (farm.Irrigated) watered[n / 7] = 1;
+            }
+            var share1 = new int[(n2 + 6) / 7];
+            for (int m = 0; m < n2; m++)
+            {
+                if (share[m] == 0) continue;
+                int at = ((half + folk.RowLevel2) * Wide + m) * 4;
+                px[at] = (byte)Math.Max(1, share[m] / 7);
+                px[at + 1] = crop[m];
+                px[at + 2] = watered[m];
+                share1[m / 7] += px[at];
+                int up = ((half + folk.RowLevel1) * Wide + m / 7) * 4;
+                px[up] = (byte)Math.Max(1, share1[m / 7] / 7);
+                px[up + 1] = crop[m];
+            }
+        }
+
+        /// <summary>What a field grows, by its warmth (tenths of a degree) and rain (mm a year): 0 wheat, 1 barley, 2 millet, 3 rice.</summary>
+        public static byte Crop(int temperature, int rain, bool water)
+        {
+            if (temperature < 80) return 1;
+            if (temperature >= 200 && (rain >= 1400 || water && rain >= 900)) return 3;
+            if (temperature >= 180 && rain < 700) return 2;
+            return 0;
         }
 
         private static byte Borders(int[] nb, byte[] owner, int n)

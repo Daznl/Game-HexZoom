@@ -777,3 +777,8 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     fresh water fish (and salmon) each arise in a few places and spread over that land, living in its rivers and lakes. Reefs: warm
     (21 C and up) shallow sea by a coast or the shelf's edge, away from river mouths, on 55 of 100 places fit. Drawn in the shader
     (`godot/fish.gdshaderinc`): reefs on every level, fish on level 4, under the Animals switch. **Display only**: the races fish as before.
+97. **Farms on the map** (the owner: "can you addin the farms now"). Fields show where the history's farmers work open ground, once their
+    race knows agriculture: one of the seven small hexes to a farmer (at most 6), never the settlement's own; woodland has none until cleared.
+    Crop by climate (barley cold, millet hot and dry, rice hot and wet, else wheat), ditches once irrigation is known, a farmhouse with
+    haystacks on one field. Levels 3 to 1 show the same. `FolkMap`'s second half of rows, `godot/farms.gdshaderinc`, under the Settlements
+    switch. Looked at once a month; display only. No trees, rocks or wild herds on a field. No pastures and no change with the seasons.

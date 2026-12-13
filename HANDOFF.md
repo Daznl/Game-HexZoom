@@ -17,7 +17,13 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## NOW: fish and coral reefs, waiting on the owner's verdict (branch `god-12-fish`, on `god-11-waves`, not merged or pushed)
+## NOW: farms, waiting on the owner's verdict (branch `god-13-farms`, on `god-12-fish`, not merged or pushed)
+
+Decision 97. `LiveSim.ReadFarms` → the second half of `FolkMap`'s texture → `godot/farms.gdshaderinc`. Fields first appear between years 40
+and 90 (`plates-preview.json`, seed 1). Seen in pictures by Claude, not yet by the owner. Offered next: pastures for the herds, and fields
+that turn with the seasons (at Max speed that may flicker).
+
+## Before that: fish and coral reefs, waiting on the owner's verdict (branch `god-12-fish`, on `god-11-waves`, not merged or pushed)
 
 Decision 96. `Sealife.cs` → `WorldBridge.Fish` → texture `sealife` → `godot/fish.gdshaderinc`. `hexzoom fish --world FILE` gives the figures:
 on `plates-preview.json`, 392 reef hexes (0.41 % of the sea, 14 % of its shallows). Seen in pictures by Claude, not yet by the owner.

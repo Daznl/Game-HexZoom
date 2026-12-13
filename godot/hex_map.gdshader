@@ -282,6 +282,15 @@ float from_river(vec2 at, int river, int code) {
 }
 
 #include "res://animals.gdshaderinc"
+// Smooth noise from 0 to 1, with bumps about 1 across.
+float noise(vec2 at) {
+	vec2 box = floor(at);
+	vec2 f = at - box;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(speck(box), speck(box + vec2(1.0, 0.0)), f.x), mix(speck(box + vec2(0.0, 1.0)), speck(box + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+#include "res://farms.gdshaderinc"
 
 // What stands on a level 4 hex, tried against a line o + d * t through it, up to t = far. Nothing is kept beyond that.
 // clock moves the animals.
@@ -313,10 +322,15 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 		best = found;
 	}
 
+	// Ploughed ground has no wild animals, rocks or trees on it.
+	int field_rank = 0;
+	bool field = history && (layers & 2) != 0 && !settled && field_at(number, field_rank);
+	if (field && field_rank == 0 && resource == 0) farmstead(best, o, d, number);
+
 	// Wild animals: none by a settlement, on a deposit, or where the history has hunted the game out (bit 6 of folk's blue).
 	int herd = -1;
 	bool thinned = false;
-	if ((layers & 16) != 0 && resource == 0 && !(history && ((folk_here.x >> 5) > 0 || (folk_here.z & 64) != 0))) {
+	if ((layers & 16) != 0 && resource == 0 && !field && !(history && ((folk_here.x >> 5) > 0 || (folk_here.z & 64) != 0))) {
 		int kind = herd_of(number / 7, beasts_of(number / 7));
 		// A herd fills two or three of the seven small hexes; a hunter goes alone, on one of them.
 		// Where the history has thinned the game (bit 7), fewer small hexes show it, and one animal each.
@@ -327,7 +341,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 
 	// Loose rock: a great deal on the mountains, some on high ground, shores and cold land, a little anywhere.
 	float stony = land == 9 || land == 10 ? 0.55 : (land == 8 ? 0.22 : (land == 7 ? 0.13 : (land == 15 ? 0.07 : (land == 3 || land == 4 ? 0.025 : (land == 11 ? 0.04 : 0.012)))));
-	if (!settled) {
+	if (!settled && !field) {
 		vec3 stone_colour = land == 3 || land == 4 ? vec3(0.72, 0.57, 0.39) : (land == 11 ? vec3(0.68, 0.78, 0.86) : vec3(0.52, 0.49, 0.46));
 		for (int i = 0; i < 5; i++) {
 			if (chance(number, 110 + i) > stony) continue;
@@ -350,7 +364,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	else if (land == 15) { filled = grove < 0.45 ? 0.3 : 0.03; kinds = ivec3(8, 8, 7); }
 	else if (land == 4) { filled = 0.025; kinds = ivec3(9, 9, 9); }
 	else if (land == 5 || land == 6 || land == 7) { filled = chance(number, 41) < 0.08 ? 0.3 : 0.012; kinds = grove < 0.5 ? ivec3(1, 6, 6) : ivec3(2, 6, 1); }
-	if (filled <= 0.0 || settled) return best;
+	if (filled <= 0.0 || settled || field) return best;
 	float turned = chance(number, 42) * 6.2831853;
 	for (int i = 0; i < 7; i++) {
 		if (chance(number, 50 + i) > filled) continue;
@@ -462,14 +476,6 @@ vec3 outline(vec3 colour, int number, int other, int on, float e, float hex_px) 
 
 // Close up, what's drawn here is in the same pixels as the art.
 vec2 on_pixels(vec2 off, float hex_px) { return hex_px > 90.0 ? (floor(off * PIXELS) + 0.5) / PIXELS : off; }
-
-// Smooth noise from 0 to 1, with bumps about 1 across.
-float noise(vec2 at) {
-	vec2 box = floor(at);
-	vec2 f = at - box;
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(speck(box), speck(box + vec2(1.0, 0.0)), f.x), mix(speck(box + vec2(0.0, 1.0)), speck(box + vec2(1.0, 1.0)), f.x), f.y);
-}
 
 // The waves over one hex of any level: which way they travel on the map and how big, or nothing on land and lakes.
 vec3 waves_over(int number, int of) {
@@ -940,6 +946,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	}
 	// Each hex is a slightly different shade, and so is each family. Less so for water, so the sea looks like one thing.
 	colour *= 1.0 + (land > 2 ? 0.07 : 0.025) * (chance(number, 5) - 0.5) + (on > 1 && land > 2 ? 0.06 * (chance(number / 7, 6) - 0.5) : 0.0);
+	if (history && land > 2 && (layers & 2) != 0) colour = fields_over(colour, h, on_pixels(off, hex_px), number, on, hex_px);
 	float covered = 0.0; // by sand
 	// The waves here, mixed with those of the hexes beside it, their way turned into this level's grid.
 	vec3 rolling = vec3(0.0);

@@ -17,15 +17,19 @@ namespace SimPlanet
     /// Levels 2 and 1 are summed up: the commonest owner (it takes a quarter of the hexes inside to own one), the biggest settlement, the
     /// roads that cross between hexes. Level 4 reads its level 3 parent. Display only: the simulation never reads this.
     ///
-    /// The second half of the rows holds the fields, laid out the same way: R how much of the hex is farmed (on level 3 its farmers,
-    /// 0 to 6, as 0 to 255), G the crop (0 wheat, 1 barley, 2 millet, 3 rice), B irrigated (bit 0).
+    /// The second half of the rows says what the small hexes of each level 3 hex are used for (the upper levels read it through them,
+    /// so its rows for levels 2 and 1 are empty): 24 bits in R, G and B, three for each of the seven level 4 hexes (child k at bit 3k, a
+    /// <see cref="Use"/>), then the crop of its fields (bits 21-22: 0 wheat, 1 barley, 2 millet, 3 rice) and whether they're irrigated (bit 23).
     /// </summary>
-    public readonly struct Farm
+    public enum Use { None, Farm, Camp, Logging, Mine, Quarry, Pasture, Fishing }
+
+    /// <summary>How many people of one level 3 hex are at each kind of work.</summary>
+    public readonly struct Worked
     {
         public readonly int Tile;       // a level 3 hex
-        public readonly byte Farmers;
+        public readonly int[] Hands;    // by Use
         public readonly bool Irrigated;
-        public Farm(int tile, byte farmers, bool irrigated) { Tile = tile; Farmers = farmers; Irrigated = irrigated; }
+        public Worked(int tile, int[] hands, bool irrigated) { Tile = tile; Hands = hands; Irrigated = irrigated; }
     }
 
     public sealed class FolkMap
@@ -43,7 +47,7 @@ namespace SimPlanet
         public static int RowsFor(int hexes) => (hexes + Wide - 1) / Wide;
 
         public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut, IReadOnlyCollection<int> thinned,
-            IReadOnlyList<Farm> farms)
+            IReadOnlyList<Worked> worked)
         {
             WorldMap map = planet.Source.Map;
             int[] nb3 = map.Neighbours[3], nb2 = map.Neighbours[2], nb1 = map.Neighbours[1];
@@ -160,39 +164,91 @@ namespace SimPlanet
                 px[at + 2] = Borders(nb1, owner1, q);
                 px[at + 3] = 6 | 15 << 4;
             }
-            AddFields(map, px, folk, half, n3, n2, farms);
+            AddUses(map, px, folk, half, anchor, tier, worked);
             return folk;
         }
 
-        private static void AddFields(WorldMap map, byte[] px, FolkMap folk, int half, int n3, int n2, IReadOnlyList<Farm> farms)
+        private static void AddUses(WorldMap map, byte[] px, FolkMap folk, int half, byte[] anchor, byte[] tier, IReadOnlyList<Worked> worked)
         {
-            var share = new int[n2];
-            var crop = new byte[n2];
-            var watered = new byte[n2];
             int[] temperatures = map.Temperatures[3], rains = map.Rains[3];
-            foreach (Farm farm in farms)
+            foreach (Worked w in worked)
             {
-                int n = farm.Tile, at = ((half + folk.RowLevel3) * Wide + n) * 4;
-                byte grows = Crop(temperatures[n], rains[n], farm.Irrigated || (map.Rivers[3][n] & 63) != 0);
-                px[at] = (byte)(Math.Min((int)farm.Farmers, 6) * 255 / 6);
-                px[at + 1] = grows;
-                px[at + 2] = (byte)(farm.Irrigated ? 1 : 0);
-                share[n / 7] += px[at];
-                crop[n / 7] = grows;
-                if (farm.Irrigated) watered[n / 7] = 1;
+                int n = w.Tile;
+                int town = tier[n] == 0 ? -1 : (anchor[n] & 7) >= 6 ? 0 : (anchor[n] & 7) + 1; // the settlement's own small hex
+                int bits = Share(map, n, town, w.Hands);
+                bits |= Crop(temperatures[n], rains[n], w.Irrigated || (map.Rivers[3][n] & 63) != 0) << 21;
+                if (w.Irrigated) bits |= 1 << 23;
+                int at = ((half + folk.RowLevel3) * Wide + n) * 4;
+                px[at] = (byte)bits;
+                px[at + 1] = (byte)(bits >> 8);
+                px[at + 2] = (byte)(bits >> 16);
+                px[at + 3] = 255;
             }
-            var share1 = new int[(n2 + 6) / 7];
-            for (int m = 0; m < n2; m++)
+        }
+
+        private const int FishingGrounds = 3;
+
+        /// <summary>
+        /// Shares the seven small hexes of a level 3 hex among the kinds of work done in it, as 3 bits each. Every kind gets at least one, then
+        /// they go by the number of hands; a few hands already fill most of the hex, so that worked country looks busy. Each takes the small hex
+        /// that suits it best: fishing the water, mines and quarries the deposits and hills, logging the woods.
+        /// </summary>
+        private static int Share(WorldMap map, int tile, int town, int[] hands)
+        {
+            int all = 0, kinds = 0;
+            for (int u = 1; u < hands.Length; u++)
+                if (hands[u] > 0) { all += hands[u]; kinds++; }
+            int fill = Math.Min(7, Math.Max(kinds, 2 * all + 1));
+            var had = new int[hands.Length];
+            var full = new bool[hands.Length];
+            int bits = 0;
+            while (fill > 0)
             {
-                if (share[m] == 0) continue;
-                int at = ((half + folk.RowLevel2) * Wide + m) * 4;
-                px[at] = (byte)Math.Max(1, share[m] / 7);
-                px[at + 1] = crop[m];
-                px[at + 2] = watered[m];
-                share1[m / 7] += px[at];
-                int up = ((half + folk.RowLevel1) * Wide + m / 7) * 4;
-                px[up] = (byte)Math.Max(1, share1[m / 7] / 7);
-                px[up + 1] = crop[m];
+                int use = 0;
+                double most = 0;
+                for (int u = 1; u < hands.Length; u++)
+                {
+                    bool enough = full[u] || u == (int)Use.Fishing && had[u] >= FishingGrounds; // more would carpet the water with boats
+                    double claim = enough || hands[u] == 0 ? 0 : had[u] == 0 ? 1000 + hands[u] : hands[u] / (had[u] + 1.0);
+                    if (claim > most) { most = claim; use = u; }
+                }
+                if (use == 0) break;
+                int child = -1;
+                double best = 0;
+                for (int k = 0; k < 7; k++)
+                {
+                    if (k == town || (bits >> 3 * k & 7) != 0) continue;
+                    double suits = Suits(map, (Use)use, tile * 7 + k);
+                    if (suits > best) { best = suits; child = k; }
+                }
+                if (child < 0) { full[use] = true; continue; }
+                bits |= use << 3 * child;
+                had[use]++;
+                fill--;
+            }
+            return bits;
+        }
+
+        /// <summary>How well a kind of work suits a level 4 hex: 0 for not at all.</summary>
+        private static double Suits(WorldMap map, Use use, int n)
+        {
+            HexZoom.Land land = map.Lands[4][n];
+            bool water = land <= HexZoom.Land.ShallowWater;
+            bool river = (map.Rivers[4][n] & 63) != 0;
+            bool deposit = map.Resources[4][n] != Resource.None;
+            bool woods = land == HexZoom.Land.Forest || land == HexZoom.Land.Jungle;
+            bool high = land >= HexZoom.Land.Hill && land <= HexZoom.Land.Peak;
+            double own = (uint)(n * 2654435761u) / (double)uint.MaxValue * 0.5; // a fixed order of the hex's own between equals
+            if (use == Use.Fishing) return own + (water ? 4 : river ? 3 : 0.5);
+            if (water) return 0;
+            bool bare = land == HexZoom.Land.Mountain || land == HexZoom.Land.Peak || land == HexZoom.Land.IceCap;
+            switch (use)
+            {
+                case Use.Farm: return bare ? 0 : own + (deposit ? 1 : 3) + (land == HexZoom.Land.LowLand || land == HexZoom.Land.Land ? 1 : 0);
+                case Use.Camp: return own + (deposit ? 0.5 : woods ? 2 : 1.5);
+                case Use.Logging: return own + (deposit ? 0.5 : woods ? 3 : land == HexZoom.Land.Swamp ? 2 : 1);
+                case Use.Pasture: return bare ? 0 : own + (deposit ? 0.5 : high || land == HexZoom.Land.LowLand || land == HexZoom.Land.Land ? 3 : 1);
+                default: return own + (deposit ? 4 : high ? 2 : 1); // mines and quarries
             }
         }
 

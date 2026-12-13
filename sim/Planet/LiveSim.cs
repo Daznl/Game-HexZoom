@@ -70,8 +70,8 @@ namespace SimPlanet
         private ulong townSignature = ulong.MaxValue;
         private int ownerVersion, roadVersion, folkVersion;
         private ulong folkSignature = ulong.MaxValue;
-        private Farm[] farms = Array.Empty<Farm>();
-        private int farmsMonth = -1;
+        private Worked[] worked = Array.Empty<Worked>();
+        private int workedMonth = -1;
 
         /// <param name="source">A world of this class's own: it must not be changed afterwards (the game passes a copy).</param>
         /// <param name="title">What the timeline report is headed, as `hexzoom history` heads it: "world.json seed 1".</param>
@@ -384,17 +384,21 @@ namespace SimPlanet
             foreach (int n in huntedOut) folkSig = folkSig * 1099511628211UL + (ulong)n;
             folkSig = folkSig * 31 + (ulong)thinned.Count;
             foreach (int n in thinned) folkSig = folkSig * 1099511628211UL + (ulong)n;
-            // Fields follow the farmers, looked at once a month so that the picture isn't made again every day (only reading).
-            if (farmsMonth != day / 30)
+            // What the land is used for follows the workers, looked at once a month so that the picture isn't made again every day (only reading).
+            if (workedMonth != day / 30)
             {
-                farmsMonth = day / 30;
-                farms = ReadFarms();
+                workedMonth = day / 30;
+                worked = ReadWorked();
             }
-            foreach (Farm f in farms) folkSig = folkSig * 1099511628211UL + (ulong)(f.Tile * 16 + f.Farmers * 2 + (f.Irrigated ? 1 : 0));
+            foreach (Worked w in worked)
+            {
+                folkSig = folkSig * 1099511628211UL + (ulong)(w.Tile * 2 + (w.Irrigated ? 1 : 0));
+                foreach (int hands in w.Hands) folkSig = folkSig * 1099511628211UL + (ulong)hands;
+            }
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
             {
-                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, farms);
+                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked);
                 folkSignature = folkSig;
                 folkVersion++;
             }
@@ -421,24 +425,42 @@ namespace SimPlanet
             latest = snapshot;
         }
 
-        /// <summary>Where the races that know farming have farmers at work on open ground (woodland is only foraged until cleared).</summary>
-        private Farm[] ReadFarms()
+        /// <summary>
+        /// Every level 3 hex somebody works, and how many hands are at each kind of work there. Farming is open ground worked by a race that
+        /// knows agriculture; food gathered without it, or in woods not yet cleared, is foraging and shows as a camp, as hunting does.
+        /// </summary>
+        private Worked[] ReadWorked()
         {
-            var found = new SortedDictionary<int, (int farmers, bool irrigated)>();
+            var found = new SortedDictionary<int, (int[] hands, bool irrigated)>();
             foreach (RaceManager race in races)
             {
-                if (race.technology == null || !race.technology.Knows("agriculture") || race.jobManager?.activeJobs == null) continue;
-                bool irrigates = race.technology.Knows("irrigation");
+                if (race.jobManager?.activeJobs == null) continue;
+                bool farms = race.technology?.Knows("agriculture") == true;
+                bool irrigates = race.technology?.Knows("irrigation") == true;
                 foreach (Job job in race.jobManager.activeJobs)
                 {
-                    if (job.ResourceType != GameResource.MainFood || job.AssignedCharacter == null || !job.OnTile) continue;
+                    if (job.AssignedCharacter == null || !job.OnTile) continue;
                     int tile = job.TileY * HexGrid.Row + job.TileX;
-                    if (JobManager.Wooded(planet.Blocks[tile])) continue;
-                    found.TryGetValue(tile, out var here);
-                    found[tile] = (here.farmers + 1, here.irrigated || irrigates);
+                    Use use;
+                    switch (job.ResourceType)
+                    {
+                        case GameResource.MainFood: use = farms && !JobManager.Wooded(planet.Blocks[tile]) ? Use.Farm : Use.Camp; break;
+                        case GameResource.BonusFood: use = Use.Camp; break;
+                        case GameResource.MainWood:
+                        case GameResource.BonusWood: use = Use.Logging; break;
+                        case GameResource.MainOre:
+                        case GameResource.BonusOre: use = Use.Mine; break;
+                        case GameResource.LuxuryResource: use = Use.Quarry; break;
+                        case GameResource.Herd: use = Use.Pasture; break;
+                        case GameResource.Fish: use = Use.Fishing; break;
+                        default: continue;
+                    }
+                    if (!found.TryGetValue(tile, out var here)) here = (new int[8], false);
+                    here.hands[(int)use]++;
+                    found[tile] = (here.hands, here.irrigated || use == Use.Farm && irrigates);
                 }
             }
-            return found.Select(f => new Farm(f.Key, (byte)Math.Min(6, f.Value.farmers), f.Value.irrigated)).ToArray();
+            return found.Select(f => new Worked(f.Key, f.Value.hands, f.Value.irrigated)).ToArray();
         }
 
         /// <summary>How good a race's roads are: a trail (0), a cart road after the wheel (1), a paved road (2), a trade route (3).</summary>

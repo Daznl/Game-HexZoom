@@ -1,34 +1,5 @@
 // Fields: where the history's farmers work, seen as ploughed and sown plots on level 4 hexes, with a farmstead on one of them.
-// The second half of the folk texture says how much of each hex is farmed and what grows there (see FolkMap). Display only.
-
-ivec4 farm_of(int number, int on) {
-	int row = on == 1 ? folk_rows.x : (on == 2 ? folk_rows.y : folk_rows.z);
-	return ivec4(texelFetch(folk, ivec2(number % WIDE, number / WIDE + row + textureSize(folk, 0).y / 2), 0) * 255.0 + 0.5);
-}
-
-bool farmable(int number) {
-	int land = land_of(number, 4);
-	return land > 2 && land != 10 && land != 11;
-}
-
-// Whether a level 4 hex is one of the fields of its level 3 hex: a farmer to a field, in an order of the hex's own. rank is
-// how many of them come before it. The settlement's own hex isn't ploughed.
-bool field_at(int number, out int rank) {
-	rank = 0;
-	int parent = number / 7;
-	int fields = int(float(farm_of(parent, 3).x) * 6.0 / 255.0 + 0.5);
-	if (fields == 0 || !farmable(number)) return false;
-	ivec4 f = folk_of(parent, 3);
-	int town = (f.x >> 5) > 0 ? ((f.w & 7) >= 6 ? 0 : (f.w & 7) + 1) : -1;
-	if (number % 7 == town) return false;
-	float own = chance(number, 410);
-	for (int k = 0; k < 7; k++) {
-		int other = parent * 7 + k;
-		if (other == number || k == town || !farmable(other)) continue;
-		if (chance(other, 410) < own) rank++;
-	}
-	return rank < fields;
-}
+// Which small hexes are fields is in the second half of the folk texture (see works.gdshaderinc and FolkMap). Display only.
 
 // Ripe and green of each crop: wheat, barley, millet, rice.
 const vec3 RIPE[4] = { vec3(0.87, 0.70, 0.27), vec3(0.83, 0.77, 0.48), vec3(0.78, 0.55, 0.24), vec3(0.73, 0.74, 0.30) };
@@ -36,12 +7,13 @@ const vec3 GREEN[4] = { vec3(0.50, 0.66, 0.24), vec3(0.54, 0.64, 0.36), vec3(0.5
 const vec3 SOIL = vec3(0.55, 0.43, 0.28);
 
 // One level 4 hex of fields: three strips, each sown, ripe or lying ploughed, with furrows and a hedge between them.
-vec3 draw_field(vec3 colour, vec2 off, int number, ivec4 farm, float hex_px) {
+// bits are the second half of the folk texture for its level 3 hex: the crop, and whether it is watered.
+vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px) {
 	float edge = 0.5;
 	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));
 	float fine = 0.7 / hex_px;
 	float inside_field = smoothstep(0.045 - fine, 0.045 + fine, edge);
-	int crop = min(farm.y, 3);
+	int crop = (bits >> 21) & 3;
 	float turn_by = 1.0471976 * floor(chance(number, 411) * 3.0) + 0.25;
 	vec2 along = vec2(cos(turn_by), sin(turn_by));
 	float across = dot(off, vec2(-along.y, along.x));
@@ -62,39 +34,12 @@ vec3 draw_field(vec3 colour, vec2 off, int number, ivec4 farm, float hex_px) {
 	plot += 0.07 * (speck(floor((off + centre(ivec2(number % 97, number % 89))) * 63.0)) - 0.5) * near;
 	// Between the strips a path, or where the land is watered a ditch.
 	float gap = abs(fract(place + 0.5) - 0.5) / 3.2;
-	vec3 between = (farm.z & 1) != 0 ? vec3(0.36, 0.63, 0.74) : SOIL * 0.82;
+	vec3 between = (bits >> 23) != 0 ? vec3(0.36, 0.63, 0.74) : SOIL * 0.82;
 	plot = mix(plot, between, (1.0 - smoothstep(0.009, 0.009 + fine, gap)) * 0.6 * smoothstep(16.0, 40.0, hex_px));
 	colour = mix(colour, plot, 0.82 * inside_field); // the land still shows through, so it stays quiet
 	// The hedge round it.
 	float hedge = (1.0 - smoothstep(0.02, 0.02 + fine, abs(edge - 0.045))) * step(0.35, noise(off * 22.0 + float(number % 31)));
 	return mix(colour, vec3(0.22, 0.34, 0.14), 0.75 * hedge * smoothstep(20.0, 50.0, hex_px));
-}
-
-// The fields seen in a hex of any level. Level 3 shows the very fields of the small hexes inside it; further off they are
-// patches of the same colours, as much of the hex as is farmed.
-vec3 fields_over(vec3 colour, ivec2 h, vec2 off, int number, int on, float hex_px) {
-	if (on == 4) {
-		int rank;
-		return field_at(number, rank) ? draw_field(colour, off, number, farm_of(number / 7, 3), hex_px) : colour;
-	}
-	ivec4 farm = farm_of(number, on);
-	if (farm.x == 0) return colour;
-	if (on == 3) {
-		vec2 small = times(off, ZOOM);
-		ivec2 petal = hex_at(small);
-		if (hex_length(petal) > 1) return colour;
-		int child = number * 7 + petal_of(petal);
-		int rank;
-		return field_at(child, rank) ? draw_field(colour, small - centre(petal), child, farm, hex_px / ROOT7) : colour;
-	}
-	float much = float(farm.x) / 255.0;
-	vec2 spot = centre(h) + off;
-	float patch_at = noise(spot * 5.0);
-	float farmed = smoothstep(0.0, 0.12, much * 1.6 - patch_at * 0.9);
-	int crop = min(farm.y, 3);
-	float tone = speck(floor(spot * 11.0));
-	vec3 plot = tone < 0.5 ? RIPE[crop] : (tone < 0.85 ? GREEN[crop] : SOIL);
-	return mix(colour, plot, 0.7 * farmed);
 }
 
 // A farmhouse with its haystacks, on the first field of a level 3 hex.

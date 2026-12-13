@@ -291,6 +291,7 @@ float noise(vec2 at) {
 }
 
 #include "res://farms.gdshaderinc"
+#include "res://works.gdshaderinc"
 
 // What stands on a level 4 hex, tried against a line o + d * t through it, up to t = far. Nothing is kept beyond that.
 // clock moves the animals.
@@ -301,10 +302,13 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	best.colour = vec3(0.0);
 	best.grain = 0.0;
 	int land = min(land_of(number, 4), LANDS - 1);
-	if (land <= 2) return best;
+	int use = use_of(number); // what the history uses this small hex for
 	ivec4 extra = extra_of(number, 4);
+	// The things of a use, traced from one place only (see works.gdshaderinc). Fields have their farmstead below instead.
+	if (use != 0 && use != USE_FARM) works_things(best, o, d, number, use, land <= 2, extra.x & 63, extra.z, clock);
+	if (land <= 2) return best; // only boats and nets stand on water
 	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);
-	// A settlement has this hex to itself, and clears the trees from the others round it.
+	// A settlement has this hex to itself (FolkMap gives it no use), and clears the trees from the others round it.
 	bool settled = (layers & 2) != 0 && (folk_here.x >> 5) > 0;
 	if (settled && number % 7 == ((folk_here.w & 7) >= 6 ? 0 : (folk_here.w & 7) + 1)) return best;
 	int resource = (layers & 8) != 0 ? resource_of(extra) : 0;
@@ -322,15 +326,13 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 		best = found;
 	}
 
-	// Ploughed ground has no wild animals, rocks or trees on it.
-	int field_rank = 0;
-	bool field = history && (layers & 2) != 0 && !settled && field_at(number, field_rank);
-	if (field && field_rank == 0 && resource == 0) farmstead(best, o, d, number);
+	// Land put to use has its own things on it, and no wild animals or loose rocks.
+	if (use == USE_FARM && resource == 0 && first_of(number, USE_FARM)) farmstead(best, o, d, number);
 
 	// Wild animals: none by a settlement, on a deposit, or where the history has hunted the game out (bit 6 of folk's blue).
 	int herd = -1;
 	bool thinned = false;
-	if ((layers & 16) != 0 && resource == 0 && !field && !(history && ((folk_here.x >> 5) > 0 || (folk_here.z & 64) != 0))) {
+	if ((layers & 16) != 0 && resource == 0 && use == 0 && !(history && ((folk_here.x >> 5) > 0 || (folk_here.z & 64) != 0))) {
 		int kind = herd_of(number / 7, beasts_of(number / 7));
 		// A herd fills two or three of the seven small hexes; a hunter goes alone, on one of them.
 		// Where the history has thinned the game (bit 7), fewer small hexes show it, and one animal each.
@@ -341,7 +343,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 
 	// Loose rock: a great deal on the mountains, some on high ground, shores and cold land, a little anywhere.
 	float stony = land == 9 || land == 10 ? 0.55 : (land == 8 ? 0.22 : (land == 7 ? 0.13 : (land == 15 ? 0.07 : (land == 3 || land == 4 ? 0.025 : (land == 11 ? 0.04 : 0.012)))));
-	if (!settled && !field) {
+	if (!settled && use == 0) {
 		vec3 stone_colour = land == 3 || land == 4 ? vec3(0.72, 0.57, 0.39) : (land == 11 ? vec3(0.68, 0.78, 0.86) : vec3(0.52, 0.49, 0.46));
 		for (int i = 0; i < 5; i++) {
 			if (chance(number, 110 + i) > stony) continue;
@@ -364,13 +366,15 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	else if (land == 15) { filled = grove < 0.45 ? 0.3 : 0.03; kinds = ivec3(8, 8, 7); }
 	else if (land == 4) { filled = 0.025; kinds = ivec3(9, 9, 9); }
 	else if (land == 5 || land == 6 || land == 7) { filled = chance(number, 41) < 0.08 ? 0.3 : 0.012; kinds = grove < 0.5 ? ivec3(1, 6, 6) : ivec3(2, 6, 1); }
-	if (filled <= 0.0 || settled || field) return best;
+	// A camp and a logging ground keep trees round their edges; other use clears them all.
+	if (filled <= 0.0 || settled || (use != 0 && use != USE_CAMP && use != USE_LOGGING)) return best;
 	float turned = chance(number, 42) * 6.2831853;
 	for (int i = 0; i < 7; i++) {
 		if (chance(number, 50 + i) > filled) continue;
 		float angle = turned + float(i) * 1.0471976;
 		vec2 at = (i == 6 ? vec2(0.0) : 0.27 * vec2(cos(angle), sin(angle))) + 0.09 * (vec2(chance(number, 60 + i), chance(number, 70 + i)) - 0.5);
 		if ((resource > 0 || herd >= 0) && length(at) < 0.34) continue; // room round the deposit or the animals
+		if (use != 0 && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
 		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
 		float pick = chance(number, 80 + i);
 		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
@@ -946,7 +950,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	}
 	// Each hex is a slightly different shade, and so is each family. Less so for water, so the sea looks like one thing.
 	colour *= 1.0 + (land > 2 ? 0.07 : 0.025) * (chance(number, 5) - 0.5) + (on > 1 && land > 2 ? 0.06 * (chance(number / 7, 6) - 0.5) : 0.0);
-	if (history && land > 2 && (layers & 2) != 0) colour = fields_over(colour, h, on_pixels(off, hex_px), number, on, hex_px);
+	if (history && land > 2) colour = works_over(colour, h, on_pixels(off, hex_px), number, on, hex_px, seconds);
 	float covered = 0.0; // by sand
 	// The waves here, mixed with those of the hexes beside it, their way turned into this level's grid.
 	vec3 rolling = vec3(0.0);
@@ -1004,6 +1008,8 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		float glint = smoothstep(0.3, 0.6, swell) * smoothstep(0.74, 0.8, noise(spot * vec2(7.0, 24.0) + vec2(seconds * 0.2, seconds * 0.35)));
 		colour += vec3(0.5, 0.75, 0.85) * (0.07 * (swell - 0.25) + 0.11 * glint) * smoothstep(20.0, 60.0, hex_px) * (1.0 - covered);
 	}
+
+	if (history && land <= 2) colour = works_over(colour, h, on_pixels(off, hex_px), number, on, hex_px, seconds); // boats and nets
 
 	// Borders show the family tree. Every side is checked, not just the nearest, so corners where a thin border meets
 	// a thick one come out right. Hexes with the same parent get a faint line. Where the parents differ, the border is

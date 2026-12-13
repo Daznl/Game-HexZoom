@@ -77,7 +77,10 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - Level 4 trees and resource deposits are solid shapes traced in the shader (`godot/scenery.gdshaderinc`, `stands_on` in `hex_map.gdshader`): display only, placed by
   hex number and land, and a settlement clears its level 3 hex. Keep every shape within 0.5 of its hex's middle and under `TALL`, or it gets cut off.
 - Wild animals: ranges in `HexZoom.Core/Wildlife.cs`, drawn and animated on level 4 by `godot/animals.gdshaderinc` (`sim/docs/ANIMALS.md`).
-- Farms: fields where the history's farmers work (`LiveSim.ReadFarms`, `FolkMap`'s second half, `godot/farms.gdshaderinc`). Display only.
+- Worked small hexes: fields, camps, logging, mines, quarries, pastures, boats (`LiveSim.ReadWorked`, `FolkMap.Share` and the second half of
+  its texture, `godot/works.gdshaderinc`, `farms.gdshaderinc`). Display only. Standing shapes there are parts in groups, never one call a plank
+  (decision 99). Test on a copy of `..\HexZoomWorld\test-histories\god-y130` (a saved year 130): `tests/work_shots.gd --out DIR`,
+  `tests/live_frames.gd --saved yes`.
 - Fish and coral reefs: `HexZoom.Core/Sealife.cs`, drawn by `godot/fish.gdshaderinc`. Display only so far.
 - A hex may hold several resources: `WorldMap.Holds` / `Ground.Has` is what to ask; `Resources` is only the best one (icons, level 4's single deposit a hex).
 - River bends are part of the world, made on level 3 (`WanderRivers` in `WorldMap.cs`), so every level shows the same course. Never add bends

@@ -27,7 +27,7 @@ farmers, travelling carts, "everything". **Proposed, not yet approved.**
 
 Each ends with pictures for the owner to judge, and is its own branch.
 
-1. **Working regions.** Each small hex that is put to use shows one thing: farmland (built), hunting grounds (a hunting camp,
+1. **Working regions** (built, decisions 98-99, waiting on the owner's verdict). Each small hex that is put to use shows one thing: farmland (built), hunting grounds (a hunting camp,
    drying racks), logging (stumps, log piles), mines and quarries, pasture (fences, tame herds), fishing grounds (boats).
 2. **Settlements.** Five tiers, from a camp of tents to a walled great city spread over up to seven small hexes, with only the
    landmarks that matter: walls, market, temple, castle, mill. Roofs in the race's colour.

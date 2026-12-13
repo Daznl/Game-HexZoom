@@ -17,7 +17,30 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-13, branch `god-13-farms`, all local)
+## START HERE (2026-12-13, branch `alive-1-working-regions`, on `god-13-farms`, all local)
+
+**Stage 1 of `docs/ALIVE_PLAN.md`, working regions, is built and waits on the owner's verdict** (decisions 98-99). Don't start stage 2 until
+they say. Pictures: `..\HexZoomWorld\alive1-pictures`. Test history (year 130 of `god-world.json`, seed 1, read only; copy it before use):
+`..\HexZoomWorld\test-histories\god-y130`. The same save is in `god-world.histories`, so the game opens that world on it.
+
+Frame times, ms, `live_frames.gd --saved yes --uncapped yes`, biggest settlement tilted, before -> after:
+
+| | 1600x900, 4 looks | 2560x1400, 4 looks | 2560x1400, 2 looks | 2560x1400, 1 look |
+|---|---|---|---|---|
+| Level 3 | 8.4 -> 10.6 | 19.1 -> 23.9 | | |
+| Level 4 | 14.3 -> 22.3 | 34.4 -> 53.1 | 17.4 -> 26.8 | 8.7 -> 13.5 |
+| Level 4, heaviest view | 17.6 -> 25.7 | 41.8 -> 59.5 | | |
+
+The game halves its looks a pixel while frames stay over 20 ms, so at 2560x1400 level 4 now settles at 1 look (before: 2). If that looks
+too rough to the owner, the next thing to try is flat sprites (the plan's fallback) or no shadows from the working things. About a third of
+the added cost at level 4 is there with the history off: the shader is bigger.
+
+**Seen in the data, to tell the owner:** camps are nearly as common as fields (5,162 small hexes to 6,127), mostly food gathered without
+agriculture or in woods; logging is rare (84). Settlements are still the small flat pictures (stage 2).
+
+**Not run:** `drive.gd`, the sim tests, the long game test (all before a merge). No Core or sim code changed, so no fingerprints.
+
+## Before that: the handover before stage 1 (branch `god-13-farms`)
 
 **Next work:** `docs/ALIVE_PLAN.md`, a world that looks lived in. Proposed and discussed, **not yet approved**: wait for the owner to say
 start. Stage 1 is working regions (hunting grounds, logging, mines, pasture, fishing grounds), one thing per level 4 hex.

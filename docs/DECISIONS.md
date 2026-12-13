@@ -782,3 +782,17 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     Crop by climate (barley cold, millet hot and dry, rice hot and wet, else wheat), ditches once irrigation is known, a farmhouse with
     haystacks on one field. Levels 3 to 1 show the same. `FolkMap`'s second half of rows, `godot/farms.gdshaderinc`, under the Settlements
     switch. Looked at once a month; display only. No trees, rocks or wild herds on a field. No pastures and no change with the seasons.
+98. **Working regions** (stage 1 of `ALIVE_PLAN.md`). Every level 4 hex the history puts to use shows one use: fields, a camp or hunting
+    ground, logging, mine, quarry, pasture or fishing ground. `LiveSim.ReadWorked` counts the hands at each kind of work on every level 3
+    hex (monthly, only reading); `FolkMap.Share` gives its seven small hexes to them; `godot/works.gdshaderinc` draws them, under the
+    Settlements switch. **Display only**: no sim, land, resource or Core code changed. To change the choices:
+    - **Dense** (the owner: quantity): a region hex with w hands fills min(7, 2w + 1) small hexes, at least one a kind.
+    - **Camps** show hunting, and also food gathered without agriculture or in woods not yet cleared (most of the camps). One small hex of
+      a region has the full camp (3 tents, racks, fire); the others are its hunting ground (a lone tent, or racks and a fire).
+    - **Fishing** takes at most 3 small hexes of a region (more carpeted the sea with boats).
+    - The upper levels draw no summaries: each pixel looks down to the very small hex under it.
+    - Fishing from a land hex with no river or water small hex shows a boat drawn up and nets drying.
+    - Uses go by the unpainted world's small hexes; land painted to water since keeps only boats.
+99. **The standing shapes are a table of parts, traced by one loop** (`works_things`). The shader compiler copies a function into every
+    call, and one call for each plank slowed every view by 5 to 11 ms, even with the history off. Don't add shapes there as calls to
+    `box`, `blob` or `cone`: add parts to a group. Shapes were kept, not turned into flat sprites (frame times in `HANDOFF.md`).

@@ -3,6 +3,8 @@ extends SceneTree
 ##   godot --path godot -s tests/live_frames.gd -- --world COPY.json [--to-year 140] [--bracket 10] [--minutes 20] [--level 2] [--out FOLDER] [--look big] [--uncapped yes]
 ## --look big keeps the view on level 3, close and tilted, on the biggest settlement (the most to draw), and at the end pauses and measures
 ## the same view with the history drawn and with it off. --uncapped yes turns vsync off, so a frame's real cost shows.
+## --saved yes replays nothing: it measures on the history the world opens on (--look big is implied). --at-level 4 looks at the small
+## hexes close up instead of level 3, --looks 1, 2 or 4 holds the looks a pixel there (4), and --tile N at level 3 hex N instead of the biggest settlement.
 ## Needs a display. Give it a copy of a world (it does not paint, but the history reads it).
 
 var main: Control
@@ -30,7 +32,15 @@ func _play() -> void:
 	var sim: RefCounted = main.sim
 	var look := _args("--look", "") == "big"
 	if _args("--uncapped", "") == "yes": DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if _args("--size", "") != "":
+		var wanted := _args("--size", "").split("x")
+		DisplayServer.window_set_size(Vector2i(int(wanted[0]), int(wanted[1])))
+		for i in 8: await process_frame
 	main._spinning = false
+	if _args("--saved", "") == "yes":
+		while not sim.HasSnapshot or sim.StateCode == 1: await process_frame
+		await _paused(sim, out)
+		return
 	main._start_history(1)
 	while sim.StateCode == 1: await process_frame
 	sim.SpeedIndex = 3 # max: as fast as the thread can go
@@ -63,20 +73,34 @@ func _play() -> void:
 	if not times.is_empty(): _report(times, from_year, sim.Year, Time.get_ticks_msec() - from_ms)
 	print("reached year %d (day %d) in %.0f s, state %d: %s" % [sim.Year, sim.Day, (Time.get_ticks_msec() - began) / 1000.0, sim.StateCode, sim.Status])
 	if look and sim.StateCode == 2:
-		sim.Paused = true
-		_aim()
-		for i in 60: await process_frame
-		print("paused, year %d, %d people, %d settlements:" % [sim.Year, sim.People, sim.SettlementCount])
-		for drawn: bool in [true, false, true, false]:
-			main._material.set_shader_parameter("history", drawn)
-			for i in 30: await process_frame
-			var began_at := Time.get_ticks_usec()
-			for i in 600: await process_frame
-			print("  history %s: %.2f ms a frame" % ["drawn" if drawn else "off  ", (Time.get_ticks_usec() - began_at) / 600000.0])
-		main._material.set_shader_parameter("history", true)
+		await _paused(sim, out)
+		return
+	main.queue_free()
+	await process_frame
+	quit(0)
+
+
+## Pauses and times the view on the biggest settlement with the history drawn and with it off.
+func _paused(sim: RefCounted, out: String) -> void:
+	sim.Paused = true
+	_aim()
+	for i in 60: await process_frame
+	print("paused, year %d, %d people, %d settlements, level %d:" % [sim.Year, sim.People, sim.SettlementCount, main.level])
+	for drawn: bool in [true, false, true, false]:
+		main._material.set_shader_parameter("history", drawn)
+		for i in 30: await process_frame
+		main._samples = int(_args("--looks", "4")) # the game halves this when frames are slow: put it back, so that runs compare
+		main._slow = 0.0
 		for i in 10: await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/frames-big-city.png" % out)
+		var began_at := Time.get_ticks_usec()
+		for i in 600:
+			main._samples = int(_args("--looks", "4")) # held, so that runs compare
+			await process_frame
+		print("  history %s: %.2f ms a frame (%d looks a pixel at the end)" % ["drawn" if drawn else "off  ", (Time.get_ticks_usec() - began_at) / 600000.0, main._samples])
+	main._material.set_shader_parameter("history", true)
+	for i in 10: await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/frames-big-city.png" % out)
 	main.queue_free()
 	await process_frame
 	quit(0)
@@ -91,15 +115,18 @@ func _aim() -> void:
 		if s > score:
 			score = s
 			tile = t["tile"]
+	tile = int(_args("--tile", str(tile)))
 	if tile < 0: return
 	var planet: Planet = main.world.planet
 	var hex := Vector2i(tile, 3)
-	main.level = 3
+	var level := int(_args("--at-level", "3"))
+	main.level = level
 	main.tilt = 1.1
 	main._target_tilt = 1.1
 	main.turn = 0.9
 	main._target_turn = 0.9
-	main.px = 55.0 * planet.ball * pow(main.ROOT7, 2)
+	if level == 4: hex = Vector2i(tile * 7 + 1, 4)
+	main.px = (55.0 if level == 3 else 75.0) * planet.ball * pow(main.ROOT7, level - 1)
 	main._target_px = main.px
 	var spot := planet.position_of(hex)
 	main.bring(Vector3(spot.x, spot.y, main.top_of(hex)), main.size / 2.0)

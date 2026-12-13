@@ -2,8 +2,8 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-12 (Claude Sonnet 5.5), after the river bends.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** work is on `god-simulator`, which holds the god simulator's stages 0-6, `river-directions` and the river bends. `main` is at
-`map-art` (approved, pushed) and has none of that. Nothing here has been pushed.
+**Branch:** work is on `level4-scenery` (see the first section below), which is on `plate-history`, on `bigger-worlds`, on `god-simulator`.
+`main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -16,6 +16,44 @@ Microsoft Store stub).
 builds. Show pictures of their own world (`hexzoom render`, before and after of the same spots, side by side) before
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
+
+## NOW: level 4 scenery and resources (2026-12-13, branch `level4-scenery`, not merged or pushed)
+
+The owner on the trees: "Perfect looks amazing"; on the final resource amounts: "these quantities look better".
+
+**Scenery** (`godot/scenery.gdshaderinc`, `stands_on` in `hex_map.gdshader`; display only): trees by land, loose rocks, and each resource
+as a solid shape, traced in the shader so it turns with the view, hides behind hills and casts shadows. A settlement clears the trees from
+its level 3 hex. Worst view timed at 2560x1440 took 24 ms a frame (18 without trees), measured before the rocks.
+
+**Resources** (`WorldMap.Gather` and `SettleResources`; changes every world's deposits, nothing else):
+- A hex may hold several (`Holds`, `Ground.Has`). Level 4 shows one to a small hex.
+- Gold, silver, tin and marble are veins of 2-4 hexes; coal, oil and salt beds; copper round masses; gems pipes; iron large beds on old
+  ground (a third) and small showings anywhere. Some gold is washed down rivers and shows as nuggets (`Washed`); vein gold shows as rock.
+- How common is `OneIn` (share of land hexes): iron 1/10, salt 1/30, copper 1/40, gold 1/80, coal 1/100, silver and marble 1/250,
+  tin 1/400; gems and oil as the rocks scatter them. On the owner's preview world: iron 4,223, salt 1,413, copper 1,119, gold 582.
+- Fingerprints are rewritten on this branch. Saved histories from before are refused.
+
+**150 years, one run each on `plates-preview.json`, simulation seed 1:**
+
+| | before veins | veins, scarce | now |
+|---|---|---|---|
+| People | 31,848 | 30,978 | **24,332** |
+| Settlements | 120 | 119 | **85** |
+| Races alive | 13 | 13 | 13 |
+| Races more than half short of ore | 1 | 7 | 1 |
+| Settlements founded for ore | 11 | 7 | 0 |
+
+Open:
+- **About 22 % fewer people with common resources. Not traced.** A guess: more hands go to mining with ore everywhere, and no
+  settlements are founded for ore any more. The sim was balanced with far less ore (about 6 % of land). Tell the owner and check before
+  tuning; `PlanetTuning.OreScale` and the job choice in `sim/Races` are the places to look.
+- Settlements are still flat pictures, and trees in front can partly hide one at a steep tilt.
+- Trees follow the land, not the history (cutting wood removes none), and the sim's thin woodland on grassland isn't drawn.
+- Three tests fail (`Climate_zones_sit_apart...`, seeds 7, 42, 99); land and weather are unchanged on this branch. `drive.gd` and both
+  fingerprint checks passed. The sim tests haven't been run since the resources changed.
+
+**Next, proposed to the owner and not yet confirmed:** small 3D houses, settlements covering 1 to 7 level 4 hexes by size, and roads drawn
+from small hex to small hex as narrow tracks (level 3 showing the same layout). It was put aside to do the resources first.
 
 ## BEST STATE: the plate history (2026-12-13, branch `plate-history`, tag `best-state-2026-12-13`, not merged or pushed)
 

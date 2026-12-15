@@ -397,7 +397,7 @@ public partial class SimHost : RefCounted
         var list = new GArray();
         if (_seen == null) return list;
         foreach (TownInfo t in _seen.Towns)
-            list.Add(new GDictionary { ["tile"] = t.Tile, ["race"] = t.Race, ["size"] = t.Level, ["people"] = t.People, ["capital"] = t.Capital, ["name"] = t.Name });
+            list.Add(new GDictionary { ["tile"] = t.Tile, ["race"] = t.Race, ["size"] = t.Level, ["people"] = t.People, ["capital"] = t.Capital, ["name"] = t.Name, ["built"] = t.Built });
         return list;
     }
 

@@ -339,7 +339,7 @@ namespace SimPlanet
                     {
                         Tile = t.Location.y * HexGrid.Row + t.Location.x, Race = i, Level = Math.Clamp(t.TownLevel, 1, 5), Name = t.Name,
                         People = census.TryGetValue(t, out int p) ? p : 0, FoundedYear = t.FoundedYear, FoundedFor = t.FoundedFor,
-                        Story = t.FoundingStory, Capital = r.buildingManager.StartingTown == t,
+                        Story = t.FoundingStory, Capital = r.buildingManager.StartingTown == t, Built = Landmarks(t),
                     });
                 }
                 int count = r.aliveCharacters.Characters.Count;
@@ -384,6 +384,9 @@ namespace SimPlanet
             foreach (int n in huntedOut) folkSig = folkSig * 1099511628211UL + (ulong)n;
             folkSig = folkSig * 31 + (ulong)thinned.Count;
             foreach (int n in thinned) folkSig = folkSig * 1099511628211UL + (ulong)n;
+            // What a settlement has built, and how many small hexes its people fill.
+            foreach (TownInfo t in towns)
+                folkSig = folkSig * 1099511628211UL + (ulong)(t.Built | FolkMap.Spread(t.Level, t.People) << 8 | (t.Capital ? 1 << 12 : 0));
             // What the land is used for follows the workers, looked at once a month so that the picture isn't made again every day (only reading).
             if (workedMonth != day / 30)
             {
@@ -423,6 +426,13 @@ namespace SimPlanet
             };
             last = snapshot;
             latest = snapshot;
+        }
+
+        /// <summary>The landmarks a settlement has finished, as TownInfo.Built (only reading).</summary>
+        private static int Landmarks(Town town)
+        {
+            int walls = town.Has("stone_walls") || town.Has("warded_walls") ? 2 : town.Has("palisade") ? 1 : 0;
+            return walls | (town.Has("marketplace") ? 4 : 0) | (town.Has("temple") ? 8 : 0) | (town.Has("castle") ? 16 : 0) | (town.Has("mill") ? 32 : 0);
         }
 
         /// <summary>

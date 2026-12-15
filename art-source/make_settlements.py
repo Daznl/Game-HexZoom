@@ -143,7 +143,6 @@ def city():
     rng = random.Random(4)
     cv = Canvas()
     ground(cv, rng, 22, 18)
-    ring(cv, 19, 15, gaps=((0, 1), (1, 1)))
     house(cv, 20, 20, 9, 6, True)    # a great hall
     scatter(cv, rng, 17, 13, [(5, 4), (6, 4), (4, 4), (4, 5)], keep_clear=5.5)
     return cv
@@ -153,8 +152,6 @@ def great_city():
     rng = random.Random(5)
     cv = Canvas()
     ground(cv, rng, 24, 21)
-    ring(cv, 22, 19, gaps=((0, 1), (2, 1)), thick=2)
-    ring(cv, 14, 11, gaps=((1, 1),))
     house(cv, 19, 19, 10, 7, True)   # a keep, with a smaller roof on top
     for i in range(4):
         for j in range(3):

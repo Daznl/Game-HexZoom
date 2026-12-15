@@ -290,7 +290,10 @@ float noise(vec2 at) {
 	return mix(mix(speck(box), speck(box + vec2(1.0, 0.0)), f.x), mix(speck(box + vec2(0.0, 1.0)), speck(box + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+vec3 race_colour(int owner) { return RACES[(max(owner, 1) - 1) % 16]; }
+
 #include "res://farms.gdshaderinc"
+#include "res://towns.gdshaderinc"
 #include "res://works.gdshaderinc"
 
 // What stands on a level 4 hex, tried against a line o + d * t through it, up to t = far. Nothing is kept beyond that.
@@ -305,12 +308,14 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	int use = use_of(number); // what the history uses this small hex for
 	ivec4 extra = extra_of(number, 4);
 	// The things of a use, traced from one place only (see works.gdshaderinc). Fields have their farmstead below instead.
-	if (use != 0 && use != USE_FARM) works_things(best, o, d, number, use, land <= 2, extra.x & 63, extra.z, clock);
-	if (land <= 2) return best; // only boats and nets stand on water
+	Town town = town_at(number); // the settlement that covers this small hex, if one does
+	if (town.tier > 1) town_houses(best, o, d, number, town, extra.x & 63, extra.z);
+	int thing = town.tier > 0 ? USE_TOWN : use;
+	if (thing != 0 && thing != USE_FARM) works_things(best, o, d, number, thing, land <= 2, extra.x & 63, extra.z, clock, town);
+	if (land <= 2 || town.tier > 0) return best; // only boats and nets stand on water; a settlement has its hex to itself
 	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);
-	// A settlement has this hex to itself (FolkMap gives it no use), and clears the trees from the others round it.
+	// A settlement clears the trees from the small hexes round its own.
 	bool settled = (layers & 2) != 0 && (folk_here.x >> 5) > 0;
-	if (settled && number % 7 == ((folk_here.w & 7) >= 6 ? 0 : (folk_here.w & 7) + 1)) return best;
 	int resource = (layers & 8) != 0 ? resource_of(extra) : 0;
 	if (resource > 0) { // no two quite the same size: a vein is a line of a few big outcrops and many small ones
 		float roll = chance(number, 32);
@@ -747,8 +752,6 @@ vec3 draw_river(vec3 colour, ivec2 h, vec2 off, int number, int river, int outle
 
 // ---- The history: owners, borders, roads and settlements ----
 
-vec3 race_colour(int owner) { return RACES[(max(owner, 1) - 1) % 16]; }
-
 // Land that belongs to a race is tinted softly towards its colour, keeping its own light and dark.
 vec3 owned(vec3 colour, int owner) {
 	if (owner == 0) return colour;
@@ -787,23 +790,37 @@ vec2 settlement_at(ivec4 f) {
 	return anchor >= 6 ? vec2(0.0) : 0.26 * side_way(anchor);
 }
 
-vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int on, float hex_px, float past) {
+vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, float hex_px, float past) {
 	int tier = clamp(f.x >> 5, 1, 5);
 	int owner = f.x & 31;
 	vec3 hue = race_colour(owner);
 	vec2 where = settlement_at(f);
 	float half_size = CANVAS[tier] * (0.35 + 0.65 * float(f.w >> 4) / 15.0);
+	int stands_at = (f.w & 7) >= 6 ? 0 : (f.w & 7) + 1; // the small hex it grew from
 	if (on == 2) { where = vec2(0.0); half_size = 0.20 + 0.03 * float(tier); }   // a mark for the biggest inside
-	else if (on > 3) { // a level 3 hex is 7 smaller ones: the picture goes on the one where it stands
-		if (petal_of(h) != ((f.w & 7) >= 6 ? 0 : (f.w & 7) + 1)) return colour;
-		where = vec2(0.0);
-		half_size = 0.30 + 0.025 * float(tier);
-	}
-	vec2 d = off - where;
 	bool capital = (f.w & 8) != 0;
+	bool anchored = on <= 3 || petal_of(h) == stands_at;
+	if (on > 3) where = vec2(0.0);
 	// Too far off to see the roofs: a round mark in the race's colour, bigger for a bigger settlement.
 	float far = 1.0 - smoothstep(9.0, 18.0, hex_px);
-	if (far > 0.0) {
+	float near = 1.0 - far;
+	float dry = smoothstep(0.012, 0.045, past); // it stops at the river's bank, whatever bends the river takes
+	if (near > 0.0 && on >= 3) { // the houses themselves, on every small hex it covers
+		vec2 small_off = off;
+		int small = number;
+		float small_px = hex_px;
+		if (on == 3) {
+			vec2 spot = times(centre(h) + off, ZOOM);
+			ivec2 at = hex_at(spot);
+			small_off = spot - centre(at);
+			small = number_of(at, 4);
+			small_px = hex_px / ROOT7;
+		}
+		Town town = town_at(small);
+		if (town.tier > 0) colour = mix(colour, town_ground(colour, small_off, small, town, small_px, on == 4 && hex_px > STANDING), near * dry);
+	}
+	vec2 d = off - where;
+	if (far > 0.0 && anchored) {
 		float r = (on == 2 ? 0.20 : 0.26) + 0.035 * float(tier);
 		float dist = length(d);
 		float disc = (1.0 - smoothstep(r - 0.07, r, dist)) * far;
@@ -811,21 +828,27 @@ vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int on, float hex_px, f
 		mark = mix(mark, capital ? vec3(1.0, 0.88, 0.3) : mark, 1.0 - smoothstep(0.0, 0.5 * r, dist));
 		colour = mix(colour, mix(vec3(0.1, 0.08, 0.1), mark, smoothstep(r - 0.16, r - 0.06, r - dist)), disc);
 	}
-	float near = 1.0 - far;
 	vec2 uv = vec2(0.5) + vec2(d.x, -d.y) / (2.0 * half_size);
-	if (near > 0.0 && max(abs(uv.x - 0.5), abs(uv.y - 0.5)) < 0.5) {
+	if (on == 2 && near > 0.0 && max(abs(uv.x - 0.5), abs(uv.y - 0.5)) < 0.5) {
 		float lod = max(0.0, log2(256.0 / (hex_px * 2.0 * half_size)));
 		vec4 pic = textureLod(art, vec3(uv, float(SETTLE + tier - 1)), lod);
 		vec4 roof = textureLod(art, vec3(uv, float(SETTLE + 5 + tier - 1)), lod);
 		vec3 rgb = pic.rgb / max(pic.a, 0.01);
 		rgb = mix(rgb, rgb * hue * 1.3, clamp(roof.r / max(roof.a, 0.01), 0.0, 1.0));
-		float dry = smoothstep(0.012, 0.045, past); // it stops at the river's bank, whatever bends the river takes
 		colour = mix(colour, rgb, pic.a * near * dry);
 	}
-	if (near > 0.0 && capital) { // the pennant leans towards the middle, so the hex's side doesn't cut it off
-		vec2 flag_uv = vec2(0.5) + vec2(off.x - 0.65 * where.x, 0.65 * where.y - off.y) / (2.0 * half_size);
+	int walls = on == 2 ? town_bits(number, 2).y & 3 : 0;
+	if (walls != 0 && near > 0.0) { // a ring round the mark, only where walls were built
+		float round_it = 0.0;
+		for (int s = 0; s < 6; s++) round_it = max(round_it, dot(d, side_way(s)));
+		float ring = 1.0 - smoothstep(0.02, 0.02 + 1.0 / hex_px, abs(round_it - half_size * 0.82));
+		colour = mix(colour, walls == 2 ? vec3(0.80, 0.77, 0.70) : vec3(0.36, 0.23, 0.12), ring * near * dry);
+	}
+	if (near > 0.0 && capital && anchored && !(on == 4 && hex_px > STANDING)) { // the pennant leans towards the middle, so the hex's side doesn't cut it off
+		float size_of = on == 4 ? 0.34 : half_size;
+		vec2 flag_uv = vec2(0.5) + vec2(off.x - 0.65 * where.x, 0.65 * where.y - off.y) / (2.0 * size_of);
 		if (max(abs(flag_uv.x - 0.5), abs(flag_uv.y - 0.5)) < 0.5) {
-			vec4 flag = textureLod(art, vec3(flag_uv, float(SETTLE + 10)), max(0.0, log2(256.0 / (hex_px * 2.0 * half_size))));
+			vec4 flag = textureLod(art, vec3(flag_uv, float(SETTLE + 10)), max(0.0, log2(256.0 / (hex_px * 2.0 * size_of))));
 			colour = mix(colour, flag.rgb / max(flag.a, 0.01), flag.a * near);
 		}
 	}
@@ -1087,7 +1110,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	if (history && land > 2) {
 		if ((layers & 1) != 0 && (folk_here.x & 31) != 0) colour = borders(colour, folk_here, number, on, others, lands, off, hex_px);
 		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, off, number, on, (river & 63) != 0, hex_px, past);
-		if ((layers & 2) != 0 && on >= 2 && (folk_here.x >> 5) > 0) colour = settlement(colour, folk_here, h, off, on, hex_px, past);
+		if ((layers & 2) != 0 && on >= 2 && (folk_here.x >> 5) > 0) colour = settlement(colour, folk_here, h, off, number, on, hex_px, past);
 	}
 	colour *= mix(vec3(0.54, 0.58, 0.69), vec3(1.04, 1.01, 0.96), shade); // warm in the sun, cool in the shade
 

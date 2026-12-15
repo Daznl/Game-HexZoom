@@ -28,6 +28,11 @@ namespace SimPlanet
         public string FoundedFor; // "land", "ore", ..., null for the first
         public string Story;       // why the race settled there
         public bool Capital;
+        /// <summary>
+        /// The landmarks that stand there, for the picture: bits 0-1 the walls (1 palisade, 2 stone), bit 2 a marketplace,
+        /// 3 a temple, 4 a castle, 5 a mill.
+        /// </summary>
+        public int Built;
     }
 
     public enum TravellerKind : byte { Scouts = 1, Porters = 2, Carriers = 3, Walkers = 4 }

@@ -1208,6 +1208,7 @@ SimPlanet.TechView.Techs : field IReadOnlyDictionary<String,TechStatus>
 SimPlanet.TileReport.Land : field IReadOnlyList<String>
 SimPlanet.TileReport.Settlement : field IReadOnlyList<String>
 SimPlanet.TileReport.Tile : field Int32
+SimPlanet.TownInfo.Built : field Int32
 SimPlanet.TownInfo.Capital : field Boolean
 SimPlanet.TownInfo.FoundedFor : field String
 SimPlanet.TownInfo.FoundedYear : field Int32

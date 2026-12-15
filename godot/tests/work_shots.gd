@@ -49,8 +49,31 @@ func _play() -> void:
 		["l3-wide-flat", 3, 32.0, 0.0, 0.0, "city"], ["l3-wide-tilt", 3, 32.0, 0.9, 0.3, "city"],
 		["l2-flat", 2, 60.0, 0.0, 0.0, "city"], ["l2-tilt", 2, 60.0, 0.9, 0.5, "city"],
 	])
+	# Every tier of settlement: of each, the one with the most built, then the most people.
+	var best := {}
+	var tally := [0, 0, 0, 0, 0, 0]
+	for t: Dictionary in sim.Towns():
+		var tier: int = t["size"]
+		tally[tier] += 1
+		var score := 0
+		for bit in 6: score += (int(t["built"]) >> bit & 1) * 100000
+		score += int(t["people"])
+		if not best.has(tier) or score > best[tier][0]: best[tier] = [score, t]
+	print("settlements by tier: %s" % [tally.slice(1)])
+	for tier: int in [1, 2, 3, 4, 5]:
+		if not best.has(tier):
+			print("tier %d: none in this history" % tier)
+			continue
+		var t: Dictionary = best[tier][1]
+		print("tier %d: %s, %d people, built %d, hex %d" % [tier, t["name"], t["people"], t["built"], t["tile"]])
+		places["tier%d" % tier] = Vector2i(int(t["tile"]) * 7, 4)
+		views.append_array([
+			["tier%d-l4-flat" % tier, 4, 150.0, 0.0, 0.0, "tier%d" % tier], ["tier%d-l4-tilt" % tier, 4, 150.0, 1.05, 0.7, "tier%d" % tier],
+			["tier%d-l3-flat" % tier, 3, 130.0, 0.0, 0.0, "tier%d" % tier], ["tier%d-l3-tilt" % tier, 3, 130.0, 0.95, 0.7, "tier%d" % tier],
+			["tier%d-l2-flat" % tier, 2, 90.0, 0.0, 0.0, "tier%d" % tier], ["tier%d-l2-tilt" % tier, 2, 90.0, 0.9, 0.5, "tier%d" % tier],
+		])
 	for view: Array in views:
-		if not only.is_empty() and not view[0] in only: continue
+		if not only.is_empty() and not Array(only).any(func(part: String) -> bool: return view[0].begins_with(part)): continue
 		if not places.has(view[5]):
 			print("%s: nowhere in this history" % view[0])
 			continue
@@ -63,7 +86,7 @@ func _play() -> void:
 ## Small hexes to look at: for each use one among many of the same, one by the biggest settlement, and one with the most kinds round it.
 func _places(sim: RefCounted) -> Dictionary:
 	var pixels: PackedByteArray = sim.FolkPixels()
-	var row: int = sim.FolkRows()[2] + sim.FolkHeight / 2
+	var row: int = sim.FolkRows()[2] + sim.FolkHeight / 3
 	var planet: Planet = main.world.planet
 	var tiles := {}
 	var hexes := [0, 0, 0, 0, 0, 0, 0, 0]

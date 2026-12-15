@@ -20,6 +20,9 @@ namespace SimPlanet
     /// The second half of the rows says what the small hexes of each level 3 hex are used for (the upper levels read it through them,
     /// so its rows for levels 2 and 1 are empty): 24 bits in R, G and B, three for each of the seven level 4 hexes (child k at bit 3k, a
     /// <see cref="Use"/>), then the crop of its fields (bits 21-22: 0 wheat, 1 barley, 2 millet, 3 rice) and whether they're irrigated (bit 23).
+    ///
+    /// The third part of the rows, laid out like the first, is about settlements: on level 3, R the small hexes it covers (bit k for child
+    /// k) and G what it has built (TownInfo.Built); on level 2, G that of the biggest settlement inside.
     /// </summary>
     public enum Use { None, Farm, Camp, Logging, Mine, Quarry, Pasture, Fishing }
 
@@ -54,7 +57,7 @@ namespace SimPlanet
             int n3 = nb3.Length / 6, n2 = nb2.Length / 6, n1 = nb1.Length / 6;
             var folk = new FolkMap { RowLevel3 = 0, RowLevel2 = RowsFor(n3), RowLevel1 = RowsFor(n3) + RowsFor(n2) };
             int half = folk.RowLevel1 + RowsFor(n1);
-            folk.Rows = 2 * half;
+            folk.Rows = 3 * half;
             byte[] px = folk.Pixels = new byte[folk.Rows * Wide * 4];
 
             // ---- Level 3 ----
@@ -164,17 +167,88 @@ namespace SimPlanet
                 px[at + 2] = Borders(nb1, owner1, q);
                 px[at + 3] = 6 | 15 << 4;
             }
-            AddUses(map, px, folk, half, anchor, tier, worked);
+            Dictionary<int, int> covered = AddTowns(map, px, folk, half, anchor, towns);
+            AddUses(map, px, folk, half, covered, worked);
             return folk;
         }
 
-        private static void AddUses(WorldMap map, byte[] px, FolkMap folk, int half, byte[] anchor, byte[] tier, IReadOnlyList<Worked> worked)
+        /// <summary>How many of its level 3 hex's seven small hexes a settlement fills.</summary>
+        public static int Spread(int level, int people)
+        {
+            switch (level)
+            {
+                case 3: return 3;
+                case 4: return people >= 900 ? 5 : 4;
+                case 5: return people >= 1800 ? 7 : 6;
+                default: return 1;
+            }
+        }
+
+        /// <summary>Says which small hexes each settlement covers and what stands in it. Returns the covered ones by level 3 hex.</summary>
+        private static Dictionary<int, int> AddTowns(WorldMap map, byte[] px, FolkMap folk, int half, byte[] anchor, IReadOnlyList<TownInfo> towns)
+        {
+            var covered = new Dictionary<int, int>(towns.Count);
+            var biggest = new Dictionary<int, TownInfo>();
+            foreach (TownInfo t in towns)
+            {
+                int n = t.Tile, first = (anchor[n] & 7) >= 6 ? 0 : (anchor[n] & 7) + 1;
+                int mask = Cover(map, n, first, Spread(t.Level, t.People));
+                covered[n] = mask;
+                int at = ((2 * half + folk.RowLevel3) * Wide + n) * 4;
+                px[at] = (byte)mask;
+                px[at + 1] = (byte)t.Built;
+                px[at + 3] = 255;
+                if (!biggest.TryGetValue(n / 7, out TownInfo other) || other.Level < t.Level) biggest[n / 7] = t;
+            }
+            foreach (var pair in biggest)
+            {
+                int at = ((2 * half + folk.RowLevel2) * Wide + pair.Key) * 4;
+                px[at + 1] = (byte)pair.Value.Built;
+                px[at + 3] = 255;
+            }
+            return covered;
+        }
+
+        /// <summary>
+        /// The small hexes a settlement fills: it starts where its picture stands (or the nearest dry ground) and grows into the
+        /// neighbours, the flattest and most central first, never onto water. 0 only if the whole hex is water.
+        /// </summary>
+        private static int Cover(WorldMap map, int tile, int first, int count)
+        {
+            int mask = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int best = -1;
+                double most = double.NegativeInfinity;
+                for (int k = 0; k < 7; k++)
+                {
+                    if ((mask >> k & 1) != 0) continue;
+                    HexZoom.Land land = map.Lands[4][tile * 7 + k];
+                    if (land <= HexZoom.Land.ShallowWater) continue;
+                    int beside = 0;
+                    for (int j = 0; j < 7; j++)
+                        if ((mask >> j & 1) != 0 && Adjacent(j, k)) beside++;
+                    double suits = beside + (k == 0 ? 0.6 : 0) + (i == 0 && k == first ? 10 : 0)
+                        - (land == HexZoom.Land.Mountain || land == HexZoom.Land.Peak || land == HexZoom.Land.IceCap ? 5 : 0)
+                        + (uint)((tile * 7 + k) * 2654435761u) / (double)uint.MaxValue * 0.3;
+                    if (suits > most) { most = suits; best = k; }
+                }
+                if (best < 0) break;
+                mask |= 1 << best;
+            }
+            return mask;
+        }
+
+        // Child 0 is in the middle and children 1 to 6 go round it in order.
+        private static bool Adjacent(int a, int b) => a == 0 || b == 0 || (a - b + 6) % 6 == 1 || (b - a + 6) % 6 == 1;
+
+        private static void AddUses(WorldMap map, byte[] px, FolkMap folk, int half, Dictionary<int, int> covered, IReadOnlyList<Worked> worked)
         {
             int[] temperatures = map.Temperatures[3], rains = map.Rains[3];
             foreach (Worked w in worked)
             {
                 int n = w.Tile;
-                int town = tier[n] == 0 ? -1 : (anchor[n] & 7) >= 6 ? 0 : (anchor[n] & 7) + 1; // the settlement's own small hex
+                covered.TryGetValue(n, out int town); // the settlement's own small hexes
                 int bits = Share(map, n, town, w.Hands);
                 bits |= Crop(temperatures[n], rains[n], w.Irrigated || (map.Rivers[3][n] & 63) != 0) << 21;
                 if (w.Irrigated) bits |= 1 << 23;
@@ -217,7 +291,7 @@ namespace SimPlanet
                 double best = 0;
                 for (int k = 0; k < 7; k++)
                 {
-                    if (k == town || (bits >> 3 * k & 7) != 0) continue;
+                    if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0) continue;
                     double suits = Suits(map, (Use)use, tile * 7 + k);
                     if (suits > best) { best = suits; child = k; }
                 }

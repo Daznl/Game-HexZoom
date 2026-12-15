@@ -12,7 +12,7 @@ const int USE_FISHING = 7;
 
 // The 24 bits of a level 3 hex in the second half of the folk texture.
 int work_bits(int parent) {
-	ivec3 v = ivec3(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + textureSize(folk, 0).y / 2), 0).rgb * 255.0 + 0.5);
+	ivec3 v = ivec3(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + textureSize(folk, 0).y / 3), 0).rgb * 255.0 + 0.5);
 	return v.x | (v.y << 8) | (v.z << 16);
 }
 
@@ -34,8 +34,6 @@ bool first_of(int number, int use) {
 // a lone tent and two hides pegged out to cure.
 int tents_at(int number) { return first_of(number, USE_CAMP) ? 3 : 1; }
 
-// Which way a small hex's things are laid out, so that the marks and the standing things agree.
-float laid(int number) { return 6.2831853 * chance(number, 420); }
 vec2 around(float angle, float reach) { return reach * vec2(cos(angle), sin(angle)); }
 vec2 hide_at(int number, int i) { return around(laid(number) + 1.7 + float(i) * 0.95, 0.20 + 0.07 * float(i)); }
 
@@ -281,11 +279,14 @@ void stands(inout Group g, int kind, int n, int parts, vec2 at, vec2 way, float 
 vec2 heading(float angle) { return vec2(cos(angle), sin(angle)); }
 
 // The most groups any use has.
-const int GROUPS = 10;
+const int GROUPS = 11;
 
-void group_of(inout Group g, int i, int use, int number, bool water, int river) {
+#include "res://town_parts.gdshaderinc"
+
+void group_of(inout Group g, int i, int use, int number, bool water, int river, Town town) {
 	float turned = laid(number);
-	if (use == USE_CAMP) { // up to 3 tents, up to 2 drying racks, a fire
+	if (use == USE_TOWN) town_group(g, i, number, town);
+	else if (use == USE_CAMP) { // up to 3 tents, up to 2 drying racks, a fire
 		int tents = tents_at(number);
 		if (i < tents) stands(g, 0, i, 4, around(turned + float(i) * 1.25, 0.24), vec2(1.0, 0.0), 0.125);
 		else if (i >= 3 && i < 5) {
@@ -433,12 +434,12 @@ void fishing_part(inout Part p, Group g, int k, int number, bool afloat, float c
 }
 
 // What stands on a small hex in use (fields have their farmstead, see farms.gdshaderinc). Nothing on land stands in a river.
-void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool water, int river, int flow, float clock) {
-	if (min(o.z, o.z + d.z * best.t) > WORKS_TALL) return; // the line passes over everything
+void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool water, int river, int flow, float clock, Town town) {
+	if (min(o.z, o.z + d.z * best.t) > (use == USE_TOWN ? TOWN_TALL : WORKS_TALL)) return; // the line passes over everything
 	for (int i = 0; i < GROUPS; i++) {
 		Group g;
 		g.parts = 0;
-		group_of(g, i, use, number, water, river);
+		group_of(g, i, use, number, water, river, town);
 		if (g.parts == 0 || !near_line(o, d, g.at, g.reach)) continue;
 		if (!water && river != 0 && use != USE_FISHING && from_river(g.at, river, flow) < 0.03) continue;
 		vec2 aside = vec2(-g.way.y, g.way.x);
@@ -448,7 +449,8 @@ void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool wa
 		for (int k = 0; k < g.parts; k++) {
 			Part p;
 			p.solid = 0;
-			if (use == USE_CAMP) camp_part(p, g, k, number, clock);
+			if (use == USE_TOWN) town_part(p, g, k, number, town);
+			else if (use == USE_CAMP) camp_part(p, g, k, number, clock);
 			else if (use == USE_LOGGING) logging_part(p, g, k, number);
 			else if (use == USE_MINE) mine_part(p, g, k);
 			else if (use == USE_QUARRY) quarry_part(p, g, k, number);

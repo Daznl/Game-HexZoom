@@ -286,6 +286,9 @@ like real life."
 - Settlements rest their weakest fields when they have land to spare (a share of fields fallow
   each year), and work everything when short of food (and pay for it later).
 
+**Built** (2026-12-17) as package L3 of `docs/REAL_WORLD_PLAN.md`, untested, and differently (decisions 130-138, which count):
+resting is a rule, not a choice made when there is land to spare, and being short of food doesn't reopen a resting field.
+
 ### Phase 7: settlements empty out and found less
 
 - **Spent camps empty out.** A settlement whose reason is gone (its seam spent, its forest cut,

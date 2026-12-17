@@ -67,6 +67,9 @@ a tile (a fifth of a first field), until it is cleared (`RESOURCES_PLAN.md`, pha
 limited pace; a settlement with under a quarter of its store's room forages and hunts without camps and takes food that isn't a
 crop first.
 
+**Tired soil** (2026-12-17; `BUILDINGS.md`, "Land"): a field's yield follows its tile's soil, and fields rest (long fallow, then
+rotation). A resting field gives nothing, even to a hungry settlement.
+
 ## What it looks like (seed 1, 300 years)
 
 Small races level off at what their land feeds (the islet races at 105-120). Big races fill their

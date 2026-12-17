@@ -51,6 +51,11 @@ its food workers and tools can open in a year, only after a year of surplus, onl
 hungry settlement forages and hunts without camps). A plot on woodland takes `woodland` times the labour and gives its wood. A new
 field gives nothing until the next autumn and half its crop for the year after.
 
+Cropping tires the soil (`Tilth`; decisions 130-138): a field's yield is `0.4 + 0.6 * soil`, and each worked slot wears the tile,
+less with the plough and with crop rotation. Without rotation a field is cropped 2 years and then lies fallow until its soil is back
+above 0.8; with it half the slots (a third with selective breeding) rest each year in turn. Resting slots are closed, keep their
+place and are not lost to neglect. A pasture on the tile or beside it dungs the resting land.
+
 ## The buildings
 
 Generated from `buildings.json`; costs and effects are starting points for tuning.

@@ -20,7 +20,7 @@ technical fix that looks "forced" gets rejected.
 ## START HERE (2026-12-17, branch `real-3-soil-and-fallow`, on `real-world`, all local)
 
 **L1, land as buildings (decisions 106-113), L2, pace and capital (114-123), and D1, drawing built land (124-129), are in `real-world`.
-L3, soil and fallow (130-138), is on this branch, not merged. All build; none is tested, and the new picture has never been seen.**
+L3, soil and fallow (130-138), is on this branch, not merged. All build; none is tested, and the new picture has never been seen. One hidden start after L3 logged no `SHADER ERROR`.**
 **Next:** merge into `real-world`, then package L4 (herds as animals). The checks below are deferred.
 
 ### Land checks to do

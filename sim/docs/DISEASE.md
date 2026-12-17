@@ -17,6 +17,9 @@ Every day, each person rolls once against their chance of dying of disease
 and hunger). The chance depends on their stage of life and their town. `HealthManager.Day` works out
 the chances once a day for each town; `HealthManager.Month` updates town sizes and epidemics.
 
+An outbreak that has killed also leaves the town's unstaffed land neglected at once (`Shocks.PlagueLand`,
+decision 164).
+
 ### Everyday illness
 
 Yearly chance of dying, before any medicine:

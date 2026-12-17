@@ -88,7 +88,7 @@ Effects add up across known technologies. Each is wired into the simulation:
 | `foodYield`, `huntYield`, `woodYield`, `oreYield`, `allYield` | output of each gathering job (`ResourceManager.JobYield`) |
 | `spoilage` | monthly food spoilage |
 | `winterFood` | added to winter's food multiplier (0.2) |
-| `poorHarvest` | chance of a poor harvest year |
+| `poorHarvest` | chance of a drought, and how much it takes (by half the figure; `Shocks`) |
 | `disease` | everyday illness and epidemics; diminishing returns with a floor (see [DISEASE.md](DISEASE.md)) |
 | `sanitation` | how big a town grows before it turns unhealthy |
 | `contagion` | chance of an epidemic starting or spreading |

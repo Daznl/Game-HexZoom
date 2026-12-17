@@ -1,6 +1,6 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package L3 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package L6 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
@@ -23,7 +23,8 @@ technical fix that looks "forced" gets rejected.
 wild (150-158), is in `real-world` too. L6, shocks (159-168; raids only a hook), is on this branch, not merged. All build; none is
 tested, and the pictures of D1 and L3-L6 have never been seen.**
 **Next:** merge into `real-world`. L7 is not started. The checks below are deferred. `realism.ps1` still lacks columns for
-L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter) and L5 (slots in each state).
+L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state) and L6 (how
+often each shock fired; `history.txt` has the SHOCKS table, `realism.ps1` doesn't collect it).
 
 ### Land checks to do
 

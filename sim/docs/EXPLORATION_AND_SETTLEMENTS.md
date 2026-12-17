@@ -231,6 +231,11 @@ its type. It gives half the food the bare ground would (`Terrain.SnowCoverFertil
 slower and more dangerous to cross, never worse than a mountain (`ExpeditionManager.SnowCoverHardship`).
 The tile inspector says "(under snow)"; the map draws the snow layer over it.
 
+### Families leaving a famine
+
+A settlement hungry in each of two years running loses a quarter of its households, each further such year too, to the
+race's best fed other settlement (`Shocks.Famine`, `Migration`; decision 165).
+
 ## Settlement tiers
 
 A settlement rises when it has the people and the race the technology; it drops a tier after 5

@@ -18,15 +18,17 @@ public class Herd
 }
 
 // A built use of a tile: fields, pasture or a camp. A settlement's builders raise it as a building (Races: LandPlanner), it
-// stays on the tile, whoever lives there, and loses slots when too few people work it (Races: Sites).
+// stays on the tile, whoever lives there. Slots nobody works are neglected, then go to scrub and young forest, and at last
+// the site is wild again (Races: Sites).
 public class Site
 {
     // Slots (workers) the standing buildings take, and the slots under construction (not yet workable).
     public int Capacity, Raising;
-    // The most slots it has ever had.
+    // The slots there are, kept up or let go: those from Capacity up to Peak are scrub or young forest. Peak falls back as
+    // they go wild.
     public int Peak;
-    // Months in a row in which fewer people worked it than it holds.
-    public int IdleMonths;
+    // For each slot up to Peak, how long it has gone unworked, in months (a hunted-out camp's count runs faster).
+    public List<int> NeglectMonths = new List<int>();
     // Year the latest building on it was finished.
     public int BuiltYear = -1;
     // Crops only: the latest building's slots (the top NewSlots) are sown the spring after it was finished and first harvested
@@ -55,7 +57,8 @@ public class Site
     // A pasture's herd (null on fields and camps).
     public Herd Herd;
     public bool Standing => Capacity > 0;
-    public bool Ruined => Capacity == 0 && Peak > 0;
+    // Nothing standing, but not yet wild.
+    public bool LetGo => Capacity == 0 && Peak > 0;
 }
 
 // What is left on one tile of the land: wood standing, ore and rare stone in the ground, game and

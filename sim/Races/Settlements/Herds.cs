@@ -126,8 +126,15 @@ public static class Herds
 
         foreach (Pen pen in pens)
         {
+            // A herd without pasture dies off.
+            if (!pen.Site.Standing)
+            {
+                Remove(game, pen, pen.Herd.Animals, "died without pasture");
+                continue;
+            }
             if (pen.Owner == null || pen.Town == null)
             {
+                Remove(game, pen, pen.Herd.Animals - Room(pen.Site), "died without pasture");
                 if (month == 0) Lose(game, pen, StrayLoss, "strayed");
                 continue;
             }

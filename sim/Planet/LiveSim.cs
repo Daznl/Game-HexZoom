@@ -496,9 +496,9 @@ namespace SimPlanet
                 bool irrigated = farms && stock.Field.Capacity > 0 && race?.technology?.Knows("irrigation") == true;
                 int band = stock.Field.Peak > 0 ? SoilBand(stock) : 0;
                 found.Add(new Worked(tile, here,
-                    new BuiltLand(farms ? Use.Farm : Use.Camp, SlotStates(stock.Field, clock)),
-                    new BuiltLand(Use.Pasture, SlotStates(stock.Pasture, clock)),
-                    new BuiltLand(Use.Camp, SlotStates(stock.Camp, clock)),
+                    new BuiltLand(farms ? Use.Farm : Use.Camp, SlotStates(stock, stock.Field, clock)),
+                    new BuiltLand(Use.Pasture, SlotStates(stock, stock.Pasture, clock)),
+                    new BuiltLand(Use.Camp, SlotStates(stock, stock.Camp, clock)),
                     irrigated, band, HerdByte(stock)));
             }
             return found.ToArray();
@@ -529,17 +529,22 @@ namespace SimPlanet
         }
 
         /// <summary>
-        /// The state of every slot a site has had: the standing ones, which may be resting (fields) or, the newest, have no crop yet,
-        /// and above them the lost ones as ruins. Package L5 gives the other states here.
+        /// The state of every slot of a site: the standing ones, which may be resting (fields), neglected or, the newest, without
+        /// a crop yet, and above them those let go to scrub or young forest. Wild land has no slots.
         /// </summary>
-        private static LandState[] SlotStates(Site site, TimeCounter clock)
+        private static LandState[] SlotStates(TileStock stock, Site site, TimeCounter clock)
         {
             var slots = new LandState[Math.Max(site.Capacity, site.Peak)];
             bool sown = site.NewSlots > 0 && clock != null && site.Maturity(clock.currentYear, Sites.MonthOfYear(clock)) <= 0f;
             for (int i = 0; i < slots.Length; i++)
-                slots[i] = i >= site.Capacity ? LandState.Ruin
+            {
+                SlotState state = global::Sites.StateOf(stock, site, i);
+                slots[i] = state == SlotState.Young ? LandState.YoungForest
+                    : state == SlotState.Scrub ? LandState.Scrub
                     : site.Rests(i) ? LandState.Fallow
+                    : state == SlotState.Neglected ? LandState.Neglected
                     : sown && i >= site.Capacity - site.NewSlots ? LandState.Sown : LandState.Standing;
+            }
             return slots;
         }
 

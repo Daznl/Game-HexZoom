@@ -33,7 +33,8 @@ namespace SimPlanet
 
     /// <summary>
     /// What has become of a slot of built land. The shader knows these numbers (farms.gdshaderinc). Sown is a new field with no crop yet.
-    /// Fallow comes with package L3, Neglected, Scrub and YoungForest with L5.
+    /// Fallow is resting cropland; Neglected, Scrub and YoungForest are land going back to the wild (Sites). Ruin is no longer
+    /// given.
     /// </summary>
     public enum LandState : byte { Standing, Sown, Fallow, Neglected, Scrub, YoungForest, Ruin }
 
@@ -341,10 +342,10 @@ namespace SimPlanet
                 for (int i = 0; i < kinds[kind].Count; i++)
                     if (i >= Homes[kind].Length || !Take(places[Homes[kind][i]], kinds[kind].Use, kinds[kind].Slots[i]))
                         left.Add((kind, i));
-            // The rest: what still stands before the ruins, lower slots first.
+            // The rest: what still stands before what has been let go, lower slots first.
             left.Sort((a, b) =>
             {
-                bool gone = kinds[a.kind].Slots[a.slot] == LandState.Ruin, other = kinds[b.kind].Slots[b.slot] == LandState.Ruin;
+                bool gone = kinds[a.kind].Slots[a.slot] >= LandState.Scrub, other = kinds[b.kind].Slots[b.slot] >= LandState.Scrub;
                 return gone != other ? gone.CompareTo(other) : a.slot != b.slot ? a.slot.CompareTo(b.slot) : a.kind.CompareTo(b.kind);
             });
             foreach (var (kind, slot) in left)

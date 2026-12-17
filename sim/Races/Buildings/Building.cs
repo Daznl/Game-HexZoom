@@ -63,6 +63,9 @@ public class Construction
     public int TileX = -1, TileY = -1;
     // Land only: it is woodland, cleared as the work goes (its wood to the store).
     public bool Clears;
+    // The share of the definition's materials it needs: less than 1 when land let go is brought back (Races: Sites).
+    public float CostShare = 1f;
+    public int CostOf(string material) => (int)Math.Ceiling(building.Definition.Cost.GetValueOrDefault(material) * (double)CostShare - 0.0001);
     // Materials paid so far; a site pays for its progress as it goes and stalls when the store is empty.
     public Dictionary<string, int> paid = new Dictionary<string, int>();
     public bool waitingForMaterials;

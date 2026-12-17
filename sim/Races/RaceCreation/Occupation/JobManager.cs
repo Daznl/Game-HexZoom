@@ -215,6 +215,16 @@ public class JobManager
         Refresh(raceManager, tile);
     }
 
+    // A cleared tile gone back to woodland: its work is described again, as for a forest nobody has touched.
+    public void Rewild(RaceManager raceManager, int x, int y)
+    {
+        if (!workedTiles.TryGetValue((x, y), out WorkedTile tile)) return;
+        foreach (Job job in tile.Work.SelectMany(w => w.Jobs).ToList()) RemoveJob(raceManager, job);
+        tile.Work.Clear();
+        DescribeWork(raceManager, tile);
+        Refresh(raceManager, tile);
+    }
+
     // --- Walking to work (see docs/TRAVEL.md) ---
     // A worker has Stamina for the day. The walk out and the loaded walk home are paid first, and
     // what is left goes to gathering. Paths, baskets, pack animals, carts and roads make each leg
@@ -367,13 +377,12 @@ public class JobManager
     /// <summary>The tiles this race works.</summary>
     public IEnumerable<(int x, int y)> WorkedTiles => workedTiles.Keys;
 
-    // Once a month: the field jobs on resting slots are closed and the others opened (see Tilth), then the decay (see Sites).
+    // Once a month: the field jobs on resting slots are closed and the others opened (see Tilth).
     public void SiteMonth(RaceManager raceManager)
     {
         List<Job> built = Jobs.Where(j => j.Site != null).ToList();
         foreach (Job job in built)
             if (job.SiteTag == "food") SetClosed(raceManager, job, job.Site.Rests(job.SiteSlot));
-        Sites.Month(raceManager, built);
     }
 
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
@@ -397,11 +406,13 @@ public class JobManager
                 if (!IsFood(job.ResourceType) || job.Site == null || job.Site.Raising > 0 || job.SiteSlot != job.Site.Capacity
                     || !IsOpen(job, raceManager) || Sites.Ripening(job.Site, raceManager)) continue;
                 string kind = Sites.Kinds.First(k => Sites.OfKind(job.Stock, k) == job.Site);
-                if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
+                // Land let go is still ours to bring back, wherever it lies.
+                bool again = job.SiteSlot < job.Site.Peak;
+                if (!again && !LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
                 // A pasture is worth a new slot only if there will be animals in it.
                 float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare) ? 1f : 0f;
                 if (share <= 0f) continue;
-                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) * share });
+                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) * share, Again = again });
             }
 
             Block block = null;
@@ -414,7 +425,7 @@ public class JobManager
             int yield = (int)Math.Round(Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block) * Tilth.Yield(stock.Soil));
             if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
         }
-        return wants.OrderByDescending(w => w.Worth).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
+        return wants.OrderByDescending(w => w.Worth).ThenByDescending(w => w.Again).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
     }
 
     // Called when the race learns a technology that changes walking: every worked tile's jobs get

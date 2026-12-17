@@ -5,11 +5,23 @@ using System.Linq;
 // Fields, pasture and camps are buildings (buildings.json, category Land; docs/DECISIONS.md 106 on). The settlement's builders raise
 // them from its wood (LandPlanner, BuildingManager), they stay on the tile (Site), and a job there takes one built slot. Nothing here
 // is drawn from the jobs: the picture reads the sites.
+//
+// Land left unworked goes back to the wild by stages (package L5, docs/DECISIONS.md 150 on): neglected (still standing, anyone
+// may take it up again), scrub and young forest (lost until brought back, for less than new land costs), and then wild, when
+// the site is gone and a tile cleared out of woodland grows its trees again.
+public enum SlotState { Standing, Neglected, Scrub, Young }
+
 public static class Sites
 {
     public static readonly string[] Kinds = { "field", "pasture", "camp" };
-    // Months a site may go without being fully worked before it loses its top slot.
-    public const int GraceMonths = 36;
+    // Months unworked before a slot shows as neglected (at once for a pasture without a herd or a hunted-out camp), goes to
+    // scrub, to young forest, and is wild again.
+    public const int NeglectedAfter = 12, ScrubAfter = 5 * 12, YoungAfter = 20 * 12, WildAfter = 40 * 12;
+    // A hunted-out camp counts this many months a month up to scrub and then this many, so it is scrub in 1 year, young forest
+    // in about 3 and wild in about 5 and a half.
+    private const int HuntedToScrub = 5, HuntedAfter = 8;
+    // What bringing a slot back costs, as a share of building it new.
+    public const float ScrubCost = 0.4f, YoungCost = 0.8f;
     // The first settlers' land: at most this many plots this near a new settlement start with a slot.
     public const int FoundersReach = 2, FoundersPlots = 3, FoundersSlots = 1;
 
@@ -50,10 +62,45 @@ public static class Sites
         _ => null,
     };
 
+    // A camp whose game has been hunted thin.
+    public static bool HuntedOut(TileStock stock, Site site) =>
+        site == stock.Camp && stock.Animals != 0 && stock.GameTaken > 0 && Land.Catch(stock) < Land.WorthHunting;
+
+    // What has become of a slot (below Peak; resting by rotation is Site.Rests, apart from this).
+    public static SlotState StateOf(TileStock stock, Site site, int slot)
+    {
+        int months = slot < site.NeglectMonths.Count ? site.NeglectMonths[slot] : 0;
+        if (slot >= site.Capacity) return months >= YoungAfter ? SlotState.Young : SlotState.Scrub;
+        bool atOnce = site == stock.Pasture && site.Herd.Animals == 0 || HuntedOut(stock, site);
+        return months >= (atOnce ? 1 : NeglectedAfter) ? SlotState.Neglected : SlotState.Standing;
+    }
+
+    // The share of a new plot's cost that raising `slots` more slots takes, in materials and in labour. Young forest has to be
+    // cleared again, which on land that was woodland takes `woodland` times the labour.
+    public static (float materials, float labour) Share(TileStock stock, Site site, int slots, float woodland)
+    {
+        float materials = 0f, labour = 0f;
+        for (int slot = site.Capacity; slot < site.Capacity + slots; slot++)
+        {
+            float cost = slot >= site.Peak ? 1f : StateOf(stock, site, slot) == SlotState.Young ? YoungCost : ScrubCost;
+            bool clear = cost == YoungCost && site == stock.Field && stock.ClearedYear >= 0;
+            materials += cost;
+            labour += clear ? cost * woodland : cost;
+        }
+        return (materials / slots, labour / slots);
+    }
+
+    // The slots from `from` to `to` have just been built or brought back.
+    private static void Fresh(Site site, int from, int to)
+    {
+        for (int i = from; i < Math.Min(to, site.NeglectMonths.Count); i++) site.NeglectMonths[i] = 0;
+    }
+
     // Raised by the founders, with nothing owed.
     public static void Found(Site site, int slots, int year)
     {
         if (site.Capacity >= slots) return;
+        Fresh(site, site.Capacity, slots);
         site.Capacity = slots;
         site.Peak = Math.Max(site.Peak, slots);
         site.BuiltYear = year;
@@ -81,9 +128,9 @@ public static class Sites
             site.NewSlots = kind.Slots;
         }
         site.Raising = Math.Max(0, site.Raising - kind.Slots);
+        Fresh(site, site.Capacity, site.Capacity + kind.Slots);
         site.Capacity += kind.Slots;
         site.Peak = Math.Max(site.Peak, site.Capacity);
-        site.IdleMonths = 0;
         site.BuiltYear = year;
     }
 
@@ -99,32 +146,92 @@ public static class Sites
         town.Store.Wood += (int)felled;
     }
 
-    // Once a month: a site not fully worked for GraceMonths loses its top slot. A slot someone works is never taken.
-    public static void Month(RaceManager race, IReadOnlyList<Job> jobs)
+    // Once a month for the whole world, before the races' months, so that land nobody is left to work ages too. A worked slot
+    // starts again from nothing; a resting one and a crop still coming in keep their count; a pasture with a herd somebody
+    // owns is in use, however few tend it.
+    public static void Month(GameManager game, RaceDataHolder holder, TimeCounter clock)
     {
-        var worked = new Dictionary<Site, int>();
-        foreach (Job job in jobs)
+        List<RaceManager> races = holder?.raceManagersList.Where(r => r.jobManager != null && r.aliveCharacters.Characters.Count > 0).ToList()
+                                  ?? new List<RaceManager>();
+        var worked = new HashSet<(Site, int)>();
+        foreach (RaceManager race in races)
+            foreach (Job job in race.jobManager.Jobs)
+                if (job.Site != null && job.AssignedCharacter != null) worked.Add((job.Site, job.SiteSlot));
+        int year = clock.currentYear, month = MonthOfYear(clock);
+
+        // In a fixed order, as a tile going back to woodland changes the races' jobs.
+        foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.Field.Peak + s.Pasture.Peak + s.Camp.Peak > 0)
+                                                          .OrderBy(s => s.X).ThenBy(s => s.Y).ToList())
         {
-            if (job.Site == null) continue;
-            int hands = job.AssignedCharacter != null && job.SiteSlot < job.Site.Capacity ? 1 : 0;
-            worked[job.Site] = worked.GetValueOrDefault(job.Site) + hands;
+            bool owned = races.Any(r => r.jobManager.IsWorked(stock.X, stock.Y));
+            bool wild = false;
+            foreach (Site site in new[] { stock.Field, stock.Pasture, stock.Camp })
+                if (site.Peak > 0) wild |= Age(stock, site, worked, owned, year, month);
+            if (wild) Rewild(game, races, stock);
         }
-        foreach (var (site, hands) in worked)
+    }
+
+    // A month on one site. Returns whether it has just gone wild.
+    private static bool Age(TileStock stock, Site site, HashSet<(Site, int)> worked, bool owned, int year, int month)
+    {
+        List<int> months = site.NeglectMonths;
+        while (months.Count < site.Peak) months.Add(0);
+        bool herded = owned && site.Herd?.Animals > 0;
+        bool hunted = HuntedOut(stock, site);
+        bool ripening = site.NewSlots > 0 && site.Maturity(year, month) < 1f;
+        for (int i = 0; i < site.Peak; i++)
         {
-            // A crop still coming in has nothing to work yet, so it doesn't count as neglect.
-            if (!site.Standing || Ripening(site, race)) continue;
-            // A resting slot has nobody on it by design: it is not neglect. A field resting whole keeps its count as it was.
-            int resting = Enumerable.Range(0, site.Capacity).Count(site.Rests);
-            if (resting == site.Capacity) continue;
-            // A pasture with animals on it is in use, however few herd them.
-            if (hands >= site.Capacity - resting || site.Herd?.Animals > 0) { site.IdleMonths = 0; continue; }
-            if (++site.IdleMonths < GraceMonths) continue;
-            // A resting top slot stays. Its worker, if any, stays too; the slot goes the first month it is free.
-            if (site.Rests(site.Capacity - 1)) continue;
-            if (jobs.Any(j => j.Site == site && j.SiteSlot == site.Capacity - 1 && j.AssignedCharacter != null)) continue;
-            site.IdleMonths = 0;
+            if (i < site.Capacity)
+            {
+                if (herded || worked.Contains((site, i))) { months[i] = 0; continue; }
+                if (owned && site.Rests(i) || ripening && i >= site.Capacity - site.NewSlots) continue;
+            }
+            int step = !hunted ? 1 : months[i] < ScrubAfter ? HuntedToScrub : HuntedAfter;
+            months[i] = Math.Min(WildAfter, months[i] + step);
+        }
+
+        // Standing slots are lost from the top. One somebody works has a count of nothing, so it is never taken.
+        while (site.Capacity > 0 && months[site.Capacity - 1] >= ScrubAfter)
+        {
             site.Capacity--;
             if (site.NewSlots > 0) site.NewSlots--;
         }
+        site.Resting = Math.Min(site.Resting, site.Capacity);
+        if (site.Capacity == 0) site.Fallow = false;
+
+        // What is being brought back stays until it is done; nobody will finish it on land nobody works.
+        if (!owned) site.Raising = 0;
+        if (site.Raising > 0) return false;
+        while (site.Peak > site.Capacity && months[site.Peak - 1] >= WildAfter)
+        {
+            months.RemoveAt(--site.Peak);
+        }
+        if (site.Peak > 0) return false;
+
+        months.Clear();
+        site.ReadyYear = site.BuiltYear = -1;
+        site.NewSlots = site.CropDays = site.CropYears = site.Resting = site.RestFrom = 0;
+        site.Wear = site.RestOwed = 0;
+        return true;
+    }
+
+    // With nothing left built on a tile cleared out of woodland, the forest is kept again: its trees regrow (Land.Month) and
+    // the races that work the tile get its woodland jobs back.
+    private static void Rewild(GameManager game, List<RaceManager> races, TileStock stock)
+    {
+        if (stock.Forest != Forestry.Cleared || stock.WoodFull <= 0) return;
+        foreach (Site site in new[] { stock.Field, stock.Pasture, stock.Camp })
+            if (site.Peak > 0 || site.Raising > 0) return;
+        stock.Forest = Forestry.Kept;
+        stock.ClearedYear = stock.ClearingYear = -1;
+        game.Land.Regrowing.Add(stock);
+        if (game.globalMap != null && game.globalMap.TryGetValue(new MapData.GenericCoordinate(stock.X, stock.Y), out MapData.Block block))
+        {
+            // Clearing only unmarks the trees; what kinds grew here is still in the block's richness.
+            block.hasWood = block.resourcesAmount[2] > 0;
+            block.hasBonusWood = block.resourcesAmount[3] > 0;
+        }
+        foreach (RaceManager race in races) race.jobManager.Rewild(race, stock.X, stock.Y);
+        game.UpdateLand();
     }
 }

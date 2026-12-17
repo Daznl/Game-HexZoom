@@ -86,6 +86,7 @@ CharacterFunctions+DeathBatch.InOrder : field List<Character>
 CharacterFunctions.ReportLabels : static readonly String[]
 CharacterFunctions.deathBatch : field DeathBatch
 Construction.Clears : field Boolean
+Construction.CostShare : field Single
 Construction.TileX : field Int32
 Construction.TileY : field Int32
 Construction.building : field Building
@@ -1247,7 +1248,7 @@ Site.CropDays : field Int32
 Site.CropYears : field Int32
 Site.Fallow : field Boolean
 Site.Herd : field Herd
-Site.IdleMonths : field Int32
+Site.NeglectMonths : field List<Int32>
 Site.NewSlots : field Int32
 Site.Peak : field Int32
 Site.Raising : field Int32

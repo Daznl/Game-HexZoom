@@ -83,7 +83,7 @@ public class ResourceNeeds
                 {
                     string building = material == ExploreReason.Ore ? BuildingMaterial.Ore : BuildingMaterial.Wood;
                     float owed = town.constructionsInProgress.Where(s => s.waitingForMaterials)
-                                     .Sum(s => s.building.Definition.Cost.GetValueOrDefault(building) - s.paid.GetValueOrDefault(building));
+                                     .Sum(s => s.CostOf(building) - s.paid.GetValueOrDefault(building));
                     wanted += Math.Max(0f, owed - BuildingMaterial.Stock(town.Store, building)) / BuildMonths;
                 }
                 float income = race.trades?.Income(town, id) ?? 0f;

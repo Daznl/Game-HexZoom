@@ -22,6 +22,8 @@ public class Forests
     public const int MakeUpMonths = 6;
     // A forest being cleared counts as cleared once this share of its wood is left.
     public const float BareShare = 0.05f;
+    // A forest is cleared only with at least this share of its wood standing (below what cutting ever leaves a kept one).
+    public const float RegrownShare = 0.2f;
     // Wood each person uses a year (houses, tools, fires) when weighing which forests it can spare.
     public const float WoodPerPersonYear = 1f;
 
@@ -64,7 +66,7 @@ public class Forests
             jobs = jobs.Where(j => j.Stock.Forest != Forestry.Cleared).ToList();
 
             // What it wants on hand, and whether it is short.
-            float owed = town.constructionsInProgress.Sum(c => Math.Max(0, c.building.Definition.Cost.GetValueOrDefault(BuildingMaterial.Wood) - c.paid.GetValueOrDefault(BuildingMaterial.Wood)));
+            float owed = town.constructionsInProgress.Sum(c => Math.Max(0, c.CostOf(BuildingMaterial.Wood) - c.paid.GetValueOrDefault(BuildingMaterial.Wood)));
             float use = race.trades?.MaterialWanted(town, TradeMaterial.Wood) ?? 0f;
             float target = owed + 12f * use + Math.Max(MinReserve, ReservePerPerson * people);
             float have = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood);
@@ -150,7 +152,8 @@ public class Forests
         float bestFertility = -1f;
         int bestDistance = int.MaxValue;
         double allRegrowth = forests.Where(o => o.Forest != Forestry.Clearing).Sum(o => Land.WoodGrowth / 4f * o.WoodFull);
-        foreach (TileStock s in forests.Where(s => s.Forest != Forestry.Clearing && s.Field.Raising == 0))
+        // A forest only now growing back (a tile gone wild) isn't cleared again before it has trees.
+        foreach (TileStock s in forests.Where(s => s.Forest != Forestry.Clearing && s.Field.Raising == 0 && s.Wood >= RegrownShare * s.WoodFull))
         {
             double regrowth = allRegrowth - Land.WoodGrowth / 4f * s.WoodFull;
             if (regrowth < yearly) continue;

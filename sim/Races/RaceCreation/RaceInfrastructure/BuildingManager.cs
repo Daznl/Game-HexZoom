@@ -141,8 +141,9 @@ public class BuildingManager
         var cost = construction.building.Definition.Cost;
         int labour = construction.totalToConstruct;
         int target = System.Math.Min(construction.progress + work, labour);
-        foreach (var (material, total) in cost)
+        foreach (string material in cost.Keys)
         {
+            int total = construction.CostOf(material);
             if (total <= 0) continue;
             int paid = construction.paid.GetValueOrDefault(material);
             int stock = BuildingMaterial.Stock(store, material);
@@ -151,8 +152,9 @@ public class BuildingManager
         }
         target = System.Math.Max(target, construction.progress);
 
-        foreach (var (material, total) in cost)
+        foreach (string material in cost.Keys)
         {
+            int total = construction.CostOf(material);
             if (total <= 0) continue;
             int owed = (int)(((long)total * target + labour - 1) / labour) - construction.paid.GetValueOrDefault(material);
             if (owed <= 0) continue;

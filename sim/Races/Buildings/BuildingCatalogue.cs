@@ -107,14 +107,14 @@ public class MaterialCheck
         var sites = town.constructionsInProgress;
         foreach (string material in BuildingMaterial.All)
         {
-            owed[material] = sites.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
+            owed[material] = sites.Sum(s => s.CostOf(material) - s.paid.GetValueOrDefault(material));
             bool stalled = sites.Any(s => s.waitingForMaterials && s.building.Definition.Cost.ContainsKey(material));
             if (!stalled && BuildingMaterial.Gathered(race.jobManager, material, town)) comingIn.Add(material);
         }
     }
 
-    public bool CanGet(BuildingDefinition building) =>
-        building.Cost.All(c => BuildingMaterial.Stock(store, c.Key) - owed.GetValueOrDefault(c.Key) >= c.Value || comingIn.Contains(c.Key));
+    public bool CanGet(BuildingDefinition building, float share = 1f) =>
+        building.Cost.All(c => BuildingMaterial.Stock(store, c.Key) - owed.GetValueOrDefault(c.Key) >= c.Value * share || comingIn.Contains(c.Key));
 
     public void Reserve(BuildingDefinition building)
     {
@@ -218,7 +218,7 @@ public class BuildingCatalogue
     {
         var materials = new MaterialCheck(race, town);
         return Houses.Where(h => Unlocked(h, race.technology))
-                     .Where(materials.CanGet)
+                     .Where(h => materials.CanGet(h))
                      .OrderByDescending(h => h.Capacity)
                      .First();
     }

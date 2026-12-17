@@ -49,6 +49,8 @@ public class RaceSystem
             Tilth.Month(gameManager, RaceDataHolder, timeCounter);
             // Herds breed, sicken and starve, and empty pastures are stocked (see Herds).
             Herds.Month(gameManager, RaceDataHolder, timeCounter);
+            // Unworked land goes back to the wild (see Sites).
+            Sites.Month(gameManager, RaceDataHolder, timeCounter);
         };
     }
 }

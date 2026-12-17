@@ -236,7 +236,7 @@ public class HousingPlanner
     // A settlement with wood in store beyond what its own sites still need.
     private static bool PlentifulWood(RaceManager race, Town town, BuildingDefinition best)
     {
-        int owed = town.constructionsInProgress.Sum(s => s.building.Definition.Cost.GetValueOrDefault(BuildingMaterial.Wood) - s.paid.GetValueOrDefault(BuildingMaterial.Wood));
+        int owed = town.constructionsInProgress.Sum(s => s.CostOf(BuildingMaterial.Wood) - s.paid.GetValueOrDefault(BuildingMaterial.Wood));
         int houseWood = Math.Max(1, best.Cost.GetValueOrDefault(BuildingMaterial.Wood));
         return town.Store.Wood >= owed + SpareWoodHouses * houseWood;
     }

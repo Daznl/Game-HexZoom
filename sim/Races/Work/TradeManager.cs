@@ -603,7 +603,7 @@ public class TradeManager
 
     private float BuildingReserve(Town town, string material)
     {
-        int owed = town.constructionsInProgress.Sum(s => s.building.Definition.Cost.GetValueOrDefault(material) - s.paid.GetValueOrDefault(material));
+        int owed = town.constructionsInProgress.Sum(s => s.CostOf(material) - s.paid.GetValueOrDefault(material));
         BuildingDefinition best = BuildingCatalogue.Standard.Houses.Where(h => BuildingCatalogue.Standard.Unlocked(h, race.technology))
                                                                     .OrderByDescending(h => h.Capacity).FirstOrDefault();
         return owed + 2 * (best?.Cost.GetValueOrDefault(material) ?? 0);

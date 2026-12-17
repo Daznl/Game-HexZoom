@@ -98,7 +98,7 @@ public static class Market
             {
                 // Everything its building sites still owe.
                 string building = item.Material == TradeMaterial.Wood ? BuildingMaterial.Wood : BuildingMaterial.Ore;
-                s.Demand += town.constructionsInProgress.Sum(c => Math.Max(0, c.building.Definition.Cost.GetValueOrDefault(building) - c.paid.GetValueOrDefault(building)));
+                s.Demand += town.constructionsInProgress.Sum(c => Math.Max(0, c.CostOf(building) - c.paid.GetValueOrDefault(building)));
             }
         }
         else

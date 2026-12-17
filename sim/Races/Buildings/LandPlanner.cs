@@ -10,6 +10,7 @@ public class LandWant
     public int Slot;      // the first slot it would add
     public float Worth;   // what one worker there brings in a day
     public bool Woodland; // the trees have to come down first
+    public bool Again;    // land let go, to be brought back
 }
 
 // Monthly, for one race: each settlement starts buildings on the land it wants (Town.WantsLand, left by
@@ -97,24 +98,26 @@ public static class LandPlanner
                 if (want.Woodland && stock.Forest is Forestry.Clearing or Forestry.Cleared) continue;
 
                 var materials = new MaterialCheck(race, town);
+                // Bringing back land let go takes less of everything, the year's clearing included.
+                (float materials, float labour) Share(BuildingDefinition b) => Sites.Share(stock, site, b.Slots, b.Woodland);
                 BuildingDefinition kind = catalogue.LandOf(want.Kind)
-                    .Where(b => catalogue.Unlocked(b, race.technology) && b.Slots <= town.LandAllowance && materials.CanGet(b))
+                    .Where(b => catalogue.Unlocked(b, race.technology) && b.Slots * Share(b).materials <= town.LandAllowance
+                                && materials.CanGet(b, Share(b).materials))
                     .OrderByDescending(b => b.Slots).ThenBy(b => b.Labour).FirstOrDefault();
                 if (kind == null) continue;
+                var share = Share(kind);
 
                 Construction construction = race.buildingManager.StartHouse(town, kind);
                 construction.TileX = want.X;
                 construction.TileY = want.Y;
-                if (want.Woodland)
-                {
-                    construction.Clears = true;
-                    construction.totalToConstruct = (int)Math.Round(kind.Labour * kind.Woodland);
-                }
+                construction.CostShare = share.materials;
+                construction.Clears = want.Woodland;
+                construction.totalToConstruct = Math.Max(1, (int)Math.Round(kind.Labour * (want.Woodland ? kind.Woodland : share.labour)));
                 site.Raising += kind.Slots;
-                town.LandAllowance -= kind.Slots;
+                town.LandAllowance -= kind.Slots * share.materials;
                 covered += want.Worth * kind.Slots;
                 underWay++;
-                string where = want.Woodland ? "clearing woodland" : "on open ground";
+                string where = want.Woodland ? "clearing woodland" : want.Again ? "on land let go" : "on open ground";
                 race.explorationManager?.Log($"{town.Name} started a {kind.Name.ToLowerInvariant()}, {where}, after a surplus year", null, want.X, want.Y);
             }
         }

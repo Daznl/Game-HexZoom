@@ -1,5 +1,7 @@
 # Plan: land that develops by real rules
 
+**Superseded by `docs/REAL_WORLD_PLAN.md` (2026-12-17), which also covers towns and cities and is written for orchestration. Kept for the record.**
+
 Asked for by the owner (2026-12-17): a settlement starts from nothing, and after that follows real rules. Nothing appears everywhere
 at once; things are built, cost resources and time, and stay until there is a real reason for them to go. Follows decision 101
 (land is built and stays), which gave the costs; this plan gives the pace, the reasons and the consequences.

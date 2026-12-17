@@ -63,6 +63,10 @@ herds, best yield first; the monthly reshuffle never moves a food worker (hunter
 game follows the food priority in every food state. Woodland has no fields, only one foraging job
 a tile (a fifth of a first field), until it is cleared (`RESOURCES_PLAN.md`, phase 2).
 
+**Built land** (2026-12-17; `BUILDINGS.md`, "Land"): fields, herds, foraging and hunting now work only built slots, grown at a
+limited pace; a settlement with under a quarter of its store's room forages and hunts without camps and takes food that isn't a
+crop first.
+
 ## What it looks like (seed 1, 300 years)
 
 Small races level off at what their land feeds (the islet races at 105-120). Big races fill their

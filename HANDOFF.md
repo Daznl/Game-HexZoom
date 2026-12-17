@@ -21,7 +21,8 @@ technical fix that looks "forced" gets rejected.
 
 **Packages L1, land as buildings (decisions 106-113, merged into `real-world`), and L2, pace and capital (decisions 114-123, on this
 branch, not merged), are written and build, but are untested.**
-**Next:** the checks below. Then merge. L3 and D1 are not started.
+**Next:** merge into `real-world`, then package D1 (drawing built land) on `real-d1-built-land-picture`; `.agenthub/handoff.md`
+has the detail. The checks below are deferred. L3 is not started.
 
 ### Land checks to do
 

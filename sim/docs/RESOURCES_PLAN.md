@@ -127,6 +127,11 @@ As built, with what the first runs taught:
 - Not built yet: cleared land left unworked growing back to forest (comes with phase 7's
   abandoned settlements).
 
+**Changed since** (2026-12-17, package L2 of `docs/REAL_WORLD_PLAN.md`; decisions 116-118; where the lines above differ, these
+count): a new settlement's wooded neighbours are no longer cleared for free; clearing no longer burns wood, all that is felled
+reaches the store; a settlement may also clear a wooded tile by raising a plot on it (`LandPlanner`, twice the labour, only if
+its other forests regrow what it uses); and a hungry settlement forages without a camp.
+
 **Measured** (Aethelgard, seeds 1-5, Y150, against phase 1):
 
 | | Phase 1 | Phase 2 |

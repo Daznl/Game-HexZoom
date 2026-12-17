@@ -1055,3 +1055,10 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     water under an abandoned fishing camp.
 181. **Every kind gets its first slot before any gets a second** (`FolkMap.Deal`), so each shows while the hex has a free small
     hex. Fields, pasture and camps keep their places; the others take the ground that suits them, and may move as more is built.
+182. **Founding plots are laid when the band arrives** (changes 107's timing). Races arrive in years 7 to 50, but their plots were laid
+    at world setup, went unworked, and were scrub by the time anyone came (L5). `JobManager.CreateJobsAround` now lays them only for a
+    race that has arrived, and `SpawnInitialCharacters` calls `FoundSpawnLand`. To change: those two.
+183. **The land checks changed no balance numbers.** The quick tests set up the state they ask about and call the monthly rules
+    themselves (`sim/Tests/LandFixture.cs`). The same-seed shock test compares years, kinds and places, not text, as town names come
+    from a count kept for the whole process. The slow growth seen in the one-seed run (1,528 people at year 150) is left for the owner,
+    as L2's acceptance says; so is the one late extinction (Xylara, year 141).

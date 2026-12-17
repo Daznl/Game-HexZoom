@@ -17,25 +17,30 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-7-other-land`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-land-checks`, on `real-world`, all local)
 
-The land section of the real-world plan (R0, L1-L7, D1; decisions 102-181) is built. `real-world` holds it up to L6; **L7, other
-land uses (169-181), is on `real-7-other-land`, not yet merged.** Both solutions build. Nothing from L1 on is tested, and the
-pictures of D1 and L3-L7 have never been seen.
+The land section of the real-world plan (R0, L1-L7, D1; decisions 102-181) is built, and now has its quick tests (`sim/Tests/`:
+`LandBuildingTests`, `SoilAndDecayTests`, `HerdTests`, `ShockTests`, `LandPictureTests`). They, `StateGuardTests`, `LedgerTests` and
+`GridUseTests` pass (69). One bug was found and fixed (decision 182: founding bands arrived to scrub). The full `dotnet test`, the five
+seeds and the pictures have not been run, and the pictures of D1 and L3-L7 have never been seen.
 
-**Next:** commit the stage's documents, merge `real-7-other-land` into `real-world`, then the quick tests of the land section on
-branch `real-land-checks` (the list below), then the towns section (package S1 on). `realism.ps1` still lacks columns for L3 (fallow
-share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how often each shock
-fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams worked out).
+**Growth is far below the baseline and the towns need it looked at first.** Seed 1, 150 years: 1,528 people and no cities, against
+16,135 as the baseline's five-seed mean (the plan allows 25% less at L1). It matched the baseline at year 25 (105 against 89), then
+fell behind (249 at year 50 against 383, 556 at year 100 against 3,157). The birth modifier sits at 0.36-0.55 where the baseline's
+first hundred years had about 1.0. Likely cause, from reading the code and **not tried**: land starts only after 6 months at 1.1 times
+need with a half-full store (`LandPlanner.Surplus`), a full store asks farmers for only 1.0 times need
+(`JobManager.BalanceFoodWorkers`), and births need a food outlook over 1.1 (`ResourceManager.BirthModifierFor`), so outlook settles
+near 1.2. It is the owner's call what to loosen (decision 183). Wood stores also pile up (about 6 million at year 100 and after).
+
+**Next:** the growth question, then the towns section (package S1 on), then the long checks below once. `realism.ps1` still lacks
+columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
+often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
+worked out).
 
 ### Land checks to do
 
 To run:
-- `dotnet test` in full (about 20 minutes; 3 `Climate_zones` failures are known). `StateGuardTests` first: `state_fields.txt` was edited
-  by hand; if it fails, rewrite it with `$env:HEXZOOM_WRITE_STATE_FIELDS = 1`.
-- Write `sim/Tests/LandBuildingTests`: the catalogue loads and rejects a land building with no site or no slots; a settlement that wants
-  land starts exactly one, pays its wood as it goes (`LedgerTests` passes), and the slots stand only on completion; founders get at
-  most 3 plots of 1 slot; a site not fully worked loses one slot after 36 months, never a worked one.
+- `dotnet test` in full (about 20 minutes; 3 `Climate_zones` failures are known).
 - `sim\reference\resume.ps1`, including a save made while a land building is under way.
 - `sim\reference\realism.ps1 -Label l1` (5 seeds): **no extinctions**, mean people within 25% of the baseline, and builders' time on land
   (`builder_jobs` and `land_builder_jobs` in `realism.csv`).
@@ -53,18 +58,19 @@ Unsure about, from reading the code:
 - **Slots lost and rebuilt:** slots nobody can use are lost after 3 years (decision 111); check towns don't keep rebuilding them.
 - **Moving house:** `Settlements.Migrate` counts unbuilt slots as work going spare (`IsOpen`, unchanged), so people may move to a
   settlement where the work isn't built yet.
-- `HousingTests` and `TechnologyTests` were not checked against the new category of building.
+- `HousingTests` and `TechnologyTests` were not run against the new category of building.
+
+**Seen in the one-seed runs** (`hexzoom history`, seed 1, 150 years, no crash):
+- Growth and wood stores, as at the top of this file.
+- Xylara died out in year 141, 97 years after arriving: a band that never passed about 21 split into two camps and died of old age
+  with food in store. Not from hunger. Founding from a band that small may want a floor (towns section, S5).
 
 **L2, pace and capital** (where it differs from the L1 lines above, this counts: several plots may start in a month, decision 120).
 
 To run:
 - **Does a founding band survive its first two years on wild food?** Try each race, several seeds, and a homeland that is all woodland.
-  If not, raise `ResourceManager.StartingFoodDays` or the forage slot yield, and log it.
-- Write tests: a town in deficit or hungry starts no land; a surplus town starts no more than its allowance; nothing progresses in
-  spring or summer; a field finished in winter gives 0 until autumn and half for the year after; no plot starts more than a step from
-  the settlement or its standing sites of that kind; a woodland plot takes twice the labour, its wood reaches the store and the
-  ledger balances; camp-less foragers come home when the store is half full.
-- `dotnet test` (`StateGuardTests` and `LedgerTests` first), `resume.ps1` with a save during a woodland plot and with a field not yet
+  If not, raise `ResourceManager.StartingFoodDays` or the forage slot yield, and log it. (Seed 1 lost no band early; one seed only.)
+- `resume.ps1` with a save during a woodland plot and with a field not yet
   harvested.
 - `realism.ps1 -Label l2`: at most one extinction in 65 races and none in 3 seeds; land worked per person 0.3-1.0 at years 25, 50 and
   100; report sustained growth even if over 1.5-2% a year.
@@ -83,8 +89,8 @@ Unsure about, from reading the code:
 
 To run:
 - **Nothing has been seen:** open a history and look at the built land. `FolkMap.Build` with sites has never run.
-- `dotnet test`; `tests/live.gd` (the history must be unchanged) and `drive.gd`.
-- `tests/work_shots.gd` pictures at years 5, 15, 40, 100; the same save twice gives the same picture (write the `FolkMap` test).
+- `tests/live.gd` (the history must be unchanged) and `drive.gd`.
+- `tests/work_shots.gd` pictures at years 5, 15, 40, 100; the same save twice gives the same picture in the game.
 - The states the sim can't produce yet (fallow, neglected, scrub, young forest) and the soil bands: force them in
   `LiveSim.SlotStates` and picture each, near (level 4) and far.
 - A slot keeps its small hex as more is built and as a settlement grows.
@@ -100,11 +106,7 @@ Unsure about, from reading the code:
 **L3, soil and fallow** (decisions 130-138; `sim/Races/Settlements/Tilth.cs`).
 
 To run:
-- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves during a long fallow and
-  during a rotation.
-- Write tests: soil falls with cropping and only in autumn, recovers fallow, more beside a herd, never above the terrain's; long
-  fallow after 2 cropped years and back above 0.8; rotation closes a half, or a third, of a tile's slots and moves on each year, also
-  for 1-slot plots; resting slots are never removed by decay, stay in `Capacity` and aren't ruins; `LedgerTests` passes.
+- `resume.ps1` with saves during a long fallow and during a rotation.
 - 5 seeds, 150 years: **no extinctions**; fallow share by technology (0% hoe gardens with long fallow, a half or a third with
   rotation); tiles abandoned for exhaustion rare. `realism.ps1` needs columns for fallow slots and soil first.
 - Pictures of one tile across years 20-60: soil falling, fallow fields, the three bands, and a resting garden before agriculture.
@@ -120,11 +122,8 @@ Unsure about, from reading the code:
 **L4, herds as animals** (decisions 139-149; `sim/Races/Settlements/Herds.cs`).
 
 To run:
-- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves in a winter and with
+- `resume.ps1` with saves in a winter and with
   herds on several pastures, `compare.ps1`'s references still to be frozen.
-- Write tests: the ledger has no "from nothing: herds" and balances for 150 years (`livestock`, `game`, `food`, `hides`, `wool`
-  too); growth by species and with selective breeding; a short winter takes 15%, after a poor harvest 40%; murrain; a herd never
-  over its pasture's room; taming stops at the last wild ones; drive, gift and purchase; nothing made from nothing.
 - 5 seeds, 150 years: **no race wiped out by herd collapse**; herd growth in the 10-25% band; report the worst winter and herders'
   share of food (`realism.ps1` needs columns for these first).
 - Pictures: one pasture at years 30 and 60 with different herd sizes; pigs, horses and sheep told apart.
@@ -142,12 +141,8 @@ Unsure about, from reading the code:
 **L6, shocks** (branch `real-6-shocks`, decisions 159-168; `sim/Races/Settlements/Shocks.cs`).
 
 To run:
-- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again; `LedgerTests`, `ChronicleTests`), `resume.ps1`
+- `ChronicleTests`, `resume.ps1`
   with saves during a drought, a blight and a flood's 6 months, `drive.gd` and `tests/live.gd`.
-- Write tests (the race-wide drought test was removed): a drought covers 8 steps and no more, and technology softens it; blight
-  halves only its crop (a quarter with rotation); a flood closes 1-2 slots for 6 months, then they can be worked, and adds silt;
-  a plague's idle slots are neglected; two hungry years move a quarter of the households, one does not; the dice repeat per seed;
-  food books balance through drought and blight.
 - 5 seeds, 150 years: **no race wiped out by a single shock**; every shock but raids fires at least once (the SHOCKS table in
   `history.txt`); famine count within 25% of before; `realism.ps1 -Label l6`.
 - Pictures of a flooded field and a plague's idle land. The plan's burned border town waits for raids.
@@ -162,12 +157,7 @@ Unsure about, from reading the code:
 **L7, other land uses** (branch `real-7-other-land`, decisions 169-178).
 
 To run:
-- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again; `LedgerTests`, `LandTests`, `BuildingTests`,
-  `TechnologyTests`, `JobTests`), `resume.ps1` with saves while a mine and an orchard are going up, `drive.gd`, `tests/live.gd`.
-- Write tests: a young settlement with no camp gathers wood by hand and can build; each camp, shaft, quarry, orchard and rack is
-  started, paid, staffed, neglected and ruined; each shaft costs more than the last; no ore or stone beyond the seam and the books
-  balance; a worked-out seam sends its miners home; an orchard gives nothing for six years; racks raise storage; a flood washes
-  out a fishing place; clearing removes a logging camp.
+- `LandTests`, `BuildingTests`, `TechnologyTests`, `JobTests` (not run since L7), `resume.ps1` with saves while a mine and an orchard are going up, `drive.gd`, `tests/live.gd`.
 - 5 seeds, 150 years: **no extinctions**; wood and ore stores against before; seams worked out; how many of each are built
   (`realism.ps1` needs columns first).
 - Pictures of one mine and one fishing ground over time, and a logging camp. Frame times.
@@ -189,12 +179,8 @@ Unsure about, from reading the code:
 36-month decay or of ruins, this counts.
 
 To run:
-- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves while a slot is being
+- `resume.ps1` with saves while a slot is being
   brought back, with scrub on the map, and across a tile going back to woodland.
-- Write tests: neglected at 12 months, scrub at 5 years, young forest at 20, wild at 40; a worked slot never ages or is lost; a
-  resting one keeps its count; a herdless pasture at once and a hunted-out camp at 0/1/3 years; costs 40% and 80% in wood and
-  labour (`LedgerTests` passes); `Peak` falls to 0 when wild; wood regrows and the woodland jobs return; a herd with no pasture
-  dies and is booked out; land of an extinct race ages.
 - 5 seeds, 150 years: **no extinctions**; count slots in each state at years 50, 100 and 150 (`realism.ps1` needs columns first).
 - Pictures: one abandoned tile over 25 years (neglected, scrub, young forest), and a wild one; `drive.gd` and `tests/live.gd`.
 

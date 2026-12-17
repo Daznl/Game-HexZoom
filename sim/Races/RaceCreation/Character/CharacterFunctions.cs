@@ -29,6 +29,7 @@ public class CharacterFunctions
         //List<Character> initialHomelessGroup = new List<Character>(raceManager.Characters);
 
         CreateInitialHomes(raceManager);
+        if (raceManager.spawnPoint != null) raceManager.jobManager?.FoundSpawnLand(raceManager);
         UpdateCounterText(raceManager);
     }
 

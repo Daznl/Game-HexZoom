@@ -373,8 +373,12 @@ public class JobManager
         centres.Add((centreX, centreY));
         centreTowns.Add(town);
         OpenLandAround(raceManager, centreX, centreY, town);
-        FoundLand(raceManager, centreX, centreY);
+        // A race that has not arrived yet gets its plots when it does (FoundSpawnLand): laid now they would be scrub by then.
+        if (raceManager.hasSpawnedInitialCharacters) FoundLand(raceManager, centreX, centreY);
     }
+
+    // The first band has arrived: its plots round the spawn point.
+    public void FoundSpawnLand(RaceManager raceManager) => FoundLand(raceManager, raceManager.spawnPoint.x, raceManager.spawnPoint.y);
 
     // The settlers' first plots: at most three, one slot each, the best by first-slot yield close to a new settlement, of the uses the
     // race can already work (a plot is one use of one tile; a pasture needs husbandry). Everything else is built (see LandPlanner).

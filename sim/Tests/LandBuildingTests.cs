@@ -28,15 +28,22 @@ public class LandBuildingTests
     // ---- L1: founders, building, paying ----
 
     [Fact]
-    public void Founders_get_at_most_three_plots_of_one_slot()
+    public void Founders_get_up_to_three_plots_of_one_slot_when_they_arrive_however_late()
     {
         var f = new LandFixture();
-        foreach (RaceManager race in f.Holder.raceManagersList.Where(r => r.jobManager != null))
+        foreach (RaceManager race in f.Holder.raceManagersList.Where(r => r.jobManager != null && r != f.Race))
         {
-            var built = race.jobManager.WorkedTiles.Select(t => f.Game.Land.At(t.x, t.y)).Where(s => s != null)
-                            .SelectMany(s => s.AllSites).Where(s => s.Capacity > 0).ToList();
-            Assert.InRange(built.Count, 0, Sites.FoundersPlots);
-            Assert.All(built, s => Assert.Equal(Sites.FoundersSlots, s.Capacity));
+            List<Site> Built() => race.jobManager.WorkedTiles.Select(t => f.Game.Land.At(t.x, t.y)).Where(s => s != null)
+                                      .SelectMany(s => s.AllSites).Where(s => s.Peak > 0).ToList();
+            if (race.hasSpawnedInitialCharacters) continue;
+            // Years pass before this race arrives: nothing is there to go to ruin meanwhile.
+            f.At(8, 0);
+            f.SitesMonth(Sites.ScrubAfter);
+            Assert.Empty(Built());
+            race.characterFunctions.SpawnInitialCharacters(race, race.timeCounter);
+            var plots = Built();
+            Assert.InRange(plots.Count, 1, Sites.FoundersPlots);
+            Assert.All(plots, s => Assert.Equal(Sites.FoundersSlots, s.Capacity));
         }
     }
 

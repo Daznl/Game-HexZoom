@@ -187,7 +187,7 @@ names the material and the month. Leaks not yet fixed are booked under their own
 | Scouts forage on the way (half their food) from nothing | ledger step: from the game on the tiles they cross |
 | Mines bring in ore whatever the seam holds | phase 3 |
 | Hunting and fishing bring in food whatever the game and fish | phase 4 |
-| Herds give food, hides and wool with no animals | phase 4 (herds as animals that breed) |
+| Herds give food, hides and wool with no animals | done 2026-12-17 (herds are animals; hunters' hides are still from nothing) |
 | Hunters bring in hides from nothing | phase 4 (hides from the animals killed) |
 | Field food appears daily | it is growth (booked as grown) until phase 5 grows it on the field |
 

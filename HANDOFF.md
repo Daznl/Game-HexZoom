@@ -17,11 +17,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-3-soil-and-fallow`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-4-herds`, on `real-world`, all local)
 
-**L1, land as buildings (decisions 106-113), L2, pace and capital (114-123), and D1, drawing built land (124-129), are in `real-world`.
-L3, soil and fallow (130-138), is on this branch, not merged. All build; none is tested, and the new picture has never been seen. One hidden start after L3 logged no `SHADER ERROR`.**
-**Next:** merge into `real-world`, then package L4 (herds as animals). The checks below are deferred.
+**L1 (decisions 106-113), L2 (114-123), D1 (124-129) and L3 (130-138) are in `real-world`. L4, herds as animals (139-149), is on
+this branch, not merged. All build; none is tested, and the pictures of D1, L3 and L4 have never been seen. One hidden start after L4
+logged no `SHADER ERROR`.**
+**Next:** merge into `real-world`, then package L5 (decay and return to wild). The checks below are deferred.
 
 ### Land checks to do
 
@@ -111,6 +112,28 @@ Unsure about, from reading the code:
 - **More forest clearing:** closed fields count as no farmland to `Forests.LandFull`, so woodland may be cleared much faster.
 - **Poor land** is penalised twice, by fertility and by soil (decision 130); mountain and highland fields may no longer pay.
 - **Extinct races' fields** recover but no longer take turns, and their jobs are not reopened.
+
+**L4, herds as animals** (decisions 139-149; `sim/Races/Settlements/Herds.cs`).
+
+To run:
+- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves in a winter and with
+  herds on several pastures, `compare.ps1`'s references still to be frozen.
+- Write tests: the ledger has no "from nothing: herds" and balances for 150 years (`livestock`, `game`, `food`, `hides`, `wool`
+  too); growth by species and with selective breeding; a short winter takes 15%, after a poor harvest 40%; murrain; a herd never
+  over its pasture's room; taming stops at the last wild ones; drive, gift and purchase; nothing made from nothing.
+- 5 seeds, 150 years: **no race wiped out by herd collapse**; herd growth in the 10-25% band; report the worst winter and herders'
+  share of food (`realism.ps1` needs columns for these first).
+- Pictures: one pasture at years 30 and 60 with different herd sizes; pigs, horses and sheep told apart.
+
+Unsure about, from reading the code:
+- **Herds may start very slowly:** one tamed animal a month, none of it grown, and many pasture tiles have no game. A race
+  without game under its pastures has no herd at all.
+- **Winters may bite too often:** under 90 days of food at the start of winter may be common for small bands; cattle grow 10%
+  and lose 15%.
+- **Less herd food than before** while herds are small, and more when three herders replace two.
+- **Horses** are only food and hides; riding doesn't use them.
+- **Extinct or departed owners:** strays are lost, not returned to the wild game.
+- **Speed:** `HasSpare` and the monthly herd pass walk the land; check long runs.
 
 ## Before L1: package R0, the measuring stick
 

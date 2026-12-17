@@ -57,4 +57,6 @@ animals from contacts that know husbandry. Without a herd animal there is no hus
 cattle, buffalo, horses or asses; the plough cattle or buffalo; porters carry double only with a pack animal. Square maps, with no
 animals, hold nothing back.
 
-**Not yet:** herds counted as animals (fed, bred, slaughtered), herd yield by species, wool only from woolly ones, dogs.
+**Herds** are counted on each pasture since 2026-12-17 (`Races/Settlements/Herds.cs`, `docs/DECISIONS.md` 139-148).
+
+**Not yet:** feed grown or stored for herds, herd yield by species, dogs.

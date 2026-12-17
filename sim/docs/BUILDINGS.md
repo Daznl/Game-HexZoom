@@ -54,7 +54,11 @@ field gives nothing until the next autumn and half its crop for the year after.
 Cropping tires the soil (`Tilth`; decisions 130-138): a field's yield is `0.4 + 0.6 * soil`, and each worked slot wears the tile,
 less with the plough and with crop rotation. Without rotation a field is cropped 2 years and then lies fallow until its soil is back
 above 0.8; with it half the slots (a third with selective breeding) rest each year in turn. Resting slots are closed, keep their
-place and are not lost to neglect. A pasture on the tile or beside it dungs the resting land.
+place and are not lost to neglect. Animals on the tile or beside it dung the resting land.
+
+**Herds** (`Herds.cs`, decisions 139-147): a pasture holds a counted herd, 8 animals a slot, tamed from the tile's game or brought
+from another pasture. It breeds in spring, can fall to murrain, starves in a short winter, and what the pasture can't carry is
+butchered. Herders' food, hides and wool follow the animals on their slot.
 
 ## The buildings
 

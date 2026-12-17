@@ -934,3 +934,33 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     like; that needed one line each in `works.gdshaderinc` and `hex_map.gdshader`.
 138. **L3 was built without testing**, on the owner's instruction. `sim/Tests/state_fields.txt` was edited by hand. The realism figures
     don't report fallow share or exhausted tiles yet. What is left is in `HANDOFF.md`, "Land checks to do".
+
+## Real world, package L4: herds as animals
+
+139. **A herd is on the pasture site** (`Herd`: count, species, grown share, the part of a birth owed). Species: cattle (wild cattle,
+    buffalo, camels), sheep and goats (with guanacos and reindeer), pigs (boar), horses (with asses, only with `horseback_riding`).
+    Where the animals aren't known (square maps) game is tamed as sheep. One species a pasture.
+140. **Taming** takes one young animal a month from the pasture tile's own game while the herd is under half full, needs
+    `animal_taming`, and costs the game its meat (cattle 100, sheep 25, pigs 35, horses 80). The last wild ones (under
+    `Land.GoneShare`) are left.
+141. **Trade and gift:** a pasture under a quarter full is stocked from the nearest herd with more than half its room (and more
+    than 8): free within a race, bought at 6 / 2 / 2 / 10 wealth a head from a race in reach of its merchants. Within 30 tiles;
+    it arrives at once. These purchases aren't in the market's yearly spent and earned figures.
+142. **Room** is 8 animals a slot. Surplus is driven to the settlement's other pastures with room, else butchered: meat to the
+    store (as above) and hides (cattle 4, horses 3, others 1).
+143. **The year:** born in spring at 10% (cattle, horses), 20% (sheep), 25% (pigs), a fifth more with `selective_breeding`;
+    murrain in summer (3% a year, 30-50% lost; above 6 a slot twice as likely and 10% more); at the start of winter a
+    settlement with under 90 days of food loses 15% of each herd, 40% if the harvest was poor. A herd on land nobody works
+    loses 40% a year.
+144. **A herder's yield** is the old slot yield times the animals on the slot out of 8, times 0.5 to 1 by the grown share. Under 2
+    animals a slot is no work. All three pasture slots are herding jobs now (0.3, rough land 0.35, `husbandry`); there were 2 on
+    flat land, and the third needed selective breeding.
+145. **New pasture is wanted** only where it will have animals: an empty tile with game to tame or a herd to spare, or a herd
+    within 4 of its room. A pasture with animals is never lost to neglect. Founders get a pasture plot only if it can be stocked.
+146. **Hides and wool** from herders come off the animals on their slot (wool from sheep and goats only). Hunters' hides are still
+    "from nothing: hunters". The ledger counts `livestock`.
+147. **Dung** (135) is now 0.03 times the animals on the tile and beside it out of 8, at most 1.
+148. **Picture:** B of the settlements' part of the folk texture holds the herd's animal and 0-5 beasts a small hex by how full
+    its slots are. This package changed `works.gdshaderinc` too, though L4 was a simulation package, as the brief asked for it.
+149. **L4 was built without tests or histories**, on the owner's instruction. `state_fields.txt` was edited by hand.
+    `realism.ps1` doesn't report herd growth, herders' food share or the worst winter yet.

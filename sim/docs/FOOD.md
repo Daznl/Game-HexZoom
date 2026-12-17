@@ -78,3 +78,6 @@ in five years (Y250-255, 6,690), with smaller famines after. Populations still r
 (Ephoreans was still growing at 15k), so 300 years take ~10 minutes; with children rarely dying
 and no disease, growth is only checked by food and work. That is the next stage (disease). Eras:
 Feudal 90-165 years after spawning (still fast for the big races; `TechnologyTree.EraCost`).
+
+**Herds** are animals (`BUILDINGS.md`, "Land"): a herder brings in by the beasts on their slot, and butchered surplus goes to the
+store. The ledger no longer books herd food from nothing.

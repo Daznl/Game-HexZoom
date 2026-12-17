@@ -1,6 +1,6 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package L1 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package D1 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
@@ -17,12 +17,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-2-pace-and-capital`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-d1-built-land-picture`, on `real-world`, all local)
 
-**Packages L1, land as buildings (decisions 106-113, merged into `real-world`), and L2, pace and capital (decisions 114-123, on this
-branch, not merged), are written and build, but are untested.**
-**Next:** merge into `real-world`, then package D1 (drawing built land) on `real-d1-built-land-picture`; `.agenthub/handoff.md`
-has the detail. The checks below are deferred. L3 is not started.
+**Packages L1, land as buildings (decisions 106-113), and L2, pace and capital (114-123), are merged into `real-world`. D1, drawing
+built land (124-129, `3896a08`), is on this branch, not merged. All three build but are untested; D1's picture has never been seen.**
+**Next:** merge into `real-world`, then package L3 (soil and fallow) on `real-3-soil-and-fallow`; `.agenthub/handoff.md` has the
+detail, including what L3 and L5 must give the picture. The checks below are deferred.
 
 ### Land checks to do
 

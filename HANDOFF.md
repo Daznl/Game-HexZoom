@@ -1,6 +1,6 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package D1 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package L3 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
@@ -17,12 +17,11 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-d1-built-land-picture`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-3-soil-and-fallow`, on `real-world`, all local)
 
-**Packages L1, land as buildings (decisions 106-113), and L2, pace and capital (114-123), are merged into `real-world`. D1, drawing
-built land (124-129, `3896a08`), is on this branch, not merged. All three build but are untested; D1's picture has never been seen.**
-**Next:** merge into `real-world`, then package L3 (soil and fallow) on `real-3-soil-and-fallow`; `.agenthub/handoff.md` has the
-detail, including what L3 and L5 must give the picture. The checks below are deferred.
+**L1, land as buildings (decisions 106-113), L2, pace and capital (114-123), and D1, drawing built land (124-129), are in `real-world`.
+L3, soil and fallow (130-138), is on this branch, not merged. All build; none is tested, and the new picture has never been seen.**
+**Next:** merge into `real-world`, then package L4 (herds as animals). The checks below are deferred.
 
 ### Land checks to do
 
@@ -92,6 +91,26 @@ Unsure about, from reading the code:
 - Ruins never go away until rebuilt (decision 126); decay may litter the map with them.
 - Trees of a tile cleared for a plot still stand on its other small hexes.
 - A saved year from before L1 is refused, so `test-histories\god-y130` needs making again.
+
+**L3, soil and fallow** (decisions 130-138; `sim/Races/Settlements/Tilth.cs`).
+
+To run:
+- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves during a long fallow and
+  during a rotation.
+- Write tests: soil falls with cropping and only in autumn, recovers fallow, more beside a pasture, never above the terrain's; long
+  fallow after 2 cropped years and back above 0.8; rotation closes a half, or a third, of a tile's slots and moves on each year, also
+  for 1-slot plots; resting slots are never removed by decay, stay in `Capacity` and aren't ruins; `LedgerTests` passes.
+- 5 seeds, 150 years: **no extinctions**; fallow share by technology (0% hoe gardens with long fallow, a half or a third with
+  rotation); tiles abandoned for exhaustion rare. `realism.ps1` needs columns for fallow slots and soil first.
+- Pictures of one tile across years 20-60: soil falling, fallow fields, the three bands, and a resting garden before agriculture.
+
+Unsure about, from reading the code:
+- **Famine in year 2 of a settlement:** its founding plots are sown together, so without rotation they all go fallow together
+  (decision 133), and new land needs a surplus year and autumn or winter. This is the biggest risk.
+- **Big fields rest for very long:** a full six-slot field loses 0.6 in two years and needs about ten to recover (decision 131).
+- **More forest clearing:** closed fields count as no farmland to `Forests.LandFull`, so woodland may be cleared much faster.
+- **Poor land** is penalised twice, by fertility and by soil (decision 130); mountain and highland fields may no longer pay.
+- **Extinct races' fields** recover but no longer take turns, and their jobs are not reopened.
 
 ## Before L1: package R0, the measuring stick
 

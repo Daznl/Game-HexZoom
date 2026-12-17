@@ -908,3 +908,29 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     is written as 0 (not told) until L3 wears the soil. Fallow is drawn for fields only.
 129. **D1 was built without testing**, on the owner's instruction: both solutions build and the game starts without a shader error.
     No history was run, so the new picture has not been seen. What is left is in `HANDOFF.md`, "Land checks to do".
+
+## Real world, package L3: soil and fallow (2026-12-17)
+
+The rules are in `sim/Races/Settlements/Tilth.cs`.
+
+130. **A tile's soil starts at, and can recover to, the terrain's fertility for the race that first works it** (at most 1, without the
+    planet's farm yield scale), kept in `TileStock.SoilFull`. The yield factor `0.4 + 0.6 * Soil` comes on top of the fertility already
+    in a job's yield, as the plan says, so poor land is now poorer still (a hill at 0.85 gives 0.91 of what it did).
+131. **Wear is charged per worked slot**, as the plan words it, from the tile's one soil figure: a tile with six worked slots loses six
+    times what a one-slot plot does. Slot-days are counted all year and charged in autumn. Gardens wear like fields. To change:
+    `Tilth.Wear`, or divide by the site's capacity in `Tilth.Cropped`.
+132. **With crop rotation each resting slot gives back 0.04.** Read as "only a tile not cropped at all recovers", a rotating tile would
+    never recover and every one would wear out. A field with no crop in the year recovers 0.04 (long fallow included).
+133. **Long fallow closes the whole field, unbuilt slots too**, after 2 cropped years (a part year counts, so a founding plot sown in
+    year 0 rests in year 2), for at least a year and until the soil is above 0.8, or back to full on land that can't hold 0.8. A
+    settlement therefore expands to other tiles instead of building more on a resting one. Hunger doesn't reopen it.
+134. **Rotation is settled at the new year.** The turn moves on through the slots; parts of a slot add up, so a one-slot plot rests every
+    other year (every third with selective breeding, 0.33). A race that learns rotation brings its fallow fields back at the next new year.
+135. **Dung is added to any recovery** (+0.03) where a pasture stands on the tile or beside it, whoever owns it, until L4 has herds.
+136. **Decay ignores resting slots.** A site needs hands only for the slots not resting; a field resting whole keeps its idle count
+    frozen; a resting top slot is never removed.
+137. **The picture:** soil bands are the share of the tile's own full soil left (rich 0.85 or more, middling 0.6 or more, else tired).
+    A resting garden of a race that doesn't farm yet is drawn as a fallow field, not as the gatherers' camp its standing slots look
+    like; that needed one line each in `works.gdshaderinc` and `hex_map.gdshader`.
+138. **L3 was built without testing**, on the owner's instruction. `sim/Tests/state_fields.txt` was edited by hand. The realism figures
+    don't report fallow share or exhausted tiles yet. What is left is in `HANDOFF.md`, "Land checks to do".

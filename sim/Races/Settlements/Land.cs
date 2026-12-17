@@ -44,6 +44,7 @@ public static class Land
         TileStock stock = gm.Land.At(x, y);
         if (stock != null) return stock;
         stock = Untouched(block, x, y);
+        stock.Soil = stock.SoilFull = Tilth.Full(race, block);
         gm.Land.Tiles[(x, y)] = stock;
         // The land's stuff enters the books when the tile is first worked.
         gm.Ledger.In(TradeMaterial.Wood, Ledger.Opening, stock.WoodFull);

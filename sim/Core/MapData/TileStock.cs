@@ -27,6 +27,17 @@ public class Site
         int since = (year - ReadyYear) * 12 + month - Autumn;
         return since < 0 ? 0f : since < 12 ? 0.5f : 1f;
     }
+    // Cropland's soil (Races: Tilth): what the cropping has taken but autumn not yet charged, and the slot-days worked this year.
+    public double Wear;
+    public int CropDays;
+    // Without crop rotation: the years cropped in a row, and whether the whole field is lying fallow to recover.
+    public int CropYears;
+    public bool Fallow;
+    // With it: how many slots rest this year, which is the first of them, and the part of a slot's rest still owed.
+    public int Resting, RestFrom;
+    public double RestOwed;
+    // Whether a slot is closed for the year. A fallow field is closed whole, the slots not yet built too.
+    public bool Rests(int slot) => Fallow || slot < Capacity && (slot - RestFrom % Capacity + Capacity) % Capacity < Resting;
     public bool Standing => Capacity > 0;
     public bool Ruined => Capacity == 0 && Peak > 0;
 }
@@ -39,8 +50,8 @@ public class TileStock
 {
     public int X, Y;
     public double Wood, WoodFull, Ore, OreFull, Stone, StoneFull, Game, GameFull, Fish, FishFull;
-    // 1 = full strength; fields that are cropped every year tire (later phase).
-    public double Soil = 1;
+    // 1 = full strength. Cropping tires it and rest restores it, up to SoilFull, the terrain's fertility (Races: Tilth).
+    public double Soil = 1, SoilFull = 1;
     // What people have built here (Site).
     public Site Field = new Site(), Pasture = new Site(), Camp = new Site();
     // The wild animals of the tile (Block.animals). Where there are some, hunting takes what the game gives, no more.

@@ -1238,11 +1238,18 @@ SimPlanet.Worked.Irrigated : field Boolean
 SimPlanet.Worked.Tile : field Int32
 Site.BuiltYear : field Int32
 Site.Capacity : field Int32
+Site.CropDays : field Int32
+Site.CropYears : field Int32
+Site.Fallow : field Boolean
 Site.IdleMonths : field Int32
 Site.NewSlots : field Int32
 Site.Peak : field Int32
 Site.Raising : field Int32
 Site.ReadyYear : field Int32
+Site.RestFrom : field Int32
+Site.RestOwed : field Double
+Site.Resting : field Int32
+Site.Wear : field Double
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]
@@ -1339,6 +1346,7 @@ TileStock.OreFull : field Double
 TileStock.OreTaken : field Double
 TileStock.Pasture : field Site
 TileStock.Soil : field Double
+TileStock.SoilFull : field Double
 TileStock.Stone : field Double
 TileStock.StoneFull : field Double
 TileStock.StoneTaken : field Double

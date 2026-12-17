@@ -41,6 +41,12 @@ public class RaceSystem
         territoryAllocate.createRaces = CreateRaces;
 
         // The land regrows once a month for the whole world, before the races' months.
-        timeCounter.OnMonthIncremented += () => { if (gameManager?.Land != null) Land.Month(gameManager.Land, gameManager.Ledger, stock => Land.GameNextDoor(gameManager, stock)); };
+        timeCounter.OnMonthIncremented += () =>
+        {
+            if (gameManager?.Land == null) return;
+            Land.Month(gameManager.Land, gameManager.Ledger, stock => Land.GameNextDoor(gameManager, stock));
+            // The soil tires and recovers, and each new year settles which fields rest (see Tilth).
+            Tilth.Month(gameManager, RaceDataHolder, timeCounter);
+        };
     }
 }

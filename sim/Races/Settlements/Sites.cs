@@ -27,12 +27,14 @@ public static class Sites
     // Land is cleared and raised only in autumn and winter.
     public static bool BuildingSeason(RaceManager race) => race.timeCounter == null || MonthOfYear(race.timeCounter) >= Site.Autumn;
 
-    // The share of a full yield a job's slot gives: 1 for all but newly built cropland (Site.Maturity).
+    // The share of a full yield a job's slot gives: less than 1 only for cropland, by its soil (Tilth) and, newly built, by how far
+    // its first crops are (Site.Maturity).
     public static float Ripeness(Job job, RaceManager race)
     {
-        if (job.Site == null || job.SiteTag != "food" || race?.timeCounter == null) return 1f;
-        if (job.SiteSlot < job.Site.Capacity - job.Site.NewSlots) return 1f;
-        return job.Site.Maturity(race.timeCounter.currentYear, MonthOfYear(race.timeCounter));
+        float soil = Tilth.Yield(job);
+        if (job.Site == null || job.SiteTag != "food" || race?.timeCounter == null) return soil;
+        if (job.SiteSlot < job.Site.Capacity - job.Site.NewSlots) return soil;
+        return soil * job.Site.Maturity(race.timeCounter.currentYear, MonthOfYear(race.timeCounter));
     }
 
     // Whether the site's newest slots have yet to give a full crop.
@@ -110,9 +112,13 @@ public static class Sites
         {
             // A crop still coming in has nothing to work yet, so it doesn't count as neglect.
             if (!site.Standing || Ripening(site, race)) continue;
-            if (hands >= site.Capacity) { site.IdleMonths = 0; continue; }
+            // A resting slot has nobody on it by design: it is not neglect. A field resting whole keeps its count as it was.
+            int resting = Enumerable.Range(0, site.Capacity).Count(site.Rests);
+            if (resting == site.Capacity) continue;
+            if (hands >= site.Capacity - resting) { site.IdleMonths = 0; continue; }
             if (++site.IdleMonths < GraceMonths) continue;
-            // The top slot's worker, if any, stays; the slot goes the first month it is free.
+            // A resting top slot stays. Its worker, if any, stays too; the slot goes the first month it is free.
+            if (site.Rests(site.Capacity - 1)) continue;
             if (jobs.Any(j => j.Site == site && j.SiteSlot == site.Capacity - 1 && j.AssignedCharacter != null)) continue;
             site.IdleMonths = 0;
             site.Capacity--;

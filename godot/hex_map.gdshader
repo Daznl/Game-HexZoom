@@ -313,7 +313,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	// Built land that isn't kept up has its own things, or only what grows on it (below).
 	int state = use != 0 ? state_of(number) : LAND_STANDING;
 	bool regrown = state == LAND_SCRUB || state == LAND_YOUNG;
-	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? USE_NEGLECTED : (state == LAND_RUIN ? USE_RUIN : (regrown ? 0 : use)));
+	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? USE_NEGLECTED : (state == LAND_RUIN ? USE_RUIN : (regrown || state == LAND_FALLOW ? 0 : use)));
 	if (thing != 0 && thing != USE_FARM) works_things(best, o, d, number, thing, land <= 2, extra.x & 63, extra.z, clock, town);
 	if (land <= 2 || town.tier > 0) return best; // only boats and nets stand on water; a settlement has its hex to itself
 	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);

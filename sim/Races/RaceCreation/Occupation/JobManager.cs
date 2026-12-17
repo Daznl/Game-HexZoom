@@ -347,13 +347,13 @@ public class JobManager
     private void FoundLand(RaceManager raceManager, int centreX, int centreY)
     {
         int year = raceManager.timeCounter?.currentYear ?? 0;
-        var plots = new List<(int score, int x, int y, Site site)>();
+        var plots = new List<(float score, int x, int y, Site site)>();
         foreach (WorkedTile tile in workedTiles.Values)
         {
             if (raceManager.Grid.Steps(centreX, centreY, tile.X, tile.Y) > Sites.FoundersReach) continue;
             foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
                 if (job.Site != null && job.SiteSlot == 0 && IsFood(job.ResourceType) && Unlocked(job, raceManager))
-                    plots.Add((job.ResourcesGathered, tile.X, tile.Y, job.Site));
+                    plots.Add((job.ResourcesGathered * Tilth.Yield(job), tile.X, tile.Y, job.Site));
         }
         // OrderBy is stable, so a tile's uses of equal yield keep the order its work was described in.
         foreach (var plot in plots.OrderByDescending(p => p.score).ThenBy(p => p.x).ThenBy(p => p.y).Take(Sites.FoundersPlots))
@@ -363,8 +363,14 @@ public class JobManager
     /// <summary>The tiles this race works.</summary>
     public IEnumerable<(int x, int y)> WorkedTiles => workedTiles.Keys;
 
-    // Once a month (see Sites).
-    public void SiteMonth(RaceManager raceManager) => Sites.Month(raceManager, Jobs.Where(j => j.Site != null).ToList());
+    // Once a month: the field jobs on resting slots are closed and the others opened (see Tilth), then the decay (see Sites).
+    public void SiteMonth(RaceManager raceManager)
+    {
+        List<Job> built = Jobs.Where(j => j.Site != null).ToList();
+        foreach (Job job in built)
+            if (job.SiteTag == "food") SetClosed(raceManager, job, job.Site.Rests(job.SiteSlot));
+        Sites.Month(raceManager, built);
+    }
 
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
     // woodland (ranked lower by the extra labour). Only land that grows outward from what stands (LandPlanner.Joins).
@@ -387,7 +393,7 @@ public class JobManager
                     || !IsOpen(job, raceManager) || Sites.Ripening(job.Site, raceManager)) continue;
                 string kind = Sites.Kinds.First(k => Sites.OfKind(job.Stock, k) == job.Site);
                 if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
-                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) });
+                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) * Sites.Ripeness(job, raceManager) });
             }
 
             Block block = null;
@@ -397,7 +403,7 @@ public class JobManager
             if (stock == null || stock.Field.Capacity > 0 || stock.Field.Raising > 0 || stock.Forest is Forestry.Clearing or Forestry.Cleared) continue;
             if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, "field")) continue;
             if (stock.WoodFull > 0 && regrowth - Forests.Regrowth(stock) < use) continue;
-            int yield = (int)Math.Round(Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block));
+            int yield = (int)Math.Round(Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block) * Tilth.Yield(stock.Soil));
             if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
         }
         return wants.OrderByDescending(w => w.Worth).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
@@ -678,7 +684,7 @@ public class JobManager
                 case GameResource.MainFood:
                 case GameResource.Fish:
                 case GameResource.Herd:
-                    job.Priority = (int)(job.ResourcesGathered * store.FoodPriority);
+                    job.Priority = (int)(job.ResourcesGathered * Tilth.Yield(job) * store.FoodPriority);
                     break;
                 case GameResource.MainWood when job.Clearing:
                     job.Priority = ClearingPriority;

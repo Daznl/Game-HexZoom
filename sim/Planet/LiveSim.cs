@@ -493,19 +493,28 @@ namespace SimPlanet
                 RaceManager race = owner[tile] > 0 ? races[owner[tile] - 1] : null;
                 bool farms = race == null || race.technology?.Knows("agriculture") == true;
                 bool irrigated = farms && stock.Field.Capacity > 0 && race?.technology?.Knows("irrigation") == true;
-                // The soil band stays untold until package L3 wears the soil (TileStock.Soil).
+                int band = stock.Field.Peak > 0 ? SoilBand(stock) : 0;
                 found.Add(new Worked(tile, here,
                     new BuiltLand(farms ? Use.Farm : Use.Camp, SlotStates(stock.Field, clock)),
                     new BuiltLand(Use.Pasture, SlotStates(stock.Pasture, clock)),
                     new BuiltLand(Use.Camp, SlotStates(stock.Camp, clock)),
-                    irrigated, 0));
+                    irrigated, band));
             }
             return found.ToArray();
         }
 
+        // The picture's three bands of soil, by how much of the tile's own strength is left: 1 tired, 2 middling, 3 rich.
+        private const double RichSoil = 0.85, MiddlingSoil = 0.6;
+
+        private static int SoilBand(TileStock stock)
+        {
+            double left = stock.SoilFull > 0 ? stock.Soil / stock.SoilFull : 0;
+            return left >= RichSoil ? 3 : left >= MiddlingSoil ? 2 : 1;
+        }
+
         /// <summary>
-        /// The state of every slot a site has had: the standing ones, the newest of which may have no crop yet, and above them the lost
-        /// ones as ruins. Packages L3 and L5 give the other states here.
+        /// The state of every slot a site has had: the standing ones, which may be resting (fields) or, the newest, have no crop yet,
+        /// and above them the lost ones as ruins. Package L5 gives the other states here.
         /// </summary>
         private static LandState[] SlotStates(Site site, TimeCounter clock)
         {
@@ -513,6 +522,7 @@ namespace SimPlanet
             bool sown = site.NewSlots > 0 && clock != null && site.Maturity(clock.currentYear, Sites.MonthOfYear(clock)) <= 0f;
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = i >= site.Capacity ? LandState.Ruin
+                    : site.Rests(i) ? LandState.Fallow
                     : sown && i >= site.Capacity - site.NewSlots ? LandState.Sown : LandState.Standing;
             return slots;
         }

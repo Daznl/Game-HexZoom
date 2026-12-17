@@ -206,8 +206,9 @@ public class ResourceManager
                 bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
                 gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
             }
-            // A newly broken field gives half its crop the first year.
+            // A field gives by its soil, and a newly broken one half its crop the first year.
             float ripe = Sites.Ripeness(job, raceManager);
+            if (ripe > 0f) Tilth.Cropped(raceManager, job);
             if (ripe < 1f) gathered = (int)Math.Round(gathered * ripe);
             // What is gathered comes off the tile (Land); for what the land limits, only what it gave.
             // The books (Ledger): wood moves tile to store; game and fish become food; ore, rare

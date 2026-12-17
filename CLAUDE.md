@@ -31,7 +31,8 @@ is the `<world>.histories` folder beside the world file. What the screen shows t
 **Built land** (package L1, decisions 106-113): fields, gardens, pasture and camps are `Land` buildings in `buildings.json`; `LandPlanner` starts the one a settlement wants
 (`Town.WantsLand`), builders raise it, and it stays on the tile as a `Site` (`sim/Races/Settlements/Sites.cs`). Since L2 (decisions 114-123) land also grows only outward, within a yearly allowance, after a surplus, in autumn and winter,
 with a first harvest the next autumn (`Site.ReadyYear`); hungry settlements forage without camps. Since D1 (decisions 124-129) each slot is one small hex with a fixed place (`FolkMap.Deal`), and the folk texture has a state for it
-(`LandState`: change `FolkMap`, `farms.gdshaderinc` and `works.gdshaderinc` together). Testing of the land packages is
+(`LandState`: change `FolkMap`, `farms.gdshaderinc` and `works.gdshaderinc` together). Since L3 (decisions 130-138) cropping tires a tile's soil and fields
+rest (`sim/Races/Settlements/Tilth.cs`; a resting slot's job is `Closed`). Testing of the land packages is
 deferred: add to "Land checks to do" in `HANDOFF.md`.
 
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and

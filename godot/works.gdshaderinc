@@ -126,7 +126,8 @@ vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool sta
 vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_px, bool standing, float seconds) {
 	int state = state_of(number);
 	if (state >= LAND_NEGLECTED) return let_go(colour, off, number, state, hex_px, standing);
-	if (use == USE_FARM) return draw_field(colour, off, number, bits, hex_px, state, (state_bits(number / 7) >> 21) & 3);
+	// A resting garden of people who don't farm yet (drawn as a camp otherwise) shows as the fallow field it is.
+	if (use == USE_FARM || state == LAND_FALLOW) return draw_field(colour, off, number, bits, hex_px, state, (state_bits(number / 7) >> 21) & 3);
 	float fine = 0.7 / hex_px;
 	float edge = 0.5;
 	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));

@@ -21,6 +21,9 @@ public class BuildingDefinition
     [JsonProperty("workers")] public int Workers;
     // Civic: the smallest settlement tier that raises one.
     [JsonProperty("minTier")] public int MinTier = 1;
+    // Land: the built use of a tile it adds to (Sites.Kinds: field, pasture or camp) and the worker slots it adds.
+    [JsonProperty("site")] public string SiteKind;
+    [JsonProperty("slots")] public int Slots;
     // Built only in a settlement beside water (see Settlements.IsCoastal).
     [JsonProperty("coastal")] public bool Coastal;
     // Effect key (see TechEffect) -> amount when the whole race lives in settlements that have one.
@@ -37,6 +40,7 @@ public class BuildingDefinition
     [JsonIgnore] public bool IsHouse => Category == "Housing";
     [JsonIgnore] public bool IsWorkplace => Category == "Workplace";
     [JsonIgnore] public bool IsCivic => Category == "Civic";
+    [JsonIgnore] public bool IsLand => Category == "Land";
 
     public IEnumerable<string> AllRequirements => Requires.Concat(RequiresAny);
 }
@@ -125,6 +129,7 @@ public class BuildingCatalogue
     public BuildingDefinition Get(string id) => byId.TryGetValue(id, out var b) ? b : null;
     public IEnumerable<BuildingDefinition> Houses => Buildings.Where(b => b.IsHouse);
     public IEnumerable<BuildingDefinition> Civic => Buildings.Where(b => b.IsCivic);
+    public IEnumerable<BuildingDefinition> LandOf(string siteKind) => Buildings.Where(b => b.IsLand && b.SiteKind == siteKind);
     public IEnumerable<BuildingDefinition> WorkplacesOf(string tradeId) => Buildings.Where(b => b.IsWorkplace && b.Trade == tradeId);
     public IEnumerable<BuildingDefinition> WithEffects => Buildings.Where(b => b.Effects.Count > 0);
 
@@ -146,11 +151,11 @@ public class BuildingCatalogue
         return Parse(reader.ReadToEnd(), TechnologyTree.Standard, TradeCatalogue.Standard);
     }
 
-    private static readonly string[] Categories = { "Housing", "Workplace", "Civic" };
+    private static readonly string[] Categories = { "Housing", "Workplace", "Civic", "Land" };
 
     // Parses and checks the catalogue. Throws on duplicate ids, unknown categories, technologies,
-    // trades, effects or materials, on houses without room, workplaces without workers, and on
-    // buildings without work. With trades given, every trade must have a workplace.
+    // trades, effects or materials, on houses without room, workplaces without workers, land without
+    // a known site or slots, and on buildings without work. With trades given, every trade must have a workplace.
     public static BuildingCatalogue Parse(string json, TechnologyTree tree, TradeCatalogue trades = null)
     {
         FileModel model = JsonConvert.DeserializeObject<FileModel>(json);
@@ -171,6 +176,11 @@ public class BuildingCatalogue
             {
                 if (b.Workers <= 0) throw new InvalidDataException($"{b.Id}: a workplace needs workers");
                 if (trades != null && trades.Trade(b.Trade) == null) throw new InvalidDataException($"{b.Id}: unknown trade '{b.Trade}'");
+            }
+            if (b.IsLand)
+            {
+                if (!Sites.Kinds.Contains(b.SiteKind)) throw new InvalidDataException($"{b.Id}: unknown site '{b.SiteKind}'");
+                if (b.Slots <= 0) throw new InvalidDataException($"{b.Id}: land needs slots");
             }
             if (b.IsCivic && (b.MinTier < 1 || b.MinTier > Settlements.Tiers.Count))
                 throw new InvalidDataException($"{b.Id}: minTier must be 1-{Settlements.Tiers.Count}");

@@ -46,7 +46,8 @@ public class TownPlanner
         Recount(race);
         if (race.technology == null || race.trades == null) return;
         var sites = HousingPlanner.Sites(race);
-        int free = MaxSites(race) - sites.Count(s => !s.building.Definition.IsHouse);
+        // Land doesn't count against the cap, so workplaces aren't starved of sites.
+        int free = MaxSites(race) - sites.Count(s => !s.building.Definition.IsHouse && !s.building.Definition.IsLand);
         if (free <= 0) return;
 
         var towns = race.buildingManager.AllTowns;

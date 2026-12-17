@@ -3,21 +3,18 @@ using System.Collections.Generic;
 // How a settlement manages a forest tile (see Races: Forests).
 public enum Forestry { Kept, WorkedHard, Clearing, Cleared }
 
-// A built use of a tile: fields, pasture or a camp. It costs wood and worker-days to raise (Races: Sites), stands until
-// the people stop using it, and then falls to ruin a slot at a time, which is cheaper to raise again than new.
+// A built use of a tile: fields, pasture or a camp. A settlement's builders raise it as a building (Races: LandPlanner), it
+// stays on the tile, whoever lives there, and loses slots when too few people work it (Races: Sites).
 public class Site
 {
-    // Slots (workers) the standing buildings take, and the slots being raised (never fewer than Capacity).
-    public int Capacity, Building;
-    // Worker-days still owed on what is being raised.
-    public float LaborLeft;
-    // The most slots it has ever had: below this, raising again is repair.
+    // Slots (workers) the standing buildings take, and the slots under construction (not yet workable).
+    public int Capacity, Raising;
+    // The most slots it has ever had.
     public int Peak;
-    // Months in which fewer people worked it than it holds.
+    // Months in a row in which fewer people worked it than it holds.
     public int IdleMonths;
-    // Year the latest slot was finished, and the people who used it this month.
+    // Year the latest building on it was finished.
     public int BuiltYear = -1;
-    public int UsedThisMonth;
     public bool Standing => Capacity > 0;
     public bool Ruined => Capacity == 0 && Peak > 0;
 }

@@ -36,11 +36,13 @@ public class HousingPlanner
         BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race, race.buildingManager.StartingTown);
         bool plentifulWood = race.buildingManager.AllTowns.Any(t => PlentifulWood(race, t, best));
         StartNeededHouses(race, best, plentifulWood);
+        // Fields, pasture and camps the settlements want (see LandPlanner).
+        LandPlanner.Update(race);
         // Workplaces and civic buildings (see TownPlanner).
         race.works?.Update(race);
 
-        // Houses are staffed first, so families aren't left homeless for a temple.
-        List<Construction> sites = Sites(race).OrderBy(s => s.building.Definition.IsHouse ? 0 : 1).ToList();
+        // Land is staffed first, as people eat before they are housed; then houses, so families aren't left homeless for a temple.
+        List<Construction> sites = Sites(race).OrderBy(s => s.building.Definition.IsLand ? 0 : s.building.Definition.IsHouse ? 1 : 2).ToList();
         Builders.Update(race, sites, BuilderPriority());
         foreach (Town town in race.buildingManager.AllTowns)
             SetMaterialPriorities(town, sites.Where(s => s.town == town).ToList(), PlentifulWood(race, town, best));

@@ -22,7 +22,7 @@ public class RealismRecorder
         public RaceManager Race;
         public string Name;
         public int Months;
-        public long FoodJobs, Jobs, LandWorked;
+        public long FoodJobs, Jobs, LandWorked, BuilderJobs, LandBuilderJobs;
         public readonly Dictionary<Town, TownTrack> Towns = new Dictionary<Town, TownTrack>();
         // Everyone alive at the last month end, and where they lived then.
         public Dictionary<Character, Town> Homes;
@@ -32,7 +32,7 @@ public class RealismRecorder
     private readonly TimeCounter clock;
     private readonly GameManager game;
     private readonly List<RaceState> races;
-    private readonly StringBuilder raceRows = new StringBuilder("race,year,people,food_jobs,jobs,land_worked,slots_standing\n");
+    private readonly StringBuilder raceRows = new StringBuilder("race,year,people,food_jobs,jobs,land_worked,slots_standing,builder_jobs,land_builder_jobs\n");
     private readonly StringBuilder townRows = new StringBuilder("race,year,town,name,founded,tier,people,births,deaths\n");
 
     public RealismRecorder(TimeCounter clock, GameManager game, IEnumerable<RaceManager> managers)
@@ -69,6 +69,11 @@ public class RealismRecorder
                 s.Jobs++;
                 if (IsFood(job.ResourceType)) s.FoodJobs++;
                 if (job.Site != null && job.SiteSlot < job.Site.Capacity) s.LandWorked++;
+                if (job.ResourceType == GameResource.Builder)
+                {
+                    s.BuilderJobs++;
+                    if (job.Building?.IsLand == true) s.LandBuilderJobs++;
+                }
             }
             CountBirthsAndDeaths(s);
         }
@@ -120,8 +125,8 @@ public class RealismRecorder
             double months = Math.Max(1, s.Months);
             // Slots standing on the tiles this race has work on (each site once).
             int standing = r.jobManager.Jobs.Where(j => j.Site != null).Select(j => j.Site).Distinct().Sum(site => site.Capacity);
-            raceRows.AppendLine(string.Format(inv, "{0},{1},{2},{3:0.##},{4:0.##},{5:0.##},{6}",
-                s.Name, year, people, s.FoodJobs / months, s.Jobs / months, s.LandWorked / months, people == 0 ? 0 : standing));
+            raceRows.AppendLine(string.Format(inv, "{0},{1},{2},{3:0.##},{4:0.##},{5:0.##},{6},{7:0.##},{8:0.##}",
+                s.Name, year, people, s.FoodJobs / months, s.Jobs / months, s.LandWorked / months, people == 0 ? 0 : standing, s.BuilderJobs / months, s.LandBuilderJobs / months));
             var census = people == 0 ? new Dictionary<Town, int>() : Settlements.Census(r);
             var standingTowns = r.buildingManager.AllTowns;
             foreach (Town town in standingTowns)
@@ -131,7 +136,7 @@ public class RealismRecorder
                 t.Births = t.Deaths = 0;
             }
             s.Months = 0;
-            s.FoodJobs = s.Jobs = s.LandWorked = 0;
+            s.FoodJobs = s.Jobs = s.LandWorked = s.BuilderJobs = s.LandBuilderJobs = 0;
         }
     }
 }

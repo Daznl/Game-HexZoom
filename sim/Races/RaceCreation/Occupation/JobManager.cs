@@ -135,8 +135,8 @@ public class JobManager
         block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak && block.blockType != Blocktype.Snow
         && block.blockType != Blocktype.Swamp && block.blockType != Blocktype.Swamplowland;
 
-    // Open, and the land it works is built (or being built): the jobs people can be given.
-    public static bool Workable(Job job, RaceManager raceManager) => IsOpen(job, raceManager) && (job.Site == null || job.SiteSlot < job.Site.Building);
+    // Open, and the slot it works is built: the jobs people can be given.
+    public static bool Workable(Job job, RaceManager raceManager) => IsOpen(job, raceManager) && (job.Site == null || job.SiteSlot < job.Site.Capacity);
 
     // Whether the race can take this job yet, and its settlement hasn't closed it.
     public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager) && !HuntedThin(job);
@@ -350,28 +350,29 @@ public class JobManager
         FoundLand(raceManager, centreX, centreY);
     }
 
-    // The settlers' first plots: a few of the best tiles close to a new settlement get one slot of what the race can already use (see Sites).
-    // Everything else is built as the settlement grows.
+    // The settlers' first plots: at most three, one slot each, the best by first-slot yield close to a new settlement, of the uses the
+    // race can already work (a plot is one use of one tile; a pasture needs husbandry). Everything else is built (see LandPlanner).
     private void FoundLand(RaceManager raceManager, int centreX, int centreY)
     {
         int year = raceManager.timeCounter?.currentYear ?? 0;
-        var plots = new List<(float score, int x, int y, List<Job> jobs)>();
+        var plots = new List<(int score, int x, int y, Site site)>();
         foreach (WorkedTile tile in workedTiles.Values)
         {
             if (raceManager.Grid.Steps(centreX, centreY, tile.X, tile.Y) > Sites.FoundersReach) continue;
-            var first = tile.Work.SelectMany(w => w.Jobs).Where(j => j.Site != null && j.SiteSlot == 0 && IsFood(j.ResourceType) && Unlocked(j, raceManager)).ToList();
-            if (first.Count == 0) continue;
-            plots.Add((first.Max(j => j.ResourcesGathered * Land.Catch(j)), tile.X, tile.Y, first));
+            foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
+                if (job.Site != null && job.SiteSlot == 0 && IsFood(job.ResourceType) && Unlocked(job, raceManager))
+                    plots.Add((job.ResourcesGathered, tile.X, tile.Y, job.Site));
         }
+        // OrderBy is stable, so a tile's uses of equal yield keep the order its work was described in.
         foreach (var plot in plots.OrderByDescending(p => p.score).ThenBy(p => p.x).ThenBy(p => p.y).Take(Sites.FoundersPlots))
-            foreach (Job job in plot.jobs) Sites.Found(job.Site, Sites.FoundersSlots, year);
+            Sites.Found(plot.site, Sites.FoundersSlots, year);
     }
 
     /// <summary>The tiles this race works.</summary>
     public IEnumerable<(int x, int y)> WorkedTiles => workedTiles.Keys;
 
     // Once a month (see Sites).
-    public void SiteMonth(RaceManager raceManager) => Sites.Month(raceManager, Jobs.Where(j => j.Site != null).ToList());
+    public void SiteMonth() => Sites.Month(Jobs.Where(j => j.Site != null).ToList());
 
     // Called when the race learns a technology that changes walking: every worked tile's jobs get
     // the new yields, and each settlement opens the land that has come within reach. Only the
@@ -502,12 +503,24 @@ public class JobManager
                 if (created.Stock != null && Sites.Of(created.Stock, work.Tag) is Site built)
                 {
                     created.Site = built;
-                    created.SiteSlot = slot;
                     created.SiteTag = work.Tag;
                 }
                 AddJob(created);
                 work.Jobs.Add(created);
             }
+        }
+        NumberSlots(tile);
+    }
+
+    // Each job on built land takes one slot of it. A camp serves both foraging and hunting, so the slots are counted per site, not per kind of work.
+    private static void NumberSlots(WorkedTile tile)
+    {
+        var taken = new Dictionary<Site, int>();
+        foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
+        {
+            if (job.Site == null) continue;
+            job.SiteSlot = taken.GetValueOrDefault(job.Site);
+            taken[job.Site] = job.SiteSlot + 1;
         }
     }
 
@@ -723,7 +736,7 @@ public class JobManager
     // With the store nearly full, extra food only rots: enough for today is enough, and the
     // surplus farmers go back to other work (building above all).
     public const float FullStoreShare = 0.9f;
-    // Unbuilt land is raised only when it yields this many times what the best standing land does.
+    // Unbuilt land is wanted when it yields this many times what the best standing free land does.
     public const float BuildMargin = 1.25f;
 
     public void BalanceFoodWorkers(RaceManager raceManager)
@@ -748,10 +761,10 @@ public class JobManager
         bool storeLow = town.Store.Food < 0.5f * food.StorageCapacity;
         bool storeFull = town.Store.Food >= FullStoreShare * food.StorageCapacity;
         float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : storeFull ? 1f : FoodSurplusTarget);
+        town.WantsLand = null;
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
-        // Hands still raising their land bring in nothing yet, so they don't count (see Sites).
-        int farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType) && (j.Site == null || j.SiteSlot < j.Site.Capacity)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
+        int farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
         if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
         if (farmed >= target) return;
 
@@ -759,33 +772,24 @@ public class JobManager
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && Workable(j, raceManager))
                                                  .OrderByDescending(j => j.ResourcesGathered * Land.Catch(j)));
-        var unbuilt = availableJobs.Where(j => IsFood(j.ResourceType) && j.Site != null && Fits(j, town) && IsOpen(j, raceManager) && j.SiteSlot >= j.Site.Building)
-                                   .OrderByDescending(j => j.ResourcesGathered * Land.Catch(j)).ToList();
-        int tried = 0;
+        // The best slot not yet built: the next one up on a site with nothing under construction. The settlement wants it built
+        // when it beats the best standing free slot by BuildMargin, or when no standing slot is free (see LandPlanner).
+        static float Worth(Job j) => j.ResourcesGathered * Land.Catch(j);
+        Job unbuilt = availableJobs.Where(j => IsFood(j.ResourceType) && j.Site != null && j.Site.Raising == 0 && j.SiteSlot == j.Site.Capacity
+                                               && Fits(j, town) && IsOpen(j, raceManager))
+                                   .OrderByDescending(Worth).FirstOrDefault();
+        if (unbuilt != null && farmed < target && (fields.Count == 0 || Worth(unbuilt) >= BuildMargin * Worth(fields.Peek()))) town.WantsLand = unbuilt;
         while (farmed < target)
         {
-            // Land worth raising: the best slot not yet built, if it beats the best standing one by BuildMargin. Its wood comes from the
-            // store and its labour from those who work it (see Sites). One that can't be paid for is passed over.
-            Job field = null;
-            while (tried < unbuilt.Count)
-            {
-                Job candidate = unbuilt[tried];
-                if (candidate.SiteSlot != candidate.Site.Building) { tried++; continue; } // a slot below it isn't built yet
-                if (fields.Count > 0 && candidate.ResourcesGathered * Land.Catch(candidate) < BuildMargin * fields.Peek().ResourcesGathered * Land.Catch(fields.Peek())) break;
-                if (Sites.Order(raceManager, town, candidate)) { field = candidate; break; }
-                tried++;
-            }
-            if (field == null)
-            {
-                if (fields.Count == 0) break;
-                field = fields.Dequeue();
-            }
+            if (fields.Count == 0) { town.WantsLand = unbuilt; break; }
+            Job field = fields.Dequeue();
 
             Character worker = TakeIdle(idle)
                 ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer, town)
                 // Builders leave their sites only when food is running short: otherwise no
                 // house or settlement would ever be finished while the fields want more hands.
-                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder, town) : null);
+                // Those raising land stay: it is what will feed the settlement.
+                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder && j.Building?.IsLand != true, town) : null);
             if (worker == null) return; // nobody left to farm
 
             AssignJob(raceManager, worker, field);

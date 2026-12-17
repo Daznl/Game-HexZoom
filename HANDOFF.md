@@ -1,6 +1,6 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package R0 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package L1 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
@@ -17,11 +17,43 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-0-measuring-stick`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-1-land-buildings`, on `real-world`, all local)
+
+**Package L1, land as buildings, is written and builds, but is untested** (decisions 106-113). It is not merged into `real-world`.
+**Next:** the checks below. Then merge. L2 is not started.
+
+### Land checks to do
+
+To run:
+- `dotnet test` in full (about 20 minutes; 3 `Climate_zones` failures are known). `StateGuardTests` first: `state_fields.txt` was edited
+  by hand; if it fails, rewrite it with `$env:HEXZOOM_WRITE_STATE_FIELDS = 1`.
+- Write `sim/Tests/LandBuildingTests`: the catalogue loads and rejects a land building with no site or no slots; a settlement that wants
+  land starts exactly one, pays its wood as it goes (`LedgerTests` passes), and the slots stand only on completion; founders get at
+  most 3 plots of 1 slot; a site not fully worked loses one slot after 36 months, never a worked one.
+- `sim\reference\resume.ps1`, including a save made while a land building is under way.
+- `sim\reference\realism.ps1 -Label l1` (5 seeds): **no extinctions**, mean people within 25% of the baseline, and builders' time on land
+  (`builder_jobs` and `land_builder_jobs` in `realism.csv`).
+- Pictures at years 5, 15, 40 (`work_shots.gd --year`, never yet run): one or two plots by the huts, then a handful, never a ring.
+- Open the game: the technology panel's Land heading, a tile's "Being built" line, loading a save.
+- Freeze new reference histories (this also repairs `compare.ps1`).
+
+Unsure about, from reading the code:
+- **Too slow for big towns:** one land building a month a settlement at most (decision 109).
+- **Houses starved of builders:** land is staffed first and the builder pool is small (3 + 1 per 15 people), shared by all settlements and
+  set monthly. A finished land building's builders are not moved to a house until the next month. Watch `homeless`.
+- **Land blocked by houses:** `MaterialCheck` counts wood owed to other sites, so a house stalled for wood can stop a settlement
+  starting a field. A land building stalled for wood also blocks its site and counts to the limit.
+- **Founders' food:** three one-slot plots, and a camp now holds one worker, not one forager and one hunter (decision 108).
+- **Slots lost and rebuilt:** slots nobody can use are lost after 3 years (decision 111); check towns don't keep rebuilding them.
+- **Moving house:** `Settlements.Migrate` counts unbuilt slots as work going spare (`IsOpen`, unchanged), so people may move to a
+  settlement where the work isn't built yet.
+- `HousingTests` and `TechnologyTests` were not checked against the new category of building.
+
+## Before L1: package R0, the measuring stick
 
 **The work now is `docs/REAL_WORLD_PLAN.md`:** land, towns and cities that follow real-world rules, in packages. It is built on
 `alive-3-built-land` (land that is built and stays, decision 101; settlements drawn as houses; Vulkan). `real-world` is the integration branch.
-**Package R0, the measuring stick, is built** (`418ca41`, decisions 102-105). **Next:** merge it into `real-world`, then L1, land as
+**Package R0, the measuring stick, is built** (`418ca41`, decisions 102-105) and merged into `real-world`. Then came L1, land as
 buildings. `.agenthub/handoff.md` has the detail. Push nothing; leave `main` alone.
 
 - `sim\reference\realism.ps1` gives the realism figures (5 seeds, about 6 minutes), judged by `docs/REAL_WORLD_TARGETS.md`, against

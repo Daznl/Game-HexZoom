@@ -836,3 +836,27 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     `a1f86a2` narrowed it (the three best plots, one slot each); the code as it stands is what was measured.
 105. **Pictures by year** (`work_shots.gd`): `--year` opens saves made beforehand with `hexzoom history --save-at` (the script
     does not run histories itself). `--picture-set towns` picks the oldest settlement, the youngest, and the one most unlike both.
+
+## Real world, package L1: land as buildings (2026-12-17)
+
+106. **Land is built by the settlement's builders** (section 10, item 1 has no answer from the owner, so the plan's suggestion). Four
+    buildings of the category `Land` in `buildings.json` (camp, garden plot, field, pasture) at the plan's costs. This replaces the
+    `Sites.Order` shortcut of decision 101, and with it the worker building on their own slot and the cheaper repair of a ruined slot.
+    `Site.Peak` is still kept. To change costs or slots, edit `buildings.json`.
+107. **Founders get at most three plots of one slot.** A plot is one use (field, pasture, camp) of one tile within 2 steps, ranked by the
+    first slot's yield, then coordinates. "Of each use the race can already do" is read as: any such use may be among the three, not three
+    of each. A camp's first slot is foraging where there is any, else hunting. Change in `JobManager.FoundLand` and `Sites`.
+108. **A camp's slots are counted per site.** Foraging and hunting on one tile share its camp, so they take slot 0 and 1 of it
+    (`JobManager.NumberSlots`). Before, both were slot 0 and one slot let two people work. So a founding camp now holds one worker.
+109. **One wanted slot a settlement a month** (`Town.WantsLand`), as the plan says, so at most one land building is started a month,
+    however high the limit of one plus one per 200 people. If large towns go hungry for land, let `LandPlanner` take the next-best too.
+110. **Land builders:** job priority 30 (above clearing, below a new settlement), and `BalanceFoodWorkers` never takes them off their site,
+    also when food is short. In `LandPlanner.BuilderPriority` and `JobManager`.
+111. **A site not fully worked for 36 months loses its top slot**; if that slot has a worker it goes the first month it is free. Slots
+    that nobody can use (a garden's fourth without agriculture, a pasture's third on flat land, a camp's second with only one kind of
+    work there) are lost this way too.
+112. **The technology panel lists land** under its own heading, with what is being raised but no count of what stands (a site doesn't
+    remember which kind of building made it). `realism.csv` has `builder_jobs` and `land_builder_jobs`, a year's monthly mean, for the
+    plan's "builders' time on land"; the script's table doesn't show them yet.
+113. **L1 was built without testing**, on the owner's instruction: no tests written or run, no histories, no new references.
+    `sim/Tests/state_fields.txt` was edited by hand. What is left to check is in `HANDOFF.md`, "Land checks to do".

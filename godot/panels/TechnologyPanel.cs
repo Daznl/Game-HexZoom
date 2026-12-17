@@ -312,12 +312,15 @@ public partial class TechnologyPanel : VBoxContainer
     {
         if (b.IsHouse) return $"home for {b.Capacity}";
         if (b.IsWorkplace) return $"workplace for {b.Workers} × {TradeCatalogue.Standard.Trade(b.Trade)?.Title(null) ?? b.Trade}";
+        if (b.IsLand) return $"{b.SiteKind} for {b.Slots} workers, out on the land";
         return b.MinTier <= 1 ? "civic, one in every settlement" : $"civic, one in every {Settlements.Tiers[b.MinTier - 1].Name.ToLowerInvariant()} and bigger";
     }
 
     private string Count(BuildingDefinition b)
     {
         int have = _view!.Built.GetValueOrDefault(b.Id), going = _view.Raising.GetValueOrDefault(b.Id);
+        // Land belongs to its tile and isn't counted by kind: only what is being raised is known.
+        if (b.IsLand) return going > 0 ? $"{going} being built" : "";
         if (have == 0 && going == 0) return "[color=#999]none built[/color]";
         return $"[color=#9ef01a]{have} built[/color]" + (going > 0 ? $", [color=#7bdff2]{going} going up[/color]" : "");
     }
@@ -330,7 +333,7 @@ public partial class TechnologyPanel : VBoxContainer
         var sb = new StringBuilder();
         var unlocked = Catalogue.Buildings.Where(Unlocked).ToList();
         sb.Append($"[b]{unlocked.Count}[/b] of {Catalogue.Buildings.Count} kinds of building known. Settlements raise them as they need them.\n");
-        foreach (var (category, heading) in new[] { ("Housing", "Homes"), ("Workplace", "Workplaces"), ("Civic", "Civic buildings") })
+        foreach (var (category, heading) in new[] { ("Housing", "Homes"), ("Workplace", "Workplaces"), ("Civic", "Civic buildings"), ("Land", "Land") })
         {
             var known = unlocked.Where(b => b.Category == category).ToList();
             sb.Append($"\n[b][color={BuildingColour}]{heading}[/color][/b] ({known.Count} of {Catalogue.Buildings.Count(b => b.Category == category)})\n");

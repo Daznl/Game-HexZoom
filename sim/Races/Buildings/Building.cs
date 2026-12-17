@@ -10,6 +10,7 @@ public class Building
         House,     // homes where characters live
         Workplace, // where a trade works (see TownPlanner)
         Civic,     // a settlement's shrines, halls and walls
+        Land,      // fields, pasture and camps out on a tile (see LandPlanner); part of the tile, not of the town
     }
 
     public BuildingFunction Function { get; set; } // Specifies the function of the building
@@ -24,7 +25,8 @@ public class Building
     public Building(BuildingDefinition definition)
     {
         Function = definition == null || definition.IsHouse ? BuildingFunction.House
-                 : definition.IsWorkplace ? BuildingFunction.Workplace : BuildingFunction.Civic;
+                 : definition.IsWorkplace ? BuildingFunction.Workplace
+                 : definition.IsLand ? BuildingFunction.Land : BuildingFunction.Civic;
         Definition = definition;
     }
 
@@ -57,6 +59,8 @@ public class Construction
     public int progress;
     public Building building;
     public List<Job> jobs;
+    // Land only: the tile it is raised on (-1 for a building in the settlement).
+    public int TileX = -1, TileY = -1;
     // Materials paid so far; a site pays for its progress as it goes and stalls when the store is empty.
     public Dictionary<string, int> paid = new Dictionary<string, int>();
     public bool waitingForMaterials;

@@ -39,6 +39,13 @@ fitting technology. The owner chose:
 - **Upgrades** are new buildings: once Iron Working is known, new room for smiths comes as
   Blacksmith's Forges, and the old Smithies keep working.
 
+## Land
+
+Fields, gardens, pasture and camps are buildings of the category `Land` (`site`: field, pasture or camp; `slots`: workers).
+`LandPlanner` starts one where a settlement short of food wants a slot (`Town.WantsLand`), builders raise it from the
+settlement's wood, ahead of houses, and it stays on the tile (`TileStock`). A site not fully worked for 36 months loses a
+slot (`Sites.Month`). Settlers start with at most three plots of one slot.
+
 ## The buildings
 
 Generated from `buildings.json`; costs and effects are starting points for tuning.

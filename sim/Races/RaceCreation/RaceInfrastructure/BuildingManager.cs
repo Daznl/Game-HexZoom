@@ -163,7 +163,9 @@ public class BuildingManager
     {
         Debug.Log("Construction complete");
 
-        if (constructionToRemove.building.Function == Building.BuildingFunction.House) town.AddUnoccupiedHouse(constructionToRemove.building);
+        // Land becomes part of its tile, not of the town.
+        if (constructionToRemove.building.Function == Building.BuildingFunction.Land) Sites.Raised(raceManager, constructionToRemove);
+        else if (constructionToRemove.building.Function == Building.BuildingFunction.House) town.AddUnoccupiedHouse(constructionToRemove.building);
         else town.AddWork(constructionToRemove.building);
 
         foreach (Job job in constructionToRemove.jobs.ToList())

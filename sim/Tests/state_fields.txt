@@ -85,6 +85,8 @@ CharacterFunctions+DeathBatch.FreedJobs : field HashSet<Job>
 CharacterFunctions+DeathBatch.InOrder : field List<Character>
 CharacterFunctions.ReportLabels : static readonly String[]
 CharacterFunctions.deathBatch : field DeathBatch
+Construction.TileX : field Int32
+Construction.TileY : field Int32
 Construction.building : field Building
 Construction.company : field BuilderCompany
 Construction.jobs : field List<Job>
@@ -1227,13 +1229,11 @@ SimPlanet.Traveller.Tile : field Int32
 SimPlanet.Worked.Hands : field Int32[]
 SimPlanet.Worked.Irrigated : field Boolean
 SimPlanet.Worked.Tile : field Int32
-Site.Building : field Int32
 Site.BuiltYear : field Int32
 Site.Capacity : field Int32
 Site.IdleMonths : field Int32
-Site.LaborLeft : field Single
 Site.Peak : field Int32
-Site.UsedThisMonth : field Int32
+Site.Raising : field Int32
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]
@@ -1402,6 +1402,7 @@ Town.OnRoad : field Boolean
 Town.Store : field ResourceStruct
 Town.TownLevel : field Int32
 Town.UnoccupiedHouse : field List<Building>
+Town.WantsLand : field Job
 Town.Wealth : field Single
 Town.WealthIncome : field Single
 Town.Works : field List<Building>

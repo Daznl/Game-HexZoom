@@ -201,8 +201,6 @@ public class ResourceManager
             int kind = (int)job.ResourceType;
             int gathered = job.ResourcesGathered;
             if (gathered == 0) continue;
-            // Land still being raised: the day goes to building it (see Sites), not to what it will yield.
-            if (job.Site != null && job.SiteSlot >= job.Site.Capacity) { Sites.Work(raceManager, job); continue; }
             if (tech != null)
             {
                 bonuses[kind] ??= YieldBonus(job.ResourceType, tech);

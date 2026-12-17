@@ -23,6 +23,8 @@ public class Town
     // What the settlement holds: food, wood, ore and rare stones, and what its workers bring in a
     // day (see docs/SETTLEMENT_STORES.md). A field, so it can be passed by ref.
     public ResourceStruct Store;
+    // The unbuilt food slot the settlement wants raised, left by JobManager.BalanceFoodWorkers for LandPlanner (null: none).
+    public Job WantsLand;
     // Its purse, and its income from people last month (see Wealth, docs/WEALTH.md).
     public float Wealth;
     public float WealthIncome;

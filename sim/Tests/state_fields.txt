@@ -40,7 +40,10 @@ BuildingDefinition.Name : field String
 BuildingDefinition.Replaces : field String
 BuildingDefinition.Requires : field List<String>
 BuildingDefinition.RequiresAny : field List<String>
+BuildingDefinition.SiteKind : field String
+BuildingDefinition.Slots : field Int32
 BuildingDefinition.Trade : field String
+BuildingDefinition.Woodland : field Single
 BuildingDefinition.Workers : field Int32
 BuildingManager.Expansion : field List<Town>
 BuildingManager.FoundingsGivenUp : field Int32
@@ -322,6 +325,9 @@ Herd.Age : field Single
 Herd.Animals : field Int32
 Herd.Carry : field Double
 Herd.Species : field HerdSpecies
+Herds+Pen.Owner : field RaceManager
+Herds+Pen.Stock : field TileStock
+Herds+Pen.Town : field Town
 HousingPlanner.Builders : field BuilderWorkforce
 HousingPlanner.CouplesWaiting : field Int32
 HousingPlanner.CrowdedHouseholds : field Int32
@@ -417,6 +423,7 @@ Json.FallbackLoader : subscription Func<String,String>
 Json.SaveDirectory : field String
 LandStocks.Regrowing : field HashSet<TileStock>
 LandStocks.Tiles : field Dictionary<ValueTuple<Int32,Int32>,TileStock>
+LandWant.Again : field Boolean
 LandWant.Kind : field String
 LandWant.Slot : field Int32
 LandWant.Woodland : field Boolean
@@ -762,6 +769,26 @@ RaceTerritoryState.occupantRaceName : field String
 RaceTerritoryState.spawnBiome : field Nullable<RaceLandPreference>
 RaceTerritoryState.spawnPointsByPreference : field Dictionary<RaceLandPreference,List<CoordinateWithAmount>>
 RaceTerritoryState.states : static readonly ConditionalWeakTable<Territory,RaceTerritoryState>
+RealismRecorder+RaceState.BuilderJobs : field Int64
+RealismRecorder+RaceState.DeadSeen : field Int32
+RealismRecorder+RaceState.FoodJobs : field Int64
+RealismRecorder+RaceState.Homes : field Dictionary<Character,Town>
+RealismRecorder+RaceState.Jobs : field Int64
+RealismRecorder+RaceState.LandBuilderJobs : field Int64
+RealismRecorder+RaceState.LandWorked : field Int64
+RealismRecorder+RaceState.Months : field Int32
+RealismRecorder+RaceState.Name : field String
+RealismRecorder+RaceState.Race : field RaceManager
+RealismRecorder+RaceState.Towns : field Dictionary<Town,TownTrack>
+RealismRecorder+TownTrack.Births : field Int32
+RealismRecorder+TownTrack.Deaths : field Int32
+RealismRecorder+TownTrack.Id : field Int32
+RealismRecorder+TownTrack.Name : field String
+RealismRecorder.clock : field TimeCounter
+RealismRecorder.game : field GameManager
+RealismRecorder.raceRows : field StringBuilder
+RealismRecorder.races : field List<RaceState>
+RealismRecorder.townRows : field StringBuilder
 Region.Crop : field Int32
 Region.Kind : field ShockKind
 Region.Loss : field Single
@@ -900,6 +927,8 @@ Sighting.Year : field Int32
 SimPlanet.BlockCensus.Name : field String
 SimPlanet.BlockCensus.Rows : field List<ValueTuple<String,Double>>
 SimPlanet.BlockCensus.Tiles : field Int32
+SimPlanet.BuiltLand.Slots : field LandState[]
+SimPlanet.BuiltLand.Use : field Use
 SimPlanet.Cell.Sort : field Double
 SimPlanet.Cell.Text : field String
 SimPlanet.Chronicle+Watched.Contacts : field HashSet<RaceManager>
@@ -927,6 +956,7 @@ SimPlanet.Chronicle.watched : field Watched[]
 SimPlanet.Chronicle.worldEra : field Int32
 SimPlanet.Claims.ReachBySize : static readonly Int32[]
 SimPlanet.FolkMap.HalfSize : static readonly Double[]
+SimPlanet.FolkMap.Homes : static readonly Int32[][]
 SimPlanet.FolkMap.Pixels : field Byte[]
 SimPlanet.FolkMap.RowLevel1 : field Int32
 SimPlanet.FolkMap.RowLevel2 : field Int32
@@ -954,6 +984,7 @@ SimPlanet.HistoryOptions.LoadFile : field String
 SimPlanet.HistoryOptions.OutDirectory : field String
 SimPlanet.HistoryOptions.PictureEvery : field Int32
 SimPlanet.HistoryOptions.Pictures : field Boolean
+SimPlanet.HistoryOptions.Realism : field Boolean
 SimPlanet.HistoryOptions.SaveAt : field String
 SimPlanet.HistoryOptions.SaveFile : field String
 SimPlanet.HistoryOptions.Seed : field Int32
@@ -1268,8 +1299,18 @@ SimPlanet.TownInfo.Tile : field Int32
 SimPlanet.Traveller.Kind : field TravellerKind
 SimPlanet.Traveller.Race : field Int32
 SimPlanet.Traveller.Tile : field Int32
-SimPlanet.Worked.Hands : field Int32[]
+SimPlanet.Worked.Camp : field BuiltLand
+SimPlanet.Worked.Field : field BuiltLand
+SimPlanet.Worked.Fishing : field BuiltLand
+SimPlanet.Worked.Herd : field Byte
 SimPlanet.Worked.Irrigated : field Boolean
+SimPlanet.Worked.Logging : field BuiltLand
+SimPlanet.Worked.Mine : field BuiltLand
+SimPlanet.Worked.Orchard : field BuiltLand
+SimPlanet.Worked.Pasture : field BuiltLand
+SimPlanet.Worked.Quarry : field BuiltLand
+SimPlanet.Worked.Racks : field BuiltLand
+SimPlanet.Worked.Soil : field Int32
 SimPlanet.Worked.Tile : field Int32
 Site.BuiltYear : field Int32
 Site.Capacity : field Int32
@@ -1287,6 +1328,7 @@ Site.RestOwed : field Double
 Site.Resting : field Int32
 Site.Spoiled : field List<Int32>
 Site.Wear : field Double
+Sites.Kinds : static readonly String[]
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]

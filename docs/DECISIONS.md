@@ -1044,7 +1044,14 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 175. **Drying racks** add 0.02 years of storage each, five at most to a settlement. They count as tended while anyone works
     their tile.
 176. **Floods** also wash out one place of a fishing camp on a river tile. Clearing a forest removes its logging camp.
-177. **The picture** reads logging, mines, quarries and fishing from the sites. Neglected logging and fishing camps aren't
-    drawn (the tile is forest or water again). Orchards and drying racks have no use value left in the folk texture, so they
-    aren't drawn; the tile inspector lists them.
+177. **The picture** reads logging, mines, quarries and fishing from the sites. (What it left out is drawn since 179.)
 178. **L7 was built without tests, histories or pictures**, on the owner's instruction. `state_fields.txt` was edited by hand.
+179. **Every land use is drawn.** A use now takes four bits: the low three where they were, the fourth in the alpha of the folk
+    texture's uses part (bit k for child k), for Orchard (8) and Racks (9). The shader reads it with `use_at`; change it with
+    `FolkMap`.
+180. **Shapes:** an orchard is the scenery's own trees in the seven fixed places (small until they bear, fruit specks after), so
+    no new solids; drying racks are a camp's rack, four to a small hex; an unkept logging camp is a greyed stack and stumps, an
+    unkept fishing camp a swamped boat and bare posts, on land with the weeds, bushes or young trees of its state. Water stays
+    water under an abandoned fishing camp.
+181. **Every kind gets its first slot before any gets a second** (`FolkMap.Deal`), so each shows while the hex has a free small
+    hex. Fields, pasture and camps keep their places; the others take the ground that suits them, and may move as more is built.

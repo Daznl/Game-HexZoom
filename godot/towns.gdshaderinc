@@ -6,7 +6,7 @@
 // Which way a small hex's things are laid out, so that the marks and the standing things agree.
 float laid(int number) { return 6.2831853 * chance(number, 420); }
 
-const int USE_TOWN = 8;
+const int USE_TOWN = 10;
 const float TOWN_TALL = 0.56; // nothing of a settlement stands higher than this
 const float HOUSE_TALL = 0.19;
 

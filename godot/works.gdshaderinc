@@ -9,9 +9,13 @@ const int USE_MINE = 4;
 const int USE_QUARRY = 5;
 const int USE_PASTURE = 6;
 const int USE_FISHING = 7;
-// Not in the texture: what stands on built land that has been let go, or has fallen. (8 is USE_TOWN.)
-const int USE_NEGLECTED = 9;
-const int USE_RUIN = 10;
+const int USE_ORCHARD = 8;
+const int USE_RACKS = 9;
+// Not in the texture: what stands on built land that has been let go, or has fallen. (10 is USE_TOWN.)
+const int USE_NEGLECTED = 11;
+const int USE_RUIN = 12;
+const int USE_LOGGING_LEFT = 13; // a logging camp nobody keeps: a rotting stack and old stumps
+const int USE_FISHING_LEFT = 14; // a fishing camp nobody keeps: a swamped boat and broken posts
 
 // The 24 bits of a level 3 hex in one of the folk texture's four parts.
 int part_bits(int parent, int part) {
@@ -21,23 +25,30 @@ int part_bits(int parent, int part) {
 int work_bits(int parent) { return part_bits(parent, 1); } // what its small hexes are used for
 int state_bits(int parent) { return part_bits(parent, 3); } // what has become of its built land, and the soil
 
+// A level 4 hex's use: its low three bits are in the colour channels, the fourth in the alpha, one bit a child.
+int use_at(int number) {
+	int parent = number / 7;
+	int k = number % 7;
+	int high = int(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + textureSize(folk, 0).y / 4), 0).a * 255.0 + 0.5);
+	return ((work_bits(parent) >> (3 * k)) & 7) | (((high >> k) & 1) << 3);
+}
+
 // What has become of a level 4 hex's built land.
 int state_of(int number) { return (state_bits(number / 7) >> (3 * (number % 7))) & 7; }
 
 // What a level 4 hex is used for, or 0. Land painted over since keeps nothing that can't stand on it.
 int use_of(int number) {
 	if (!history || (layers & 2) == 0) return 0;
-	int use = (work_bits(number / 7) >> (3 * (number % 7))) & 7;
+	int use = use_at(number);
 	return use != USE_FISHING && land_of(number, 4) <= 2 ? 0 : use;
 }
 
 // Whether a small hex is the first of its level 3 hex's in that use that is still kept up: the first field has the farmhouse,
 // the first camp the tents.
 bool first_of(int number, int use) {
-	int bits = work_bits(number / 7);
 	int states = state_bits(number / 7);
 	for (int k = 0; k < number % 7; k++)
-		if (((bits >> (3 * k)) & 7) == use && ((states >> (3 * k)) & 7) < LAND_NEGLECTED) return false;
+		if (use_at(number - number % 7 + k) == use && ((states >> (3 * k)) & 7) < LAND_NEGLECTED) return false;
 	return true;
 }
 
@@ -132,7 +143,26 @@ vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool sta
 // off is from its middle, hex_px how big it is on the screen.
 vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_px, bool standing, float seconds) {
 	int state = state_of(number);
-	if (state >= LAND_NEGLECTED) return let_go(colour, off, number, state, hex_px, standing);
+	if (state >= LAND_NEGLECTED) {
+		// Water stays water: only what was left on it shows.
+		if (!(use == USE_FISHING && land_of(number, 4) <= 2)) colour = let_go(colour, off, number, state, hex_px, standing);
+		float left = smoothstep(5.0, 11.0, hex_px);
+		if (standing || left <= 0.0 || (use != USE_LOGGING && use != USE_FISHING)) return colour;
+		float edged = 0.7 / hex_px;
+		float angle = laid(number);
+		vec3 old = colour;
+		if (use == USE_LOGGING) {
+			for (int i = 0; i < 5; i++) old = mix(old, vec3(0.42, 0.34, 0.25), disc(off - around(angle + float(i) * 2.4, 0.08 + 0.06 * float(i)), 0.045, edged));
+			vec2 way = around(angle, 0.12);
+			old = mix(old, vec3(0.34, 0.28, 0.20), bar(off, -way, way, 0.04, edged));
+		} else {
+			vec2 way = around(angle, 0.09);
+			vec2 at = around(angle + 2.0, 0.16);
+			old = mix(old, vec3(0.30, 0.26, 0.20), bar(off, at - way, at + way, 0.05, edged));
+			for (int i = 0; i < 3; i++) old = mix(old, vec3(0.22, 0.17, 0.12), disc(off - around(angle + 4.0 + float(i) * 0.5, 0.27), 0.028, edged));
+		}
+		return mix(colour, old, left);
+	}
 	// A resting garden of people who don't farm yet (drawn as a camp otherwise) shows as the fallow field it is.
 	if (use == USE_FARM || state == LAND_FALLOW) return draw_field(colour, off, number, bits, hex_px, state, (state_bits(number / 7) >> 21) & 3);
 	float fine = 0.7 / hex_px;
@@ -146,7 +176,8 @@ vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_
 	float turned = laid(number);
 
 	// The ground.
-	if (use == USE_CAMP) colour = mix(colour, vec3(0.62, 0.48, 0.28) + 0.10 * grain * near, 0.72 * within * smoothstep(0.62, 0.36, length(off) + 0.3 * ragged));
+	if (use == USE_CAMP || use == USE_RACKS) colour = mix(colour, vec3(0.62, 0.48, 0.28) + 0.10 * grain * near, 0.72 * within * smoothstep(0.62, 0.36, length(off) + 0.3 * ragged));
+	else if (use == USE_ORCHARD) colour = mix(colour, vec3(0.50, 0.66, 0.30) + 0.08 * grain * near, 0.6 * within);
 	else if (use == USE_LOGGING) colour = mix(colour, vec3(0.58, 0.40, 0.22) + 0.16 * grain * near, (0.55 + 0.3 * step(0.45, ragged)) * within);
 	else if (use == USE_MINE) colour = mix(colour, vec3(0.40, 0.37, 0.36) + 0.22 * grain * near, 0.82 * within * smoothstep(0.66, 0.42, length(off) + 0.35 * ragged));
 	else if (use == USE_QUARRY) {
@@ -164,7 +195,22 @@ vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_
 	float seen = smoothstep(5.0, 11.0, hex_px);
 	if (seen <= 0.0) return colour;
 	vec3 drawn = colour;
-	if (use == USE_CAMP) {
+	if (use == USE_ORCHARD) { // trees in their rows: small while young, dotted with fruit once they bear
+		float big = state == LAND_SOWN ? 0.04 : 0.09;
+		for (int i = 0; i < 7; i++) {
+			vec2 p = off - (i == 6 ? vec2(0.0) : around(float(i) * 1.047, 0.27));
+			drawn = mix(drawn, vec3(0.13, 0.28, 0.11), disc(p - vec2(0.015, -0.015), big, fine));
+			drawn = mix(drawn, vec3(0.27, 0.52, 0.20), disc(p, big * 0.82, fine));
+			if (state != LAND_SOWN) drawn = mix(drawn, vec3(0.90, 0.28, 0.18), disc(p - vec2(0.025, 0.02), 0.02, fine));
+		}
+	} else if (use == USE_RACKS) { // racks of drying meat and fish
+		for (int i = 0; i < 4; i++) {
+			vec2 at = around(turned + float(i) * 1.571, 0.21);
+			vec2 way = vec2(-at.y, at.x) / length(at) * 0.11;
+			drawn = mix(drawn, vec3(0.30, 0.20, 0.12), bar(off, at - way, at + way, 0.038, fine));
+			drawn = mix(drawn, vec3(0.78, 0.34, 0.20), bar(off, at - way * 0.85, at + way * 0.85, 0.022, fine));
+		}
+	} else if (use == USE_CAMP) {
 		int tents = tents_at(number);
 		for (int i = 0; i < tents; i++) {
 			vec2 p = off - around(turned + float(i) * 1.25, 0.24);
@@ -364,6 +410,20 @@ void group_of(inout Group g, int i, int use, int number, bool water, int river, 
 			stands(g, 1, i - 3, 7, at, vec2(-at.y, at.x) / length(at), 0.125);
 		} else if (i == 5 && tents > 1) stands(g, 2, 0, 3, vec2(0.0), vec2(1.0, 0.0), 0.06);
 		else if (i >= 6 && i < 8 && tents == 1) stands(g, 3, i - 6, 2, hide_at(number, i - 6), heading(turned + float(i)), 0.11);
+	} else if (use == USE_RACKS) { // 4 drying racks, as a camp's
+		if (i < 4) {
+			vec2 at = around(turned + float(i) * 1.571, 0.21);
+			stands(g, 1, i, 7, at, vec2(-at.y, at.x) / length(at), 0.125);
+		}
+	} else if (use == USE_LOGGING_LEFT) { // one stack going to rot, a few old stumps
+		if (i == 0) stands(g, 0, 0, 6, around(turned + 1.2, 0.22), heading(turned), 0.14);
+		else if (i < 6) stands(g, 1, i - 1, 2, around(turned + float(i + 2) * 2.4, 0.10 + 0.05 * float(i)), vec2(1.0, 0.0), 0.042);
+	} else if (use == USE_FISHING_LEFT) { // a swamped boat, and the posts of a rack
+		if (i == 0) stands(g, 0, 1, 2, boat_spot(number, 0, water, river), heading(turned), 0.15);
+		else if (i == 1) {
+			vec2 at = around(turned + 2.6, 0.24);
+			stands(g, 2, 0, 3, at, vec2(-at.y, at.x) / length(at), 0.12);
+		}
 	} else if (use == USE_LOGGING) { // 2 stacks of felled trunks, 8 stumps
 		if (i < 2) stands(g, 0, i, 6, around(turned + 1.2 + float(i) * 3.1, 0.22), heading(turned + float(i) * 1.9), 0.14);
 		else {
@@ -535,7 +595,7 @@ void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool wa
 		g.parts = 0;
 		group_of(g, i, use, number, water, river, town);
 		if (g.parts == 0 || !near_line(o, d, g.at, g.reach)) continue;
-		if (!water && river != 0 && use != USE_FISHING && from_river(g.at, river, flow) < 0.03) continue;
+		if (!water && river != 0 && use != USE_FISHING && use != USE_FISHING_LEFT && from_river(g.at, river, flow) < 0.03) continue;
 		vec2 aside = vec2(-g.way.y, g.way.x);
 		vec2 rel = o.xy - g.at;
 		vec3 ol = vec3(dot(rel, g.way), dot(rel, aside), o.z);
@@ -546,13 +606,18 @@ void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool wa
 			if (use == USE_TOWN) town_part(p, g, k, number, town);
 			else if (use == USE_NEGLECTED) neglected_part(p, g, k, number);
 			else if (use == USE_RUIN) ruin_part(p, g, k, number);
-			else if (use == USE_CAMP) camp_part(p, g, k, number, clock);
-			else if (use == USE_LOGGING) logging_part(p, g, k, number);
+			else if (use == USE_CAMP || use == USE_RACKS) camp_part(p, g, k, number, clock);
+			else if (use == USE_LOGGING || use == USE_LOGGING_LEFT) logging_part(p, g, k, number);
 			else if (use == USE_MINE) mine_part(p, g, k);
 			else if (use == USE_QUARRY) quarry_part(p, g, k, number);
 			else if (use == USE_PASTURE) pasture_part(p, g, k, number, clock);
 			else fishing_part(p, g, k, number, water || river != 0, clock);
 			if (p.solid == 0) continue;
+			if (use == USE_LOGGING_LEFT || use == USE_FISHING_LEFT) { // weathered grey, and the boat half under
+				p.colour = mix(p.colour, vec3(0.40, 0.38, 0.32), 0.7);
+				p.ends = mix(p.ends, vec3(0.45, 0.41, 0.32), 0.7);
+				if (use == USE_FISHING_LEFT && g.kind == 0) p.c.z -= 0.018;
+			}
 			Thing found = best;
 			if (p.solid == BOX) box(found, ol, dl, p.c, p.wide, p.colour, p.grain);
 			else if (p.solid == BALL) blob(found, ol, dl, p.c, p.wide, p.colour, p.grain);

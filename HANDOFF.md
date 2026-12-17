@@ -179,6 +179,10 @@ Unsure about, from reading the code:
 - **Orchards** may rarely be planted (surplus, allowance), and racks do little while stores sit at the 5,000 floor.
 - **More sites a tile:** save files and the monthly passes grow.
 - **Picture:** resource slots can move when their neighbours are built over.
+- **Picture, to look at (179-181):** nothing of it has been seen. Orchards young and bearing, drying racks, logging and fishing
+  camps neglected, scrub and young forest (on water too), neglected orchards; near (level 4) and far. Fourth use bit: check no
+  orchard or rack reads as another use. A hex with more kinds than free small hexes leaves the later ones out. Frame times
+  (`tests/live_frames.gd`), and the same save twice gives the same picture.
 
 **L5, decay and return to wild** (decisions 150-158; `sim/Races/Settlements/Sites.cs`). Where the L1-L4 lines above speak of the
 36-month decay or of ruins, this counts.

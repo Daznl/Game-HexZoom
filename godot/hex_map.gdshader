@@ -313,7 +313,9 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	// Built land that isn't kept up has its own things, or only what grows on it (below).
 	int state = use != 0 ? state_of(number) : LAND_STANDING;
 	bool regrown = state == LAND_SCRUB || state == LAND_YOUNG;
-	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? USE_NEGLECTED : (state == LAND_RUIN ? USE_RUIN : (regrown || state == LAND_FALLOW ? 0 : use)));
+	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? USE_NEGLECTED : (state == LAND_RUIN ? USE_RUIN : (regrown || state == LAND_FALLOW || use == USE_ORCHARD ? 0 : use)));
+	if (town.tier == 0 && state >= LAND_NEGLECTED && use == USE_LOGGING) thing = USE_LOGGING_LEFT;
+	if (town.tier == 0 && state >= LAND_NEGLECTED && use == USE_FISHING) thing = USE_FISHING_LEFT;
 	if (thing != 0 && thing != USE_FARM) works_things(best, o, d, number, thing, land <= 2, extra.x & 63, extra.z, clock, town);
 	if (land <= 2 || town.tier > 0) return best; // only boats and nets stand on water; a settlement has its hex to itself
 	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);
@@ -377,7 +379,13 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	// A camp and a logging ground keep trees round their edges; other use clears them all. Land let go grows back: bushes, then
 	// young trees of the kinds the land bears.
 	float stature = 1.0;
-	if (regrown) {
+	// An orchard's trees stand in their places, small until they bear; a neglected one still has them.
+	bool orchard = use == USE_ORCHARD && state <= LAND_NEGLECTED;
+	if (orchard) {
+		filled = 1.0;
+		kinds = ivec3(1);
+		stature = state == LAND_SOWN ? 0.32 : 0.58;
+	} else if (regrown) {
 		if (state == LAND_SCRUB) { filled = 0.75; kinds = ivec3(6); stature = 0.9; }
 		else {
 			if (land != 12 && land != 13 && land != 14 && land != 15) kinds = grove < 0.5 ? ivec3(1, 2, 6) : ivec3(2, 1, 6);
@@ -389,13 +397,18 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	for (int i = 0; i < 7; i++) {
 		if (chance(number, 50 + i) > filled) continue;
 		float angle = turned + float(i) * 1.0471976;
-		vec2 at = (i == 6 ? vec2(0.0) : 0.27 * vec2(cos(angle), sin(angle))) + 0.09 * (vec2(chance(number, 60 + i), chance(number, 70 + i)) - 0.5);
+		vec2 at = (i == 6 ? vec2(0.0) : 0.27 * vec2(cos(angle), sin(angle))) + (orchard ? 0.0 : 0.09) * (vec2(chance(number, 60 + i), chance(number, 70 + i)) - 0.5);
 		if ((resource > 0 || herd >= 0) && length(at) < 0.34) continue; // room round the deposit or the animals
-		if (use != 0 && !regrown && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
+		if (use != 0 && !regrown && !orchard && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
 		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
 		float pick = chance(number, 80 + i);
 		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
 		tree(best, o, d, at, kind, stature * (0.82 + 0.4 * chance(number, 90 + i)), chance(number, 100 + i));
+	}
+	// Fruit on a bearing orchard: specks on whatever of the trees is seen.
+	if (orchard && state == LAND_STANDING && best.t < far) {
+		vec3 hit = o + d * best.t;
+		if (hit.z > 0.04 && speck(floor(hit.xy * 60.0 + hit.z * 37.0)) > 0.86) best.colour = vec3(0.90, 0.28, 0.18);
 	}
 	return best;
 }

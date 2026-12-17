@@ -18,8 +18,9 @@ namespace SimPlanet
     /// roads that cross between hexes. Level 4 reads its level 3 parent. Display only: the simulation never reads this.
     ///
     /// The second half of the rows says what the small hexes of each level 3 hex are used for (the upper levels read it through them,
-    /// so its rows for levels 2 and 1 are empty): 24 bits in R, G and B, three for each of the seven level 4 hexes (child k at bit 3k, a
-    /// <see cref="Use"/>), then the crop of its fields (bits 21-22: 0 wheat, 1 barley, 2 millet, 3 rice) and whether they're irrigated (bit 23).
+    /// so its rows for levels 2 and 1 are empty): 24 bits in R, G and B, three for each of the seven level 4 hexes (child k at bit 3k, the
+    /// low bits of a <see cref="Use"/>), then the crop of its fields (bits 21-22: 0 wheat, 1 barley, 2 millet, 3 rice) and whether
+    /// they're irrigated (bit 23). A holds the fourth bit of each child's use (bit k for child k).
     ///
     /// The third part of the rows, laid out like the first, is about settlements: on level 3, R the small hexes it covers (bit k for child
     /// k) and G what it has built (TownInfo.Built); on level 2, G that of the biggest settlement inside. On level 3, B is the herd
@@ -29,7 +30,7 @@ namespace SimPlanet
     /// seven level 4 hexes (child k at bit 3k, a <see cref="LandState"/>), then the soil band of its fields (bits 21-22: 0 not told,
     /// 1 tired, 2 middling, 3 rich).
     /// </summary>
-    public enum Use { None, Farm, Camp, Logging, Mine, Quarry, Pasture, Fishing }
+    public enum Use { None, Farm, Camp, Logging, Mine, Quarry, Pasture, Fishing, Orchard, Racks }
 
     /// <summary>
     /// What has become of a slot of built land. The shader knows these numbers (farms.gdshaderinc). Sown is a new field with no crop yet.
@@ -52,15 +53,15 @@ namespace SimPlanet
     {
         public readonly int Tile;       // a level 3 hex
         public readonly BuiltLand Field, Pasture, Camp;
-        public readonly BuiltLand Logging, Mine, Quarry, Fishing;
+        public readonly BuiltLand Logging, Mine, Quarry, Fishing, Orchard, Racks;
         public readonly bool Irrigated;
         public readonly int Soil;       // the fields' soil band, 0-3 (0: not told)
         public readonly byte Herd;      // the pastures' animals (LiveSim.HerdByte)
         public Worked(int tile, BuiltLand field, BuiltLand pasture, BuiltLand camp, BuiltLand logging, BuiltLand mine, BuiltLand quarry,
-            BuiltLand fishing, bool irrigated, int soil, byte herd = 0)
+            BuiltLand fishing, BuiltLand orchard, BuiltLand racks, bool irrigated, int soil, byte herd = 0)
         {
             Tile = tile; Field = field; Pasture = pasture; Camp = camp; Logging = logging; Mine = mine; Quarry = quarry; Fishing = fishing;
-            Irrigated = irrigated; Soil = soil; Herd = herd;
+            Orchard = orchard; Racks = racks; Irrigated = irrigated; Soil = soil; Herd = herd;
         }
     }
 
@@ -281,11 +282,12 @@ namespace SimPlanet
             {
                 int n = w.Tile;
                 covered.TryGetValue(n, out int town); // the settlement's own small hexes
-                int bits = Deal(map, n, town, w, out int states);
+                int bits = Deal(map, n, town, w, out int states, out int high);
                 bits |= Crop(temperatures[n], rains[n], w.Irrigated || (map.Rivers[3][n] & 63) != 0) << 21;
                 if (w.Irrigated) bits |= 1 << 23;
                 states |= (w.Soil & 3) << 21;
                 Put(px, ((half + folk.RowLevel3) * Wide + n) * 4, bits);
+                px[((half + folk.RowLevel3) * Wide + n) * 4 + 3] = (byte)high;
                 Put(px, ((3 * half + folk.RowLevel3) * Wide + n) * 4, states);
                 px[((2 * half + folk.RowLevel3) * Wide + n) * 4 + 2] = w.Herd;
             }
@@ -305,11 +307,11 @@ namespace SimPlanet
         /// <summary>
         /// Gives each slot of built land a small hex, one each. The hex's seven have a fixed order that doesn't depend on what is
         /// built or who lives there (dry, gentle ground without a deposit first, and among equals what a settlement would fill last).
-        /// Fields, pasture and camps have their own places in that order, so building one thing never moves another. Only a slot beyond
-        /// its kind's places, or one a settlement has built over, takes whatever is free. Fishing camps, logging camps, mines and
-        /// quarries take the free place that suits them best. Returns the uses, and their states in states.
+        /// Fields, pasture and camps have their own places in that order; fishing camps, mines, quarries, logging camps, orchards and
+        /// drying racks take the free place that suits them best. Every kind gets its first slot before any gets a second, so that
+        /// each shows while there is room. Returns the low three bits of each use, the fourth in high and the states in states.
         /// </summary>
-        private static int Deal(WorldMap map, int tile, int town, in Worked w, out int states)
+        private static int Deal(WorldMap map, int tile, int town, in Worked w, out int states, out int high)
         {
             var order = new int[7];
             for (int k = 0; k < 7; k++) order[k] = -1;
@@ -328,37 +330,50 @@ namespace SimPlanet
             Array.Sort(places, (a, b) => rank[a] != rank[b] ? rank[a].CompareTo(rank[b]) : a.CompareTo(b));
 
             BuiltLand[] kinds = { w.Field, w.Pasture, w.Camp };
-            int bits = 0, marks = 0;
+            BuiltLand[] grounds = { w.Fishing, w.Mine, w.Quarry, w.Logging, w.Orchard, w.Racks };
+            int bits = 0, fourth = 0, marks = 0, taken = 0;
             bool Take(int k, Use use, LandState state)
             {
                 HexZoom.Land land = map.Lands[4][tile * 7 + k];
-                if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0 || land <= HexZoom.Land.ShallowWater && use != Use.Fishing
-                    || use is Use.Farm or Use.Pasture && Bare(land)) return false;
-                bits |= (int)use << 3 * k;
+                if ((town >> k & 1) != 0 || (taken >> k & 1) != 0 || land <= HexZoom.Land.ShallowWater && use != Use.Fishing
+                    || use is Use.Farm or Use.Pasture or Use.Orchard && Bare(land)) return false;
+                taken |= 1 << k;
+                bits |= ((int)use & 7) << 3 * k;
+                fourth |= ((int)use >> 3) << k;
                 marks |= (int)state << 3 * k;
                 return true;
             }
 
             var left = new List<(int kind, int slot)>();
-            for (int kind = 0; kind < kinds.Length; kind++)
-                for (int i = 0; i < kinds[kind].Count; i++)
-                    if (i >= Homes[kind].Length || !Take(places[Homes[kind][i]], kinds[kind].Use, kinds[kind].Slots[i]))
-                        left.Add((kind, i));
+            void Home(int kind, int i)
+            {
+                if (i >= Homes[kind].Length || !Take(places[Homes[kind][i]], kinds[kind].Use, kinds[kind].Slots[i])) left.Add((kind, i));
+            }
             // What is tied to the ground: fishing to the water, mines and quarries to the deposits and hills, logging to the woods.
-            foreach (BuiltLand ground in new[] { w.Fishing, w.Mine, w.Quarry, w.Logging })
-                for (int i = 0; i < ground.Count; i++)
+            void Ground(BuiltLand ground, int i)
+            {
+                int child = -1;
+                double best = 0;
+                for (int k = 0; k < 7; k++)
                 {
-                    int child = -1;
-                    double best = 0;
-                    for (int k = 0; k < 7; k++)
-                    {
-                        if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0) continue;
-                        double suits = Suits(map, ground.Use, tile * 7 + k);
-                        if (suits > best) { best = suits; child = k; }
-                    }
-                    if (child < 0 || !Take(child, ground.Use, ground.Slots[i])) break;
+                    if ((town >> k & 1) != 0 || (taken >> k & 1) != 0) continue;
+                    double suits = Suits(map, ground.Use, tile * 7 + k);
+                    if (suits > best) { best = suits; child = k; }
                 }
-            // The rest: what still stands before what has been let go, lower slots first.
+                if (child >= 0) Take(child, ground.Use, ground.Slots[i]);
+            }
+
+            // The first of each kind, then the rest.
+            for (int kind = 0; kind < kinds.Length; kind++)
+                if (kinds[kind].Count > 0) Home(kind, 0);
+            foreach (BuiltLand ground in grounds)
+                if (ground.Count > 0) Ground(ground, 0);
+            for (int kind = 0; kind < kinds.Length; kind++)
+                for (int i = 1; i < kinds[kind].Count; i++) Home(kind, i);
+            foreach (BuiltLand ground in grounds)
+                for (int i = 1; i < ground.Count; i++) Ground(ground, i);
+
+            // What has no place of its own left: what still stands before what has been let go, lower slots first.
             left.Sort((a, b) =>
             {
                 bool gone = kinds[a.kind].Slots[a.slot] >= LandState.Scrub, other = kinds[b.kind].Slots[b.slot] >= LandState.Scrub;
@@ -368,6 +383,7 @@ namespace SimPlanet
                 foreach (int k in places)
                     if (Take(k, kinds[kind].Use, kinds[kind].Slots[slot])) break;
             states = marks;
+            high = fourth;
             return bits;
         }
 
@@ -383,6 +399,8 @@ namespace SimPlanet
             double own = (uint)(n * 2654435761u) / (double)uint.MaxValue * 0.5; // a fixed order of the hex's own between equals
             if (use == Use.Fishing) return own + (water ? 4 : river ? 3 : 0.5);
             if (water) return 0;
+            if (use == Use.Orchard) return own + (deposit ? 0.5 : high ? 1 : 3); // gentle ground
+            if (use == Use.Racks) return own + (deposit ? 0.5 : 2);
             if (use == Use.Logging) return own + (deposit ? 0.5 : woods ? 3 : land == HexZoom.Land.Swamp ? 2 : 1);
             return own + (deposit ? 4 : high ? 2 : 1); // mines and quarries
         }

@@ -964,3 +964,30 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     its slots are. This package changed `works.gdshaderinc` too, though L4 was a simulation package, as the brief asked for it.
 149. **L4 was built without tests or histories**, on the owner's instruction. `state_fields.txt` was edited by hand.
     `realism.ps1` doesn't report herd growth, herders' food share or the worst winter yet.
+
+150. **Each slot has its own neglect count** (`Site.NeglectMonths`; the plan's `NeglectYears`, kept in months as staffing is read
+    monthly). One count a site couldn't give "states of a site, per slot". A worked slot starts again at 0. A resting slot, and a
+    crop still coming in, keep their count. It replaces `IdleMonths` and the 36-month decay (108, 111).
+151. **The states** (`Sites.StateOf`): neglected after 12 months unworked (so the picture doesn't flicker when people change jobs
+    with the season), still standing and free to take up; scrub after 5 years and young forest after 20, both lost from
+    `Capacity`; wild after 40 (the plan gave no figure: about the time wood takes to regrow). Slots are lost and go wild from the
+    top, so one can wait under a worked or younger slot above it. `Peak` falls as slots go wild. Change the numbers in `Sites.cs`.
+152. **Decay is one world-wide monthly pass** (`Sites.Month`, after `Herds.Month`), not each race's, so land of extinct races ages
+    too. Land no living race works ignores resting, and a site being raised there is dropped.
+153. **Camps and pastures.** A pasture without a herd shows neglected at once; one with a herd a living race works is kept up,
+    however few herd it (145 stays). A pasture nobody works ages even with strays on it, and animals over its room die
+    ("died without pasture"). A camp is hunted out when its tile has been hunted and a catch isn't worth the walk: neglected at
+    once, scrub in 1 year, young forest in about 3, wild in about 5 and a half (its count runs 5 then 8 times as fast, so
+    game coming back never turns young forest into scrub).
+154. **Bringing back** costs 40% (scrub) or 80% (young forest) of new, in wood and labour, averaged over the slots the building
+    raises, and counts that much against the year's clearing allowance. Young forest on a field that was woodland takes the
+    woodland labour factor on top of the 80%. Neglected land costs nothing: someone just takes the job.
+155. **Preferring our own land:** at the same yield the planner takes land let go before new land, and it needn't join up with
+    standing plots (117), as it was ours.
+156. **Back to woodland:** when a site goes wild on a tile cleared from woodland and nothing else is built or being built there,
+    the forest is Kept again, the map's trees return, the wood regrows from nothing and the working race's jobs are described
+    afresh. A forest is not cleared for fields again (`Forests.Spare`) until it holds 20% of its wood. A tile cleared but never
+    built on stays cleared.
+157. **The picture** needed no shader change: D1's Neglected, Scrub and YoungForest states are now given. Ruin is no longer used
+    (replaces 126).
+158. **L5 was built without tests, histories or pictures**, on the owner's instruction. `state_fields.txt` was edited by hand.

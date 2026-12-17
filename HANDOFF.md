@@ -17,14 +17,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-4-herds`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-5-decay-and-wild`, on `real-world`, all local)
 
-**L1 (decisions 106-113), L2 (114-123), D1 (124-129) and L3 (130-138) are in `real-world`. L4, herds as animals (139-149), is on
-this branch, not merged. All build; none is tested, and the pictures of D1, L3 and L4 have never been seen. One hidden start after L4
-logged no `SHADER ERROR`.**
-**Next:** merge into `real-world`, then package L5 (decay and return to wild) on `real-5-decay-and-wild`. L5 must reset a site's
-`Peak` when land goes wild, or its lost slots keep showing as ruins. The checks below are deferred. `realism.ps1` still lacks
-columns for L3 (fallow share, exhausted tiles) and L4 (herd growth, herders' food share, worst winter).
+**L1 (decisions 106-113), L2 (114-123), D1 (124-129), L3 (130-138) and L4 (139-149) are in `real-world`. L5, decay and return to
+wild (150-158), is on this branch, not merged. All build; none is tested, and the pictures of D1, L3, L4 and L5 have never been seen.**
+**Next:** merge into `real-world`. L6 (shocks) is not started. The checks below are deferred. `realism.ps1` still lacks columns for
+L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter) and L5 (slots in each state).
 
 ### Land checks to do
 
@@ -136,6 +134,26 @@ Unsure about, from reading the code:
 - **Horses** are only food and hides; riding doesn't use them.
 - **Extinct or departed owners:** strays are lost, not returned to the wild game.
 - **Speed:** `HasSpare` and the monthly herd pass walk the land; check long runs.
+
+**L5, decay and return to wild** (decisions 150-158; `sim/Races/Settlements/Sites.cs`). Where the L1-L4 lines above speak of the
+36-month decay or of ruins, this counts.
+
+To run:
+- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves while a slot is being
+  brought back, with scrub on the map, and across a tile going back to woodland.
+- Write tests: neglected at 12 months, scrub at 5 years, young forest at 20, wild at 40; a worked slot never ages or is lost; a
+  resting one keeps its count; a herdless pasture at once and a hunted-out camp at 0/1/3 years; costs 40% and 80% in wood and
+  labour (`LedgerTests` passes); `Peak` falls to 0 when wild; wood regrows and the woodland jobs return; a herd with no pasture
+  dies and is booked out; land of an extinct race ages.
+- 5 seeds, 150 years: **no extinctions**; count slots in each state at years 50, 100 and 150 (`realism.ps1` needs columns first).
+- Pictures: one abandoned tile over 25 years (neglected, scrub, young forest), and a wild one; `drive.gd` and `tests/live.gd`.
+
+Unsure about, from reading the code:
+- **Young forest may hardly be seen** near living towns: scrub is cheap to bring back; and a slot under a worked one never lapses.
+- **Seasonal work:** one month's work resets a slot's count, so barely used land never decays.
+- **Camps may churn:** hunted-out camps go to scrub in a year and are rebuilt when game recovers.
+- **Rewilded tiles** change a race's jobs in mid-history: watch wood stores, `Forests` and anything counting woodland.
+- **Speed:** the decay pass walks every built tile and every race's jobs monthly.
 
 ## Before L1: package R0, the measuring stick
 

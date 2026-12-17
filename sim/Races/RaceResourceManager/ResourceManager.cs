@@ -259,14 +259,14 @@ public class ResourceManager
             ref ResourceStruct store = ref town.Store;
             // Overcrowded settlements walk further to their fields and bring in less (see Settlements).
             int grown = (int)Math.Round((food.CropFood * HarvestFactor + food.HerdFood * herdFactor + fishAndGame) * season * food.CrowdingFoodFactor);
-            // The books: field food grows on the land; herds' food still comes from nothing (until
-            // herds are animals); the rest is made from the game and fish taken above.
+            // The books: field food grows on the land, herds give theirs (see Herds), and the rest is
+            // made from the game and fish taken above.
             if (ledger != null && grown != 0)
             {
                 int crop = (int)Math.Round(food.CropFood * HarvestFactor * season * food.CrowdingFoodFactor);
                 int herd = (int)Math.Round(food.HerdFood * herdFactor * season * food.CrowdingFoodFactor);
                 ledger.In(TradeMaterial.Food, "grown: fields", crop);
-                Ledger.FromNothing(raceManager, TradeMaterial.Food, "herds", herd);
+                ledger.In(TradeMaterial.Food, Herds.FromHerd, herd);
                 ledger.In(TradeMaterial.Food, "made from game and fish", grown - crop - herd);
             }
             store = store.SetAllResourceProductionRates(grown, work[(int)GameResource.MainWood], work[(int)GameResource.MainOre], 0,

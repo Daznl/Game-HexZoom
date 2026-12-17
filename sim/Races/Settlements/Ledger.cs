@@ -8,7 +8,7 @@ using System.Linq;
 // the land as game and fish. Without a map (some tests) nothing is booked.
 public static class Ledger
 {
-    public const string Game = "game", Fish = "fish";
+    public const string Game = "game", Fish = "fish", Livestock = "livestock";
 
     // Reasons used in more than one place.
     public const string Eaten = "eaten", Rotted = "rotted", Built = "built into buildings", Opening = "opening stock", Grown = "grown";
@@ -16,7 +16,7 @@ public static class Ledger
     public static void In(RaceManager race, string material, string reason, double amount) => race?.gameManager?.Ledger?.In(material, reason, amount);
     public static void Out(RaceManager race, string material, string reason, double amount) => race?.gameManager?.Ledger?.Out(material, reason, amount);
 
-    // A known leak, booked so the books balance and the report lists it: "from nothing: herds".
+    // A known leak, booked so the books balance and the report lists it: "from nothing: hunters".
     public static void FromNothing(RaceManager race, string material, string what, double amount) =>
         In(race, material, $"{WorldLedger.FromNothing}: {what}", amount);
 
@@ -47,6 +47,7 @@ public static class Ledger
             Add(TradeMaterial.Luxury, s.Stone);
             Add(Game, s.Game);
             Add(Fish, s.Fish);
+            Add(Livestock, s.Pasture.Herd.Animals);
         }
         foreach (RaceManager race in races)
         {

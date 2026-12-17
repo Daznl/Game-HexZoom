@@ -22,7 +22,8 @@ namespace SimPlanet
     /// <see cref="Use"/>), then the crop of its fields (bits 21-22: 0 wheat, 1 barley, 2 millet, 3 rice) and whether they're irrigated (bit 23).
     ///
     /// The third part of the rows, laid out like the first, is about settlements: on level 3, R the small hexes it covers (bit k for child
-    /// k) and G what it has built (TownInfo.Built); on level 2, G that of the biggest settlement inside.
+    /// k) and G what it has built (TownInfo.Built); on level 2, G that of the biggest settlement inside. On level 3, B is the herd
+    /// of its pastures: the animal (an <see cref="Animal"/> number) in bits 0-4 and how many to draw a small hex in bits 5-7.
     ///
     /// The fourth part of the rows, laid out like the second, is the state of the built land: in R, G and B three bits for each of the
     /// seven level 4 hexes (child k at bit 3k, a <see cref="LandState"/>), then the soil band of its fields (bits 21-22: 0 not told,
@@ -53,9 +54,10 @@ namespace SimPlanet
         public readonly BuiltLand Field, Pasture, Camp;
         public readonly bool Irrigated;
         public readonly int Soil;       // the fields' soil band, 0-3 (0: not told)
-        public Worked(int tile, int[] hands, BuiltLand field, BuiltLand pasture, BuiltLand camp, bool irrigated, int soil)
+        public readonly byte Herd;      // the pastures' animals (LiveSim.HerdByte)
+        public Worked(int tile, int[] hands, BuiltLand field, BuiltLand pasture, BuiltLand camp, bool irrigated, int soil, byte herd = 0)
         {
-            Tile = tile; Hands = hands; Field = field; Pasture = pasture; Camp = camp; Irrigated = irrigated; Soil = soil;
+            Tile = tile; Hands = hands; Field = field; Pasture = pasture; Camp = camp; Irrigated = irrigated; Soil = soil; Herd = herd;
         }
     }
 
@@ -283,6 +285,7 @@ namespace SimPlanet
                 states |= (w.Soil & 3) << 21;
                 Put(px, ((half + folk.RowLevel3) * Wide + n) * 4, bits);
                 Put(px, ((3 * half + folk.RowLevel3) * Wide + n) * 4, states);
+                px[((2 * half + folk.RowLevel3) * Wide + n) * 4 + 2] = w.Herd;
             }
         }
 

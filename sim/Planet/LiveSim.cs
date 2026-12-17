@@ -396,6 +396,7 @@ namespace SimPlanet
             foreach (Worked w in worked)
             {
                 folkSig = folkSig * 1099511628211UL + (ulong)(w.Tile * 8 + w.Soil * 2 + (w.Irrigated ? 1 : 0));
+                folkSig = folkSig * 1099511628211UL + w.Herd;
                 foreach (int hands in w.Hands) folkSig = folkSig * 1099511628211UL + (ulong)hands;
                 foreach (BuiltLand built in new[] { w.Field, w.Pasture, w.Camp })
                 {
@@ -498,9 +499,24 @@ namespace SimPlanet
                     new BuiltLand(farms ? Use.Farm : Use.Camp, SlotStates(stock.Field, clock)),
                     new BuiltLand(Use.Pasture, SlotStates(stock.Pasture, clock)),
                     new BuiltLand(Use.Camp, SlotStates(stock.Camp, clock)),
-                    irrigated, band));
+                    irrigated, band, HerdByte(stock)));
             }
             return found.ToArray();
+        }
+
+        // What the picture is told of a pasture's herd: the wild animal it looks like in bits 0-4 and, in bits 5-7, how many to
+        // draw on each of its small hexes (0 to 5, by how full its slots are). 0 where there is no pasture.
+        private static byte HerdByte(TileStock stock)
+        {
+            Site site = stock.Pasture;
+            if (site.Peak == 0) return 0;
+            Animal looks = site.Herd.Species switch
+            {
+                HerdSpecies.Sheep => Animal.WildSheep, HerdSpecies.Pigs => Animal.WildBoar, HerdSpecies.Horses => Animal.WildHorse, _ => Animal.WildCattle,
+            };
+            int beasts = site.Herd.Animals == 0 || site.Capacity == 0 ? 0
+                : Math.Clamp((int)Math.Ceiling(site.Herd.Animals * 5.0 / Herds.Room(site)), 1, 5);
+            return (byte)((int)looks | beasts << 5);
         }
 
         // The picture's three bands of soil, by how much of the tile's own strength is left: 1 tired, 2 middling, 3 rich.

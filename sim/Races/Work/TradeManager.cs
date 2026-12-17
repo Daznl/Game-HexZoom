@@ -29,8 +29,6 @@ public class TradeManager
     public const float GrowthPerMonth = 0.5f;
     public const float ShrinkPerMonth = 0.25f;
     public const float HidesPerHunter = 1f;     // per worker-day
-    public const float WoolPerHerder = 1f;
-    public const float HidesPerHerder = 0.2f;
 
     public TradeCatalogue Catalogue { get; }
     private readonly RaceManager race;
@@ -149,11 +147,19 @@ public class TradeManager
         var all = All;
         Town capital = race.buildingManager.StartingTown;
         var hunters = new Dictionary<Town, int>();
-        var herders = new Dictionary<Town, int>();
+        // Herders' hides and wool come off the animals on their slot (Herds).
+        var herded = new Dictionary<Town, (float hides, float wool)>();
         foreach (Job job in race.jobManager.activeJobs)
         {
             if (job.ResourceType == GameResource.BonusFood) hunters[job.Town ?? capital] = hunters.GetValueOrDefault(job.Town ?? capital) + 1;
-            else if (job.ResourceType == GameResource.Herd) herders[job.Town ?? capital] = herders.GetValueOrDefault(job.Town ?? capital) + 1;
+            else if (job.ResourceType == GameResource.Herd)
+            {
+                float share = Herds.Share(job.Site, job.SiteSlot);
+                if (share <= 0f) continue;
+                var (hides, wool) = herded.GetValueOrDefault(job.Town ?? capital);
+                herded[job.Town ?? capital] = (hides + share * Herds.HidesPerHerder,
+                                               wool + (job.Site.Herd.Species == HerdSpecies.Sheep ? share * Herds.WoolPerHerder : 0f));
+            }
         }
 
         foreach (TownTrades t in all)
@@ -162,11 +168,13 @@ public class TradeManager
             AddIncome(t, TradeMaterial.Wood, store.WoodProductionRate + store.BonusWoodProductionRate);
             AddIncome(t, TradeMaterial.Ore, store.OreProductionRate + store.BonusOreProductionRate);
             AddIncome(t, TradeMaterial.Luxury, store.LuxuryResourceProductionRate);
-            int hunting = hunters.GetValueOrDefault(t.Town), herding = herders.GetValueOrDefault(t.Town);
-            AddMaterial(t, TradeMaterial.Hides, hunting * HidesPerHunter + herding * HidesPerHerder);
-            Ledger.FromNothing(race, TradeMaterial.Hides, "hunters and herds", hunting * HidesPerHunter + herding * HidesPerHerder);
-            AddMaterial(t, TradeMaterial.Wool, herding * WoolPerHerder);
-            Ledger.FromNothing(race, TradeMaterial.Wool, "herds", herding * WoolPerHerder);
+            int hunting = hunters.GetValueOrDefault(t.Town);
+            var (hidden, shorn) = herded.GetValueOrDefault(t.Town);
+            AddMaterial(t, TradeMaterial.Hides, hunting * HidesPerHunter + hidden);
+            Ledger.FromNothing(race, TradeMaterial.Hides, "hunters", hunting * HidesPerHunter);
+            Ledger.In(race, TradeMaterial.Hides, Herds.FromHerd, hidden);
+            AddMaterial(t, TradeMaterial.Wool, shorn);
+            Ledger.In(race, TradeMaterial.Wool, Herds.FromHerd, shorn);
 
             foreach (var (trade, list) in t.Jobs)
             {

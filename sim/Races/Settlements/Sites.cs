@@ -28,9 +28,10 @@ public static class Sites
     public static bool BuildingSeason(RaceManager race) => race.timeCounter == null || MonthOfYear(race.timeCounter) >= Site.Autumn;
 
     // The share of a full yield a job's slot gives: less than 1 only for cropland, by its soil (Tilth) and, newly built, by how far
-    // its first crops are (Site.Maturity).
+    // its first crops are (Site.Maturity), and for herding, by the animals on the slot (Herds).
     public static float Ripeness(Job job, RaceManager race)
     {
+        if (job.SiteTag == "herd" && job.Site != null) return Herds.Share(job.Site, job.SiteSlot);
         float soil = Tilth.Yield(job);
         if (job.Site == null || job.SiteTag != "food" || race?.timeCounter == null) return soil;
         if (job.SiteSlot < job.Site.Capacity - job.Site.NewSlots) return soil;
@@ -115,7 +116,8 @@ public static class Sites
             // A resting slot has nobody on it by design: it is not neglect. A field resting whole keeps its count as it was.
             int resting = Enumerable.Range(0, site.Capacity).Count(site.Rests);
             if (resting == site.Capacity) continue;
-            if (hands >= site.Capacity - resting) { site.IdleMonths = 0; continue; }
+            // A pasture with animals on it is in use, however few herd them.
+            if (hands >= site.Capacity - resting || site.Herd?.Animals > 0) { site.IdleMonths = 0; continue; }
             if (++site.IdleMonths < GraceMonths) continue;
             // A resting top slot stays. Its worker, if any, stays too; the slot goes the first month it is free.
             if (site.Rests(site.Capacity - 1)) continue;

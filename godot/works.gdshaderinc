@@ -61,8 +61,15 @@ vec2 boat_spot(int number, int i, bool water, int river) {
 	return around(laid(number) + float(i) * 3.4, 0.19 + 0.05 * float(i));
 }
 
-// The animals a pasture keeps, by the lie of the land.
+// The herd of a level 3 hex's pastures (FolkMap, B of the settlements' part): the animal in bits 0-4, and in bits 5-7 how many
+// to draw on each of its small hexes.
+int herd_byte(int parent) { return part_bits(parent, 2) >> 16; }
+int beasts_on(int number) { return herd_byte(number / 7) >> 5; }
+
+// The animals a pasture keeps: its herd's kind, or where none is told, by the lie of the land.
 int tame_kind(int number) {
+	int kept = herd_byte(number / 7) & 31;
+	if (kept != 0) return kept;
 	int land = land_of(number, 4);
 	float roll = chance(number / 7, 421);
 	if (land == 15 || land == 11) return 14;
@@ -213,8 +220,8 @@ vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_
 		}
 	} else if (use == USE_PASTURE) {
 		int kind = tame_kind(number);
-		vec3 coat = kind == 8 ? vec3(0.97, 0.95, 0.88) : (kind == 9 ? vec3(0.75, 0.70, 0.62) : (kind == 10 ? vec3(0.60, 0.31, 0.12) : vec3(0.36, 0.18, 0.09)));
-		for (int i = 0; i < 4; i++) {
+		vec3 coat = kind == 8 ? vec3(0.97, 0.95, 0.88) : (kind == 9 ? vec3(0.75, 0.70, 0.62) : (kind == 10 ? vec3(0.60, 0.31, 0.12) : (kind == 7 ? vec3(0.62, 0.40, 0.36) : vec3(0.36, 0.18, 0.09))));
+		for (int i = 0; i < beasts_on(number); i++) {
 			vec2 p = off - around(turned + float(i) * 1.7, 0.12 + 0.05 * float(i));
 			vec2 way = around(turned + float(i) * 2.9, 0.035);
 			drawn = mix(drawn, coat * 0.45, bar(off, around(turned + float(i) * 1.7, 0.12 + 0.05 * float(i)) - way, around(turned + float(i) * 1.7, 0.12 + 0.05 * float(i)) + way, 0.048, fine));
@@ -375,13 +382,13 @@ void group_of(inout Group g, int i, int use, int number, bool water, int river, 
 		if (i == 0) stands(g, 0, 0, 3, at, vec2(-at.y, at.x) / length(at), 0.21);
 		else if (i < 6) stands(g, 1, i - 1, 1, around(turned + 1.7 + float(i - 1) * 0.75, 0.16 + 0.06 * float((i - 1) % 3)), vec2(1.0, 0.0), 0.05);
 		else if (i == 6) stands(g, 2, 0, 4, around(turned + 2.2, 0.08), heading(turned), 0.17);
-	} else if (use == USE_PASTURE) { // 6 sides of fence, one left open for the gate, and up to 4 beasts
+	} else if (use == USE_PASTURE) { // 6 sides of fence, one left open for the gate, and up to 5 beasts
 		if (i < 6) {
 			if (i != int(chance(number, 422) * 5.99)) stands(g, 0, i, 5, side_way(i) * 0.43, vec2(-side_way(i).y, side_way(i).x), 0.26);
 		} else {
 			int kind = tame_kind(number);
 			int n = i - 6;
-			if (n < (kind == 5 || kind == 10 || kind == 14 ? 3 : 4))
+			if (n < beasts_on(number))
 				stands(g, 1, n, 7, around(turned + float(n) * 1.7, 0.10 + 0.055 * float(n)), heading(6.2831853 * chance(number, 460 + n)), 0.19);
 		}
 	} else if (use == USE_FISHING) { // 2 boats, a net's floats at sea, a rack of nets ashore
@@ -497,7 +504,7 @@ void pasture_part(inout Part p, Group g, int k, int number, float clock) {
 	float own = chance(number, 460 + g.n);
 	float graze = step(0.3, fract(clock / (7.0 + 5.0 * own) + own * 3.0));
 	float s = kind == 5 || kind == 10 || kind == 14 ? 1.2 : 1.0;
-	vec3 coat = kind == 8 ? vec3(0.95, 0.92, 0.84) : (kind == 9 ? vec3(0.74, 0.70, 0.62) : (kind == 10 ? vec3(0.60, 0.31, 0.12) : (kind == 14 ? vec3(0.50, 0.44, 0.40) : vec3(0.36, 0.18, 0.09))));
+	vec3 coat = kind == 8 ? vec3(0.95, 0.92, 0.84) : (kind == 9 ? vec3(0.74, 0.70, 0.62) : (kind == 10 ? vec3(0.60, 0.31, 0.12) : (kind == 14 ? vec3(0.50, 0.44, 0.40) : (kind == 7 ? vec3(0.62, 0.40, 0.36) : vec3(0.36, 0.18, 0.09)))));
 	float leg = (kind == 8 ? 0.046 : 0.072) * s;
 	if (k == 0) solid(p, BALL, vec3(0.0, 0.0, leg + 0.040 * s), (kind == 8 ? vec3(0.078, 0.060, 0.056) : vec3(0.092, 0.042, 0.046)) * s, coat, 0.3);
 	else if (k == 1) solid(p, BALL, mix(vec3(0.100, 0.0, 0.098), vec3(0.128, 0.0, 0.036 - leg), graze) * s + vec3(0.0, 0.0, leg), vec3(0.038, 0.028, 0.030) * s, kind == 8 ? vec3(0.24, 0.18, 0.15) : coat * 0.9, 0.2);

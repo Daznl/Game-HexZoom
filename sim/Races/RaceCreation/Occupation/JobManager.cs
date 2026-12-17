@@ -100,14 +100,15 @@ public class JobManager
     {
         (0.4f, "fishing"), (0.25f, "rafts"),
     };
-    // Herds graze the land around the fields; rough land (hills, dry land) carries more of them.
+    // Herds graze the land around the fields; rough land (hills, dry land) carries more of them. The figure is what a herder
+    // brings in with a full slot of animals; how many are there is the herd's business (Herds.Share).
     public static readonly IReadOnlyList<(float yield, string tech)> HerdSlots = new List<(float, string)>
     {
-        (0.35f, "husbandry"), (0.25f, "selective_breeding"),
+        (0.3f, "husbandry"), (0.3f, "husbandry"), (0.3f, "husbandry"),
     };
     public static readonly IReadOnlyList<(float yield, string tech)> RoughLandHerdSlots = new List<(float, string)>
     {
-        (0.4f, "husbandry"), (0.3f, "husbandry"), (0.25f, "selective_breeding"),
+        (0.35f, "husbandry"), (0.35f, "husbandry"), (0.35f, "husbandry"),
     };
 
     // Births by the share of workers with no job: unchanged up to 10 % idle (people between jobs),
@@ -348,11 +349,14 @@ public class JobManager
     {
         int year = raceManager.timeCounter?.currentYear ?? 0;
         var plots = new List<(float score, int x, int y, Site site)>();
+        bool spare = Herds.HasSpare(raceManager);
         foreach (WorkedTile tile in workedTiles.Values)
         {
             if (raceManager.Grid.Steps(centreX, centreY, tile.X, tile.Y) > Sites.FoundersReach) continue;
             foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
-                if (job.Site != null && job.SiteSlot == 0 && IsFood(job.ResourceType) && Unlocked(job, raceManager))
+                // A pasture is a founding plot only where there are animals to put in it.
+                if (job.Site != null && job.SiteSlot == 0 && IsFood(job.ResourceType) && Unlocked(job, raceManager)
+                    && (job.SiteTag != "herd" || Herds.Promise(raceManager, job.Stock, spare)))
                     plots.Add((job.ResourcesGathered * Tilth.Yield(job), tile.X, tile.Y, job.Site));
         }
         // OrderBy is stable, so a tile's uses of equal yield keep the order its work was described in.
@@ -383,6 +387,7 @@ public class JobManager
         foreach (WorkedTile tile in workedTiles.Values)
             if (tile.Town == town && raceManager.gameManager.Land.At(tile.X, tile.Y) is TileStock forest) regrowth += Forests.Regrowth(forest);
         float? use = raceManager.forests?.YearlyUse(town);
+        bool spare = Herds.HasSpare(raceManager);
 
         foreach (WorkedTile tile in workedTiles.Values)
         {
@@ -393,7 +398,10 @@ public class JobManager
                     || !IsOpen(job, raceManager) || Sites.Ripening(job.Site, raceManager)) continue;
                 string kind = Sites.Kinds.First(k => Sites.OfKind(job.Stock, k) == job.Site);
                 if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
-                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) * Sites.Ripeness(job, raceManager) });
+                // A pasture is worth a new slot only if there will be animals in it.
+                float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare) ? 1f : 0f;
+                if (share <= 0f) continue;
+                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) * share });
             }
 
             Block block = null;
@@ -684,7 +692,8 @@ public class JobManager
                 case GameResource.MainFood:
                 case GameResource.Fish:
                 case GameResource.Herd:
-                    job.Priority = (int)(job.ResourcesGathered * Tilth.Yield(job) * store.FoodPriority);
+                    float there = job.SiteTag == "herd" && job.Site != null ? Herds.Share(job.Site, job.SiteSlot) : Tilth.Yield(job);
+                    job.Priority = (int)(job.ResourcesGathered * there * store.FoodPriority);
                     break;
                 case GameResource.MainWood when job.Clearing:
                     job.Priority = ClearingPriority;
@@ -788,6 +797,14 @@ public class JobManager
             Character hunter = spent.AssignedCharacter;
             UnassignJob(raceManager, hunter, spent);
             (idle ??= new List<Character>()).Add(hunter);
+        }
+
+        // Herders whose animals are gone look for other work too.
+        foreach (Job bare in HeldIn(raceManager, town, j => j.SiteTag == "herd" && j.Site != null && Herds.Share(j.Site, j.SiteSlot) <= 0f).ToList())
+        {
+            Character herder = bare.AssignedCharacter;
+            UnassignJob(raceManager, herder, bare);
+            (idle ??= new List<Character>()).Add(herder);
         }
 
         // Once the store is comfortable again, those out foraging and hunting without a camp come home.

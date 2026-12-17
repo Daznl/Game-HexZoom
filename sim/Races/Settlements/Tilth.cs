@@ -8,7 +8,7 @@ public static class Tilth
 {
     // What one field slot worked for a whole year takes from the tile's soil.
     public const double Wear = 0.05, PloughWear = 0.03, RotationWear = 0.02;
-    // What a year's rest gives back, and what a herd's dung adds to it.
+    // What a year's rest gives back, and what the dung of a slot's worth of animals (Herds.PerSlot) adds to it.
     public const double Rest = 0.04, Dung = 0.03;
     // Without crop rotation: the years a field is cropped before it lies fallow, and the soil it must be above to be cropped again.
     public const int CroppedYears = 2;
@@ -66,7 +66,7 @@ public static class Tilth
         if (field.Fallow || !cropped) gain = Math.Max(gain, Rest);
         if (gain > 0 && stock.Soil < stock.SoilFull)
         {
-            if (Grazed(game, stock)) gain += Dung;
+            gain += Dung * Grazing(game, stock);
             stock.Soil = Math.Min(stock.SoilFull, stock.Soil + gain);
         }
 
@@ -102,7 +102,8 @@ public static class Tilth
         }
     }
 
-    // A standing pasture on the tile or beside it: until herds are animals (package L4), its room for stock stands for the herd.
-    private static bool Grazed(GameManager game, TileStock stock) =>
-        stock.Pasture.Standing || game.Grid.Neighbours(stock.X, stock.Y).Any(n => game.Land.At(n.x, n.y)?.Pasture.Standing == true);
+    // The animals on the tile and beside it, as a share of the dung it can take in: all of it from a slot's worth up.
+    private static double Grazing(GameManager game, TileStock stock) =>
+        Math.Min(1.0, (stock.Pasture.Herd.Animals + game.Grid.Neighbours(stock.X, stock.Y).Sum(n => game.Land.At(n.x, n.y)?.Pasture.Herd.Animals ?? 0))
+                      / (double)Herds.PerSlot);
 }

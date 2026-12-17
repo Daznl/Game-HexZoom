@@ -47,6 +47,8 @@ public class RaceSystem
             Land.Month(gameManager.Land, gameManager.Ledger, stock => Land.GameNextDoor(gameManager, stock));
             // The soil tires and recovers, and each new year settles which fields rest (see Tilth).
             Tilth.Month(gameManager, RaceDataHolder, timeCounter);
+            // Herds breed, sicken and starve, and empty pastures are stocked (see Herds).
+            Herds.Month(gameManager, RaceDataHolder, timeCounter);
         };
     }
 }

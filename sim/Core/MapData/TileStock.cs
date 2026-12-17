@@ -3,6 +3,20 @@ using System.Collections.Generic;
 // How a settlement manages a forest tile (see Races: Forests).
 public enum Forestry { Kept, WorkedHard, Clearing, Cleared }
 
+// What a pasture's herd is (Races: Herds).
+public enum HerdSpecies { None, Cattle, Sheep, Pigs, Horses }
+
+// The animals a pasture holds.
+public class Herd
+{
+    public int Animals;
+    public HerdSpecies Species;
+    // The share of them that are grown: newly caught and newly born ones are not.
+    public float Age;
+    // The part of a young one owed, carried to the next year.
+    public double Carry;
+}
+
 // A built use of a tile: fields, pasture or a camp. A settlement's builders raise it as a building (Races: LandPlanner), it
 // stays on the tile, whoever lives there, and loses slots when too few people work it (Races: Sites).
 public class Site
@@ -38,6 +52,8 @@ public class Site
     public double RestOwed;
     // Whether a slot is closed for the year. A fallow field is closed whole, the slots not yet built too.
     public bool Rests(int slot) => Fallow || slot < Capacity && (slot - RestFrom % Capacity + Capacity) % Capacity < Resting;
+    // A pasture's herd (null on fields and camps).
+    public Herd Herd;
     public bool Standing => Capacity > 0;
     public bool Ruined => Capacity == 0 && Peak > 0;
 }
@@ -53,7 +69,7 @@ public class TileStock
     // 1 = full strength. Cropping tires it and rest restores it, up to SoilFull, the terrain's fertility (Races: Tilth).
     public double Soil = 1, SoilFull = 1;
     // What people have built here (Site).
-    public Site Field = new Site(), Pasture = new Site(), Camp = new Site();
+    public Site Field = new Site(), Pasture = new Site { Herd = new Herd() }, Camp = new Site();
     // The wild animals of the tile (Block.animals). Where there are some, hunting takes what the game gives, no more.
     public int Animals;
     // The part of a hunter's catch under one unit, carried to the next day.

@@ -307,6 +307,7 @@ HealthManager.ChildDeaths : field Int32
 HealthManager.EndemicFactor : field Single
 HealthManager.EpidemicDeaths : field Int32
 HealthManager.IllnessDeaths : field Int32
+HealthManager.Murrains : field Int32
 HealthManager.OutbreakVulnerability : static readonly Single[]
 HealthManager.Outbreaks : field List<Outbreak>
 HealthManager.everydayDaily : field Single[]
@@ -314,6 +315,10 @@ HealthManager.order : field List<TownHealth>
 HealthManager.race : field RaceManager
 HealthManager.raceMultiplier : field Single
 HealthManager.towns : field Dictionary<Town,TownHealth>
+Herd.Age : field Single
+Herd.Animals : field Int32
+Herd.Carry : field Double
+Herd.Species : field HerdSpecies
 HousingPlanner.Builders : field BuilderWorkforce
 HousingPlanner.CouplesWaiting : field Int32
 HousingPlanner.CrowdedHouseholds : field Int32
@@ -1241,6 +1246,7 @@ Site.Capacity : field Int32
 Site.CropDays : field Int32
 Site.CropYears : field Int32
 Site.Fallow : field Boolean
+Site.Herd : field Herd
 Site.IdleMonths : field Int32
 Site.NewSlots : field Int32
 Site.Peak : field Int32

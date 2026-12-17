@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// Herds are animals (package L4, docs/DECISIONS.md 139 on). A pasture holds a counted herd: tamed from the tile's wild game or
+// driven in from another pasture, never made from nothing. It breeds once a year, starves in a short winter, falls to murrain,
+// is held to what the pasture carries, and its herders live off it. Every animal in or out of the world is booked in the Ledger.
+public static class Herds
+{
+    // Animals one pasture slot carries, and one herder tends.
+    public const int PerSlot = 8;
+    // Selective breeding adds this share to the yearly growth.
+    public const float BreedingBonus = 1.2f;
+    // Winter: a settlement with less food than this many days at the start of it has no fodder to spare.
+    public const int FodderDays = 90;
+    public const float WinterLoss = 0.15f, HardWinterLoss = 0.40f;
+    // The share of an untended herd (nobody works the land) that strays or dies in a year.
+    public const float StrayLoss = 0.40f;
+    // How far animals are driven between settlements, in tiles.
+    public const float DriveRange = 30f;
+    // Hides and wool a herder with a full slot brings in a day.
+    public const float HidesPerHerder = 0.2f, WoolPerHerder = 1f;
+
+    public const string FromHerd = "from the herd";
+
+    public static float Growth(HerdSpecies s) => s switch { HerdSpecies.Sheep => 0.20f, HerdSpecies.Pigs => 0.25f, _ => 0.10f };
+
+    // What one beast is worth, in the units of the tile's game stock and, butchered, in food.
+    public static int Meat(HerdSpecies s) => s switch { HerdSpecies.Sheep => 25, HerdSpecies.Pigs => 35, HerdSpecies.Horses => 80, _ => 100 };
+    private static float Hides(HerdSpecies s) => s switch { HerdSpecies.Cattle => 4f, HerdSpecies.Horses => 3f, _ => 1f };
+    private static float Price(HerdSpecies s) => s switch { HerdSpecies.Sheep => 2f, HerdSpecies.Pigs => 2f, HerdSpecies.Horses => 10f, _ => 6f };
+    public static string Name(HerdSpecies s) => s switch { HerdSpecies.Sheep => "sheep and goats", HerdSpecies.Pigs => "pigs", HerdSpecies.Horses => "horses", _ => "cattle" };
+
+    public static int Room(Site site) => site.Capacity * PerSlot;
+
+    // The share of a full load the herder on this slot brings in: how many of its animals are there, and how grown they are.
+    public static float Share(Site site, int slot)
+    {
+        Herd herd = site?.Herd;
+        if (herd == null) return 0f;
+        // One beast is nobody's work.
+        int there = Math.Clamp(herd.Animals - slot * PerSlot, 0, PerSlot);
+        return there < 2 ? 0f : there / (float)PerSlot * (0.5f + 0.5f * herd.Age);
+    }
+
+    // ---- Where animals can come from ----
+
+    private static bool Keeps(RaceManager race, HerdSpecies species) =>
+        species != HerdSpecies.Horses || race.technology?.Knows("horseback_riding") == true;
+
+    // What can be tamed on the tile: the herd's own kind, or for an empty pasture the first of cattle, sheep, pigs and horses
+    // living there. Where the animals aren't known at all (square maps), game is taken for sheep and goats.
+    private static HerdSpecies Wild(RaceManager race, TileStock stock)
+    {
+        HerdSpecies now = stock.Pasture.Herd.Animals > 0 ? stock.Pasture.Herd.Species : HerdSpecies.None;
+        if (stock.Animals == 0)
+        {
+            if (race.technology?.AnimalsAtHand != 0) return HerdSpecies.None;
+            return now == HerdSpecies.None ? HerdSpecies.Sheep : now;
+        }
+        bool Lives(params Animal[] wild) => wild.Any(a => Animals.Has(stock.Animals, a));
+        foreach (HerdSpecies s in new[] { HerdSpecies.Cattle, HerdSpecies.Sheep, HerdSpecies.Pigs, HerdSpecies.Horses })
+        {
+            if (now != HerdSpecies.None && s != now || !Keeps(race, s)) continue;
+            bool here = s switch
+            {
+                HerdSpecies.Cattle => Lives(Animal.WildCattle, Animal.WaterBuffalo, Animal.WildCamel),
+                HerdSpecies.Sheep => Lives(Animal.WildSheep, Animal.WildGoat, Animal.Guanaco, Animal.Reindeer),
+                HerdSpecies.Pigs => Lives(Animal.WildBoar),
+                _ => Lives(Animal.WildHorse, Animal.WildAss),
+            };
+            if (here) return s;
+        }
+        return HerdSpecies.None;
+    }
+
+    private static bool CanTame(RaceManager race, TileStock stock, out HerdSpecies species)
+    {
+        species = Wild(race, stock);
+        // The last of the wild ones are left alone.
+        return species != HerdSpecies.None && race.technology?.Knows("animal_taming") == true
+               && stock.Game - Meat(species) >= Land.GoneShare * stock.GameFull;
+    }
+
+    // Whether a herd has animals to spare for another pasture: more than a slot's worth and over half its room.
+    private static int Spare(Site site) => site.Herd.Animals <= PerSlot ? 0 : Math.Max(0, site.Herd.Animals - Room(site) / 2);
+
+    // Whether the race has a herd anywhere it works with animals to spare.
+    public static bool HasSpare(RaceManager race) =>
+        race.gameManager?.Land != null && race.jobManager.WorkedTiles.Any(t => race.gameManager.Land.At(t.x, t.y) is TileStock s && Spare(s.Pasture) > 0);
+
+    // Whether a further pasture slot here would have animals in it: a new pasture can be stocked, or the herd has filled the old.
+    public static bool Promise(RaceManager race, TileStock stock, bool spare)
+    {
+        Site site = stock.Pasture;
+        if (site.Capacity == 0) return spare || CanTame(race, stock, out _);
+        return site.Herd.Animals >= Room(site) - PerSlot / 2;
+    }
+
+    // ---- The month ----
+
+    private sealed class Pen
+    {
+        public TileStock Stock;
+        public RaceManager Owner;
+        public Town Town;
+        public Site Site => Stock.Pasture;
+        public Herd Herd => Stock.Pasture.Herd;
+    }
+
+    // Once a month for the whole world, before the races' months.
+    public static void Month(GameManager game, RaceDataHolder holder, TimeCounter clock)
+    {
+        int month = Sites.MonthOfYear(clock);
+        List<RaceManager> races = holder?.raceManagersList.Where(r => r.jobManager != null && r.aliveCharacters.Characters.Count > 0).ToList()
+                                  ?? new List<RaceManager>();
+        // In a fixed order, as the dice are rolled herd by herd.
+        var pens = new List<Pen>();
+        foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.Pasture.Standing || s.Pasture.Herd.Animals > 0)
+                                                          .OrderBy(s => s.X).ThenBy(s => s.Y))
+        {
+            var pen = new Pen { Stock = stock, Owner = races.FirstOrDefault(r => r.jobManager.IsWorked(stock.X, stock.Y)) };
+            pen.Town = pen.Owner?.jobManager.TownOfTile(stock.X, stock.Y);
+            pens.Add(pen);
+        }
+
+        foreach (Pen pen in pens)
+        {
+            if (pen.Owner == null || pen.Town == null)
+            {
+                if (month == 0) Lose(game, pen, StrayLoss, "strayed");
+                continue;
+            }
+            if (month == 0) Breed(game, pen);
+            else if (month == 3) Murrain(pen);
+            else if (month == 9) Winter(game, pen);
+            // What the pasture can't carry is driven to one that can, or butchered.
+            int over = pen.Herd.Animals - Room(pen.Site);
+            if (over > 0) Cull(game, pen, over - Drive(pen, pens, over));
+        }
+
+        foreach (Pen pen in pens)
+        {
+            if (pen.Town == null || !pen.Site.Standing || pen.Owner.technology?.Knows("husbandry") != true) continue;
+            if (pen.Herd.Animals < Room(pen.Site) / 2) Tame(game, pen);
+            if (pen.Herd.Animals < Room(pen.Site) / 4) Restock(pen, pens);
+        }
+    }
+
+    private static void Add(Herd herd, int count, float age)
+    {
+        int total = herd.Animals + count;
+        if (total > 0) herd.Age = (herd.Age * herd.Animals + age * count) / total;
+        herd.Animals = total;
+    }
+
+    // Takes animals off a herd and out of the world.
+    private static void Remove(GameManager game, Pen pen, int count, string why)
+    {
+        count = Math.Min(count, pen.Herd.Animals);
+        if (count <= 0) return;
+        pen.Herd.Animals -= count;
+        if (pen.Herd.Animals == 0) pen.Herd.Carry = 0;
+        game.Ledger.Out(Ledger.Livestock, why, count);
+    }
+
+    private static void Lose(GameManager game, Pen pen, float share, string why) =>
+        Remove(game, pen, (int)Math.Ceiling(pen.Herd.Animals * share), why);
+
+    // Spring: the young grow up and the year's young are born.
+    private static void Breed(GameManager game, Pen pen)
+    {
+        Herd herd = pen.Herd;
+        herd.Age = Math.Min(1f, herd.Age + 0.5f);
+        if (herd.Animals < 2) return;
+        float rate = Growth(herd.Species) * (pen.Owner.technology?.Knows("selective_breeding") == true ? BreedingBonus : 1f);
+        herd.Carry += herd.Animals * rate;
+        int born = (int)herd.Carry;
+        herd.Carry -= born;
+        Add(herd, born, 0f);
+        game.Ledger.In(Ledger.Livestock, "bred", born);
+    }
+
+    private static void Murrain(Pen pen)
+    {
+        if (pen.Herd.Animals == 0 || pen.Owner.health == null) return;
+        float share = pen.Owner.health.Murrain(pen.Herd.Animals, pen.Site.Capacity);
+        if (share <= 0f) return;
+        int before = pen.Herd.Animals;
+        Lose(pen.Owner.gameManager, pen, share, "murrain");
+        pen.Owner.explorationManager?.Log($"{pen.Town.Name}: murrain took {before - pen.Herd.Animals} of its {before} {Name(pen.Herd.Species)}",
+            null, pen.Stock.X, pen.Stock.Y);
+    }
+
+    private static void Winter(GameManager game, Pen pen)
+    {
+        if (pen.Herd.Animals == 0) return;
+        long need = (long)Settlements.People(pen.Town, pen.Owner) * pen.Owner.raceProperties.FoodConsumption * FodderDays;
+        if (pen.Town.Store.Food >= need) return;
+        bool hard = pen.Owner.resourceManager.HarvestFactor <= ResourceManager.PoorHarvestFactor;
+        Lose(game, pen, hard ? HardWinterLoss : WinterLoss, "starved in winter");
+    }
+
+    // Moves surplus animals to the settlement's other pastures with room. Returns how many went.
+    private static int Drive(Pen from, List<Pen> pens, int count)
+    {
+        int moved = 0;
+        foreach (Pen to in pens)
+        {
+            if (moved >= count) break;
+            if (to == from || to.Town != from.Town || !to.Site.Standing) continue;
+            if (to.Herd.Animals > 0 && to.Herd.Species != from.Herd.Species) continue;
+            int k = Math.Min(count - moved, Room(to.Site) - to.Herd.Animals);
+            if (k <= 0) continue;
+            Move(from, to, k);
+            moved += k;
+        }
+        return moved;
+    }
+
+    private static void Move(Pen from, Pen to, int count)
+    {
+        to.Herd.Species = from.Herd.Species;
+        Add(to.Herd, count, from.Herd.Age);
+        from.Herd.Animals -= count;
+    }
+
+    // Butchered: the meat goes to the settlement's store and the hides to its workshops.
+    private static void Cull(GameManager game, Pen pen, int count)
+    {
+        count = Math.Min(count, pen.Herd.Animals);
+        if (count <= 0) return;
+        HerdSpecies species = pen.Herd.Species;
+        Remove(game, pen, count, "culled");
+        int food = count * Meat(species);
+        pen.Town.Store.Food += food;
+        game.Ledger.In(TradeMaterial.Food, FromHerd, food);
+        if (pen.Owner.trades == null) return;
+        float hides = count * Hides(species);
+        pen.Owner.trades.AddMaterial(pen.Town, TradeMaterial.Hides, hides);
+        game.Ledger.In(TradeMaterial.Hides, FromHerd, hides);
+    }
+
+    // One young animal a month is caught out of the tile's game until the pasture is half full.
+    private static void Tame(GameManager game, Pen pen)
+    {
+        if (!CanTame(pen.Owner, pen.Stock, out HerdSpecies species)) return;
+        int units = Meat(species);
+        pen.Stock.Game -= units;
+        pen.Stock.GameTaken += units;
+        game.Land.Regrowing.Add(pen.Stock);
+        game.Ledger.Out(Ledger.Game, "tamed", units);
+        if (pen.Herd.Animals == 0)
+        {
+            pen.Herd.Species = species;
+            pen.Owner.explorationManager?.Log($"{pen.Town.Name} began a herd of {Name(species)} from the wild", null, pen.Stock.X, pen.Stock.Y);
+        }
+        Add(pen.Herd, 1, 0f);
+        game.Ledger.In(Ledger.Livestock, "tamed", 1);
+    }
+
+    // A nearly empty pasture is stocked from the nearest herd with animals to spare: a gift within the race, or bought from a
+    // race it trades with.
+    private static void Restock(Pen to, List<Pen> pens)
+    {
+        Town town = to.Town;
+        foreach (Pen from in pens.Where(p => p != to && p.Town != null && Spare(p.Site) > 0)
+                                 .OrderBy(p => p.Owner == to.Owner ? 0 : 1)
+                                 .ThenBy(p => Market.Distance(to.Owner.Grid, town, p.Town)))
+        {
+            HerdSpecies species = from.Herd.Species;
+            if (!Keeps(to.Owner, species) || to.Herd.Animals > 0 && to.Herd.Species != species) continue;
+            if (Market.Distance(to.Owner.Grid, town, from.Town) > DriveRange) continue;
+            bool own = from.Owner == to.Owner;
+            if (!own && Market.RaceReach(to.Owner, from.Owner) <= 0f) continue;
+            int k = Math.Min(Spare(from.Site), Room(to.Site) / 2 - to.Herd.Animals);
+            if (!own)
+            {
+                k = Math.Min(k, (int)(town.Wealth / Price(species)));
+                if (k <= 0) continue;
+                town.Wealth -= k * Price(species);
+                from.Town.Wealth += k * Price(species);
+            }
+            if (k <= 0) continue;
+            Move(from, to, k);
+            return;
+        }
+    }
+}

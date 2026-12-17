@@ -47,6 +47,11 @@ public class HealthManager
     public const float SpreadNearPerMonth = 0.25f;     // to a town of the same race within NearTownTiles
     public const float SpreadFarPerMonth = 0.06f;      // to its other towns
     public const float SpreadToContactPerMonth = 0.06f; // to a race in contact (into its nearest town)
+    // Murrain: the chance a year that a herd falls sick, and the share of it lost. A crowded pasture (more animals a slot than
+    // this) catches it twice as often and loses more.
+    public const float MurrainChance = 0.03f;
+    public const int CrowdedPerSlot = 6;
+    public const float MinMurrainLoss = 0.3f, MaxMurrainLoss = 0.5f, CrowdedMurrainLoss = 0.1f;
     // Children and the old suffer most in an outbreak.
     public static readonly float[] OutbreakVulnerability = { 1.4f, 1.2f, 0.8f, 1.4f };
 
@@ -82,6 +87,7 @@ public class HealthManager
     public int EpidemicDeaths { get; private set; }
     public int IllnessDeaths { get; private set; }
     public int ChildDeaths { get; private set; }   // disease deaths before adulthood
+    public int Murrains { get; private set; }
     public int ActiveOutbreaks => order.Count(t => t.Outbreak != null);
     public float WorstCrowding => order.Count == 0 ? 1f : order.Max(t => t.Crowding);
     public IReadOnlyList<TownHealth> Towns => order;
@@ -215,6 +221,15 @@ public class HealthManager
             if (Rng.value < SpreadToContactPerMonth * contagion * other.health.Contagion)
                 other.health.Catch(source.Town.Location, race.raceProperties.RaceName);
         }
+    }
+
+    // Once a year for each herd: the share of it a murrain takes (0: it is spared).
+    public float Murrain(int animals, int slots)
+    {
+        bool crowded = animals > CrowdedPerSlot * slots;
+        if (Rng.value >= MurrainChance * (crowded ? 2f : 1f)) return 0f;
+        Murrains++;
+        return Rng.Range(MinMurrainLoss, MaxMurrainLoss) + (crowded ? CrowdedMurrainLoss : 0f);
     }
 
     // Another race brings an outbreak: it reaches the town nearest to where it came from.

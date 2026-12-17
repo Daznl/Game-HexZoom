@@ -350,18 +350,21 @@ public class JobManager
         FoundLand(raceManager, centreX, centreY);
     }
 
-    // The settlers' first fields, pasture and camps on the land round a new settlement, raised by them before the rest of the race
-    // comes (see Sites). Every other slot has to be built.
+    // The settlers' first plots: a few of the best tiles close to a new settlement get one slot of what the race can already use (see Sites).
+    // Everything else is built as the settlement grows.
     private void FoundLand(RaceManager raceManager, int centreX, int centreY)
     {
         int year = raceManager.timeCounter?.currentYear ?? 0;
+        var plots = new List<(float score, int x, int y, List<Job> jobs)>();
         foreach (WorkedTile tile in workedTiles.Values)
         {
             if (raceManager.Grid.Steps(centreX, centreY, tile.X, tile.Y) > Sites.FoundersReach) continue;
-            foreach (TileWork work in tile.Work)
-                foreach (Job job in work.Jobs)
-                    if (job.Site != null && job.SiteSlot == 0) Sites.Found(job.Site, Sites.FoundersSlots, year);
+            var first = tile.Work.SelectMany(w => w.Jobs).Where(j => j.Site != null && j.SiteSlot == 0 && IsFood(j.ResourceType) && Unlocked(j, raceManager)).ToList();
+            if (first.Count == 0) continue;
+            plots.Add((first.Max(j => j.ResourcesGathered * Land.Catch(j)), tile.X, tile.Y, first));
         }
+        foreach (var plot in plots.OrderByDescending(p => p.score).ThenBy(p => p.x).ThenBy(p => p.y).Take(Sites.FoundersPlots))
+            foreach (Job job in plot.jobs) Sites.Found(job.Site, Sites.FoundersSlots, year);
     }
 
     /// <summary>The tiles this race works.</summary>

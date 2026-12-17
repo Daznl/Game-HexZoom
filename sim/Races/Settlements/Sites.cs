@@ -13,8 +13,8 @@ public static class Sites
     public const float RepairShare = 0.4f;
     // Months a slot may stand unused before it falls into ruin.
     public const int GraceMonths = 36;
-    // The first settlers' land: every tile this near a new settlement starts with this many slots, built by the founders.
-    public const int FoundersReach = 4, FoundersSlots = 3;
+    // The first settlers' land: the best few tiles this near a new settlement start with a slot of each use the race knows, raised by the founders.
+    public const int FoundersReach = 2, FoundersPlots = 3, FoundersSlots = 1;
 
     public static Site Of(TileStock stock, string tag) => tag switch
     {

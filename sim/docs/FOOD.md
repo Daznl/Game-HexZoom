@@ -7,7 +7,7 @@ population eats nearly everything it produces. Code: `Races/RaceResourceManager/
 
 Each settlement keeps its own food and is fed from it (`Town.Store`, `TownFood`; see
 [SETTLEMENT_STORES.md](SETTLEMENT_STORES.md)): everything below is worked out settlement by
-settlement, except the season, the harvest and droughts, which are the race's weather.
+settlement, except the season and the ordinary weather, which are the race's.
 
 ## Food doesn't keep forever
 
@@ -39,17 +39,16 @@ Other work (wood, ore) keeps the full bonus.
   (`JobManager.BirthModifierForIdle`). Couples with no living to make wait. Shown as `workBirth%` on
   the timeline and "Birth (work)" on the dashboard.
 
-## Droughts and blights
+## Droughts, blights and floods
 
-On top of the yearly harvest roll (0.8-1.2, a 10 % chance of a poor 0.5 year):
-- **Drought**: 2.5 % a year, lasts 2-4 years, harvests at 35-60 %.
-- **Blight**: 2 % a year, one year at 30-50 %.
+Since package L6 these fall on places, not on whole races (`Races/Settlements/Shocks.cs`; decisions 159-168).
+- **Drought**: a region 8 steps round, more often where the land is dry, 1-3 years, fields give 35-60% less.
+- **Blight**: one crop within 6 steps for 1-2 years, half the harvest (a quarter less with crop rotation).
+- **Flood**: fields on a river, in spring, lose 1-2 slots for 6 months.
 
-They come whatever the race knows (it's the weather). Technologies that make poor harvests rarer
-(Irrigation, Calendar & Astronomy, Divination) soften them instead: at a poor-harvest multiplier of
-0.25 a drought takes 62 % of what it would. The harvest hits fields fully and herds by half; fish
-and game not at all, so fishing peoples ride droughts out. Timeline events `DROUGHT` / `BLIGHT`;
-the dashboard's Harvest row names them.
+Technologies that make poor harvests rarer lower a drought's chance and its loss. A drought hits fields fully and herds by
+half; fish and game not at all. Each race also has its ordinary weather, 0.8-1.2 a year. Two hungry years running send a
+quarter of a settlement's households to a better fed one.
 
 ## Who farms
 

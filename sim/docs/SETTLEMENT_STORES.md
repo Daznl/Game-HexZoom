@@ -37,7 +37,7 @@ miners kept at work and idle hands are balanced settlement by settlement.
 **Food.** Each settlement's workers fill its store; its people eat from it (`TownFood`): rations,
 hunger and hunger deaths, spoilage, storage (each settlement at least 5,000), the food outlook and
 the births it allows, accidents by how well fed it is, and illness made worse by hunger. The
-season, the harvest and droughts are the race's (the weather). Overcrowding cuts food only in the
+season and the ordinary weather are the race's (droughts fall on regions). Overcrowding cuts food only in the
 crowded settlement.
 
 **Where people live.** A homeless household stays with the settlement it last lived in (the

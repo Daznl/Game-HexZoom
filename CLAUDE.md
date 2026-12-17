@@ -34,7 +34,8 @@ with a first harvest the next autumn (`Site.ReadyYear`); hungry settlements fora
 (`LandState`: change `FolkMap`, `farms.gdshaderinc` and `works.gdshaderinc` together). Since L3 (decisions 130-138) cropping tires a tile's soil and fields
 rest (`sim/Races/Settlements/Tilth.cs`; a resting slot's job is `Closed`). Since L4 (decisions 139-149) a pasture holds a counted
 herd (`sim/Races/Settlements/Herds.cs`; every animal is booked as `livestock` in the ledger), and herders' yields follow it. Since L5 (decisions 150-158) unworked land is neglected, then scrub, young forest and wild
-(`Sites.Month`, once for the whole world), costs less to bring back, and a cleared tile gone wild is woodland again. Testing of the land packages is
+(`Sites.Month`, once for the whole world), costs less to bring back, and a cleared tile gone wild is woodland again. Since L6 (decisions 159-168) bad harvests are regional
+droughts and blights, rivers flood fields and famine drives families on (`sim/Races/Settlements/Shocks.cs`; raids are a hook). Testing of the land packages is
 deferred: add to "Land checks to do" in `HANDOFF.md`.
 
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and

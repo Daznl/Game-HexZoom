@@ -991,3 +991,34 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 157. **The picture** needed no shader change: D1's Neglected, Scrub and YoungForest states are now given. Ruin is no longer used
     (replaces 126).
 158. **L5 was built without tests, histories or pictures**, on the owner's instruction. `state_fields.txt` was edited by hand.
+159. **L6, where the shocks live:** `sim/Races/Settlements/Shocks.cs`, one world-wide monthly pass after `Sites.Month`. Regions and
+    the log are a `ShockState` on `RaceDataHolder` (each race holds a reference), so there is no new static or subscription and
+    saving needs nothing in `SimState.cs` or `PlanetHistory.Begin`.
+160. **Drought** replaces the 10% poor-year coin flip and the race-wide drought and blight. Each new year a settlement not already
+    under one starts one with a chance by its land's wetness (12% under 50, 8% under 90, 5% under 140, else 3%), **divided by
+    the settlements within 8 steps** so crowded country has no more of them. It covers 8 steps, lasts a year (30%: 2 or 3) and
+    takes 35-60%. `poorHarvest` technology lowers both the chance and the loss, by half as much as its figure. Each race keeps
+    its ordinary weather roll of 0.8-1.2. Herds lose half as much as fields, as before; a herd's winter is hard when weather
+    times drought is under 0.75.
+161. **Blight** starts like drought (2% a year, 6 steps, 1 or 2 years) at a settlement with fields and takes one crop, the one on
+    a field picked there. Fields growing it give 50% less, or 25% less for a race with `crop_rotation`. The crop comes from the
+    tile's warmth and rain (`Crops.Of`, now shared with the picture), so `Block` carries `temperature` and `rain`; a map with no
+    climate grows wheat.
+162. **Floods:** the wet season is spring (the sim has no other). A river tile with standing fields floods with 3% a year per
+    river size (a square map's rivers count as size 1). 1 or 2 slots go neglected and **can't be worked for 6 months**
+    (`Site.Spoiled`); without that the same farmer would take them straight back. The tile gets +0.1 soil, up to 1.
+163. **Raids are a hook only:** the sim has contact but no war or hostility. `Shocks.Hostile` answers false and `Shocks.Raid` is
+    empty, with what belongs there written above it. Nothing about walls or burnt fields is built.
+164. **Plague:** each month an outbreak has killed, standing slots of its town that nobody works (not resting or ripening, no
+    herd) are marked neglected at once. It takes no extra lives and lowers no capacity; L5's decay does the rest.
+165. **Famine:** a settlement is hungry in a year if 15% of a day's need went unmet at any monthly check. After 2 such years
+    running, and each further one, a quarter of its households (at least one, picked by dice) move to the best fed of the
+    race's settlements that wasn't hungry that year. With none such, or one settlement only, they stay. `Settlements.Migrate`
+    no longer sends anyone to a place in that state. The move itself is `Migration.Move`, used by both.
+166. **Booking:** `WorldLedger.Tallies` counts events, settlements hit, slots, families and people. Food drought and blight
+    took is booked as grown and then lost, so the food books still balance. The history report has a SHOCKS table.
+167. **Events:** `ShockState.Log` (last 2000) is read by `Chronicle` and the timeline. A drought or blight gives one event a race,
+    a flood one a settlement a spring, a plague's idle land one an outbreak. `Flood`, `Exodus` and `Raid` are new event kinds
+    under Hunger.
+168. **L6 was built without tests, histories or pictures**, on the owner's instruction. `state_fields.txt` was edited by hand.
+    `FoodTests.Droughts_and_blights_come_and_technology_softens_them` was removed, as what it tested is gone.

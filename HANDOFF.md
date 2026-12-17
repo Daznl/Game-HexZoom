@@ -17,11 +17,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-5-decay-and-wild`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-6-shocks`, on `real-world`, all local)
 
 **L1 (decisions 106-113), L2 (114-123), D1 (124-129), L3 (130-138) and L4 (139-149) are in `real-world`. L5, decay and return to
-wild (150-158), is on this branch, not merged. All build; none is tested, and the pictures of D1, L3, L4 and L5 have never been seen.**
-**Next:** merge into `real-world`. L6 (shocks) is not started. The checks below are deferred. `realism.ps1` still lacks columns for
+wild (150-158), is in `real-world` too. L6, shocks (159-168; raids only a hook), is on this branch, not merged. All build; none is
+tested, and the pictures of D1 and L3-L6 have never been seen.**
+**Next:** merge into `real-world`. L7 is not started. The checks below are deferred. `realism.ps1` still lacks columns for
 L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter) and L5 (slots in each state).
 
 ### Land checks to do
@@ -134,6 +135,26 @@ Unsure about, from reading the code:
 - **Horses** are only food and hides; riding doesn't use them.
 - **Extinct or departed owners:** strays are lost, not returned to the wild game.
 - **Speed:** `HasSpare` and the monthly herd pass walk the land; check long runs.
+
+**L6, shocks** (branch `real-6-shocks`, decisions 159-168; `sim/Races/Settlements/Shocks.cs`).
+
+To run:
+- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again; `LedgerTests`, `ChronicleTests`), `resume.ps1`
+  with saves during a drought, a blight and a flood's 6 months, `drive.gd` and `tests/live.gd`.
+- Write tests (the race-wide drought test was removed): a drought covers 8 steps and no more, and technology softens it; blight
+  halves only its crop (a quarter with rotation); a flood closes 1-2 slots for 6 months, then they can be worked, and adds silt;
+  a plague's idle slots are neglected; two hungry years move a quarter of the households, one does not; the dice repeat per seed;
+  food books balance through drought and blight.
+- 5 seeds, 150 years: **no race wiped out by a single shock**; every shock but raids fires at least once (the SHOCKS table in
+  `history.txt`); famine count within 25% of before; `realism.ps1 -Label l6`.
+- Pictures of a flooded field and a plague's idle land. The plan's burned border town waits for raids.
+
+Unsure about, from reading the code:
+- **More or fewer bad years than before:** the rates are guesses, and young bands on dry land may starve in an early drought.
+- **Flood and blight events** may crowd the feed; floods repeat on the same river every few springs.
+- **Exodus churn:** households may move on to a place that then starves, and arrive homeless in winter.
+- **Plague's idle land** also catches slots unworked only for the season.
+- **Speed:** blight and drought are looked up for every field job and town each day.
 
 **L5, decay and return to wild** (decisions 150-158; `sim/Races/Settlements/Sites.cs`). Where the L1-L4 lines above speak of the
 36-month decay or of ruins, this counts.

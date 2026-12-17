@@ -310,7 +310,10 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	// The things of a use, traced from one place only (see works.gdshaderinc). Fields have their farmstead below instead.
 	Town town = town_at(number); // the settlement that covers this small hex, if one does
 	if (town.tier > 1) town_houses(best, o, d, number, town, extra.x & 63, extra.z);
-	int thing = town.tier > 0 ? USE_TOWN : use;
+	// Built land that isn't kept up has its own things, or only what grows on it (below).
+	int state = use != 0 ? state_of(number) : LAND_STANDING;
+	bool regrown = state == LAND_SCRUB || state == LAND_YOUNG;
+	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? USE_NEGLECTED : (state == LAND_RUIN ? USE_RUIN : (regrown ? 0 : use)));
 	if (thing != 0 && thing != USE_FARM) works_things(best, o, d, number, thing, land <= 2, extra.x & 63, extra.z, clock, town);
 	if (land <= 2 || town.tier > 0) return best; // only boats and nets stand on water; a settlement has its hex to itself
 	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);
@@ -332,7 +335,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	}
 
 	// Land put to use has its own things on it, and no wild animals or loose rocks.
-	if (use == USE_FARM && resource == 0 && first_of(number, USE_FARM)) farmstead(best, o, d, number);
+	if (use == USE_FARM && state < LAND_NEGLECTED && resource == 0 && first_of(number, USE_FARM)) farmstead(best, o, d, number);
 
 	// Wild animals: none by a settlement, on a deposit, or where the history has hunted the game out (bit 6 of folk's blue).
 	int herd = -1;
@@ -371,19 +374,28 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	else if (land == 15) { filled = grove < 0.45 ? 0.3 : 0.03; kinds = ivec3(8, 8, 7); }
 	else if (land == 4) { filled = 0.025; kinds = ivec3(9, 9, 9); }
 	else if (land == 5 || land == 6 || land == 7) { filled = chance(number, 41) < 0.08 ? 0.3 : 0.012; kinds = grove < 0.5 ? ivec3(1, 6, 6) : ivec3(2, 6, 1); }
-	// A camp and a logging ground keep trees round their edges; other use clears them all.
-	if (filled <= 0.0 || settled || (use != 0 && use != USE_CAMP && use != USE_LOGGING)) return best;
+	// A camp and a logging ground keep trees round their edges; other use clears them all. Land let go grows back: bushes, then
+	// young trees of the kinds the land bears.
+	float stature = 1.0;
+	if (regrown) {
+		if (state == LAND_SCRUB) { filled = 0.75; kinds = ivec3(6); stature = 0.9; }
+		else {
+			if (land != 12 && land != 13 && land != 14 && land != 15) kinds = grove < 0.5 ? ivec3(1, 2, 6) : ivec3(2, 1, 6);
+			filled = 0.85;
+			stature = 0.6;
+		}
+	} else if (filled <= 0.0 || settled || (use != 0 && use != USE_CAMP && use != USE_LOGGING)) return best;
 	float turned = chance(number, 42) * 6.2831853;
 	for (int i = 0; i < 7; i++) {
 		if (chance(number, 50 + i) > filled) continue;
 		float angle = turned + float(i) * 1.0471976;
 		vec2 at = (i == 6 ? vec2(0.0) : 0.27 * vec2(cos(angle), sin(angle))) + 0.09 * (vec2(chance(number, 60 + i), chance(number, 70 + i)) - 0.5);
 		if ((resource > 0 || herd >= 0) && length(at) < 0.34) continue; // room round the deposit or the animals
-		if (use != 0 && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
+		if (use != 0 && !regrown && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
 		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
 		float pick = chance(number, 80 + i);
 		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
-		tree(best, o, d, at, kind, 0.82 + 0.4 * chance(number, 90 + i), chance(number, 100 + i));
+		tree(best, o, d, at, kind, stature * (0.82 + 0.4 * chance(number, 90 + i)), chance(number, 100 + i));
 	}
 	return best;
 }

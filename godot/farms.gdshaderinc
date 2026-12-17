@@ -6,9 +6,19 @@ const vec3 RIPE[4] = { vec3(0.87, 0.70, 0.27), vec3(0.83, 0.77, 0.48), vec3(0.78
 const vec3 GREEN[4] = { vec3(0.50, 0.66, 0.24), vec3(0.54, 0.64, 0.36), vec3(0.56, 0.60, 0.22), vec3(0.34, 0.66, 0.34) };
 const vec3 SOIL = vec3(0.55, 0.43, 0.28);
 
+// What has become of a slot of built land (LandState in sim/Planet/FolkMap.cs).
+const int LAND_STANDING = 0;
+const int LAND_SOWN = 1;
+const int LAND_FALLOW = 2;
+const int LAND_NEGLECTED = 3;
+const int LAND_SCRUB = 4;
+const int LAND_YOUNG = 5;
+const int LAND_RUIN = 6;
+
 // One level 4 hex of fields: three strips, each sown, ripe or lying ploughed, with furrows and a hedge between them.
-// bits are the second half of the folk texture for its level 3 hex: the crop, and whether it is watered.
-vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px) {
+// bits are the second half of the folk texture for its level 3 hex: the crop, and whether it is watered. state is LAND_STANDING,
+// LAND_SOWN or LAND_FALLOW, and band the soil: 0 not told, 1 tired, 2 middling, 3 rich.
+vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px, int state, int band) {
 	float edge = 0.5;
 	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));
 	float fine = 0.7 / hex_px;
@@ -22,15 +32,25 @@ vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px) {
 	float roll = chance(number * 5 + strip, 413);
 	bool bare = roll > 0.82;
 	vec3 plot = bare ? SOIL : (roll < 0.5 ? RIPE[crop] : GREEN[crop]);
+	vec3 earth = band == 1 ? vec3(0.68, 0.59, 0.44) : (band == 3 ? vec3(0.42, 0.29, 0.17) : SOIL);
+	if (bare) plot = earth;
+	if (state == LAND_SOWN) { bare = true; plot = mix(earth, GREEN[crop], 0.16); } // ploughed and sown, nothing up yet
+	else if (state == LAND_FALLOW) { bare = false; plot = vec3(0.49, 0.62, 0.29); } // gone to grass
+	else if (band == 1) plot = mix(plot, earth, 0.35); // thin crops
+	else if (band == 3) plot *= vec3(0.92, 0.98, 0.90);
 	plot *= 0.93 + 0.14 * chance(number * 5 + strip, 414);
 	// Furrows and rows of plants, which blur into one colour from further off.
 	float rows = smoothstep(0.15, 0.5, abs(fract(across * 17.0) - 0.5));
 	float near = smoothstep(30.0, 80.0, hex_px);
-	if (crop == 3 && !bare) { // rice stands in water, in small banked paddies
+	if (crop == 3 && !bare && state != LAND_FALLOW) { // rice stands in water, in small banked paddies
 		plot = mix(plot, vec3(0.38, 0.62, 0.66), 0.45 * (1.0 - rows) * near);
 		float bank = abs(fract(dot(off, along) * 4.0) - 0.5);
 		plot = mix(plot, SOIL * 1.15, near * step(0.45, bank));
 	} else plot = mix(plot, plot * (bare ? 0.86 : 0.90), rows * near);
+	if (state == LAND_FALLOW) { // the last crop's stubble, in its rows
+		float stubble = step(0.55, speck(floor((off + centre(ivec2(number % 89, number % 97))) * 46.0))) * rows;
+		plot = mix(plot, vec3(0.83, 0.74, 0.46), 0.7 * stubble * near);
+	}
 	plot += 0.07 * (speck(floor((off + centre(ivec2(number % 97, number % 89))) * 63.0)) - 0.5) * near;
 	// Between the strips a path, or where the land is watered a ditch.
 	float gap = abs(fract(place + 0.5) - 0.5) / 3.2;

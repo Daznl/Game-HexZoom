@@ -21,7 +21,7 @@ struct Town {
 
 // The third part of the folk texture, for a hex of level 2 or 3: {covered small hexes, what is built}.
 ivec2 town_bits(int number, int on) {
-	int row = (on == 2 ? folk_rows.y : folk_rows.z) + 2 * (textureSize(folk, 0).y / 3);
+	int row = (on == 2 ? folk_rows.y : folk_rows.z) + 2 * (textureSize(folk, 0).y / 4);
 	return ivec2(texelFetch(folk, ivec2(number % WIDE, number / WIDE + row), 0).rg * 255.0 + 0.5);
 }
 

@@ -9,12 +9,20 @@ const int USE_MINE = 4;
 const int USE_QUARRY = 5;
 const int USE_PASTURE = 6;
 const int USE_FISHING = 7;
+// Not in the texture: what stands on built land that has been let go, or has fallen. (8 is USE_TOWN.)
+const int USE_NEGLECTED = 9;
+const int USE_RUIN = 10;
 
-// The 24 bits of a level 3 hex in the second half of the folk texture.
-int work_bits(int parent) {
-	ivec3 v = ivec3(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + textureSize(folk, 0).y / 3), 0).rgb * 255.0 + 0.5);
+// The 24 bits of a level 3 hex in one of the folk texture's four parts.
+int part_bits(int parent, int part) {
+	ivec3 v = ivec3(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + part * (textureSize(folk, 0).y / 4)), 0).rgb * 255.0 + 0.5);
 	return v.x | (v.y << 8) | (v.z << 16);
 }
+int work_bits(int parent) { return part_bits(parent, 1); } // what its small hexes are used for
+int state_bits(int parent) { return part_bits(parent, 3); } // what has become of its built land, and the soil
+
+// What has become of a level 4 hex's built land.
+int state_of(int number) { return (state_bits(number / 7) >> (3 * (number % 7))) & 7; }
 
 // What a level 4 hex is used for, or 0. Land painted over since keeps nothing that can't stand on it.
 int use_of(int number) {
@@ -23,10 +31,13 @@ int use_of(int number) {
 	return use != USE_FISHING && land_of(number, 4) <= 2 ? 0 : use;
 }
 
-// Whether a small hex is the first of its level 3 hex's in that use: the first field has the farmhouse, the first camp the tents.
+// Whether a small hex is the first of its level 3 hex's in that use that is still kept up: the first field has the farmhouse,
+// the first camp the tents.
 bool first_of(int number, int use) {
 	int bits = work_bits(number / 7);
-	for (int k = 0; k < number % 7; k++) if (((bits >> (3 * k)) & 7) == use) return false;
+	int states = state_bits(number / 7);
+	for (int k = 0; k < number % 7; k++)
+		if (((bits >> (3 * k)) & 7) == use && ((states >> (3 * k)) & 7) < LAND_NEGLECTED) return false;
 	return true;
 }
 
@@ -70,10 +81,52 @@ float bar(vec2 p, vec2 a, vec2 b, float half_width, float fine) {
 	return 1.0 - smoothstep(half_width - fine, half_width + fine, d);
 }
 
+// Built land let go: weeds and a broken fence, then bushes, then young trees; or where it has fallen, bare patches and rails in
+// the grass. Where things stand on it (standing) only the ground is drawn.
+vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool standing) {
+	float fine = 0.7 / hex_px;
+	float edge = 0.5;
+	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));
+	float within = smoothstep(0.03 - fine, 0.03 + fine, edge);
+	float patches = noise(off * 11.0 + float(number % 47));
+	float near = smoothstep(14.0, 40.0, hex_px);
+	float turned = laid(number);
+	vec3 ground = state == LAND_NEGLECTED ? vec3(0.55, 0.56, 0.27) : (state == LAND_SCRUB ? vec3(0.42, 0.50, 0.24) :
+		(state == LAND_YOUNG ? vec3(0.27, 0.43, 0.20) : vec3(0.57, 0.50, 0.33)));
+	ground += 0.12 * (speck(floor((off + centre(ivec2(number % 97, number % 89))) * 63.0)) - 0.5) * near;
+	colour = mix(colour, ground, within * (0.35 + 0.4 * smoothstep(0.35, 0.65, patches)));
+	float seen = smoothstep(5.0, 11.0, hex_px);
+	if (standing || seen <= 0.0) return colour;
+	vec3 drawn = colour;
+	if (state == LAND_SCRUB || state == LAND_YOUNG) {
+		for (int i = 0; i < 7; i++) {
+			vec2 p = off - (i == 6 ? vec2(0.0) : around(turned + float(i) * 1.047, 0.27));
+			float wide = state == LAND_SCRUB ? 0.060 : 0.095;
+			drawn = mix(drawn, vec3(0.13, 0.25, 0.10), disc(p - vec2(0.02, -0.02), wide, fine));
+			drawn = mix(drawn, state == LAND_SCRUB ? vec3(0.34, 0.47, 0.20) : vec3(0.22, 0.44, 0.18), disc(p, wide * 0.8, fine));
+		}
+	} else {
+		for (int s = 0; s < 6; s++) {
+			if (chance(number, 470 + s) > (state == LAND_RUIN ? 0.45 : 0.7)) continue;
+			vec2 way = side_way(s);
+			vec2 along = vec2(-way.y, way.x);
+			vec2 a = way * 0.43 - along * 0.20;
+			vec2 b = way * (state == LAND_RUIN ? 0.33 : 0.43) + along * (chance(number, 476 + s) < 0.5 ? 0.02 : 0.20);
+			drawn = mix(drawn, vec3(0.36, 0.25, 0.14), bar(off, a, b, 0.016, fine));
+		}
+		if (state == LAND_RUIN) drawn = mix(drawn, vec3(0.24, 0.16, 0.09), disc(off - around(turned, 0.2), 0.045, fine));
+		else for (int i = 0; i < 6; i++)
+			drawn = mix(drawn, vec3(0.30, 0.42, 0.14), disc(off - around(turned + float(i) * 2.4, 0.07 + 0.045 * float(i)), 0.04, fine));
+	}
+	return mix(colour, drawn, seen);
+}
+
 // The ground of a small hex in use: its own colour of worked earth, and unless things stand on it, the things as seen from above.
 // off is from its middle, hex_px how big it is on the screen.
 vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_px, bool standing, float seconds) {
-	if (use == USE_FARM) return draw_field(colour, off, number, bits, hex_px);
+	int state = state_of(number);
+	if (state >= LAND_NEGLECTED) return let_go(colour, off, number, state, hex_px, standing);
+	if (use == USE_FARM) return draw_field(colour, off, number, bits, hex_px, state, (state_bits(number / 7) >> 21) & 3);
 	float fine = 0.7 / hex_px;
 	float edge = 0.5;
 	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));
@@ -286,6 +339,15 @@ const int GROUPS = 11;
 void group_of(inout Group g, int i, int use, int number, bool water, int river, Town town) {
 	float turned = laid(number);
 	if (use == USE_TOWN) town_group(g, i, number, town);
+	else if (use == USE_NEGLECTED) { // 6 sides of a broken fence, some gone, and 5 clumps of weeds
+		if (i < 6) {
+			if (chance(number, 470 + i) <= 0.7) stands(g, 0, i, 4, side_way(i) * 0.43, vec2(-side_way(i).y, side_way(i).x), 0.26);
+		} else stands(g, 1, i - 6, 3, around(turned + float(i) * 2.4, 0.07 + 0.052 * float(i - 6)), heading(turned + float(i)), 0.07);
+	} else if (use == USE_RUIN) { // fallen sides of fence and the one post left
+		if (i < 6) {
+			if (chance(number, 470 + i) <= 0.45) stands(g, 0, i, 3, side_way(i) * 0.36, vec2(-side_way(i).y, side_way(i).x), 0.27);
+		} else if (i == 6) stands(g, 1, 0, 2, around(turned, 0.2), vec2(1.0, 0.0), 0.05);
+	}
 	else if (use == USE_CAMP) { // up to 3 tents, up to 2 drying racks, a fire
 		int tents = tents_at(number);
 		if (i < tents) stands(g, 0, i, 4, around(turned + float(i) * 1.25, 0.24), vec2(1.0, 0.0), 0.125);
@@ -331,6 +393,30 @@ void group_of(inout Group g, int i, int use, int number, bool water, int river, 
 			stands(g, 2, 0, 4, at, vec2(-at.y, at.x) / length(at), 0.12);
 		}
 	}
+}
+
+void neglected_part(inout Part p, Group g, int k, int number) {
+	vec3 grey = vec3(0.45, 0.38, 0.28); // weathered timber
+	if (g.kind == 0) { // three posts, some short, and a rail that may have dropped
+		if (k < 3) {
+			float high = chance(number, 480 + g.n * 3 + k) < 0.35 ? 0.018 : 0.040;
+			solid(p, BOX, vec3(0.235 * float(k - 1), 0.0, high), vec3(0.011, 0.011, high), grey, 0.5);
+		} else if (chance(number, 500 + g.n) < 0.5) solid(p, BOX, vec3(0.0, 0.0, 0.064), vec3(0.245, 0.006, 0.007), grey * 1.15, 0.5);
+		else solid(p, BOX, vec3(-0.10, 0.012, 0.012), vec3(0.13, 0.008, 0.008), grey, 0.5);
+	} else { // tall weeds
+		vec3 green = mix(vec3(0.36, 0.48, 0.16), vec3(0.62, 0.58, 0.28), chance(number, 510 + g.n));
+		solid(p, CONE, vec3(k == 0 ? 0.0 : (k == 1 ? 0.035 : -0.028), k == 2 ? 0.025 : -0.008 * float(k), 0.0),
+			vec3(0.020, 0.002, 0.085 - 0.018 * float(k)), green * (1.0 - 0.1 * float(k)), 0.9);
+	}
+}
+
+void ruin_part(inout Part p, Group g, int k, int number) {
+	vec3 rot = vec3(0.38, 0.29, 0.19);
+	if (g.kind == 0) { // rails in the grass and a stump of a post
+		if (k < 2) solid(p, BOX, vec3(k == 0 ? -0.11 : 0.12, k == 0 ? -0.02 : 0.03, 0.008), vec3(0.105, 0.008, 0.008), rot * (1.0 + 0.2 * float(k)), 0.6);
+		else solid(p, BOX, vec3(0.22 * (chance(number, 520 + g.n) - 0.5), 0.0, 0.012), vec3(0.012, 0.012, 0.012), rot, 0.5);
+	} else if (k == 0) solid(p, BOX, vec3(0.0, 0.0, 0.070), vec3(0.014, 0.014, 0.070), rot, 0.5); // the post still up
+	else solid(p, BALL, vec3(0.0, 0.0, 0.140), vec3(0.018, 0.018, 0.010), rot * 1.25, 0.3);
 }
 
 void camp_part(inout Part p, Group g, int k, int number, float clock) {
@@ -450,6 +536,8 @@ void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool wa
 			Part p;
 			p.solid = 0;
 			if (use == USE_TOWN) town_part(p, g, k, number, town);
+			else if (use == USE_NEGLECTED) neglected_part(p, g, k, number);
+			else if (use == USE_RUIN) ruin_part(p, g, k, number);
 			else if (use == USE_CAMP) camp_part(p, g, k, number, clock);
 			else if (use == USE_LOGGING) logging_part(p, g, k, number);
 			else if (use == USE_MINE) mine_part(p, g, k);

@@ -890,3 +890,21 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     one is still coming in. Founders' plots, camps and pasture have no wait.
 123. **L2 was built without testing**, on the owner's instruction. `sim/Tests/state_fields.txt` was edited by hand. What is left to
     check is in `HANDOFF.md`, "Land checks to do".
+
+## Real world, package D1: drawing built land (2026-12-17)
+
+124. **One slot, one small hex, in a place of its own.** A level 3 hex's seven small hexes have a fixed order (dry, gentle ground
+    without a deposit first, and among equals what a settlement would fill last). Field slots own places 1-3, pasture 4-5 and camps
+    6-7, so building one kind never moves another. A slot beyond its kind's places, or one the settlement has built over, takes
+    whatever is free, and may move when the owner of that place builds. Slots past the seven aren't drawn. To change: `FolkMap.Homes`.
+125. **The picture reads every tile's sites** (`LandStocks`), worked or not, so abandoned land stays on the map. A field is drawn by
+    what the hex's owner knows (a gatherers' camp before agriculture); unowned fields are drawn as farms. Logging, mines, quarries and
+    fishing have no sites until L7, so they still follow the workers and take what built land leaves.
+126. **A slot a site has lost is drawn as a ruin** (`Peak` above `Capacity`). This is the one new state the sim already produces
+    (L1's decay, decision 111). It stays until the slot is built again; L5 decides how long it should. To drop it: `LiveSim.SlotStates`.
+127. **A new field with no crop yet is drawn ploughed and sown** (`Maturity` 0). Land under construction (`Raising`) isn't drawn:
+    the picture comes from built sites only.
+128. **The folk texture has a fourth part:** 3 bits of state for each small hex and 2 bits of soil band for the hex's fields. The band
+    is written as 0 (not told) until L3 wears the soil. Fallow is drawn for fields only.
+129. **D1 was built without testing**, on the owner's instruction: both solutions build and the game starts without a shader error.
+    No history was run, so the new picture has not been seen. What is left is in `HANDOFF.md`, "Land checks to do".

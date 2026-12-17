@@ -391,12 +391,17 @@ namespace SimPlanet
             if (workedMonth != day / 30)
             {
                 workedMonth = day / 30;
-                worked = ReadWorked();
+                worked = ReadWorked(owner);
             }
             foreach (Worked w in worked)
             {
-                folkSig = folkSig * 1099511628211UL + (ulong)(w.Tile * 2 + (w.Irrigated ? 1 : 0));
+                folkSig = folkSig * 1099511628211UL + (ulong)(w.Tile * 8 + w.Soil * 2 + (w.Irrigated ? 1 : 0));
                 foreach (int hands in w.Hands) folkSig = folkSig * 1099511628211UL + (ulong)hands;
+                foreach (BuiltLand built in new[] { w.Field, w.Pasture, w.Camp })
+                {
+                    folkSig = folkSig * 1099511628211UL + (ulong)(built.Count * 8 + (int)built.Use);
+                    for (int i = 0; i < built.Count; i++) folkSig = folkSig * 1099511628211UL + (ulong)built.Slots[i];
+                }
             }
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
@@ -436,26 +441,21 @@ namespace SimPlanet
         }
 
         /// <summary>
-        /// Every level 3 hex somebody works, and how many hands are at each kind of work there. Farming is open ground worked by a race that
-        /// knows agriculture; food gathered without it, or in woods not yet cleared, is foraging and shows as a camp, as hunting does.
+        /// Every level 3 hex with built land or somebody at work on it. Fields, pasture and camps are read from the built sites alone,
+        /// standing or not, whoever works them today. Logging, mines, quarries and fishing need no site and follow the workers.
         /// </summary>
-        private Worked[] ReadWorked()
+        private Worked[] ReadWorked(byte[] owner)
         {
-            var found = new SortedDictionary<int, (int[] hands, bool irrigated)>();
+            var hands = new SortedDictionary<int, int[]>();
             foreach (RaceManager race in races)
             {
                 if (race.jobManager?.activeJobs == null) continue;
-                bool farms = race.technology?.Knows("agriculture") == true;
-                bool irrigates = race.technology?.Knows("irrigation") == true;
                 foreach (Job job in race.jobManager.activeJobs)
                 {
                     if (job.AssignedCharacter == null || !job.OnTile) continue;
-                    int tile = job.TileY * HexGrid.Row + job.TileX;
                     Use use;
                     switch (job.ResourceType)
                     {
-                        // Fields, camps and pasture are read from the built land below, not from who happens to work them today.
-                        case GameResource.MainFood: case GameResource.BonusFood: case GameResource.Herd: continue;
                         case GameResource.MainWood:
                         case GameResource.BonusWood: use = Use.Logging; break;
                         case GameResource.MainOre:
@@ -464,26 +464,57 @@ namespace SimPlanet
                         case GameResource.Fish: use = Use.Fishing; break;
                         default: continue;
                     }
-                    if (!found.TryGetValue(tile, out var here)) here = (new int[8], false);
-                    here.hands[(int)use]++;
-                    found[tile] = (here.hands, here.irrigated || use == Use.Farm && irrigates);
-                }
-                // What has been built: a field slot is a farm once the race farms (before that, a gatherers' camp), and stands whoever works it today.
-                LandStocks land = race.gameManager?.Land;
-                if (land == null) continue;
-                foreach (var (x, y) in race.jobManager.WorkedTiles)
-                {
-                    TileStock stock = land.At(x, y);
-                    if (stock == null || stock.Field.Capacity + stock.Camp.Capacity + stock.Pasture.Capacity == 0) continue;
-                    int tile = y * HexGrid.Row + x;
-                    if (!found.TryGetValue(tile, out var here)) here = (new int[8], false);
-                    here.hands[(int)(farms ? Use.Farm : Use.Camp)] += stock.Field.Capacity;
-                    here.hands[(int)Use.Camp] += stock.Camp.Capacity;
-                    here.hands[(int)Use.Pasture] += stock.Pasture.Capacity;
-                    found[tile] = (here.hands, here.irrigated || stock.Field.Capacity > 0 && farms && irrigates);
+                    int tile = job.TileY * HexGrid.Row + job.TileX;
+                    if (!hands.TryGetValue(tile, out int[] here)) hands[tile] = here = new int[8];
+                    here[(int)use]++;
                 }
             }
-            return found.Select(f => new Worked(f.Key, f.Value.hands, f.Value.irrigated)).ToArray();
+
+            // The sites are on the land, not with a race, so abandoned ones show too.
+            var sites = new Dictionary<int, TileStock>();
+            foreach (TileStock stock in run.GameManager.Land.Tiles.Values)
+            {
+                if (stock.Field.Peak + stock.Camp.Peak + stock.Pasture.Peak == 0) continue;
+                int tile = planet.Grid.Index(stock.X, stock.Y);
+                sites[tile] = stock;
+                if (!hands.ContainsKey(tile)) hands[tile] = new int[8];
+            }
+
+            TimeCounter clock = races.Count > 0 ? races[0].timeCounter : null;
+            var found = new List<Worked>(hands.Count);
+            foreach (var (tile, here) in hands)
+            {
+                if (!sites.TryGetValue(tile, out TileStock stock))
+                {
+                    found.Add(new Worked(tile, here, default, default, default, false, 0));
+                    continue;
+                }
+                // A field is a farm once its owner farms (before that, a gatherers' camp). Land nobody owns any more was farmed.
+                RaceManager race = owner[tile] > 0 ? races[owner[tile] - 1] : null;
+                bool farms = race == null || race.technology?.Knows("agriculture") == true;
+                bool irrigated = farms && stock.Field.Capacity > 0 && race?.technology?.Knows("irrigation") == true;
+                // The soil band stays untold until package L3 wears the soil (TileStock.Soil).
+                found.Add(new Worked(tile, here,
+                    new BuiltLand(farms ? Use.Farm : Use.Camp, SlotStates(stock.Field, clock)),
+                    new BuiltLand(Use.Pasture, SlotStates(stock.Pasture, clock)),
+                    new BuiltLand(Use.Camp, SlotStates(stock.Camp, clock)),
+                    irrigated, 0));
+            }
+            return found.ToArray();
+        }
+
+        /// <summary>
+        /// The state of every slot a site has had: the standing ones, the newest of which may have no crop yet, and above them the lost
+        /// ones as ruins. Packages L3 and L5 give the other states here.
+        /// </summary>
+        private static LandState[] SlotStates(Site site, TimeCounter clock)
+        {
+            var slots = new LandState[Math.Max(site.Capacity, site.Peak)];
+            bool sown = site.NewSlots > 0 && clock != null && site.Maturity(clock.currentYear, Sites.MonthOfYear(clock)) <= 0f;
+            for (int i = 0; i < slots.Length; i++)
+                slots[i] = i >= site.Capacity ? LandState.Ruin
+                    : sown && i >= site.Capacity - site.NewSlots ? LandState.Sown : LandState.Standing;
+            return slots;
         }
 
         /// <summary>How good a race's roads are: a trail (0), a cart road after the wheel (1), a paved road (2), a trade route (3).</summary>

@@ -75,6 +75,24 @@ Unsure about, from reading the code:
 - **History panel:** every plot started and each hungry settlement's year is logged; it keeps only 200 events, so these may crowd out others.
 - **Speed:** `JobManager.LandCandidates` walks every worked tile for each settlement short of food, monthly.
 
+**D1, drawing built land** (branch `real-d1-built-land-picture`, decisions 124-129; display only).
+
+To run:
+- **Nothing has been seen:** open a history and look at the built land. `FolkMap.Build` with sites has never run.
+- `dotnet test`; `tests/live.gd` (the history must be unchanged) and `drive.gd`.
+- `tests/work_shots.gd` pictures at years 5, 15, 40, 100; the same save twice gives the same picture (write the `FolkMap` test).
+- The states the sim can't produce yet (fallow, neglected, scrub, young forest) and the soil bands: force them in
+  `LiveSim.SlotStates` and picture each, near (level 4) and far.
+- A slot keeps its small hex as more is built and as a settlement grows.
+- `tests/live_frames.gd --saved yes --uncapped yes` at 1600x900 and 2560x1400: at most 10% over stage 2's level 4 figures. This file
+  has only stage 1's.
+
+Unsure about, from reading the code:
+- Slots past a kind's own places (3 field, 2 pasture, 2 camp) can move, and big tiles don't show all their slots.
+- Ruins never go away until rebuilt (decision 126); decay may litter the map with them.
+- Trees of a tile cleared for a plot still stand on its other small hexes.
+- A saved year from before L1 is refused, so `test-histories\god-y130` needs making again.
+
 ## Before L1: package R0, the measuring stick
 
 **The work now is `docs/REAL_WORLD_PLAN.md`:** land, towns and cities that follow real-world rules, in packages. It is built on

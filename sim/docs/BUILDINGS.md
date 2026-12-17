@@ -65,6 +65,12 @@ forest (both lost, brought back for 40% or 80% of new), and after 40 wild. A pas
 hunted-out camp goes through the stages in about 1, 3 and 5 and a half years. A herd without pasture dies. A tile cleared from
 woodland with nothing left built is forest again and its wood regrows.
 
+**Other land uses** (package L7, decisions 169-181): fishing camps, logging camps, mine shafts (each deeper one dearer),
+quarries, orchards (bear after 6 years) and drying racks (a little storage) are sites too. Each forest, ore, rare stone and water
+tile keeps one job by hand that needs nothing built. Ore and rare stone come only out of the seam. Fishing camps are wanted like
+other food land; logging camps, mines and quarries when the settlement is short of the material; orchards and racks from a
+surplus (`LandPlanner`). The `site` of a `Land` building is one of `Sites.Kinds`.
+
 ## The buildings
 
 Generated from `buildings.json`; costs and effects are starting points for tuning.

@@ -17,15 +17,16 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-6-shocks`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-7-other-land`, on `real-world`, all local)
 
-**L1 (decisions 106-113), L2 (114-123), D1 (124-129), L3 (130-138) and L4 (139-149) are in `real-world`. L5, decay and return to
-wild (150-158), is in `real-world` too. L6, shocks (159-168; raids only a hook), is on this branch, not merged. All build; none is
-tested, and the pictures of D1 and L3-L6 have never been seen.**
-**L7, other land uses (169-178), is built on `real-7-other-land`, untested, not merged.**
-**Next:** check what is merged; then the deferred checks. The checks below are deferred. `realism.ps1` still lacks columns for
-L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state) and L6 (how
-often each shock fired; `history.txt` has the SHOCKS table, `realism.ps1` doesn't collect it).
+The land section of the real-world plan (R0, L1-L7, D1; decisions 102-181) is built. `real-world` holds it up to L6; **L7, other
+land uses (169-181), is on `real-7-other-land`, not yet merged.** Both solutions build. Nothing from L1 on is tested, and the
+pictures of D1 and L3-L7 have never been seen.
+
+**Next:** commit the stage's documents, merge `real-7-other-land` into `real-world`, then the quick tests of the land section on
+branch `real-land-checks` (the list below), then the towns section (package S1 on). `realism.ps1` still lacks columns for L3 (fallow
+share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how often each shock
+fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams worked out).
 
 ### Land checks to do
 

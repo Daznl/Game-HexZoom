@@ -185,7 +185,7 @@ names the material and the month. Leaks not yet fixed are booked under their own
 | A race's first settlement gets 20,000 food from nothing | ledger step: the band starts with a season's food gathered from the land round its start (owner) |
 | Builders at a founding site fell 3 wood a day from nothing | ledger step: from the forest tile |
 | Scouts forage on the way (half their food) from nothing | ledger step: from the game on the tiles they cross |
-| Mines bring in ore whatever the seam holds | phase 3 |
+| Mines bring in ore whatever the seam holds | done 2026-12-17 (ore and rare stone only out of seams; untested) |
 | Hunting and fishing bring in food whatever the game and fish | phase 4 |
 | Herds give food, hides and wool with no animals | done 2026-12-17 (herds are animals; hunters' hides are still from nothing) |
 | Hunters bring in hides from nothing | phase 4 (hides from the animals killed) |

@@ -1,6 +1,6 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-14 (Claude Sonnet 5.5), after working regions. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package R0 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
@@ -17,7 +17,20 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-14, branch `alive-1-working-regions`, on `god-13-farms`, all local)
+## START HERE (2026-12-17, branch `real-0-measuring-stick`, on `real-world`, all local)
+
+**The work now is `docs/REAL_WORLD_PLAN.md`:** land, towns and cities that follow real-world rules, in packages. It is built on
+`alive-3-built-land` (land that is built and stays, decision 101; settlements drawn as houses; Vulkan). `real-world` is the integration branch.
+**Package R0, the measuring stick, is built** (`418ca41`, decisions 102-105). **Next:** merge it into `real-world`, then L1, land as
+buildings. `.agenthub/handoff.md` has the detail. Push nothing; leave `main` alone.
+
+- `sim\reference\realism.ps1` gives the realism figures (5 seeds, about 6 minutes), judged by `docs/REAL_WORLD_TARGETS.md`, against
+  `docs/REAL_WORLD_BASELINE.md`.
+- **`sim\reference\compare.ps1` fails since decision 101**: its references are from before built land. Until new ones are frozen (L1),
+  compare its `-Keep` output between a clone of the earlier commit and the repo.
+- `sim/.gitignore` ignores `diagnostics/`, so a new file in `sim/Races/Diagnostics` needs `git add -f`.
+
+## Before that: working regions (2026-12-14, branch `alive-1-working-regions`, on `god-13-farms`)
 
 **Next, in order:** merge this branch into the local `god-simulator` (a fast-forward; it carries all the stacked work since `731bb7c`), then
 stage 2 of `docs/ALIVE_PLAN.md` on a new branch from there. Push nothing; leave `main` alone.

@@ -7,7 +7,8 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
 - `godot/` - the playable game (Godot 4.6 .NET: GDScript, with the planet from `HexZoom.Core` through `WorldBridge.cs`). Shares world files with `hexzoom`, and shows edits made
   with `hexzoom set` within a second while it's running.
 - `sim/` - the god simulator's race simulation (from God Simulator Rebuilt, with its history; stage 2 of
-  `docs/GOD_SIMULATOR_PLAN.md`). Its projects are in `dotnet/HexZoom.Net.sln`; `sim/reference/compare.ps1` proves a change left it alone.
+  `docs/GOD_SIMULATOR_PLAN.md`). Its projects are in `dotnet/HexZoom.Net.sln`; `sim/reference/compare.ps1` proves a change left it alone (it has failed since decision 101, as its references predate built land:
+  until new ones are made, compare its `-Keep` output with that of a clone of the earlier commit).
   Everything about where tiles are (distance, neighbours, reach, steps, compass) goes through one grid: `sim/Core/Grid/` (`IGrid`,
   `SquareGrid`, `TileLayer<T>`), reached as `race.Grid`. Never write square maths in `Core` or `Races`: `GridUseTests` fails on it.
   `sim/Planet/` (stage 3, done) is the bridge to the planet: `HexGrid` (the hex `IGrid`), `PlanetWorld` (a block for every level 3 hex, from
@@ -26,6 +27,10 @@ removed field (a line in `SaveMigrations.Current()`, or older saves are refused)
 In the game (decisions 80-85): the **Saves** menu (`godot/panels/SavesMenu.cs`, Ctrl+S, Ctrl+O), autosaves, and a world opening on its latest history. `sim/Planet/LiveSaving.cs` takes the state between two days and writes it on another thread; `sim/Planet/Save/SaveStore.cs`
 is the `<world>.histories` folder beside the world file. What the screen shows that a save keeps is `main.gd` `_note_view` / `_restore_view`. `drive.gd` saves, restarts the game and loads damaged files (give it a world copy with no histories folder);
 `tests/resume.gd` is the year 100 to 150 test inside the game (see its header).
+
+**Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
+writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
+git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.
 
 **Working on the god simulator** (`docs/GOD_SIMULATOR_PLAN.md`, branches `god-*`): follow `docs/GOD_BUILD_RULES.md`
 (never push, never touch `main`, God Simulator Rebuilt is read-only, never change `world.json`) and log choices in

@@ -43,8 +43,7 @@ fitting technology. The owner chose:
 
 Fields, gardens, pasture and camps are buildings of the category `Land` (`site`: field, pasture or camp; `slots`: workers).
 `LandPlanner` starts one where a settlement short of food wants a slot (`Town.WantsLand`), builders raise it from the
-settlement's wood, ahead of houses, and it stays on the tile (`TileStock`). A site not fully worked for 36 months loses a
-slot (`Sites.Month`). Settlers start with at most three plots of one slot.
+settlement's wood, ahead of houses, and it stays on the tile (`TileStock`). Unworked slots go back to the wild (below). Settlers start with at most three plots of one slot.
 
 Land grows slowly (`LandPlanner`; decisions 114-122): only next to the settlement or its standing sites of that kind, at most what
 its food workers and tools can open in a year, only after a year of surplus, only in autumn and winter, and not while hungry (a
@@ -59,6 +58,12 @@ place and are not lost to neglect. Animals on the tile or beside it dung the res
 **Herds** (`Herds.cs`, decisions 139-147): a pasture holds a counted herd, 8 animals a slot, tamed from the tile's game or brought
 from another pasture. It breeds in spring, can fall to murrain, starves in a short winter, and what the pasture can't carry is
 butchered. Herders' food, hides and wool follow the animals on their slot.
+
+**Return to the wild** (`Sites.Month`, once a month for the whole world; decisions 150-158): each slot counts the months it goes
+unworked (`Site.NeglectMonths`). After 1 year it is neglected (still standing, free to take up), after 5 scrub and after 20 young
+forest (both lost, brought back for 40% or 80% of new), and after 40 wild. A pasture without a herd is neglected at once, and a
+hunted-out camp goes through the stages in about 1, 3 and 5 and a half years. A herd without pasture dies. A tile cleared from
+woodland with nothing left built is forest again and its wood regrows.
 
 ## The buildings
 

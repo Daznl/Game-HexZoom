@@ -1,5 +1,5 @@
 {
-  "_comment": "Buildings a race can raise. See race-progression/docs/BUILDINGS.md. cost = materials paid as building progresses (ore stands for stone too); labour = builder stamina-days (a builder gives Stamina, 7, a day); builders = workers on the site before Master Builders. requires = all of these technologies, requiresAny = one of these. Housing: capacity = people it sleeps. Workplace: a trade (trades.json) works only in its buildings, `workers` to a building, and more are built when the trade wants more workers than there is room for. Land: raised on a tile and stays there; site = field, pasture or camp, slots = the workers it adds room for (see LandPlanner). Civic: one to a settlement of at least minTier (1 camp, 2 village, 3 town, 4 city, 5 great city). effects (TechEffect keys) apply in proportion to the share of the race's people living in settlements that have one; replaces = a building whose effects this one takes over in a settlement that has both.",
+  "_comment": "Buildings a race can raise. See race-progression/docs/BUILDINGS.md. cost = materials paid as building progresses (ore stands for stone too); labour = builder stamina-days (a builder gives Stamina, 7, a day); builders = workers on the site before Master Builders. requires = all of these technologies, requiresAny = one of these. Housing: capacity = people it sleeps. Workplace: a trade (trades.json) works only in its buildings, `workers` to a building, and more are built when the trade wants more workers than there is room for. Land: raised on a tile and stays there; site = field, pasture or camp, slots = the workers it adds room for, woodland = times the labour when the trees have to be cleared first (see LandPlanner). Civic: one to a settlement of at least minTier (1 camp, 2 village, 3 town, 4 city, 5 great city). effects (TechEffect keys) apply in proportion to the share of the race's people living in settlements that have one; replaces = a building whose effects this one takes over in a settlement that has both.",
   "materials": ["wood", "ore"],
   "buildings": [
     { "id": "mud_hut", "name": "Mud & Thatch Hut", "category": "Housing",
@@ -200,10 +200,10 @@
     { "id": "camp", "name": "Camp", "category": "Land", "site": "camp", "slots": 2,
       "requires": [], "cost": { "wood": 20 }, "labour": 60, "builders": 2,
       "description": "Shelters and drying racks out where the gatherers and hunters work." },
-    { "id": "garden_plot", "name": "Garden Plot", "category": "Land", "site": "field", "slots": 2,
+    { "id": "garden_plot", "name": "Garden Plot", "category": "Land", "site": "field", "slots": 2, "woodland": 2.0,
       "requires": [], "cost": { "wood": 10 }, "labour": 140, "builders": 3,
       "description": "Ground broken with digging sticks and fenced with brush." },
-    { "id": "field", "name": "Field", "category": "Land", "site": "field", "slots": 3,
+    { "id": "field", "name": "Field", "category": "Land", "site": "field", "slots": 3, "woodland": 2.0,
       "requires": ["agriculture"], "cost": { "wood": 20 }, "labour": 280, "builders": 3,
       "description": "Cleared, broken and fenced cropland." },
     { "id": "pasture", "name": "Pasture", "category": "Land", "site": "pasture", "slots": 3,

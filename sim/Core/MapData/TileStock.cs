@@ -15,6 +15,18 @@ public class Site
     public int IdleMonths;
     // Year the latest building on it was finished.
     public int BuiltYear = -1;
+    // Crops only: the latest building's slots (the top NewSlots) are sown the spring after it was finished and first harvested
+    // that autumn, in year ReadyYear (-1: nothing waiting, as for founders' plots, camps and pasture).
+    public int ReadyYear = -1, NewSlots;
+    // The month of the year (0 = first of spring) autumn starts in.
+    public const int Autumn = 6;
+    // How much of a full crop the newest slots give: nothing before that autumn, half for a year from it, then all.
+    public float Maturity(int year, int month)
+    {
+        if (ReadyYear < 0) return 1f;
+        int since = (year - ReadyYear) * 12 + month - Autumn;
+        return since < 0 ? 0f : since < 12 ? 0.5f : 1f;
+    }
     public bool Standing => Capacity > 0;
     public bool Ruined => Capacity == 0 && Peak > 0;
 }

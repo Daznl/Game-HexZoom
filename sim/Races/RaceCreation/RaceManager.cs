@@ -238,7 +238,7 @@ public class RaceManager
         // fields when its farmland is full (see Forests).
         forests.Month();
         // Built land with too few hands to work it loses slots (see Sites).
-        jobManager.SiteMonth();
+        jobManager.SiteMonth(this);
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
         jobManager.CalculateJobPriority(this);

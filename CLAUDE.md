@@ -29,7 +29,9 @@ is the `<world>.histories` folder beside the world file. What the screen shows t
 `tests/resume.gd` is the year 100 to 150 test inside the game (see its header).
 
 **Built land** (package L1, decisions 106-113): fields, gardens, pasture and camps are `Land` buildings in `buildings.json`; `LandPlanner` starts the one a settlement wants
-(`Town.WantsLand`), builders raise it, and it stays on the tile as a `Site` (`sim/Races/Settlements/Sites.cs`). Testing of the land packages is deferred: add to "Land checks to do" in `HANDOFF.md`.
+(`Town.WantsLand`), builders raise it, and it stays on the tile as a `Site` (`sim/Races/Settlements/Sites.cs`). Since L2 (decisions 114-123) land also grows only outward, within a yearly allowance, after a surplus, in autumn and winter,
+with a first harvest the next autumn (`Site.ReadyYear`); hungry settlements forage without camps. Testing of the land packages is
+deferred: add to "Land checks to do" in `HANDOFF.md`.
 
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is

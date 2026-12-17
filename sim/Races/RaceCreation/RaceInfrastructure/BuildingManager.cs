@@ -78,8 +78,11 @@ public class BuildingManager
     {
         List<Construction> completedConstructions = new List<Construction>();
 
+        bool landSeason = Sites.BuildingSeason(raceManager);
         foreach (Construction construction in town.constructionsInProgress)
         {
+            // Nothing is done on the land in spring and summer.
+            if (!landSeason && construction.building.Definition.IsLand) continue;
             // Each builder counts by their skill (see ProfessionManager.Skill).
             float builders = 0f;
             foreach (Job job in construction.jobs)
@@ -92,6 +95,7 @@ public class BuildingManager
                                               * CharacterFunctions.TechMultiplier(raceManager, TechEffect.BuildSpeed));
             int done = PayForWork(ref town.Store, construction, work, raceManager.gameManager?.Ledger);
             construction.waitingForMaterials = done < work;
+            if (construction.Clears) Sites.Fell(raceManager, town, construction, construction.progress, done);
             construction.progress += done;
 
             if (construction.progress >= construction.totalToConstruct)

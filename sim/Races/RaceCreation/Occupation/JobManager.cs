@@ -135,8 +135,20 @@ public class JobManager
         block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak && block.blockType != Blocktype.Snow
         && block.blockType != Blocktype.Swamp && block.blockType != Blocktype.Swamplowland;
 
-    // Open, and the slot it works is built: the jobs people can be given.
-    public static bool Workable(Job job, RaceManager raceManager) => IsOpen(job, raceManager) && (job.Site == null || job.SiteSlot < job.Site.Capacity);
+    // Open, and the slot it works is built and sown: the jobs people can be given. A hungry settlement also forages and hunts
+    // where no camp stands.
+    public static bool Workable(Job job, RaceManager raceManager) =>
+        IsOpen(job, raceManager)
+        && (job.Site == null
+            || job.SiteSlot < job.Site.Capacity && Sites.Ripeness(job, raceManager) > 0f
+            || IsWild(job) && job.Town != null && Hungry(job.Town));
+
+    // Food that is there without anything built (a camp only makes room for more of it in good times).
+    private static bool IsWild(Job job) => job.SiteTag is "forage" or "game";
+
+    // Under this share of the store's room a settlement lives off the wild and starts no land.
+    public const float HungerShare = 0.25f;
+    public static bool Hungry(Town town) => town.Store.Food < HungerShare * town.FoodState.StorageCapacity;
 
     // Whether the race can take this job yet, and its settlement hasn't closed it.
     public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager) && !HuntedThin(job);
@@ -178,25 +190,6 @@ public class JobManager
         if (!workedTiles.TryGetValue((x, y), out WorkedTile tile) || tile.Work.Any(w => w.Tag == ClearingTag)) return;
         tile.Work.Add(new TileWork { Resource = GameResource.MainWood, Tag = ClearingTag, Slots = ClearingSlots });
         Refresh(raceManager, tile);
-    }
-
-    // A settlement stands in a clearing: the wooded tiles beside it start cleared, with fields.
-    private void ClearAround(RaceManager raceManager, int centreX, int centreY)
-    {
-        bool changed = false;
-        foreach (var (x, y) in raceManager.Grid.Neighbours(centreX, centreY))
-        {
-            Block block = null;
-            raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
-            if (!Wooded(block) || !workedTiles.ContainsKey((x, y))) continue;
-            TileStock stock = Land.Of(raceManager, x, y);
-            if (stock == null) continue;
-            stock.Forest = Forestry.Cleared;
-            stock.ClearedYear = raceManager.timeCounter?.currentYear ?? 0;
-            ClearForest(raceManager, x, y);
-            changed = true;
-        }
-        if (changed) raceManager.gameManager?.UpdateLand();
     }
 
     // A forest tile cut bare: its woodcutting ends, the trees are gone from the map and it gets fields.
@@ -346,7 +339,6 @@ public class JobManager
         centres.Add((centreX, centreY));
         centreTowns.Add(town);
         OpenLandAround(raceManager, centreX, centreY, town);
-        ClearAround(raceManager, centreX, centreY);
         FoundLand(raceManager, centreX, centreY);
     }
 
@@ -372,7 +364,44 @@ public class JobManager
     public IEnumerable<(int x, int y)> WorkedTiles => workedTiles.Keys;
 
     // Once a month (see Sites).
-    public void SiteMonth() => Sites.Month(Jobs.Where(j => j.Site != null).ToList());
+    public void SiteMonth(RaceManager raceManager) => Sites.Month(raceManager, Jobs.Where(j => j.Site != null).ToList());
+
+    // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
+    // woodland (ranked lower by the extra labour). Only land that grows outward from what stands (LandPlanner.Joins).
+    public List<LandWant> LandCandidates(RaceManager raceManager, Town town)
+    {
+        var wants = new List<LandWant>();
+        float woodland = BuildingCatalogue.Standard.LandOf("field").Max(b => b.Woodland);
+        // What the settlement's forests regrow between them, and what it needs of that.
+        double regrowth = 0;
+        foreach (WorkedTile tile in workedTiles.Values)
+            if (tile.Town == town && raceManager.gameManager.Land.At(tile.X, tile.Y) is TileStock forest) regrowth += Forests.Regrowth(forest);
+        float? use = raceManager.forests?.YearlyUse(town);
+
+        foreach (WorkedTile tile in workedTiles.Values)
+        {
+            if (tile.Town != town) continue;
+            foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
+            {
+                if (!IsFood(job.ResourceType) || job.Site == null || job.Site.Raising > 0 || job.SiteSlot != job.Site.Capacity
+                    || !IsOpen(job, raceManager) || Sites.Ripening(job.Site, raceManager)) continue;
+                string kind = Sites.Kinds.First(k => Sites.OfKind(job.Stock, k) == job.Site);
+                if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
+                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) });
+            }
+
+            Block block = null;
+            raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(tile.X, tile.Y), out block);
+            if (!Wooded(block) || IsWater(block)) continue;
+            TileStock stock = Land.Of(raceManager, tile.X, tile.Y);
+            if (stock == null || stock.Field.Capacity > 0 || stock.Field.Raising > 0 || stock.Forest is Forestry.Clearing or Forestry.Cleared) continue;
+            if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, "field")) continue;
+            if (stock.WoodFull > 0 && regrowth - Forests.Regrowth(stock) < use) continue;
+            int yield = (int)Math.Round(Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block));
+            if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
+        }
+        return wants.OrderByDescending(w => w.Worth).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
+    }
 
     // Called when the race learns a technology that changes walking: every worked tile's jobs get
     // the new yields, and each settlement opens the land that has come within reach. Only the
@@ -755,6 +784,15 @@ public class JobManager
             (idle ??= new List<Character>()).Add(hunter);
         }
 
+        // Once the store is comfortable again, those out foraging and hunting without a camp come home.
+        if (town.Store.Food >= 0.5f * town.FoodState.StorageCapacity)
+            foreach (Job wild in HeldIn(raceManager, town, j => IsWild(j) && j.SiteSlot >= j.Site.Capacity).ToList())
+            {
+                Character gatherer = wild.AssignedCharacter;
+                UnassignJob(raceManager, gatherer, wild);
+                (idle ??= new List<Character>()).Add(gatherer);
+            }
+
         TownFood food = town.FoodState;
         int dailyNeed = Settlements.People(town, raceManager) * raceManager.raceProperties.FoodConsumption;
         // Low: under half of what the settlement can store (food beyond storage only rots).
@@ -768,20 +806,27 @@ public class JobManager
         if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
         if (farmed >= target) return;
 
-        // Fields, fishing, herds and hunting, best first.
+        // Fields, fishing, herds and hunting, best first. A hungry settlement turns to everything but its crops first.
+        bool hungry = Hungry(town);
+        float Worth(Job j) => j.ResourcesGathered * Land.Catch(j) * Sites.Ripeness(j, raceManager);
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && Workable(j, raceManager))
-                                                 .OrderByDescending(j => j.ResourcesGathered * Land.Catch(j)));
-        // The best slot not yet built: the next one up on a site with nothing under construction. The settlement wants it built
-        // when it beats the best standing free slot by BuildMargin, or when no standing slot is free (see LandPlanner).
-        static float Worth(Job j) => j.ResourcesGathered * Land.Catch(j);
-        Job unbuilt = availableJobs.Where(j => IsFood(j.ResourceType) && j.Site != null && j.Site.Raising == 0 && j.SiteSlot == j.Site.Capacity
-                                               && Fits(j, town) && IsOpen(j, raceManager))
-                                   .OrderByDescending(Worth).FirstOrDefault();
-        if (unbuilt != null && farmed < target && (fields.Count == 0 || Worth(unbuilt) >= BuildMargin * Worth(fields.Peek()))) town.WantsLand = unbuilt;
+                                                 .OrderByDescending(j => hungry && j.SiteTag != "food")
+                                                 .ThenByDescending(Worth));
+        // Land not yet built, which the settlement wants when it beats the best standing free slot by BuildMargin, or when no
+        // standing slot is free (see LandPlanner). A hungry settlement wants none: it can't wait a year for a harvest.
+        List<LandWant> unbuilt = hungry ? new List<LandWant>() : LandCandidates(raceManager, town);
+        float best = fields.Count == 0 ? 0f : Worth(fields.Peek());
+        Want(unbuilt.Where(w => w.Worth >= BuildMargin * best).ToList());
+        void Want(List<LandWant> wanted)
+        {
+            if (wanted.Count == 0) return;
+            town.WantsLand = wanted;
+            town.LandShortfall = target - farmed;
+        }
         while (farmed < target)
         {
-            if (fields.Count == 0) { town.WantsLand = unbuilt; break; }
+            if (fields.Count == 0) { Want(unbuilt); break; }
             Job field = fields.Dequeue();
 
             Character worker = TakeIdle(idle)

@@ -24,6 +24,8 @@ public class BuildingDefinition
     // Land: the built use of a tile it adds to (Sites.Kinds: field, pasture or camp) and the worker slots it adds.
     [JsonProperty("site")] public string SiteKind;
     [JsonProperty("slots")] public int Slots;
+    // Land: how many times the labour it takes on woodland, which has to be cleared first.
+    [JsonProperty("woodland")] public float Woodland = 1f;
     // Built only in a settlement beside water (see Settlements.IsCoastal).
     [JsonProperty("coastal")] public bool Coastal;
     // Effect key (see TechEffect) -> amount when the whole race lives in settlements that have one.
@@ -181,6 +183,7 @@ public class BuildingCatalogue
             {
                 if (!Sites.Kinds.Contains(b.SiteKind)) throw new InvalidDataException($"{b.Id}: unknown site '{b.SiteKind}'");
                 if (b.Slots <= 0) throw new InvalidDataException($"{b.Id}: land needs slots");
+                if (b.Woodland < 1f) throw new InvalidDataException($"{b.Id}: woodland can't take less labour than open ground");
             }
             if (b.IsCivic && (b.MinTier < 1 || b.MinTier > Settlements.Tiers.Count))
                 throw new InvalidDataException($"{b.Id}: minTier must be 1-{Settlements.Tiers.Count}");

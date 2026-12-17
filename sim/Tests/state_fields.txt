@@ -85,6 +85,7 @@ CharacterFunctions+DeathBatch.FreedJobs : field HashSet<Job>
 CharacterFunctions+DeathBatch.InOrder : field List<Character>
 CharacterFunctions.ReportLabels : static readonly String[]
 CharacterFunctions.deathBatch : field DeathBatch
+Construction.Clears : field Boolean
 Construction.TileX : field Int32
 Construction.TileY : field Int32
 Construction.building : field Building
@@ -403,6 +404,12 @@ Json.FallbackLoader : subscription Func<String,String>
 Json.SaveDirectory : field String
 LandStocks.Regrowing : field HashSet<TileStock>
 LandStocks.Tiles : field Dictionary<ValueTuple<Int32,Int32>,TileStock>
+LandWant.Kind : field String
+LandWant.Slot : field Int32
+LandWant.Woodland : field Boolean
+LandWant.Worth : field Single
+LandWant.X : field Int32
+LandWant.Y : field Int32
 Landmasses+Index.Id : field Dictionary<ValueTuple<Int32,Int32>,Int32>
 Landmasses+Index.Size : field List<Int32>
 Landmasses.indexes : static readonly ConditionalWeakTable<Dictionary<GenericCoordinate,Block>,Index>
@@ -1232,8 +1239,10 @@ SimPlanet.Worked.Tile : field Int32
 Site.BuiltYear : field Int32
 Site.Capacity : field Int32
 Site.IdleMonths : field Int32
+Site.NewSlots : field Int32
 Site.Peak : field Int32
 Site.Raising : field Int32
+Site.ReadyYear : field Int32
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]
@@ -1394,6 +1403,9 @@ Town.FoundedFor : field String
 Town.FoundedYear : field Int32
 Town.FoundingStory : field String
 Town.Houses : field List<Building>
+Town.HungerLoggedYear : field Int32
+Town.LandAllowance : field Single
+Town.LandShortfall : field Single
 Town.Location : field Vector2Int
 Town.LowSinceYear : field Int32
 Town.Name : field String
@@ -1402,7 +1414,7 @@ Town.OnRoad : field Boolean
 Town.Store : field ResourceStruct
 Town.TownLevel : field Int32
 Town.UnoccupiedHouse : field List<Building>
-Town.WantsLand : field Job
+Town.WantsLand : field List<LandWant>
 Town.Wealth : field Single
 Town.WealthIncome : field Single
 Town.Works : field List<Building>

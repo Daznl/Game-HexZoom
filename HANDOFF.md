@@ -17,10 +17,11 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-1-land-buildings`, on `real-world`, all local)
+## START HERE (2026-12-17, branch `real-2-pace-and-capital`, on `real-world`, all local)
 
-**Package L1, land as buildings, is written and builds, but is untested** (decisions 106-113). It is not merged into `real-world`.
-**Next:** the checks below. Then merge. L2 is not started.
+**Packages L1, land as buildings (decisions 106-113, merged into `real-world`), and L2, pace and capital (decisions 114-123, on this
+branch, not merged), are written and build, but are untested.**
+**Next:** the checks below. Then merge. L3 and D1 are not started.
 
 ### Land checks to do
 
@@ -48,6 +49,30 @@ Unsure about, from reading the code:
 - **Moving house:** `Settlements.Migrate` counts unbuilt slots as work going spare (`IsOpen`, unchanged), so people may move to a
   settlement where the work isn't built yet.
 - `HousingTests` and `TechnologyTests` were not checked against the new category of building.
+
+**L2, pace and capital** (where it differs from the L1 lines above, this counts: several plots may start in a month, decision 120).
+
+To run:
+- **Does a founding band survive its first two years on wild food?** Try each race, several seeds, and a homeland that is all woodland.
+  If not, raise `ResourceManager.StartingFoodDays` or the forage slot yield, and log it.
+- Write tests: a town in deficit or hungry starts no land; a surplus town starts no more than its allowance; nothing progresses in
+  spring or summer; a field finished in winter gives 0 until autumn and half for the year after; no plot starts more than a step from
+  the settlement or its standing sites of that kind; a woodland plot takes twice the labour, its wood reaches the store and the
+  ledger balances; camp-less foragers come home when the store is half full.
+- `dotnet test` (`StateGuardTests` and `LedgerTests` first), `resume.ps1` with a save during a woodland plot and with a field not yet
+  harvested.
+- `realism.ps1 -Label l2`: at most one extinction in 65 races and none in 3 seeds; land worked per person 0.3-1.0 at years 25, 50 and
+  100; report sustained growth even if over 1.5-2% a year.
+- Pictures at years 5, 15, 40, 100: 1-2 plots by year 5 and 15, then slow growth, no jump at a founding.
+
+Unsure about, from reading the code:
+- **Woodland bands may never clear:** with forage camps only, 6 surplus months and a half-full store may not happen.
+- **Small stores:** a store holds at least 5,000, so half of it can be far more than a small band ever saves, and no land starts.
+- **Camps may rarely be built:** hungry towns forage without them, and hunger starts no land.
+- **Too slow:** land is wanted only when food falls short, but started only after a surplus year and only in autumn and winter.
+- **Forest clearing** (`Forests`) now yields up to fifty times more wood a clearer a day than before; watch wood stores and trade.
+- **History panel:** every plot started and each hungry settlement's year is logged; it keeps only 200 events, so these may crowd out others.
+- **Speed:** `JobManager.LandCandidates` walks every worked tile for each settlement short of food, monthly.
 
 ## Before L1: package R0, the measuring stick
 

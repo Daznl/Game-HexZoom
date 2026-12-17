@@ -41,6 +41,15 @@ public class BuilderWorkforce
     public int ActiveBuilders(RaceManager race) =>
         race.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Builder);
 
+    // A site nobody can work for now (land out of season): its builders and company go to other work.
+    public void StandDown(RaceManager race, Construction site)
+    {
+        SetJobs(race, site, 0, 0);
+        if (site.company != null) site.company.Site = null;
+        site.company = null;
+        site.waitingForMaterials = false;
+    }
+
     // Sites are in the order they were started; earlier sites are staffed first.
     public void Update(RaceManager race, List<Construction> sites, int priority)
     {

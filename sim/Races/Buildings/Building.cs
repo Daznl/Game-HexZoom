@@ -61,6 +61,8 @@ public class Construction
     public List<Job> jobs;
     // Land only: the tile it is raised on (-1 for a building in the settlement).
     public int TileX = -1, TileY = -1;
+    // Land only: it is woodland, cleared as the work goes (its wood to the store).
+    public bool Clears;
     // Materials paid so far; a site pays for its progress as it goes and stalls when the store is empty.
     public Dictionary<string, int> paid = new Dictionary<string, int>();
     public bool waitingForMaterials;

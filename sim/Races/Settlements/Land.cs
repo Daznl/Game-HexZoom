@@ -81,8 +81,8 @@ public static class Land
     // only to half (where it regrows fastest, so the most wood year after year), one worked hard to
     // a quarter, one being cleared to nothing.
     public const float KeptFloor = 0.5f, HardFloor = 0.25f;
-    // Clearing fells and burns: a tile takes this many worker-days to clear however much wood it
-    // holds (four clearers, under a year); the woodcutters carry home only their day's load.
+    // Clearing: a tile takes this many worker-days to clear however much wood it holds (four
+    // clearers, under a year), and all its standing wood goes to the store.
     public const float ClearingWorkerDays = 1000f;
 
     public static double WoodFloor(TileStock stock) => stock.Forest switch
@@ -112,8 +112,8 @@ public static class Land
                     double felled = Math.Floor(Math.Min(stock.Wood, Math.Max(amount, stock.WoodFull / ClearingWorkerDays)));
                     stock.Wood -= felled;
                     stock.WoodTaken += felled;
-                    amount = Math.Min(amount, felled);
-                    ledger?.Out(TradeMaterial.Wood, "burnt clearing for fields", felled - amount);
+                    // All that is felled reaches the store, not only a day's load.
+                    amount = felled;
                     break;
                 }
                 amount = Math.Floor(Math.Clamp(stock.Wood - WoodFloor(stock), 0, amount)); stock.Wood -= amount; stock.WoodTaken += amount; break;

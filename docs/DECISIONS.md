@@ -860,3 +860,33 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     plan's "builders' time on land"; the script's table doesn't show them yet.
 113. **L1 was built without testing**, on the owner's instruction: no tests written or run, no histories, no new references.
     `sim/Tests/state_fields.txt` was edited by hand. What is left to check is in `HANDOFF.md`, "Land checks to do".
+
+## Real world, package L2: pace and capital (2026-12-17)
+
+114. **Section 10, items 2 and 3 have no answer from the owner, so the plan's suggestions:** hunger means wild food, not new land, and
+    slower growth and fewer specialists are accepted as the price.
+115. **A hungry settlement forages and hunts without a camp.** Under a quarter of its store's room (`JobManager.HungerShare`) the forage
+    and game jobs are workable where no camp stands, and food that isn't a crop is taken first. Those workers come home once the store
+    is half full. Without this "wild food" would mean only the few camp slots the founders have. Fishing and herds are as before
+    (herds need a standing pasture).
+116. **Woodland is cleared by the plot's own builders** at `woodland` times the labour (2.0, on the garden plot and field in
+    `buildings.json`). The standing wood goes to the store in step with the work, and the tile is cleared land when it is finished. A
+    wooded plot ranks by its yield divided by that number, and is taken only if the settlement's other forests regrow what it uses in
+    a year (the rule forest clearing already kept). Camps need no clearing; pasture on woodland is as before.
+117. **The older clearing stays** (`Forests`: a settlement with full farmland has woodcutters clear a forest tile). It runs all year
+    with no surplus rule, still takes 1,000 worker-days, and gives no land slots: a plot there is still started by the rules above. It
+    no longer burns the wood: all of it goes to the store. To drop it, remove the clearing block in `Forests.Month`.
+118. **A new settlement's wooded neighbours are no longer cleared for free** (`ClearAround` is gone), so a band in woodland may start
+    with forage camps only.
+119. **The yearly allowance builds up month by month** from the food workers there at the time (`LandPlanner.ClearingRate`), is spent a
+    slot at a time, and is saved up to a year's worth or 3 slots, whichever is more, or a small band could never start a plot.
+120. **Several plots may start in a month** (changes 109): the settlement's wanted land is a ranked list, started until the food it is
+    short of is covered, within the allowance and L1's limit on buildings under way.
+121. **Land is started and worked on only in autumn and winter.** In spring and summer its builders are stood down and go to houses.
+    Surplus means 6 of the last 12 months at 1.1 times the need and the store over half full.
+122. **First harvest:** a finished field has `ReadyYear` = the next year; its new slots give nothing until that autumn, half for twelve
+    months, then all. (The plan's design says nothing before `ReadyYear` and half the first year; its test says nothing until autumn.
+    This meets both.) Nobody is put on a slot that gives nothing, it doesn't count as neglected, and a tile takes no new field while
+    one is still coming in. Founders' plots, camps and pasture have no wait.
+123. **L2 was built without testing**, on the owner's instruction. `sim/Tests/state_fields.txt` was edited by hand. What is left to
+    check is in `HANDOFF.md`, "Land checks to do".

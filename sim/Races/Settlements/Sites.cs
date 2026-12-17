@@ -22,6 +22,23 @@ public static class Sites
         _ => null,
     };
 
+    public static int MonthOfYear(TimeCounter clock) => clock.totalDays % clock.daysInYear / clock.daysInMonth;
+
+    // Land is cleared and raised only in autumn and winter.
+    public static bool BuildingSeason(RaceManager race) => race.timeCounter == null || MonthOfYear(race.timeCounter) >= Site.Autumn;
+
+    // The share of a full yield a job's slot gives: 1 for all but newly built cropland (Site.Maturity).
+    public static float Ripeness(Job job, RaceManager race)
+    {
+        if (job.Site == null || job.SiteTag != "food" || race?.timeCounter == null) return 1f;
+        if (job.SiteSlot < job.Site.Capacity - job.Site.NewSlots) return 1f;
+        return job.Site.Maturity(race.timeCounter.currentYear, MonthOfYear(race.timeCounter));
+    }
+
+    // Whether the site's newest slots have yet to give a full crop.
+    public static bool Ripening(Site site, RaceManager race) =>
+        site.NewSlots > 0 && race.timeCounter != null && site.Maturity(race.timeCounter.currentYear, MonthOfYear(race.timeCounter)) < 1f;
+
     public static Site OfKind(TileStock stock, string kind) => kind switch
     {
         "field" => stock.Field,
@@ -46,15 +63,41 @@ public static class Sites
         if (stock == null) return;
         BuildingDefinition kind = construction.building.Definition;
         Site site = OfKind(stock, kind.SiteKind);
+        int year = race.timeCounter?.currentYear ?? 0;
+        if (construction.Clears && stock.Forest != Forestry.Cleared)
+        {
+            // The trees are gone: the tile is farmland now.
+            stock.Forest = Forestry.Cleared;
+            stock.ClearedYear = year;
+            race.jobManager.ClearForest(race, construction.TileX, construction.TileY);
+            race.gameManager?.UpdateLand();
+        }
+        if (kind.SiteKind == "field")
+        {
+            site.ReadyYear = year + 1;
+            site.NewSlots = kind.Slots;
+        }
         site.Raising = Math.Max(0, site.Raising - kind.Slots);
         site.Capacity += kind.Slots;
         site.Peak = Math.Max(site.Peak, site.Capacity);
         site.IdleMonths = 0;
-        site.BuiltYear = race.timeCounter?.currentYear ?? 0;
+        site.BuiltYear = year;
+    }
+
+    // Woodland being cleared for a plot: its standing wood goes to the settlement's store in step with the work.
+    public static void Fell(RaceManager race, Town town, Construction construction, int before, int done)
+    {
+        TileStock stock = Land.Of(race, construction.TileX, construction.TileY);
+        int left = construction.totalToConstruct - before;
+        if (stock == null || done <= 0 || left <= 0) return;
+        double felled = Math.Floor(done >= left ? stock.Wood : stock.Wood * done / left);
+        stock.Wood -= felled;
+        stock.WoodTaken += felled;
+        town.Store.Wood += (int)felled;
     }
 
     // Once a month: a site not fully worked for GraceMonths loses its top slot. A slot someone works is never taken.
-    public static void Month(IReadOnlyList<Job> jobs)
+    public static void Month(RaceManager race, IReadOnlyList<Job> jobs)
     {
         var worked = new Dictionary<Site, int>();
         foreach (Job job in jobs)
@@ -65,13 +108,15 @@ public static class Sites
         }
         foreach (var (site, hands) in worked)
         {
-            if (!site.Standing) continue;
+            // A crop still coming in has nothing to work yet, so it doesn't count as neglect.
+            if (!site.Standing || Ripening(site, race)) continue;
             if (hands >= site.Capacity) { site.IdleMonths = 0; continue; }
             if (++site.IdleMonths < GraceMonths) continue;
             // The top slot's worker, if any, stays; the slot goes the first month it is free.
             if (jobs.Any(j => j.Site == site && j.SiteSlot == site.Capacity - 1 && j.AssignedCharacter != null)) continue;
             site.IdleMonths = 0;
             site.Capacity--;
+            if (site.NewSlots > 0) site.NewSlots--;
         }
     }
 }

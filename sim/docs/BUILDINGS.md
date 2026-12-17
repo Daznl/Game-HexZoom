@@ -46,6 +46,11 @@ Fields, gardens, pasture and camps are buildings of the category `Land` (`site`:
 settlement's wood, ahead of houses, and it stays on the tile (`TileStock`). A site not fully worked for 36 months loses a
 slot (`Sites.Month`). Settlers start with at most three plots of one slot.
 
+Land grows slowly (`LandPlanner`; decisions 114-122): only next to the settlement or its standing sites of that kind, at most what
+its food workers and tools can open in a year, only after a year of surplus, only in autumn and winter, and not while hungry (a
+hungry settlement forages and hunts without camps). A plot on woodland takes `woodland` times the labour and gives its wood. A new
+field gives nothing until the next autumn and half its crop for the year after.
+
 ## The buildings
 
 Generated from `buildings.json`; costs and effects are starting points for tuning.

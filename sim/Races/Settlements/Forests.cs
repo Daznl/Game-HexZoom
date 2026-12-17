@@ -132,6 +132,14 @@ public class Forests
         return open == 0 || bestFree < poor || taken >= ExplorationManager.LandFullShare * open;
     }
 
+    // What a standing forest regrows in a year when kept, and nothing for one going or gone: a plot is cleared out of woodland
+    // only if the settlement's other forests regrow what it uses in a year (the rule Spare keeps; see JobManager.LandCandidates).
+    public static double Regrowth(TileStock stock) =>
+        stock.Forest is Forestry.Kept or Forestry.WorkedHard && stock.Field.Raising == 0 ? Land.WoodGrowth / 4f * stock.WoodFull : 0;
+
+    public float YearlyUse(Town town) =>
+        Math.Max(12f * (race.trades?.MaterialWanted(town, TradeMaterial.Wood) ?? 0f), WoodPerPersonYear * Settlements.People(town, race));
+
     // The forest tile best cleared for crops (the most fertile, then the nearest), as long as the
     // forests left regrow at least the wood its people use in a year; null if it can spare none.
     private TileStock Spare(Town town, List<TileStock> forests, int people, float monthlyUse)
@@ -142,7 +150,7 @@ public class Forests
         float bestFertility = -1f;
         int bestDistance = int.MaxValue;
         double allRegrowth = forests.Where(o => o.Forest != Forestry.Clearing).Sum(o => Land.WoodGrowth / 4f * o.WoodFull);
-        foreach (TileStock s in forests.Where(s => s.Forest != Forestry.Clearing))
+        foreach (TileStock s in forests.Where(s => s.Forest != Forestry.Clearing && s.Field.Raising == 0))
         {
             double regrowth = allRegrowth - Land.WoodGrowth / 4f * s.WoodFull;
             if (regrowth < yearly) continue;

@@ -43,7 +43,10 @@ public class HousingPlanner
 
         // Land is staffed first, as people eat before they are housed; then houses, so families aren't left homeless for a temple.
         List<Construction> sites = Sites(race).OrderBy(s => s.building.Definition.IsLand ? 0 : s.building.Definition.IsHouse ? 1 : 2).ToList();
-        Builders.Update(race, sites, BuilderPriority());
+        // Out of season the land waits, and the builders stay on the houses.
+        bool landSeason = global::Sites.BuildingSeason(race);
+        foreach (Construction site in sites.Where(s => !landSeason && s.building.Definition.IsLand)) Builders.StandDown(race, site);
+        Builders.Update(race, sites.Where(s => landSeason || !s.building.Definition.IsLand).ToList(), BuilderPriority());
         foreach (Town town in race.buildingManager.AllTowns)
             SetMaterialPriorities(town, sites.Where(s => s.town == town).ToList(), PlentifulWood(race, town, best));
 

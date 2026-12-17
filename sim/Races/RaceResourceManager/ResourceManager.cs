@@ -6,8 +6,8 @@ using static BuildingManager;
 
 // A race's food and materials. Each settlement keeps its own store (Town.Store) and is fed from
 // it (Town.FoodState): its workers bring in what its land gives, its people eat from it, and it
-// goes hungry on its own (see docs/SETTLEMENT_STORES.md). The season, the yearly harvest and
-// droughts are the race's, as is the weather. The race-wide figures here (Totals, UnfedFraction,
+// goes hungry on its own (see docs/SETTLEMENT_STORES.md). The season and the year's ordinary
+// weather are the race's; droughts and blights fall on regions (see Shocks). The race-wide figures here (Totals, UnfedFraction,
 // FoodOutlook...) add up or average its settlements, for the screens and the monitors.
 public class ResourceManager
 {
@@ -48,9 +48,10 @@ public class ResourceManager
     // Village food cycle: seasons, a yearly harvest roll, spoilage and hunger.
     public enum Season { Spring, Summer, Autumn, Winter }
     public Season CurrentSeason { get; private set; } = Season.Spring;
-    // This year's harvest quality: usually 0.8-1.2, sometimes a poor year at 0.5.
+    // This year's ordinary weather, 0.8-1.2.
     public float HarvestFactor { get; private set; } = 1f;
-    public bool IsPoorHarvest => HarvestFactor < 0.75f;
+    // Whether a drought left any settlement a poor harvest today.
+    public bool IsPoorHarvest { get; private set; }
     // Share of today's food need that couldn't be met, over all the race's people.
     public float UnfedFraction { get; private set; }
     // Food production from the fields worked today, before season and harvest scaling.
@@ -85,8 +86,6 @@ public class ResourceManager
         food.FoodOutlook = yearProduced / yearNeeded + OutlookStoreWeight * Math.Min(town.Store.Food / yearNeeded, OutlookStoreCap);
     }
 
-    public const float PoorHarvestChance = 0.1f;
-    public const float PoorHarvestFactor = 0.5f;
     public const float MonthlySpoilage = 0.02f;
     // Storing food better slows rot but never stops it: at most a 75% cut (0.5 % a month).
     public const float MinSpoilageMultiplier = 0.25f;
@@ -102,15 +101,6 @@ public class ResourceManager
 
     public static float StorageCapacityFor(int people, int foodPerPersonDay, float storageYears, int daysInYear) =>
         Math.Max(MinStorage, people * foodPerPersonDay * Math.Max(0f, storageYears) * daysInYear);
-
-    // Disasters on top of the yearly harvest roll: a drought lasts 2-4 years and halves harvests or
-    // worse; a blight ruins one. Technologies that make poor harvests rarer (Irrigation, Calendar,
-    // Divination) make these rarer too. A race eating all it grows, with only a winter in store,
-    // starves within months.
-    public const float DroughtChance = 0.025f;
-    public const float BlightChance = 0.02f;
-    public string Disaster { get; private set; }  // null, "drought" or "blight"
-    public int DisasterYearsLeft { get; private set; }
 
     public void Initialise()
     {
@@ -132,37 +122,8 @@ public class ResourceManager
         CurrentSeason = (Season)(monthOfYear / 3);
     }
 
-    // Called once a year: good and bad years give each village its own history.
-    // poorHarvestMultiplier scales the poor-harvest chance (technologies such as Irrigation lower it).
-    // Droughts and blights come whatever a race knows (it's the weather); its technologies soften
-    // them instead: at a multiplier of 0.25 a drought takes 62 % of what it would.
-    public void RollHarvest(float poorHarvestMultiplier = 1f)
-    {
-        if (DisasterYearsLeft <= 0)
-        {
-            Disaster = null;
-            float roll = Rng.Range(0f, 1f);
-            if (roll < DroughtChance)
-            {
-                Disaster = "drought";
-                DisasterYearsLeft = Rng.Range(2, 5);
-            }
-            else if (roll < DroughtChance + BlightChance)
-            {
-                Disaster = "blight";
-                DisasterYearsLeft = 1;
-            }
-        }
-
-        if (Disaster != null)
-        {
-            DisasterYearsLeft--;
-            float loss = 1f - (Disaster == "drought" ? Rng.Range(0.35f, 0.6f) : Rng.Range(0.3f, 0.5f));
-            HarvestFactor = 1f - loss * (0.5f + 0.5f * Math.Min(1f, poorHarvestMultiplier));
-            return;
-        }
-        HarvestFactor = Rng.Range(0f, 1f) < PoorHarvestChance * poorHarvestMultiplier ? PoorHarvestFactor : Rng.Range(0.8f, 1.2f);
-    }
+    // Called once a year: the ordinary good and bad of the weather.
+    public void RollHarvest() => HarvestFactor = Rng.Range(0.8f, 1.2f);
 
     // Called once a month for each store: stored food slowly rots, so villages can't live off one
     // big stockpile, and food beyond what the settlement can store rots fast.
@@ -196,6 +157,8 @@ public class ResourceManager
         WorldLedger ledger = raceManager.gameManager?.Ledger;
         // The bonuses are the same for every job of a kind, so look them up once a day.
         var bonuses = new float?[ResourceKinds];
+        // Each settlement's field food that blight took today (see Shocks).
+        var blighted = new Dictionary<Town, int>();
         foreach (Job job in raceManager.jobManager.activeJobs)
         {
             int kind = (int)job.ResourceType;
@@ -233,14 +196,22 @@ public class ResourceManager
             else if (ledger != null && Ledger.MaterialOf(job.ResourceType) is string m && m != TradeMaterial.Food && m != Ledger.Game && m != Ledger.Fish)
                 Ledger.FromNothing(raceManager, m, "gathered off the map", gathered);
             Town town = job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital;
+            float healthy = Shocks.BlightFactor(raceManager, job);
+            if (healthy < 1f)
+            {
+                int left = (int)Math.Round(gathered * healthy);
+                blighted[town] = blighted.GetValueOrDefault(town) + gathered - left;
+                gathered = left;
+            }
             todaysWork[town][kind] += gathered;
         }
 
         float season = SeasonFoodMultiplier(CurrentSeason);
         if (CurrentSeason == Season.Winter && tech != null) season += tech.Modifier(TechEffect.WinterFood);
-        // The harvest (and drought or blight) is about the fields; herds lose half as much as the
-        // grass dries; fish and game don't care.
-        float herdFactor = 0.5f + 0.5f * HarvestFactor;
+        // The weather and drought are about the fields; herds lose half as much as the grass dries;
+        // fish and game don't care.
+        float usualHerd = 0.5f + 0.5f * HarvestFactor;
+        IsPoorHarvest = false;
         int foodPerPerson = raceManager.raceProperties.FoodConsumption;
         long people = 0, unfed = 0;
         int baseFood = 0;
@@ -257,17 +228,31 @@ public class ResourceManager
             baseFood += food.BaseFoodProductionRate;
 
             ref ResourceStruct store = ref town.Store;
+            float drought = Shocks.DroughtFactor(raceManager, town);
+            if (drought < Shocks.PoorHarvestBelow) IsPoorHarvest = true;
+            float harvest = HarvestFactor * drought;
+            float herdFactor = 0.5f + 0.5f * harvest;
             // Overcrowded settlements walk further to their fields and bring in less (see Settlements).
-            int grown = (int)Math.Round((food.CropFood * HarvestFactor + food.HerdFood * herdFactor + fishAndGame) * season * food.CrowdingFoodFactor);
+            int grown = (int)Math.Round((food.CropFood * harvest + food.HerdFood * herdFactor + fishAndGame) * season * food.CrowdingFoodFactor);
             // The books: field food grows on the land, herds give theirs (see Herds), and the rest is
             // made from the game and fish taken above.
             if (ledger != null && grown != 0)
             {
-                int crop = (int)Math.Round(food.CropFood * HarvestFactor * season * food.CrowdingFoodFactor);
+                int crop = (int)Math.Round(food.CropFood * harvest * season * food.CrowdingFoodFactor);
                 int herd = (int)Math.Round(food.HerdFood * herdFactor * season * food.CrowdingFoodFactor);
                 ledger.In(TradeMaterial.Food, "grown: fields", crop);
                 ledger.In(TradeMaterial.Food, Herds.FromHerd, herd);
                 ledger.In(TradeMaterial.Food, "made from game and fish", grown - crop - herd);
+            }
+            // What drought and blight took is booked as grown and lost, so the books show it.
+            if (ledger != null)
+            {
+                float scale = season * food.CrowdingFoodFactor;
+                int parched = (int)Math.Round((food.CropFood * (HarvestFactor - harvest) + food.HerdFood * (usualHerd - herdFactor)) * scale);
+                int rotted = (int)Math.Round(blighted.GetValueOrDefault(town) * harvest * scale);
+                ledger.In(TradeMaterial.Food, "grown: fields", parched + rotted);
+                ledger.Out(TradeMaterial.Food, "lost to drought", parched);
+                ledger.Out(TradeMaterial.Food, "lost to blight", rotted);
             }
             store = store.SetAllResourceProductionRates(grown, work[(int)GameResource.MainWood], work[(int)GameResource.MainOre], 0,
                 work[(int)GameResource.BonusWood], work[(int)GameResource.BonusOre], work[(int)GameResource.LuxuryResource]);

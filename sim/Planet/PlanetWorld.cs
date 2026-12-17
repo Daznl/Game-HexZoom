@@ -133,7 +133,7 @@ namespace SimPlanet
             bool isWater = water[n];
             int wet = Wetness(g.Temperature, g.Rain);
             bool coast = !isWater && TouchesSea(n);
-            var block = new Block { Coordinate = new GenericCoordinate(x, y) };
+            var block = new Block { Coordinate = new GenericCoordinate(x, y), temperature = g.Temperature, rain = g.Rain };
 
             Deposits[n] = g.Resource;
 

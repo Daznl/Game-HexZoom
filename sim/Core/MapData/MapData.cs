@@ -49,6 +49,9 @@ public static class MapData
         public int fishStock = -1;
         // The wild animals living here, one bit a species (see Animals); none on the square maps.
         public int animals;
+        // The climate, when the map says (a planet's): warmth in tenths of a degree and rain in mm a year (-1: not known).
+        public int temperature;
+        public int rain = -1;
         public bool isLake { get; set; }
         public int Lake { get; set; }
         public bool isTerritory { get; set; }

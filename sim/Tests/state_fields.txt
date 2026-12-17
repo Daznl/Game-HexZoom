@@ -115,6 +115,7 @@ CreateRaces.territoryAllocate : field TerritoryAllocate
 CreateRaces.world : field World
 CreateRacesFunction.racePreference : field RacePreference
 CreateRacesFunction.racePreferenceManager : field RacePreferenceManager
+Crops.Names : static readonly String[]
 Date.Days : field Int32
 Date.Years : field Int32
 ElevationSettings.deepWaterElevation : STATIC Int32
@@ -293,6 +294,7 @@ HealthManager+Outbreak.DailyChance : field Single
 HealthManager+Outbreak.Deaths : field Int32
 HealthManager+Outbreak.From : field String
 HealthManager+Outbreak.FromOtherRace : field Boolean
+HealthManager+Outbreak.LandLogged : field Boolean
 HealthManager+Outbreak.MonthsLeft : field Int32
 HealthManager+Outbreak.Residents : field Int32
 HealthManager+Outbreak.Town : field String
@@ -462,11 +464,13 @@ MapData+Block.isSnowCovered : field Boolean
 MapData+Block.isTerritory : field Boolean
 MapData+Block.mountainRange : field Int32
 MapData+Block.ocean : field Int32
+MapData+Block.rain : field Int32
 MapData+Block.resourcesAmount : field Int32[]
 MapData+Block.river : field RiverBlockData
 MapData+Block.riverFlow : field Int32
 MapData+Block.riverSides : field Int32
 MapData+Block.riverSize : field Int32
+MapData+Block.temperature : field Int32
 MapData+Block.territory : field Int32
 MapData+CoordinateWithAmount.amount : field Int32
 MapData+CoordinateWithAmount.x : field Int32
@@ -649,6 +653,7 @@ RaceDataHolder.RacePropertyTexts : field List<String>
 RaceDataHolder._raceDictionary : field Dictionary<String,RaceProperties>
 RaceDataHolder.currentRaceManagerIndex : field Int32
 RaceDataHolder.raceManagersList : field List<RaceManager>
+RaceDataHolder.shocks : field ShockState
 RaceManager+AliveCharacters.Adults : field List<Character>
 RaceManager+AliveCharacters.Characters : field List<Character>
 RaceManager+AliveCharacters.Children : field List<Character>
@@ -700,6 +705,7 @@ RaceManager.nextInstanceId : STATIC Int32
 RaceManager.professions : field ProfessionManager
 RaceManager.raceProperties : field RaceProperties
 RaceManager.resourceManager : field ResourceManager
+RaceManager.shocks : field ShockState
 RaceManager.spawnPoint : field GenericCoordinate
 RaceManager.technology : field TechnologyManager
 RaceManager.timeCounter : field TimeCounter
@@ -751,12 +757,18 @@ RaceTerritoryState.occupantRaceName : field String
 RaceTerritoryState.spawnBiome : field Nullable<RaceLandPreference>
 RaceTerritoryState.spawnPointsByPreference : field Dictionary<RaceLandPreference,List<CoordinateWithAmount>>
 RaceTerritoryState.states : static readonly ConditionalWeakTable<Territory,RaceTerritoryState>
+Region.Crop : field Int32
+Region.Kind : field ShockKind
+Region.Loss : field Single
+Region.Radius : field Int32
+Region.X : field Int32
+Region.Y : field Int32
+Region.YearsLeft : field Int32
 ResourceManager.BaseFoodProductionRate : field Int32
 ResourceManager.CurrentSeason : field Season
-ResourceManager.Disaster : field String
-ResourceManager.DisasterYearsLeft : field Int32
 ResourceManager.FoodOutlook : field Single
 ResourceManager.HarvestFactor : field Single
+ResourceManager.IsPoorHarvest : field Boolean
 ResourceManager.ResourceKinds : static readonly Int32
 ResourceManager.StorageCapacity : field Single
 ResourceManager.UnfedFraction : field Single
@@ -860,6 +872,18 @@ Settlements.GreatCityTechs : static readonly String[]
 Settlements.Middles : static readonly String[]
 Settlements.Starts : static readonly String[]
 Settlements.Tiers : static readonly IReadOnlyList<SettlementTier>
+Shock.Day : field Int32
+Shock.Important : field Boolean
+Shock.Kind : field ShockKind
+Shock.Race : field RaceManager
+Shock.Seq : field Int32
+Shock.Text : field String
+Shock.X : field Int32
+Shock.Y : field Int32
+Shock.Year : field Int32
+ShockState.Log : field List<Shock>
+ShockState.Regions : field List<Region>
+ShockState.Seq : field Int32
 Sighting.Name : field String
 Sighting.People : field Int32
 Sighting.Race : field RaceManager
@@ -875,7 +899,6 @@ SimPlanet.Cell.Sort : field Double
 SimPlanet.Cell.Text : field String
 SimPlanet.Chronicle+Watched.Contacts : field HashSet<RaceManager>
 SimPlanet.Chronicle+Watched.Dead : field Boolean
-SimPlanet.Chronicle+Watched.Disaster : field String
 SimPlanet.Chronicle+Watched.Discoveries : field Int32
 SimPlanet.Chronicle+Watched.Emptied : field HashSet<Town>
 SimPlanet.Chronicle+Watched.Era : field Int32
@@ -894,6 +917,7 @@ SimPlanet.Chronicle.fresh : field List<SimEvent>
 SimPlanet.Chronicle.met : field HashSet<ValueTuple<Int32,Int32>>
 SimPlanet.Chronicle.races : field IReadOnlyList<RaceManager>
 SimPlanet.Chronicle.seq : field Int32
+SimPlanet.Chronicle.shocksSeen : field Int32
 SimPlanet.Chronicle.watched : field Watched[]
 SimPlanet.Chronicle.worldEra : field Int32
 SimPlanet.Claims.ReachBySize : static readonly Int32[]
@@ -1256,6 +1280,7 @@ Site.ReadyYear : field Int32
 Site.RestFrom : field Int32
 Site.RestOwed : field Double
 Site.Resting : field Int32
+Site.Spoiled : field List<Int32>
 Site.Wear : field Double
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
@@ -1383,7 +1408,6 @@ TimelineRecorder+Metric.Kind : field MetricKind
 TimelineRecorder+Metric.Name : field String
 TimelineRecorder+Metric.Read : subscription Func<RaceManager,Single>
 TimelineRecorder+RaceTrack.Contacts : field HashSet<RaceManager>
-TimelineRecorder+RaceTrack.Disaster : field String
 TimelineRecorder+RaceTrack.Era : field Int32
 TimelineRecorder+RaceTrack.Events : field List<Event>
 TimelineRecorder+RaceTrack.ExplorationEventsSeen : field Int32
@@ -1398,6 +1422,7 @@ TimelineRecorder+RaceTrack.Months : field Int32
 TimelineRecorder+RaceTrack.Name : field String
 TimelineRecorder+RaceTrack.OutbreaksSeen : field Int32
 TimelineRecorder+RaceTrack.Race : field RaceManager
+TimelineRecorder+RaceTrack.ShocksSeen : field Int32
 TimelineRecorder+RaceTrack.SpawnYear : field Nullable<Int32>
 TimelineRecorder+RaceTrack.Start : field Int32
 TimelineRecorder+RaceTrack.Towns : field Int32
@@ -1413,12 +1438,14 @@ TimelineReport+Options.Techs : field Boolean
 TimelineReport+Options.Title : field String
 TimelineReport+Options.To : field Int32
 TimelineReport+Options.Width : field Int32
+Town.FamineYears : field Int32
 Town.FoodState : field TownFood
 Town.FoundedFor : field String
 Town.FoundedYear : field Int32
 Town.FoundingStory : field String
 Town.Houses : field List<Building>
 Town.HungerLoggedYear : field Int32
+Town.HungryThisYear : field Boolean
 Town.LandAllowance : field Single
 Town.LandShortfall : field Single
 Town.Location : field Vector2Int
@@ -1554,3 +1581,4 @@ Whereabouts.ToY : field Int32
 Whereabouts.Town : field Town
 Whereabouts.Why : field String
 WorldLedger.Flows : field Dictionary<ValueTuple<String,String>,Double>
+WorldLedger.Tallies : field Dictionary<ValueTuple<String,String>,Double>

@@ -90,10 +90,28 @@ public static class Sites
         return (materials / slots, labour / slots);
     }
 
+    // A slot left unworked is neglected at once (a plague's idle land). False if it already was.
+    public static bool Neglect(Site site, int slot)
+    {
+        while (site.NeglectMonths.Count < site.Peak) site.NeglectMonths.Add(0);
+        if (site.NeglectMonths[slot] >= NeglectedAfter) return false;
+        site.NeglectMonths[slot] = NeglectedAfter;
+        return true;
+    }
+
+    // A slot is destroyed: neglected, and not to be worked for some months (a flood).
+    public static void Spoil(Site site, int slot, int months)
+    {
+        Neglect(site, slot);
+        while (site.Spoiled.Count <= slot) site.Spoiled.Add(0);
+        site.Spoiled[slot] = months;
+    }
+
     // The slots from `from` to `to` have just been built or brought back.
     private static void Fresh(Site site, int from, int to)
     {
         for (int i = from; i < Math.Min(to, site.NeglectMonths.Count); i++) site.NeglectMonths[i] = 0;
+        for (int i = from; i < Math.Min(to, site.Spoiled.Count); i++) site.Spoiled[i] = 0;
     }
 
     // Raised by the founders, with nothing owed.
@@ -179,6 +197,8 @@ public static class Sites
         bool herded = owned && site.Herd?.Animals > 0;
         bool hunted = HuntedOut(stock, site);
         bool ripening = site.NewSlots > 0 && site.Maturity(year, month) < 1f;
+        for (int i = 0; i < site.Spoiled.Count; i++)
+            if (site.Spoiled[i] > 0) site.Spoiled[i]--;
         for (int i = 0; i < site.Peak; i++)
         {
             if (i < site.Capacity)
@@ -209,6 +229,7 @@ public static class Sites
         if (site.Peak > 0) return false;
 
         months.Clear();
+        site.Spoiled.Clear();
         site.ReadyYear = site.BuiltYear = -1;
         site.NewSlots = site.CropDays = site.CropYears = site.Resting = site.RestFrom = 0;
         site.Wear = site.RestOwed = 0;

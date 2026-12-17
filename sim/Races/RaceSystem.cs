@@ -51,6 +51,8 @@ public class RaceSystem
             Herds.Month(gameManager, RaceDataHolder, timeCounter);
             // Unworked land goes back to the wild (see Sites).
             Sites.Month(gameManager, RaceDataHolder, timeCounter);
+            // Droughts, floods, blight, plague's idle land and families leaving a famine (see Shocks).
+            Shocks.Month(gameManager, RaceDataHolder, timeCounter);
         };
     }
 }

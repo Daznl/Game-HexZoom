@@ -59,32 +59,6 @@ public class FoodTests
         Assert.Equal(-0.1f, ResourceManager.FoodBonus(-0.1f));
     }
 
-    // Over many years droughts and blights come for everyone; technology softens them.
-    [Fact]
-    public void Droughts_and_blights_come_and_technology_softens_them()
-    {
-        Rng.InitState(7);
-        var primitive = new ResourceManager();
-        var advanced = new ResourceManager();
-        float worstPrimitive = 1f, worstAdvanced = 1f;
-        int droughtYears = 0, blights = 0;
-        for (int year = 0; year < 2000; year++)
-        {
-            primitive.RollHarvest(1f);
-            if (primitive.Disaster == "drought") droughtYears++;
-            if (primitive.Disaster == "blight") blights++;
-            if (primitive.Disaster != null) worstPrimitive = System.Math.Min(worstPrimitive, primitive.HarvestFactor);
-            advanced.RollHarvest(0.25f);
-            if (advanced.Disaster != null) worstAdvanced = System.Math.Min(worstAdvanced, advanced.HarvestFactor);
-        }
-        // About one drought every 40 years lasting 2-4 years, a blight every 50.
-        Assert.InRange(droughtYears, 80, 250);
-        Assert.InRange(blights, 20, 80);
-        Assert.True(worstPrimitive < 0.5f, $"worst primitive harvest {worstPrimitive}");
-        Assert.True(worstAdvanced > worstPrimitive, "technology didn't soften disasters");
-        Assert.True(worstAdvanced < 0.8f, "advanced races still feel droughts");
-    }
-
     // A new town goes where it opens up new land: on land the race has explored, not on top of
     // its towns, and its jobs cover tiles nobody worked before.
     [Fact]

@@ -176,17 +176,10 @@ public static class Settlements
             foreach (var (group, idleHere, workingHere) in households)
             {
                 if (excess <= 0) break;
-                Town to = towns.Where(t => t != from && (!hungry || t.FoodState.FoodOutlook > GoodOutlook)).OrderByDescending(Spare).FirstOrDefault();
+                Town to = towns.Where(t => t != from && t.FamineYears < Shocks.FamineYearsToLeave && (!hungry || t.FoodState.FoodOutlook > GoodOutlook)).OrderByDescending(Spare).FirstOrDefault();
                 int hands = idleHere + (hungry ? workingHere : 0);
                 if (to == null || Spare(to) < hands) break;
-                if (group.CurrentHome != null)
-                {
-                    Building house = group.CurrentHome;
-                    house.ClearOccupantGroup();
-                    from.OccupiedHouse.Remove(house);
-                    if (!from.UnoccupiedHouse.Contains(house)) from.UnoccupiedHouse.Add(house);
-                }
-                group.Town = to;
+                Migration.Move(group, from, to);
                 idle[from] = idle.GetValueOrDefault(from) - idleHere;
                 idle[to] = idle.GetValueOrDefault(to) + hands;
                 excess -= hungry ? group.Members.Count : idleHere;

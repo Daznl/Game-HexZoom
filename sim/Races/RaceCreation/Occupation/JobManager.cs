@@ -377,12 +377,12 @@ public class JobManager
     /// <summary>The tiles this race works.</summary>
     public IEnumerable<(int x, int y)> WorkedTiles => workedTiles.Keys;
 
-    // Once a month: the field jobs on resting slots are closed and the others opened (see Tilth).
+    // Once a month: the field jobs on resting or flooded slots are closed and the others opened (see Tilth, Shocks).
     public void SiteMonth(RaceManager raceManager)
     {
         List<Job> built = Jobs.Where(j => j.Site != null).ToList();
         foreach (Job job in built)
-            if (job.SiteTag == "food") SetClosed(raceManager, job, job.Site.Rests(job.SiteSlot));
+            if (job.SiteTag == "food") SetClosed(raceManager, job, job.Site.Rests(job.SiteSlot) || job.Site.SpoiledAt(job.SiteSlot));
     }
 
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of

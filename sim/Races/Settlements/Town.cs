@@ -30,6 +30,9 @@ public class Town
     // Slots of new land its hands and tools can still open (LandPlanner), and the year it last reported hunger.
     public float LandAllowance;
     public int HungerLoggedYear = -1;
+    // Whether it has gone hungry this year, and in how many years running (see Shocks).
+    public bool HungryThisYear;
+    public int FamineYears;
     // Its purse, and its income from people last month (see Wealth, docs/WEALTH.md).
     public float Wealth;
     public float WealthIncome;

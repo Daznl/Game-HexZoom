@@ -29,6 +29,9 @@ public class Site
     public int Peak;
     // For each slot up to Peak, how long it has gone unworked, in months (a hunted-out camp's count runs faster).
     public List<int> NeglectMonths = new List<int>();
+    // For each slot, the months it still can't be worked (flooded; Races: Shocks).
+    public List<int> Spoiled = new List<int>();
+    public bool SpoiledAt(int slot) => slot < Spoiled.Count && Spoiled[slot] > 0;
     // Year the latest building on it was finished.
     public int BuiltYear = -1;
     // Crops only: the latest building's slots (the top NewSlots) are sown the spring after it was finished and first harvested

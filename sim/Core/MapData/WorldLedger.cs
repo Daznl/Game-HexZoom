@@ -14,6 +14,12 @@ public class WorldLedger
 
     public readonly Dictionary<(string material, string reason), double> Flows = new Dictionary<(string, string), double>();
 
+    // What shocks have done that isn't a material: plots drowned, families gone (Races: Shocks).
+    public readonly Dictionary<(string shock, string what), double> Tallies = new Dictionary<(string, string), double>();
+
+    public void Tally(string shock, string what, double amount) =>
+        Tallies[(shock, what)] = Tallies.GetValueOrDefault((shock, what)) + amount;
+
     public void In(string material, string reason, double amount)
     {
         if (amount == 0) return;

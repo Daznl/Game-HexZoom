@@ -6,6 +6,8 @@ public class RaceDataHolder
     public Dictionary<string, RaceProperties> _raceDictionary;
     public List<RaceManager> raceManagersList = new List<RaceManager>();
     public int currentRaceManagerIndex { get; set; }
+    // Droughts, blights and the log of every shock (see Shocks).
+    public ShockState shocks = new ShockState();
 
     // Race description texts (Unity rich-text markup), one per race. Unity wrote these into UI Text boxes.
     public List<string> RacePropertyTexts = new List<string>();

@@ -17,6 +17,7 @@ namespace SimPlanet
         Era, Technology,
         Voyage, Sighted, Landed,
         Lost,
+        Flood, Exodus, Raid,
     }
 
     /// <summary>Something that happened, and where.</summary>
@@ -47,7 +48,7 @@ namespace SimPlanet
             EventKind.Arrival or EventKind.Extinct => EventCategory.Races,
             EventKind.Founded or EventKind.GivenUp or EventKind.Emptied or EventKind.Grew or EventKind.Shrank => EventCategory.Settlements,
             EventKind.Plague => EventCategory.Plague,
-            EventKind.Famine or EventKind.Drought or EventKind.Blight => EventCategory.Hunger,
+            EventKind.Famine or EventKind.Drought or EventKind.Blight or EventKind.Flood or EventKind.Exodus or EventKind.Raid => EventCategory.Hunger,
             EventKind.Contact => EventCategory.Contact,
             EventKind.Era or EventKind.Technology => EventCategory.Discovery,
             EventKind.Voyage or EventKind.Sighted or EventKind.Landed => EventCategory.Voyage,
@@ -71,7 +72,6 @@ namespace SimPlanet
         {
             public bool Spawned, Dead;
             public int Outbreaks, Logged, Discoveries, Era;
-            public string Disaster;
             public readonly HashSet<RaceManager> Contacts = new HashSet<RaceManager>();
             public readonly Dictionary<Town, int> Levels = new Dictionary<Town, int>();
             public readonly Dictionary<Town, int> Hungry = new Dictionary<Town, int>();   // the last day it was
@@ -87,6 +87,7 @@ namespace SimPlanet
         private readonly HashSet<string> discovered = new HashSet<string>();     // key technologies somebody has
         private int worldEra;
         private bool anyLanded;
+        private int shocksSeen;
         private readonly List<SimEvent> fresh;
         private int seq, day;
 
@@ -150,7 +151,7 @@ namespace SimPlanet
                 Contacts(i, r, w);
                 Discoveries(i, r, w);
                 Voyages(i, r, w);
-                Disasters(i, r, w, towns);
+                Plagues(i, r, w, towns);
                 if (month) Months(i, r, w, towns);
 
                 if (r.aliveCharacters.Characters.Count == 0)
@@ -159,6 +160,32 @@ namespace SimPlanet
                     Add(EventKind.Extinct, i, Capital(i), $"The last of the {Name(i)} dies", true);
                 }
             }
+            ReadShocks();
+        }
+
+        // What the world's shocks have logged since yesterday.
+        private void ReadShocks()
+        {
+            ShockState state = races.Count > 0 ? races[0].shocks : null;
+            if (state == null || state.Seq == shocksSeen) return;
+            foreach (Shock shock in state.Log)
+            {
+                if (shock.Seq <= shocksSeen) continue;
+                int race = 0;
+                while (race < races.Count && races[race] != shock.Race) race++;
+                if (race == races.Count) continue;
+                EventKind kind = shock.Kind switch
+                {
+                    ShockKind.Drought => EventKind.Drought,
+                    ShockKind.Blight => EventKind.Blight,
+                    ShockKind.Flood => EventKind.Flood,
+                    ShockKind.Exodus => EventKind.Exodus,
+                    ShockKind.Raid => EventKind.Raid,
+                    _ => EventKind.Plague,
+                };
+                Add(kind, race, Tile(shock.X, shock.Y), shock.Text, shock.Important);
+            }
+            shocksSeen = state.Seq;
         }
 
         // What the race wrote in its own log today that has a place.
@@ -248,15 +275,8 @@ namespace SimPlanet
             if (!any && w.Voyages.Count > 0) w.Voyages = new HashSet<Expedition>();
         }
 
-        private void Disasters(int i, RaceManager r, Watched w, List<Town> towns)
+        private void Plagues(int i, RaceManager r, Watched w, List<Town> towns)
         {
-            string disaster = r.resourceManager.Disaster;
-            if (disaster != w.Disaster)
-            {
-                w.Disaster = disaster;
-                if (disaster == "drought") Add(EventKind.Drought, i, Capital(i), $"Drought comes to the {Name(i)}");
-                else if (disaster == "blight") Add(EventKind.Blight, i, Capital(i), $"Blight takes the fields of the {Name(i)}");
-            }
             if (r.health == null) return;
             var outbreaks = r.health.Outbreaks;
             for (; w.Outbreaks < outbreaks.Count; w.Outbreaks++)

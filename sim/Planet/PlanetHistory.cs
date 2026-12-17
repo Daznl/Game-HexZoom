@@ -308,6 +308,15 @@ namespace SimPlanet
             Events("FIRST CONTACTS", e => e.Text.StartsWith("met "));
             Events("PLAGUES", e => e.Text.StartsWith("PLAGUE"));
             Events("FAMINES (a settlement gone hungry, a drought or a blight)", e => e.Text.StartsWith("HUNGER") || e.Text == "DROUGHT" || e.Text == "BLIGHT");
+            Events("FLOODS and families driven off by famine", e => e.Text == "FLOOD" || e.Text == "EXODUS");
+            WorldLedger books = races.Count > 0 ? races[0].gameManager?.Ledger : null;
+            if (books != null)
+            {
+                sb.AppendLine("SHOCKS (what each has done, all races)");
+                foreach (var tally in books.Tallies.OrderBy(t => t.Key.shock, StringComparer.Ordinal).ThenBy(t => t.Key.what, StringComparer.Ordinal))
+                    sb.AppendLine($"  {Pad(tally.Key.shock, 10)} {Pad(tally.Key.what, 22)} {tally.Value:N0}");
+                sb.AppendLine();
+            }
             Events("EXTINCTIONS and settlements lost", e => e.Text == "EXTINCT" || e.Text.StartsWith("LOST"));
 
             sb.AppendLine("DEATHS");

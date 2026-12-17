@@ -840,8 +840,8 @@ public class CharacterFunctions
         string Rate(object production, object consumption) => $"{V(production, lime)} : {V(consumption, red)}";
 
         ResourceManager village = raceManager.resourceManager;
-        string harvest = village.Disaster != null ? V($"{char.ToUpper(village.Disaster[0])}{village.Disaster[1..]} (×{village.HarvestFactor:0.00})", red)
-                       : village.IsPoorHarvest ? V($"Poor (×{village.HarvestFactor:0.00})", red) : V($"×{village.HarvestFactor:0.00}", lime);
+        string shock = Shocks.HarvestNote(raceManager);
+        string harvest = shock != null ? V($"{shock} (×{village.HarvestFactor:0.00})", red) : V($"×{village.HarvestFactor:0.00}", lime);
         string hungry = village.UnfedFraction > 0 ? V($"{village.UnfedFraction:P0} unfed", red) : V("Fed", lime);
         int Deaths(DeathCause cause) => raceManager.DeathsByCause.GetValueOrDefault(cause);
 

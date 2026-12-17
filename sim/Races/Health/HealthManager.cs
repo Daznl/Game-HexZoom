@@ -76,6 +76,7 @@ public class HealthManager
         public float DailyChance;
         public int Deaths;
         public int Residents;      // when it began
+        public bool LandLogged;    // the land it left unworked has been told of (see Shocks)
     }
 
     private readonly RaceManager race;

@@ -103,6 +103,8 @@ public class RaceManager
     // What its settlements bought and sold on the market (see Market).
     public MarketLedger market = new MarketLedger();
     public HealthManager health;
+    // The world's droughts and blights, shared by every race (see Shocks).
+    public ShockState shocks;
     public Travel travel;
     // How each settlement manages its forests (see Forests).
     public Forests forests;
@@ -191,7 +193,7 @@ public class RaceManager
     private void OnYearIncremented()
     {
         if (!hasSpawnedInitialCharacters) return;
-        resourceManager.RollHarvest(technology.Multiplier(TechEffect.PoorHarvest));
+        resourceManager.RollHarvest();
         characterFunctions.IncrementAge(this);
         characterFunctions.UpdateAdultStatus(this);
         characterFunctions.UpdateWorkingStatus(this);

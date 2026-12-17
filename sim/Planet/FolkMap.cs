@@ -416,13 +416,7 @@ namespace SimPlanet
         }
 
         /// <summary>What a field grows, by its warmth (tenths of a degree) and rain (mm a year): 0 wheat, 1 barley, 2 millet, 3 rice.</summary>
-        public static byte Crop(int temperature, int rain, bool water)
-        {
-            if (temperature < 80) return 1;
-            if (temperature >= 200 && (rain >= 1400 || water && rain >= 900)) return 3;
-            if (temperature >= 180 && rain < 700) return 2;
-            return 0;
-        }
+        public static byte Crop(int temperature, int rain, bool water) => (byte)Crops.Of(temperature, rain, water);
 
         private static byte Borders(int[] nb, byte[] owner, int n)
         {

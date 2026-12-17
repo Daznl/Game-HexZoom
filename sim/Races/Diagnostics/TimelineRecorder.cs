@@ -131,7 +131,7 @@ public class TimelineRecorder
         internal HashSet<string> HouseTypes = new HashSet<string>();
         internal bool HadCompanies;
         internal HashSet<string> Trades = new HashSet<string>();
-        internal string Disaster;
+        internal int ShocksSeen;
         internal int OutbreaksSeen;
         // Settlements that went hungry this year and last (each feeds itself from its own store).
         internal HashSet<string> HungryTowns = new HashSet<string>();
@@ -269,9 +269,14 @@ public class TimelineRecorder
             (t.HungryLastYear, t.HungryTowns) = (t.HungryTowns, t.HungryLastYear);
             t.HungryTowns.Clear();
 
-            string disaster = r.resourceManager.Disaster;
-            if (disaster != null && disaster != t.Disaster) t.Events.Add(new Event(year, disaster.ToUpper()));
-            t.Disaster = disaster;
+            if (r.shocks != null)
+            {
+                // Plagues have their own line below.
+                foreach (Shock shock in r.shocks.Log)
+                    if (shock.Seq > t.ShocksSeen && shock.Race == r && shock.Kind != ShockKind.Plague)
+                        t.Events.Add(new Event(year, shock.Kind.ToString().ToUpper()));
+                t.ShocksSeen = r.shocks.Seq;
+            }
 
             if (r.health != null && r.health.Outbreaks.Count > t.OutbreaksSeen)
             {

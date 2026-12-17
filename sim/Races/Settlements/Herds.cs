@@ -204,7 +204,7 @@ public static class Herds
         if (pen.Herd.Animals == 0) return;
         long need = (long)Settlements.People(pen.Town, pen.Owner) * pen.Owner.raceProperties.FoodConsumption * FodderDays;
         if (pen.Town.Store.Food >= need) return;
-        bool hard = pen.Owner.resourceManager.HarvestFactor <= ResourceManager.PoorHarvestFactor;
+        bool hard = pen.Owner.resourceManager.HarvestFactor * Shocks.DroughtFactor(pen.Owner, pen.Town) < Shocks.PoorHarvestBelow;
         Lose(game, pen, hard ? HardWinterLoss : WinterLoss, "starved in winter");
     }
 

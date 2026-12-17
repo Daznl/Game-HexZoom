@@ -454,20 +454,33 @@ namespace SimPlanet
                     Use use;
                     switch (job.ResourceType)
                     {
-                        case GameResource.MainFood: use = farms && !JobManager.Wooded(planet.Blocks[tile]) ? Use.Farm : Use.Camp; break;
-                        case GameResource.BonusFood: use = Use.Camp; break;
+                        // Fields, camps and pasture are read from the built land below, not from who happens to work them today.
+                        case GameResource.MainFood: case GameResource.BonusFood: case GameResource.Herd: continue;
                         case GameResource.MainWood:
                         case GameResource.BonusWood: use = Use.Logging; break;
                         case GameResource.MainOre:
                         case GameResource.BonusOre: use = Use.Mine; break;
                         case GameResource.LuxuryResource: use = Use.Quarry; break;
-                        case GameResource.Herd: use = Use.Pasture; break;
                         case GameResource.Fish: use = Use.Fishing; break;
                         default: continue;
                     }
                     if (!found.TryGetValue(tile, out var here)) here = (new int[8], false);
                     here.hands[(int)use]++;
                     found[tile] = (here.hands, here.irrigated || use == Use.Farm && irrigates);
+                }
+                // What has been built: a field slot is a farm once the race farms (before that, a gatherers' camp), and stands whoever works it today.
+                LandStocks land = race.gameManager?.Land;
+                if (land == null) continue;
+                foreach (var (x, y) in race.jobManager.WorkedTiles)
+                {
+                    TileStock stock = land.At(x, y);
+                    if (stock == null || stock.Field.Capacity + stock.Camp.Capacity + stock.Pasture.Capacity == 0) continue;
+                    int tile = y * HexGrid.Row + x;
+                    if (!found.TryGetValue(tile, out var here)) here = (new int[8], false);
+                    here.hands[(int)(farms ? Use.Farm : Use.Camp)] += stock.Field.Capacity;
+                    here.hands[(int)Use.Camp] += stock.Camp.Capacity;
+                    here.hands[(int)Use.Pasture] += stock.Pasture.Capacity;
+                    found[tile] = (here.hands, here.irrigated || stock.Field.Capacity > 0 && farms && irrigates);
                 }
             }
             return found.Select(f => new Worked(f.Key, f.Value.hands, f.Value.irrigated)).ToArray();

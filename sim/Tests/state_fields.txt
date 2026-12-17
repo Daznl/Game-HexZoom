@@ -331,6 +331,9 @@ Job.Priority : field Int32
 Job.RequiresTech : field String
 Job.ResourceType : field GameResource
 Job.ResourcesGathered : field Int32
+Job.Site : field Site
+Job.SiteSlot : field Int32
+Job.SiteTag : field String
 Job.Stock : field TileStock
 Job.TileX : field Int32
 Job.TileY : field Int32
@@ -1224,6 +1227,13 @@ SimPlanet.Traveller.Tile : field Int32
 SimPlanet.Worked.Hands : field Int32[]
 SimPlanet.Worked.Irrigated : field Boolean
 SimPlanet.Worked.Tile : field Int32
+Site.Building : field Int32
+Site.BuiltYear : field Int32
+Site.Capacity : field Int32
+Site.IdleMonths : field Int32
+Site.LaborLeft : field Single
+Site.Peak : field Int32
+Site.UsedThisMonth : field Int32
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]
@@ -1303,8 +1313,10 @@ TileInspectorFormatter.riverSpriteManager : static readonly RiverSpriteManager
 TileLayer`1.Grid : field IGrid
 TileLayer`1.tiles : field T[]
 TileStock.Animals : field Int32
+TileStock.Camp : field Site
 TileStock.ClearedYear : field Int32
 TileStock.ClearingYear : field Int32
+TileStock.Field : field Site
 TileStock.Fish : field Double
 TileStock.FishFull : field Double
 TileStock.FishTaken : field Double
@@ -1316,6 +1328,7 @@ TileStock.GameTaken : field Double
 TileStock.Ore : field Double
 TileStock.OreFull : field Double
 TileStock.OreTaken : field Double
+TileStock.Pasture : field Site
 TileStock.Soil : field Double
 TileStock.Stone : field Double
 TileStock.StoneFull : field Double

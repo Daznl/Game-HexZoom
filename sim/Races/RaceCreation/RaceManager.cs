@@ -237,6 +237,8 @@ public class RaceManager
         // Each settlement opens or closes its woodcutting by what it needs, and clears forest for
         // fields when its farmland is full (see Forests).
         forests.Month();
+        // Built land that stands unused falls to ruin (see Sites).
+        jobManager.SiteMonth(this);
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
         jobManager.CalculateJobPriority(this);

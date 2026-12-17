@@ -800,3 +800,19 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
     resource a hex holds (`Ground.Has`), as the bridge does, not only the best one. Two tests needed a settlement founded by a set year, which
     now comes later: the snapshot test runs to year 100 (was 50) and `Carries_on_exactly_on_other_seeds` for 85 years (was 55), with the
     same checks. Why founding is later is open. The 3 `Climate_zones...` failures are left: they need a change to the generator.
+101. **Land is built, and it stays** (the owner: things should be built, cost resources, exist until there is a real reason, and have consequences).
+    This changes the simulation, so every history differs from before, and saves from before are not read (the owner: old saves don't matter).
+    - Fields, pasture and camps are a `Site` on the tile's `TileStock` (`Capacity` slots standing, `Building` slots raised). A job on one of
+      them can only be taken for a slot that stands or is being raised (`JobManager.Workable`; `IsOpen` still counts unbuilt land as
+      capacity, so founding decisions are unchanged).
+    - A slot costs wood from the settlement's store (booked in the ledger as built) and worker-days on the spot: the worker on a slot being raised
+      builds instead of gathering (`Sites.Work`). Field 10 wood and 6 days, pasture 20 and 8, camp 4 and 2; a slot that stood before costs 40%.
+    - A settlement raises the best unbuilt slot when it yields 1.25 times the best standing one (`BuildMargin`), or when none stands free.
+    - The settlers' first land is raised with the settlement: tiles within 4 steps start with 3 slots (`Sites.Found`).
+    - A site held more than its people used for 3 years loses its top slot, which falls to ruin (`Sites.Month`).
+    - Fishing, logging, mines and quarries still need nothing built; the next stages of this work.
+    - Balance, 5 seeds, 150 years: 21,155 people on average against 26,640 before (20% fewer), no extinctions, famines the same or fewer.
+      Tried on seed 1: wood at 20/40/8 and decay after 1 year gave 6,654 people and 4 extinctions (too harsh); the real fault was that
+      towns built only when all standing land was full, so they worked poorer land than before.
+    - The picture reads the sites (`LiveSim.ReadWorked`), not who is working today, so it no longer flickers. Ruins are not drawn yet (the folk
+      texture has no spare value for them).

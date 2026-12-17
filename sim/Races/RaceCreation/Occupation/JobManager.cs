@@ -110,6 +110,17 @@ public class JobManager
     {
         (0.35f, "husbandry"), (0.35f, "husbandry"), (0.35f, "husbandry"),
     };
+    // Wood, ore, rare stone and the sea's edge can be picked over by hand (the first, "free" slot: nothing to build, so a young
+    // settlement is never locked out of building). The others need a logging camp, a mine, a quarry or a fishing camp.
+    public static readonly IReadOnlyList<(float yield, string tech)> WoodSlots = new List<(float, string)> { (0.6f, null), (1f, null), (1f, null) };
+    public static readonly IReadOnlyList<(float yield, string tech)> OreSlots = new List<(float, string)>
+    {
+        (0.5f, null), (1f, "mining"), (1f, "mining"), (1f, "mining"), (1f, "mining"),
+    };
+    public static readonly IReadOnlyList<(float yield, string tech)> StoneSlots = new List<(float, string)> { (0.5f, null), (1f, "mining"), (1f, "mining") };
+    // Fruit and nuts from planted trees: less than a first field, and nothing for six years.
+    public static readonly IReadOnlyList<(float yield, string tech)> OrchardSlots = new List<(float, string)> { (0.45f, "tree_planting"), (0.35f, "tree_planting") };
+    private const string OrchardTag = "orchard";
 
     // Births by the share of workers with no job: unchanged up to 10 % idle (people between jobs),
     // then falling, to almost none at 55 % idle. Couples who can't make a living wait.
@@ -145,14 +156,20 @@ public class JobManager
             || IsWild(job) && job.Town != null && Hungry(job.Town));
 
     // Food that is there without anything built (a camp only makes room for more of it in good times).
-    private static bool IsWild(Job job) => job.SiteTag is "forage" or "game";
+    private static bool IsWild(Job job) => job.SiteTag is "forage" or "game" or "fish";
 
     // Under this share of the store's room a settlement lives off the wild and starts no land.
     public const float HungerShare = 0.25f;
     public static bool Hungry(Town town) => town.Store.Food < HungerShare * town.FoodState.StorageCapacity;
 
     // Whether the race can take this job yet, and its settlement hasn't closed it.
-    public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager) && !HuntedThin(job);
+    public static bool IsOpen(Job job, RaceManager raceManager) => !job.Closed && Unlocked(job, raceManager) && !HuntedThin(job) && !WorkedOut(job);
+
+    // A seam with nothing left in it.
+    public static bool WorkedOut(Job job) =>
+        job.Stock != null
+        && (job.ResourceType is GameResource.MainOre or GameResource.BonusOre && job.Stock.Ore < 1
+            || job.ResourceType == GameResource.LuxuryResource && job.Stock.Stone < 1);
 
     // Game so scarce that nobody would set out after it (see Land.WorthHunting). The ground is left to recover.
     private static bool HuntedThin(Job job) =>
@@ -205,6 +222,10 @@ public class JobManager
         Block block = null;
         raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
         if (block != null) block.hasWood = block.hasBonusWood = false;
+        // With the trees go the logging camps, and the open ground can take an orchard.
+        if (raceManager.gameManager?.Land?.At(x, y) is TileStock bare) Sites.Remove(bare.Logging);
+        if (TakesOrchard(block) && !tile.Work.Any(w => w.Tag == OrchardTag))
+            tile.Work.Add(new TileWork { Resource = GameResource.MainFood, Tag = OrchardTag, Slots = OrchardSlots, Fertility = Terrain.Fertility(raceManager, block) });
         foreach (TileWork forage in tile.Work.Where(w => w.Tag == ForageTag).ToList())
         {
             foreach (Job job in forage.Jobs) RemoveJob(raceManager, job);
@@ -258,6 +279,8 @@ public class JobManager
         public GameResource Resource;
         public string Tag;
         public IReadOnlyList<(float yield, string tech)> Slots;
+        // The first slots that need nothing built.
+        public int Free;
         // Food from the land: the share of a flat tile's harvest it gives this race (see Terrain).
         public float Fertility = 1f;
         public readonly List<Job> Jobs = new List<Job>();
@@ -365,7 +388,7 @@ public class JobManager
             if (raceManager.Grid.Steps(centreX, centreY, tile.X, tile.Y) > Sites.FoundersReach) continue;
             foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
                 // A pasture is a founding plot only where there are animals to put in it.
-                if (job.Site != null && job.SiteSlot == 0 && IsFood(job.ResourceType) && Unlocked(job, raceManager)
+                if (job.Site != null && job.SiteSlot == 0 && job.SiteTag != OrchardTag && IsFood(job.ResourceType) && Unlocked(job, raceManager)
                     && (job.SiteTag != "herd" || Herds.Promise(raceManager, job.Stock, spare)))
                     plots.Add((job.ResourcesGathered * Tilth.Yield(job), tile.X, tile.Y, job.Site));
         }
@@ -383,6 +406,7 @@ public class JobManager
         List<Job> built = Jobs.Where(j => j.Site != null).ToList();
         foreach (Job job in built)
             if (job.SiteTag == "food") SetClosed(raceManager, job, job.Site.Rests(job.SiteSlot) || job.Site.SpoiledAt(job.SiteSlot));
+            else if (job.SiteTag == "fish") SetClosed(raceManager, job, job.Site.SpoiledAt(job.SiteSlot));
     }
 
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
@@ -405,10 +429,13 @@ public class JobManager
             {
                 if (!IsFood(job.ResourceType) || job.Site == null || job.Site.Raising > 0 || job.SiteSlot != job.Site.Capacity
                     || !IsOpen(job, raceManager) || Sites.Ripening(job.Site, raceManager)) continue;
+                // An orchard bears in six years, so it is no answer to a shortfall (LandPlanner plants from surplus).
+                if (job.SiteTag == OrchardTag) continue;
                 string kind = Sites.Kinds.First(k => Sites.OfKind(job.Stock, k) == job.Site);
                 // Land let go is still ours to bring back, wherever it lies.
                 bool again = job.SiteSlot < job.Site.Peak;
-                if (!again && !LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
+                // A fishing camp goes where the water is.
+                if (!again && kind != "fishing" && !LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
                 // A pasture is worth a new slot only if there will be animals in it.
                 float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare) ? 1f : 0f;
                 if (share <= 0f) continue;
@@ -486,9 +513,9 @@ public class JobManager
         // race's home territory works what is there too (without a map, the territory's lists).
         var territory = raceManager.allocatedTerritory.TerritoryResources;
         bool On(List<CoordinateWithAmount> list) => list.Any(r => r.x == tile.X && r.y == tile.Y);
-        void Add(bool present, GameResource resource, string tag, IReadOnlyList<(float yield, string tech)> slots = null, float fertility = 1f)
+        void Add(bool present, GameResource resource, string tag, IReadOnlyList<(float yield, string tech)> slots = null, float fertility = 1f, int free = 0)
         {
-            if (present) tile.Work.Add(new TileWork { Resource = resource, Tag = tag, Slots = slots, Fertility = fertility });
+            if (present) tile.Work.Add(new TileWork { Resource = resource, Tag = tag, Slots = slots, Fertility = fertility, Free = free });
         }
 
         bool water = IsWater(block);
@@ -499,18 +526,22 @@ public class JobManager
         // Woodland has no fields until it is cleared (see Forests), only a little foraging.
         Add(!water && !Wooded(block), GameResource.MainFood, "food", FoodSlots, Terrain.Fertility(raceManager, block));
         Add(!water && Wooded(block), GameResource.MainFood, ForageTag, ForageSlots, Terrain.Fertility(raceManager, block));
-        Add(water, GameResource.Fish, "fish", WaterFishSlots);
+        Add(water, GameResource.Fish, "fish", WaterFishSlots, free: 1);
         Add(!water && block != null && (block.isRiver || block.isCoast), GameResource.Fish, "fish", ShoreFishSlots);
         if (IsPasture(block)) Add(true, GameResource.Herd, "herd", IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots);
 
         // Game animals live on the bonus food tiles and, where the animals are known, thinly on all the land they range over.
         Add(block != null ? Land.Huntable(block) : On(territory.bonusFood), GameResource.BonusFood, "game");
-        Add(block != null ? block.hasWood : On(territory.mainWood), GameResource.MainWood, "main wood");
-        Add(block != null ? block.hasBonusWood : On(territory.bonusWood), GameResource.BonusWood, "bonus wood");
-        Add(block != null ? block.hasMainOre : On(territory.mainOre), GameResource.MainOre, "main ore");
-        Add(block != null ? block.hasBonusOre : On(territory.bonusOre), GameResource.BonusOre, "bonus ore");
-        Add(block != null ? block.hasLuxuryResource : On(territory.luxuryResource), GameResource.LuxuryResource, "luxury resource");
+        Add(block != null ? block.hasWood : On(territory.mainWood), GameResource.MainWood, "main wood", WoodSlots, free: 1);
+        Add(block != null ? block.hasBonusWood : On(territory.bonusWood), GameResource.BonusWood, "bonus wood", WoodSlots, free: 1);
+        Add(block != null ? block.hasMainOre : On(territory.mainOre), GameResource.MainOre, "main ore", OreSlots, free: 1);
+        Add(block != null ? block.hasBonusOre : On(territory.bonusOre), GameResource.BonusOre, "bonus ore", OreSlots, free: 1);
+        Add(block != null ? block.hasLuxuryResource : On(territory.luxuryResource), GameResource.LuxuryResource, "luxury resource", StoneSlots, free: 1);
+        Add(TakesOrchard(block), GameResource.MainFood, OrchardTag, OrchardSlots, Terrain.Fertility(raceManager, block));
     }
+
+    // Open ground that trees can be planted on.
+    private static bool TakesOrchard(Block block) => IsPasture(block) && !Wooded(block);
 
     // The wild animals living on the land the race's settlements work (see TechnologyManager.LookForAnimals).
     public int AnimalsOnWorkedLand(RaceManager raceManager)
@@ -536,7 +567,7 @@ public class JobManager
                 // One job per slot, each bringing in its share of what the tile gives. A slot that
                 // would bring in nothing isn't offered (the first food slot always brings in at least 1).
                 int amount = (int)Math.Round(gathered * (work.Slots?[slot].yield ?? 1f) * work.Fertility);
-                if (slot == 0 && (work.Slots == null || work.Resource == GameResource.MainFood)) amount = Math.Max(1, amount);
+                if (slot == 0 && (work.Slots == null || work.Resource == GameResource.MainFood || work.Free > 0)) amount = Math.Max(1, amount);
                 string tag = slot == 0 ? work.Tag : $"{work.Tag} (worker {slot + 1})";
                 if (slot < work.Jobs.Count)
                 {
@@ -554,7 +585,7 @@ public class JobManager
                 created.TileX = tile.X;
                 created.TileY = tile.Y;
                 created.Stock = Land.Of(raceManager, tile.X, tile.Y);
-                if (created.Stock != null && Sites.Of(created.Stock, work.Tag) is Site built)
+                if (slot >= work.Free && created.Stock != null && Sites.Of(created.Stock, work.Tag) is Site built)
                 {
                     created.Site = built;
                     created.SiteTag = work.Tag;
@@ -802,8 +833,8 @@ public class JobManager
 
     private void BalanceFoodWorkers(RaceManager raceManager, Town town, List<Character> idle)
     {
-        // Hunters whose ground has given out come home and look for other work, the fields first.
-        foreach (Job spent in HeldIn(raceManager, town, HuntedThin).ToList())
+        // Hunters whose ground has given out, and miners whose seam has, come home and look for other work, the fields first.
+        foreach (Job spent in HeldIn(raceManager, town, j => HuntedThin(j) || WorkedOut(j)).ToList())
         {
             Character hunter = spent.AssignedCharacter;
             UnassignJob(raceManager, hunter, spent);
@@ -868,7 +899,8 @@ public class JobManager
                 // Builders leave their sites only when food is running short: otherwise no
                 // house or settlement would ever be finished while the fields want more hands.
                 // Those raising land stay: it is what will feed the settlement.
-                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder && j.Building?.IsLand != true, town) : null);
+                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder
+                                                               && !(j.Building?.IsLand == true && Sites.Feeds(j.Building.SiteKind)), town) : null);
             if (worker == null) return; // nobody left to farm
 
             AssignJob(raceManager, worker, field);
@@ -901,7 +933,7 @@ public class JobManager
         var idle = ByTown(raceManager, raceManager.aliveCharacters.UnEmployed);
         foreach (Town town in raceManager.buildingManager.AllTowns)
         {
-            var mines = new Queue<Job>(availableJobs.Where(j => IsMining(j) && Fits(j, town) && IsOpen(j, raceManager)).OrderByDescending(j => j.ResourcesGathered));
+            var mines = new Queue<Job>(availableJobs.Where(j => IsMining(j) && Fits(j, town) && Workable(j, raceManager)).OrderByDescending(j => j.ResourcesGathered));
             if (mines.Count == 0) continue;
             int want = Math.Max(1, (int)(workers.GetValueOrDefault(town)?.Count * MinerShare ?? 0));
             int have = HeldIn(raceManager, town, IsMining).Count();

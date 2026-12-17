@@ -47,18 +47,20 @@ namespace SimPlanet
         public int Count => Slots?.Length ?? 0;
     }
 
-    /// <summary>What one level 3 hex is used for: its built land, and the people at work that needs none.</summary>
+    /// <summary>What one level 3 hex is used for: its built land, of each kind the picture can show.</summary>
     public readonly struct Worked
     {
         public readonly int Tile;       // a level 3 hex
-        public readonly int[] Hands;    // by Use: logging, mines, quarries and fishing
         public readonly BuiltLand Field, Pasture, Camp;
+        public readonly BuiltLand Logging, Mine, Quarry, Fishing;
         public readonly bool Irrigated;
         public readonly int Soil;       // the fields' soil band, 0-3 (0: not told)
         public readonly byte Herd;      // the pastures' animals (LiveSim.HerdByte)
-        public Worked(int tile, int[] hands, BuiltLand field, BuiltLand pasture, BuiltLand camp, bool irrigated, int soil, byte herd = 0)
+        public Worked(int tile, BuiltLand field, BuiltLand pasture, BuiltLand camp, BuiltLand logging, BuiltLand mine, BuiltLand quarry,
+            BuiltLand fishing, bool irrigated, int soil, byte herd = 0)
         {
-            Tile = tile; Hands = hands; Field = field; Pasture = pasture; Camp = camp; Irrigated = irrigated; Soil = soil; Herd = herd;
+            Tile = tile; Field = field; Pasture = pasture; Camp = camp; Logging = logging; Mine = mine; Quarry = quarry; Fishing = fishing;
+            Irrigated = irrigated; Soil = soil; Herd = herd;
         }
     }
 
@@ -280,7 +282,6 @@ namespace SimPlanet
                 int n = w.Tile;
                 covered.TryGetValue(n, out int town); // the settlement's own small hexes
                 int bits = Deal(map, n, town, w, out int states);
-                bits = Share(map, n, town, bits, w.Hands);
                 bits |= Crop(temperatures[n], rains[n], w.Irrigated || (map.Rivers[3][n] & 63) != 0) << 21;
                 if (w.Irrigated) bits |= 1 << 23;
                 states |= (w.Soil & 3) << 21;
@@ -304,8 +305,9 @@ namespace SimPlanet
         /// <summary>
         /// Gives each slot of built land a small hex, one each. The hex's seven have a fixed order that doesn't depend on what is
         /// built or who lives there (dry, gentle ground without a deposit first, and among equals what a settlement would fill last).
-        /// Each kind has its own places in that order, so building one thing never moves another. Only a slot beyond its kind's places,
-        /// or one a settlement has built over, takes whatever is free. Returns the uses, and their states in states.
+        /// Fields, pasture and camps have their own places in that order, so building one thing never moves another. Only a slot beyond
+        /// its kind's places, or one a settlement has built over, takes whatever is free. Fishing camps, logging camps, mines and
+        /// quarries take the free place that suits them best. Returns the uses, and their states in states.
         /// </summary>
         private static int Deal(WorldMap map, int tile, int town, in Worked w, out int states)
         {
@@ -330,8 +332,8 @@ namespace SimPlanet
             bool Take(int k, Use use, LandState state)
             {
                 HexZoom.Land land = map.Lands[4][tile * 7 + k];
-                if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0 || land <= HexZoom.Land.ShallowWater
-                    || use != Use.Camp && Bare(land)) return false;
+                if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0 || land <= HexZoom.Land.ShallowWater && use != Use.Fishing
+                    || use is Use.Farm or Use.Pasture && Bare(land)) return false;
                 bits |= (int)use << 3 * k;
                 marks |= (int)state << 3 * k;
                 return true;
@@ -342,6 +344,20 @@ namespace SimPlanet
                 for (int i = 0; i < kinds[kind].Count; i++)
                     if (i >= Homes[kind].Length || !Take(places[Homes[kind][i]], kinds[kind].Use, kinds[kind].Slots[i]))
                         left.Add((kind, i));
+            // What is tied to the ground: fishing to the water, mines and quarries to the deposits and hills, logging to the woods.
+            foreach (BuiltLand ground in new[] { w.Fishing, w.Mine, w.Quarry, w.Logging })
+                for (int i = 0; i < ground.Count; i++)
+                {
+                    int child = -1;
+                    double best = 0;
+                    for (int k = 0; k < 7; k++)
+                    {
+                        if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0) continue;
+                        double suits = Suits(map, ground.Use, tile * 7 + k);
+                        if (suits > best) { best = suits; child = k; }
+                    }
+                    if (child < 0 || !Take(child, ground.Use, ground.Slots[i])) break;
+                }
             // The rest: what still stands before what has been let go, lower slots first.
             left.Sort((a, b) =>
             {
@@ -352,50 +368,6 @@ namespace SimPlanet
                 foreach (int k in places)
                     if (Take(k, kinds[kind].Use, kinds[kind].Slots[slot])) break;
             states = marks;
-            return bits;
-        }
-
-        private const int FishingGrounds = 3;
-
-        /// <summary>
-        /// Shares the small hexes the built land and the settlement leave among the kinds of work that need none, as 3 bits each. Every
-        /// kind gets at least one, then they go by the number of hands; a few hands already fill most of the hex, so that worked country
-        /// looks busy. Each takes the small hex that suits it best: fishing the water, mines and quarries the deposits and hills, logging
-        /// the woods.
-        /// </summary>
-        private static int Share(WorldMap map, int tile, int town, int bits, int[] hands)
-        {
-            int all = 0, kinds = 0;
-            for (int u = 1; u < hands.Length; u++)
-                if (hands[u] > 0) { all += hands[u]; kinds++; }
-            if (all == 0) return bits;
-            int fill = Math.Min(7, Math.Max(kinds, 2 * all + 1));
-            var had = new int[hands.Length];
-            var full = new bool[hands.Length];
-            while (fill > 0)
-            {
-                int use = 0;
-                double most = 0;
-                for (int u = 1; u < hands.Length; u++)
-                {
-                    bool enough = full[u] || u == (int)Use.Fishing && had[u] >= FishingGrounds; // more would carpet the water with boats
-                    double claim = enough || hands[u] == 0 ? 0 : had[u] == 0 ? 1000 + hands[u] : hands[u] / (had[u] + 1.0);
-                    if (claim > most) { most = claim; use = u; }
-                }
-                if (use == 0) break;
-                int child = -1;
-                double best = 0;
-                for (int k = 0; k < 7; k++)
-                {
-                    if ((town >> k & 1) != 0 || (bits >> 3 * k & 7) != 0) continue;
-                    double suits = Suits(map, (Use)use, tile * 7 + k);
-                    if (suits > best) { best = suits; child = k; }
-                }
-                if (child < 0) { full[use] = true; continue; }
-                bits |= use << 3 * child;
-                had[use]++;
-                fill--;
-            }
             return bits;
         }
 

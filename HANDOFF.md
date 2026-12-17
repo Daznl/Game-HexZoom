@@ -22,7 +22,8 @@ technical fix that looks "forced" gets rejected.
 **L1 (decisions 106-113), L2 (114-123), D1 (124-129), L3 (130-138) and L4 (139-149) are in `real-world`. L5, decay and return to
 wild (150-158), is in `real-world` too. L6, shocks (159-168; raids only a hook), is on this branch, not merged. All build; none is
 tested, and the pictures of D1 and L3-L6 have never been seen.**
-**Next:** merge into `real-world`. L7 is not started. The checks below are deferred. `realism.ps1` still lacks columns for
+**L7, other land uses (169-178), is built on `real-7-other-land`, untested, not merged.**
+**Next:** check what is merged; then the deferred checks. The checks below are deferred. `realism.ps1` still lacks columns for
 L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state) and L6 (how
 often each shock fired; `history.txt` has the SHOCKS table, `realism.ps1` doesn't collect it).
 
@@ -156,6 +157,28 @@ Unsure about, from reading the code:
 - **Exodus churn:** households may move on to a place that then starves, and arrive homeless in winter.
 - **Plague's idle land** also catches slots unworked only for the season.
 - **Speed:** blight and drought are looked up for every field job and town each day.
+
+**L7, other land uses** (branch `real-7-other-land`, decisions 169-178).
+
+To run:
+- `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again; `LedgerTests`, `LandTests`, `BuildingTests`,
+  `TechnologyTests`, `JobTests`), `resume.ps1` with saves while a mine and an orchard are going up, `drive.gd`, `tests/live.gd`.
+- Write tests: a young settlement with no camp gathers wood by hand and can build; each camp, shaft, quarry, orchard and rack is
+  started, paid, staffed, neglected and ruined; each shaft costs more than the last; no ore or stone beyond the seam and the books
+  balance; a worked-out seam sends its miners home; an orchard gives nothing for six years; racks raise storage; a flood washes
+  out a fishing place; clearing removes a logging camp.
+- 5 seeds, 150 years: **no extinctions**; wood and ore stores against before; seams worked out; how many of each are built
+  (`realism.ps1` needs columns first).
+- Pictures of one mine and one fishing ground over time, and a logging camp. Frame times.
+
+Unsure about, from reading the code:
+- **Less wood early:** by hand is 0.6 of the old yield, and a camp waits for autumn. Houses may stall.
+- **Fishing bands:** beyond the first place on the water, boats and shore fishing now need a camp, built only after a surplus.
+- **Ore:** slower than before (no ore from nothing), and ten times the seam may be too much or too little.
+- **Mines may not be built:** while free surface places beat the shaft's margin, or miners stay at the surface.
+- **Orchards** may rarely be planted (surplus, allowance), and racks do little while stores sit at the 5,000 floor.
+- **More sites a tile:** save files and the monthly passes grow.
+- **Picture:** resource slots can move when their neighbours are built over.
 
 **L5, decay and return to wild** (decisions 150-158; `sim/Races/Settlements/Sites.cs`). Where the L1-L4 lines above speak of the
 36-month decay or of ruins, this counts.

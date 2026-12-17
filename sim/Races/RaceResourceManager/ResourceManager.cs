@@ -190,7 +190,6 @@ public class ResourceManager
                     string material = Ledger.MaterialOf(job.ResourceType);
                     if (material == Ledger.Game) ledger.Out(Ledger.Game, "hunted", taken);
                     else if (material == Ledger.Fish) ledger.Out(Ledger.Fish, "fished", taken);
-                    else if (material != TradeMaterial.Food) Ledger.FromNothing(raceManager, material, "mined beyond the seam", gathered - taken);
                 }
             }
             else if (ledger != null && Ledger.MaterialOf(job.ResourceType) is string m && m != TradeMaterial.Food && m != Ledger.Game && m != Ledger.Fish)
@@ -333,6 +332,7 @@ public class ResourceManager
         UpdateSeason(raceManager.timeCounter);
         TechnologyManager tech = raceManager.technology;
         float storageYears = BaseStorageYears + tech.Modifier(TechEffect.Storage);
+        Dictionary<Town, int> racks = Racks(raceManager);
         float spoilage = tech.Multiplier(TechEffect.Spoilage);
         var census = Settlements.Census(raceManager);
         float capacity = 0f, outlook = 0f, births = 0f, deaths = 0f, rations = 0f;
@@ -341,7 +341,8 @@ public class ResourceManager
         {
             TownFood food = town.FoodState;
             int here = census.GetValueOrDefault(town);
-            food.StorageCapacity = StorageCapacityFor(here, raceManager.raceProperties.FoodConsumption, storageYears, raceManager.timeCounter.daysInYear);
+            float kept = storageYears + RackStorage * Math.Min(MostRacks, racks.GetValueOrDefault(town));
+            food.StorageCapacity = StorageCapacityFor(here, raceManager.raceProperties.FoodConsumption, kept, raceManager.timeCounter.daysInYear);
             int unspoiled = town.Store.Food;
             ApplySpoilage(ref town.Store, spoilage, food.StorageCapacity);
             Ledger.Out(raceManager, TradeMaterial.Food, Ledger.Rotted, unspoiled - town.Store.Food);
@@ -360,6 +361,25 @@ public class ResourceManager
         raceManager.birthModifier = births / people;
         raceManager.deathModifier = deaths / people;
         raceManager.foodConsumptionModifier = rations / people;
+    }
+
+    // What each set of drying racks adds to what its settlement can store, in years of food, and how many count.
+    public const float RackStorage = 0.02f;
+    public const int MostRacks = 5;
+
+    // Each settlement's drying racks in use, on the land it works.
+    private static Dictionary<Town, int> Racks(RaceManager race)
+    {
+        var racks = new Dictionary<Town, int>();
+        LandStocks land = race.gameManager?.Land;
+        if (land == null) return racks;
+        foreach (var (x, y) in race.jobManager.WorkedTiles)
+        {
+            if (land.At(x, y) is not TileStock stock || !stock.Racks.Standing || race.jobManager.TownOfTile(x, y) is not Town town) continue;
+            for (int slot = 0; slot < stock.Racks.Capacity; slot++)
+                if (Sites.StateOf(stock, stock.Racks, slot) == SlotState.Standing) racks[town] = racks.GetValueOrDefault(town) + 1;
+        }
+        return racks;
     }
 
     private static void DetermineFoodState(RaceManager raceManager, Town town, int people)

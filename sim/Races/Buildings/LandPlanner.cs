@@ -63,6 +63,7 @@ public static class LandPlanner
         var farmers = race.jobManager.activeJobs.Where(j => j.Town != null && j.AssignedCharacter != null && JobManager.IsFood(j.ResourceType))
                                                 .GroupBy(j => j.Town).ToDictionary(g => g.Key, g => g.Count());
         bool season = Sites.BuildingSeason(race);
+        var jobs = race.jobManager.Jobs.Where(j => j.Town != null && j.OnTile).GroupBy(j => j.Town).ToDictionary(g => g.Key, g => g.ToList());
         int year = race.timeCounter?.currentYear ?? 0;
         foreach (Town town in race.buildingManager.AllTowns)
         {
@@ -73,6 +74,7 @@ public static class LandPlanner
             float perYear = farmers.GetValueOrDefault(town) * ClearingRate(race.technology);
             town.LandAllowance = Math.Min(town.LandAllowance + perYear / 12f, Math.Max(perYear, largest));
             if (!season) continue;
+            if (!JobManager.Hungry(town)) Works(race, town, jobs.GetValueOrDefault(town));
             if (JobManager.Hungry(town))
             {
                 if (town.HungerLoggedYear != year)
@@ -82,12 +84,12 @@ public static class LandPlanner
                 }
                 continue;
             }
-            if (wants == null || !Surplus(town)) continue;
+            if (!Surplus(town)) continue;
 
             int limit = 1 + Settlements.People(town, race) / PeoplePerExtraSite;
-            int underWay = town.constructionsInProgress.Count(c => c.building.Definition.IsLand);
+            int underWay = town.constructionsInProgress.Count(c => c.building.Definition.IsLand && Sites.Feeds(c.building.Definition.SiteKind));
             float covered = 0f;
-            foreach (LandWant want in wants)
+            foreach (LandWant want in wants ?? new List<LandWant>())
             {
                 if (underWay >= limit || covered >= town.LandShortfall) break;
                 // The land may have been built, begun or cleared since it was wanted.
@@ -120,6 +122,99 @@ public static class LandPlanner
                 string where = want.Woodland ? "clearing woodland" : want.Again ? "on land let go" : "on open ground";
                 race.explorationManager?.Log($"{town.Name} started a {kind.Name.ToLowerInvariant()}, {where}, after a surplus year", null, want.X, want.Y);
             }
+            if (underWay < limit) Plant(race, town, jobs.GetValueOrDefault(town));
         }
+    }
+
+    // ---- Orchards, and the works: logging camps, mines, quarries and drying racks (package L7) ----
+
+    // People a settlement has for each orchard, and for each set of drying racks.
+    public const int PeoplePerOrchard = 40, PeoplePerRacks = 50;
+    // Ore and rare stone a settlement likes to have by, beyond what it owes and uses.
+    public const int OreReserve = 100, StoneReserve = 20;
+
+    // From a surplus: trees for the years to come, within the year's clearing allowance.
+    private static void Plant(RaceManager race, Town town, List<Job> jobs)
+    {
+        if (jobs == null) return;
+        var trees = jobs.Where(j => j.SiteTag == "orchard").ToList();
+        int planted = trees.Select(j => j.Site).Distinct().Count(s => s.Capacity > 0 || s.Raising > 0);
+        if (planted >= Settlements.People(town, race) / PeoplePerOrchard) return;
+        foreach (Job job in trees.Where(j => j.SiteSlot == j.Site.Capacity && j.Site.Raising == 0 && JobManager.IsOpen(j, race))
+                                 .OrderByDescending(j => j.ResourcesGathered).ThenBy(j => j.TileX).ThenBy(j => j.TileY))
+        {
+            if (!Joins(race, town, job.TileX, job.TileY, "orchard")) continue;
+            if (Start(race, town, job.Stock, "orchard", town.LandAllowance) is not BuildingDefinition kind) continue;
+            town.LandAllowance = Math.Max(0f, town.LandAllowance - kind.Slots);
+            race.explorationManager?.Log($"{town.Name} planted an orchard, after a surplus year", null, job.TileX, job.TileY);
+            return;
+        }
+    }
+
+    // One of these at a time: a camp, shaft or quarry where the settlement is short and it would beat every free place, or else
+    // drying racks out of a surplus.
+    private static void Works(RaceManager race, Town town, List<Job> jobs)
+    {
+        if (jobs == null || town.constructionsInProgress.Any(c => c.building.Definition.IsLand && !Sites.Feeds(c.building.Definition.SiteKind))) return;
+        int Owed(string material) => town.constructionsInProgress.Sum(c => Math.Max(0, c.CostOf(material) - c.paid.GetValueOrDefault(material)));
+        float Use(string material) => 12f * (race.trades?.MaterialWanted(town, material) ?? 0f);
+        int people = Settlements.People(town, race);
+
+        bool shortWood = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood)
+                         < Owed(BuildingMaterial.Wood) + Use(TradeMaterial.Wood) + Math.Max(Forests.MinReserve, Forests.ReservePerPerson * people);
+        if (shortWood && Dig(race, town, jobs, "logging", j => j.ResourceType is GameResource.MainWood or GameResource.BonusWood)) return;
+        bool shortOre = BuildingMaterial.Stock(town.Store, BuildingMaterial.Ore) < Owed(BuildingMaterial.Ore) + Use(TradeMaterial.Ore) + OreReserve;
+        if (shortOre && Dig(race, town, jobs, "mine", j => j.ResourceType is GameResource.MainOre or GameResource.BonusOre)) return;
+        bool shortStone = town.Store.LuxuryResource < Use(TradeMaterial.Luxury) + StoneReserve;
+        if (shortStone && Dig(race, town, jobs, "quarry", j => j.ResourceType == GameResource.LuxuryResource)) return;
+
+        if (!Surplus(town)) return;
+        // Racks stand where food is brought in: beside a camp or a fishing camp.
+        var grounds = jobs.Where(j => j.Stock != null).Select(j => j.Stock).Distinct().ToList();
+        if (grounds.Count(s => s.Racks.Capacity > 0) >= Math.Min(ResourceManager.MostRacks, people / PeoplePerRacks)) return;
+        TileStock at = grounds.Where(s => (s.Camp.Standing || s.Fishing.Standing) && s.Racks.Capacity == 0 && s.Racks.Raising == 0)
+                              .OrderBy(s => race.Grid.Steps(town.Location.x, town.Location.y, s.X, s.Y)).ThenBy(s => s.X).ThenBy(s => s.Y).FirstOrDefault();
+        if (at != null && Start(race, town, at, "racks", float.MaxValue) != null)
+            race.explorationManager?.Log($"{town.Name} set up drying racks, after a surplus year", null, at.X, at.Y);
+    }
+
+    private static bool Dig(RaceManager race, Town town, List<Job> jobs, string kind, Func<Job, bool> gives)
+    {
+        // Places that can be worked today (closed for want of need or not).
+        bool Ready(Job j) => JobManager.Unlocked(j, race) && !JobManager.WorkedOut(j) && (j.Site == null || j.SiteSlot < j.Site.Capacity);
+        var same = jobs.Where(gives).ToList();
+        int vacant = same.Where(j => j.AssignedCharacter == null && Ready(j)).Select(j => j.ResourcesGathered).DefaultIfEmpty(0).Max();
+        foreach (Job job in same.Where(j => j.Site != null && j.SiteSlot == j.Site.Capacity && j.Site.Raising == 0 && !JobManager.WorkedOut(j)
+                                            && (kind != "logging" || j.Stock.Forest is Forestry.Kept or Forestry.WorkedHard))
+                                .OrderByDescending(j => j.ResourcesGathered).ThenBy(j => j.TileX).ThenBy(j => j.TileY))
+        {
+            if (job.ResourcesGathered < JobManager.BuildMargin * vacant) return false;
+            if (Start(race, town, job.Stock, kind, float.MaxValue) is not BuildingDefinition started) continue;
+            race.explorationManager?.Log($"{town.Name} started a {started.Name.ToLowerInvariant()}", null, job.TileX, job.TileY);
+            return true;
+        }
+        return false;
+    }
+
+    // Starts the building of one kind on a tile, if the race knows it, the settlement can get its materials and the slots it
+    // costs are within the allowance.
+    private static BuildingDefinition Start(RaceManager race, Town town, TileStock stock, string kind, float allowance)
+    {
+        BuildingCatalogue catalogue = BuildingCatalogue.Standard;
+        Site site = Sites.OfKind(stock, kind);
+        var materials = new MaterialCheck(race, town);
+        foreach (BuildingDefinition b in catalogue.LandOf(kind))
+        {
+            var share = Sites.Share(stock, site, b.Slots, b.Woodland);
+            if (!catalogue.Unlocked(b, race.technology) || b.Slots * share.materials > allowance || !materials.CanGet(b, share.materials)) continue;
+            Construction construction = race.buildingManager.StartHouse(town, b);
+            construction.TileX = stock.X;
+            construction.TileY = stock.Y;
+            construction.CostShare = share.materials;
+            construction.totalToConstruct = Math.Max(1, (int)Math.Round(b.Labour * share.labour));
+            site.Raising += b.Slots;
+            return b;
+        }
+        return null;
     }
 }

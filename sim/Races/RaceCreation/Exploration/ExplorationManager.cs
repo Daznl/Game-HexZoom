@@ -186,7 +186,7 @@ public class ExplorationManager
     public bool NeedsOre() =>
         raceManager.technology != null
         && (raceManager.technology.Knows("mining") || raceManager.technology.Knows("masonry") || raceManager.technology.Knows("copper_working"))
-        && !raceManager.jobManager.Jobs.Any(j => j.ResourceType == GameResource.MainOre);
+        && !raceManager.jobManager.Jobs.Any(j => j.ResourceType == GameResource.MainOre && !JobManager.WorkedOut(j));
 
     public bool NeedsWood() => !raceManager.jobManager.Jobs.Any(j => j.ResourceType == GameResource.MainWood || j.ResourceType == GameResource.BonusWood);
 
@@ -199,7 +199,7 @@ public class ExplorationManager
         int open = 0, taken = 0, bestFree = 0;
         foreach (Job j in raceManager.jobManager.Jobs)
         {
-            if (j.ResourceType != GameResource.MainFood || !JobManager.IsOpen(j, raceManager)) continue;
+            if (j.ResourceType != GameResource.MainFood || j.SiteTag == "orchard" || !JobManager.IsOpen(j, raceManager)) continue;
             open++;
             if (j.AssignedCharacter != null) taken++;
             else bestFree = Math.Max(bestFree, j.ResourcesGathered);

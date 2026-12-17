@@ -68,7 +68,8 @@ public class RealismRecorder
             {
                 s.Jobs++;
                 if (IsFood(job.ResourceType)) s.FoodJobs++;
-                if (job.Site != null && job.SiteSlot < job.Site.Capacity) s.LandWorked++;
+                // Land that feeds: mines, quarries and logging camps are not counted here.
+                if (IsFood(job.ResourceType) && job.Site != null && job.SiteSlot < job.Site.Capacity) s.LandWorked++;
                 if (job.ResourceType == GameResource.Builder)
                 {
                     s.BuilderJobs++;
@@ -124,7 +125,7 @@ public class RealismRecorder
             int people = r.aliveCharacters.Characters.Count;
             double months = Math.Max(1, s.Months);
             // Slots standing on the tiles this race has work on (each site once).
-            int standing = r.jobManager.Jobs.Where(j => j.Site != null).Select(j => j.Site).Distinct().Sum(site => site.Capacity);
+            int standing = r.jobManager.Jobs.Where(j => j.Site != null && IsFood(j.ResourceType)).Select(j => j.Site).Distinct().Sum(site => site.Capacity);
             raceRows.AppendLine(string.Format(inv, "{0},{1},{2},{3:0.##},{4:0.##},{5:0.##},{6},{7:0.##},{8:0.##}",
                 s.Name, year, people, s.FoodJobs / months, s.Jobs / months, s.LandWorked / months, people == 0 ? 0 : standing, s.BuilderJobs / months, s.LandBuilderJobs / months));
             var census = people == 0 ? new Dictionary<Town, int>() : Settlements.Census(r);

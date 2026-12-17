@@ -361,6 +361,7 @@ JobChurnTracker.moves : field Dictionary<ValueTuple<String,String>,Int32>
 JobChurnTracker.race : field RaceManager
 JobChurnTracker.spells : field Dictionary<String,List<Int32>>
 JobManager+TileWork.Fertility : field Single
+JobManager+TileWork.Free : field Int32
 JobManager+TileWork.Jobs : field List<Job>
 JobManager+TileWork.Resource : field GameResource
 JobManager+TileWork.Slots : field IReadOnlyList<ValueTuple<Single,String>>
@@ -375,9 +376,13 @@ JobManager.FoodSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.ForageSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.HerdSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.Jobs : field List<Job>
+JobManager.OrchardSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
+JobManager.OreSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.RoughLandHerdSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.ShoreFishSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
+JobManager.StoneSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.WaterFishSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
+JobManager.WoodSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.activeBuildJobs : field List<Job>
 JobManager.activeJobs : field List<Job>
 JobManager.availableJobs : field List<Job>
@@ -1368,15 +1373,21 @@ TileStock.Field : field Site
 TileStock.Fish : field Double
 TileStock.FishFull : field Double
 TileStock.FishTaken : field Double
+TileStock.Fishing : field Site
 TileStock.Forest : field Forestry
 TileStock.Game : field Double
 TileStock.GameCarry : field Double
 TileStock.GameFull : field Double
 TileStock.GameTaken : field Double
+TileStock.Logging : field Site
+TileStock.Mine : field Site
+TileStock.Orchard : field Site
 TileStock.Ore : field Double
 TileStock.OreFull : field Double
 TileStock.OreTaken : field Double
 TileStock.Pasture : field Site
+TileStock.Quarry : field Site
+TileStock.Racks : field Site
 TileStock.Soil : field Double
 TileStock.SoilFull : field Double
 TileStock.Stone : field Double

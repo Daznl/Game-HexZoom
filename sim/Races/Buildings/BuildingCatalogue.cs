@@ -21,7 +21,7 @@ public class BuildingDefinition
     [JsonProperty("workers")] public int Workers;
     // Civic: the smallest settlement tier that raises one.
     [JsonProperty("minTier")] public int MinTier = 1;
-    // Land: the built use of a tile it adds to (Sites.Kinds: field, pasture or camp) and the worker slots it adds.
+    // Land: the built use of a tile it adds to (Sites.Kinds) and the worker slots it adds.
     [JsonProperty("site")] public string SiteKind;
     [JsonProperty("slots")] public int Slots;
     // Land: how many times the labour it takes on woodland, which has to be cleared first.
@@ -86,7 +86,8 @@ public static class BuildingMaterial
     public static bool Gathered(JobManager jobs, string material, Town town) => material switch
     {
         Wood => jobs.Jobs.Any(j => (j.ResourceType == GameResource.MainWood || j.ResourceType == GameResource.BonusWood) && JobManager.Fits(j, town)),
-        Ore => jobs.Jobs.Any(j => (j.ResourceType == GameResource.MainOre || j.ResourceType == GameResource.BonusOre) && JobManager.Fits(j, town)),
+        Ore => jobs.Jobs.Any(j => (j.ResourceType == GameResource.MainOre || j.ResourceType == GameResource.BonusOre) && JobManager.Fits(j, town)
+                                  && !JobManager.WorkedOut(j)),
         _ => false,
     };
 }

@@ -15,7 +15,8 @@ public static class Land
     // Starting stocks: per point of the map's richness, and fish by the water.
     // A kept forest of richness 50 (50,000 wood) regrows about 1,400 a year at half: about what one
     // woodcutter brings in, so a kept forest tile keeps one woodcutter busy for good.
-    public const float WoodPerPoint = 1000f, OrePerPoint = 100f, StonePerPoint = 50f, GamePerPoint = 20f;
+    // Ore and rare stone come only out of the seam (package L7), so the seams hold enough for generations of digging.
+    public const float WoodPerPoint = 1000f, OrePerPoint = 1000f, StonePerPoint = 500f, GamePerPoint = 20f;
     // On a planet, where the animals are known, a game tile holds enough to keep about one hunter busy if it is not overhunted.
     public const float WildGamePerPoint = 500f;
     // Hunters bring home a full load while the game is at least this share of full; thinner game is harder to find.
@@ -142,7 +143,8 @@ public static class Land
     // Whether the store gets only what the land gave (a resource whose phase is built), rather than
     // the job's full yield (see the plan's phases): wood since phase 2, game where the animals are known.
     public static bool Limits(GameResource resource, TileStock stock) =>
-        resource is GameResource.MainWood or GameResource.BonusWood || (resource == GameResource.BonusFood && stock.Animals != 0);
+        resource is GameResource.MainWood or GameResource.BonusWood or GameResource.MainOre or GameResource.BonusOre or GameResource.LuxuryResource
+        || (resource == GameResource.BonusFood && stock.Animals != 0);
 
     // The share of a full load a hunter brings home from this tile (1 where animals aren't known).
     public static float Abundance(TileStock stock) =>

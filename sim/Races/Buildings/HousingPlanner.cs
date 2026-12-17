@@ -41,8 +41,11 @@ public class HousingPlanner
         // Workplaces and civic buildings (see TownPlanner).
         race.works?.Update(race);
 
-        // Land is staffed first, as people eat before they are housed; then houses, so families aren't left homeless for a temple.
-        List<Construction> sites = Sites(race).OrderBy(s => s.building.Definition.IsLand ? 0 : s.building.Definition.IsHouse ? 1 : 2).ToList();
+        // Food land is staffed first, as people eat before they are housed; then logging camps (small, and houses need the wood),
+        // then houses, so families aren't left homeless for a temple or a mine.
+        int Rank(BuildingDefinition b) =>
+            b.IsLand && global::Sites.Feeds(b.SiteKind) ? 0 : b.IsLand && b.SiteKind == "logging" ? 1 : b.IsHouse ? 2 : 3;
+        List<Construction> sites = Sites(race).OrderBy(s => Rank(s.building.Definition)).ToList();
         // Out of season the land waits, and the builders stay on the houses.
         bool landSeason = global::Sites.BuildingSeason(race);
         foreach (Construction site in sites.Where(s => !landSeason && s.building.Definition.IsLand)) Builders.StandDown(race, site);

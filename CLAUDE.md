@@ -37,6 +37,8 @@ herd (`sim/Races/Settlements/Herds.cs`; every animal is booked as `livestock` in
 (`Sites.Month`, once for the whole world), costs less to bring back, and a cleared tile gone wild is woodland again. Since L6 (decisions 159-168) bad harvests are regional
 droughts and blights, rivers flood fields and famine drives families on (`sim/Races/Settlements/Shocks.cs`; raids are a hook). Testing of the land packages is
 deferred: add to "Land checks to do" in `HANDOFF.md`.
+Since L7 (decisions 169-178) fishing camps, logging camps, mines, quarries, orchards and drying racks are sites too; the
+first wood, ore, stone or fish of a tile is still taken by hand, and ore and stone come only out of the seam.
 
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is

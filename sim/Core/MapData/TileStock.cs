@@ -76,6 +76,25 @@ public class TileStock
     public double Soil = 1, SoilFull = 1;
     // What people have built here (Site).
     public Site Field = new Site(), Pasture = new Site { Herd = new Herd() }, Camp = new Site();
+    // Fishing camps, logging camps, mines, quarries, orchards and drying racks (package L7).
+    public Site Fishing = new Site(), Logging = new Site(), Mine = new Site(), Quarry = new Site(), Orchard = new Site(), Racks = new Site();
+    // Every kind's site, in the order of Sites.Kinds.
+    public IEnumerable<Site> AllSites
+    {
+        get
+        {
+            yield return Field; yield return Pasture; yield return Camp; yield return Fishing; yield return Logging;
+            yield return Mine; yield return Quarry; yield return Orchard; yield return Racks;
+        }
+    }
+    public bool AnyBuilt
+    {
+        get
+        {
+            foreach (Site site in AllSites) if (site.Peak > 0) return true;
+            return false;
+        }
+    }
     // The wild animals of the tile (Block.animals). Where there are some, hunting takes what the game gives, no more.
     public int Animals;
     // The part of a hunter's catch under one unit, carried to the next day.

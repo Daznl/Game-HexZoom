@@ -198,8 +198,8 @@ public class BuilderWorkforce
             site.jobs.Remove(job);
             race.jobManager.RemoveJob(race, job);
         }
-        // Land is food: its builders are wanted even when nobody is homeless.
-        if (site.building.Definition.IsLand) priority = Math.Max(priority, LandPlanner.BuilderPriority);
+        // Food land's builders are wanted even when nobody is homeless.
+        if (site.building.Definition.IsLand && global::Sites.Feeds(site.building.Definition.SiteKind)) priority = Math.Max(priority, LandPlanner.BuilderPriority);
         foreach (Job job in site.jobs) job.Priority = priority;
     }
 }

@@ -13,7 +13,13 @@ public enum SlotState { Standing, Neglected, Scrub, Young }
 
 public static class Sites
 {
-    public static readonly string[] Kinds = { "field", "pasture", "camp" };
+    public static readonly string[] Kinds = { "field", "pasture", "camp", "fishing", "logging", "mine", "quarry", "orchard", "racks" };
+    // Land that brings food: it grows by the surplus and allowance rules, and its builders come before everything (LandPlanner).
+    public static bool Feeds(string kind) => kind is "field" or "pasture" or "camp" or "fishing" or "orchard";
+    // The years before a new orchard bears.
+    public const int OrchardYears = 6;
+    // Each shaft of a mine goes deeper: a slot costs this much more than the one before it.
+    public const float DeepShaft = 0.5f;
     // Months unworked before a slot shows as neglected (at once for a pasture without a herd or a hunted-out camp), goes to
     // scrub, to young forest, and is wild again.
     public const int NeglectedAfter = 12, ScrubAfter = 5 * 12, YoungAfter = 20 * 12, WildAfter = 40 * 12;
@@ -31,6 +37,11 @@ public static class Sites
         "food" => stock.Field,
         "herd" => stock.Pasture,
         "forage" or "game" => stock.Camp,
+        "fish" => stock.Fishing,
+        "main wood" or "bonus wood" => stock.Logging,
+        "main ore" or "bonus ore" => stock.Mine,
+        "luxury resource" => stock.Quarry,
+        "orchard" => stock.Orchard,
         _ => null,
     };
 
@@ -45,7 +56,7 @@ public static class Sites
     {
         if (job.SiteTag == "herd" && job.Site != null) return Herds.Share(job.Site, job.SiteSlot);
         float soil = Tilth.Yield(job);
-        if (job.Site == null || job.SiteTag != "food" || race?.timeCounter == null) return soil;
+        if (job.Site == null || job.SiteTag is not ("food" or "orchard") || race?.timeCounter == null) return soil;
         if (job.SiteSlot < job.Site.Capacity - job.Site.NewSlots) return soil;
         return soil * job.Site.Maturity(race.timeCounter.currentYear, MonthOfYear(race.timeCounter));
     }
@@ -59,8 +70,18 @@ public static class Sites
         "field" => stock.Field,
         "pasture" => stock.Pasture,
         "camp" => stock.Camp,
+        "fishing" => stock.Fishing,
+        "logging" => stock.Logging,
+        "mine" => stock.Mine,
+        "quarry" => stock.Quarry,
+        "orchard" => stock.Orchard,
+        "racks" => stock.Racks,
         _ => null,
     };
+
+    // A mine or quarry with nothing left to dig.
+    public static bool DugOut(TileStock stock, Site site) =>
+        site == stock.Mine && stock.Ore < 1 || site == stock.Quarry && stock.Stone < 1;
 
     // A camp whose game has been hunted thin.
     public static bool HuntedOut(TileStock stock, Site site) =>
@@ -71,7 +92,7 @@ public static class Sites
     {
         int months = slot < site.NeglectMonths.Count ? site.NeglectMonths[slot] : 0;
         if (slot >= site.Capacity) return months >= YoungAfter ? SlotState.Young : SlotState.Scrub;
-        bool atOnce = site == stock.Pasture && site.Herd.Animals == 0 || HuntedOut(stock, site);
+        bool atOnce = site == stock.Pasture && site.Herd.Animals == 0 || HuntedOut(stock, site) || DugOut(stock, site);
         return months >= (atOnce ? 1 : NeglectedAfter) ? SlotState.Neglected : SlotState.Standing;
     }
 
@@ -83,9 +104,10 @@ public static class Sites
         for (int slot = site.Capacity; slot < site.Capacity + slots; slot++)
         {
             float cost = slot >= site.Peak ? 1f : StateOf(stock, site, slot) == SlotState.Young ? YoungCost : ScrubCost;
-            bool clear = cost == YoungCost && site == stock.Field && stock.ClearedYear >= 0;
-            materials += cost;
-            labour += clear ? cost * woodland : cost;
+            bool clear = cost == YoungCost && (site == stock.Field || site == stock.Orchard) && stock.ClearedYear >= 0;
+            float deep = site == stock.Mine ? 1f + DeepShaft * slot : 1f;
+            materials += cost * deep;
+            labour += (clear ? cost * woodland : cost) * deep;
         }
         return (materials / slots, labour / slots);
     }
@@ -140,9 +162,9 @@ public static class Sites
             race.jobManager.ClearForest(race, construction.TileX, construction.TileY);
             race.gameManager?.UpdateLand();
         }
-        if (kind.SiteKind == "field")
+        if (kind.SiteKind is "field" or "orchard")
         {
-            site.ReadyYear = year + 1;
+            site.ReadyYear = year + (kind.SiteKind == "orchard" ? OrchardYears : 1);
             site.NewSlots = kind.Slots;
         }
         site.Raising = Math.Max(0, site.Raising - kind.Slots);
@@ -164,6 +186,15 @@ public static class Sites
         town.Store.Wood += (int)felled;
     }
 
+    // The trees of a tile are gone: there is nothing left to log there.
+    public static void Remove(Site site)
+    {
+        site.Capacity = site.Peak = site.Raising = site.NewSlots = 0;
+        site.NeglectMonths.Clear();
+        site.Spoiled.Clear();
+        site.ReadyYear = site.BuiltYear = -1;
+    }
+
     // Once a month for the whole world, before the races' months, so that land nobody is left to work ages too. A worked slot
     // starts again from nothing; a resting one and a crop still coming in keep their count; a pasture with a herd somebody
     // owns is in use, however few tend it.
@@ -172,29 +203,35 @@ public static class Sites
         List<RaceManager> races = holder?.raceManagersList.Where(r => r.jobManager != null && r.aliveCharacters.Characters.Count > 0).ToList()
                                   ?? new List<RaceManager>();
         var worked = new HashSet<(Site, int)>();
+        // Tiles with anyone at work: drying racks are tended by whoever works there.
+        var peopled = new HashSet<(int, int)>();
         foreach (RaceManager race in races)
             foreach (Job job in race.jobManager.Jobs)
-                if (job.Site != null && job.AssignedCharacter != null) worked.Add((job.Site, job.SiteSlot));
+            {
+                if (job.AssignedCharacter == null) continue;
+                if (job.OnTile) peopled.Add((job.TileX, job.TileY));
+                if (job.Site != null) worked.Add((job.Site, job.SiteSlot));
+            }
         int year = clock.currentYear, month = MonthOfYear(clock);
 
         // In a fixed order, as a tile going back to woodland changes the races' jobs.
-        foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.Field.Peak + s.Pasture.Peak + s.Camp.Peak > 0)
+        foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.AnyBuilt)
                                                           .OrderBy(s => s.X).ThenBy(s => s.Y).ToList())
         {
             bool owned = races.Any(r => r.jobManager.IsWorked(stock.X, stock.Y));
             bool wild = false;
-            foreach (Site site in new[] { stock.Field, stock.Pasture, stock.Camp })
-                if (site.Peak > 0) wild |= Age(stock, site, worked, owned, year, month);
+            foreach (Site site in stock.AllSites)
+                if (site.Peak > 0) wild |= Age(stock, site, worked, owned, year, month, site == stock.Racks && peopled.Contains((stock.X, stock.Y)));
             if (wild) Rewild(game, races, stock);
         }
     }
 
     // A month on one site. Returns whether it has just gone wild.
-    private static bool Age(TileStock stock, Site site, HashSet<(Site, int)> worked, bool owned, int year, int month)
+    private static bool Age(TileStock stock, Site site, HashSet<(Site, int)> worked, bool owned, int year, int month, bool tended)
     {
         List<int> months = site.NeglectMonths;
         while (months.Count < site.Peak) months.Add(0);
-        bool herded = owned && site.Herd?.Animals > 0;
+        bool herded = owned && site.Herd?.Animals > 0 || tended;
         bool hunted = HuntedOut(stock, site);
         bool ripening = site.NewSlots > 0 && site.Maturity(year, month) < 1f;
         for (int i = 0; i < site.Spoiled.Count; i++)
@@ -241,7 +278,7 @@ public static class Sites
     private static void Rewild(GameManager game, List<RaceManager> races, TileStock stock)
     {
         if (stock.Forest != Forestry.Cleared || stock.WoodFull <= 0) return;
-        foreach (Site site in new[] { stock.Field, stock.Pasture, stock.Camp })
+        foreach (Site site in stock.AllSites)
             if (site.Peak > 0 || site.Raising > 0) return;
         stock.Forest = Forestry.Kept;
         stock.ClearedYear = stock.ClearingYear = -1;

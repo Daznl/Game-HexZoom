@@ -1022,3 +1022,29 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     under Hunger.
 168. **L6 was built without tests, histories or pictures**, on the owner's instruction. `state_fields.txt` was edited by hand.
     `FoodTests.Droughts_and_blights_come_and_technology_softens_them` was removed, as what it tested is gone.
+
+## Real world, package L7: other land uses
+
+169. **The new land is six kinds of `Site`** (fishing, logging, mine, quarry, orchard, racks) with a building each in
+    `buildings.json`. Costs (wood, labour): fishing camp 20, 100; logging camp 20, 80; mine shaft 150, 400; quarry none, 300;
+    orchard 30, 200; drying racks 30, 60. The quarry's "stone, labour" is read as labour only: stone isn't a building material.
+170. **The first place needs nothing built.** Each forest, ore, rare stone and water tile has one job by hand (wood at 0.6 of the
+    old yield, ore and stone at 0.5, fish as before), so a young settlement can always get its first wood and miners can still
+    learn mining. Camps, shafts and quarries add the places at full yield. Shore fishing from land needs the camp. A hungry
+    settlement fishes without one, as it forages. To change: `JobManager.WoodSlots`, `OreSlots`, `StoneSlots`.
+171. **Ore and rare stone come only out of the seam**, and a worked-out one is left, its mine or quarry neglected at once. The
+    seams are ten times what they were (`Land.OrePerPoint` 1000, `StonePerPoint` 500), or they would be empty in a few years.
+172. **Depth:** each shaft slot costs half a plain one more than the slot before (`Sites.DeepShaft`), in wood and labour; four
+    shafts to a tile per ore.
+173. **Orchards** are planted only from a surplus, one per 40 people, out of the year's clearing allowance, and bear from the
+    autumn six years on. They don't count as open farmland for founding or forest clearing.
+174. **Logging camps, mines and quarries are wanted** when the settlement is short of the material and the new place would yield
+    1.25 times the best free one; one at a time, no surplus needed, in autumn and winter like all land. Their builders don't
+    have the food builders' priority; logging camps come before houses, mines and quarries after.
+175. **Drying racks** add 0.02 years of storage each, five at most to a settlement. They count as tended while anyone works
+    their tile.
+176. **Floods** also wash out one place of a fishing camp on a river tile. Clearing a forest removes its logging camp.
+177. **The picture** reads logging, mines, quarries and fishing from the sites. Neglected logging and fishing camps aren't
+    drawn (the tile is forest or water again). Orchards and drying racks have no use value left in the folk texture, so they
+    aren't drawn; the tile inspector lists them.
+178. **L7 was built without tests, histories or pictures**, on the owner's instruction. `state_fields.txt` was edited by hand.

@@ -31,6 +31,9 @@ namespace SimPlanet
             bool untouched = stock == null;
             stock ??= global::Land.Untouched(block, x, y);
             Left(land, stock, untouched);
+            var built = global::Sites.Kinds.Select(k => (kind: k, site: global::Sites.OfKind(stock, k))).Where(s => s.site.Peak > 0 || s.site.Raising > 0)
+                              .Select(s => $"{(s.kind == "racks" ? "drying racks" : s.kind)} {s.site.Capacity}{(s.site.Raising > 0 ? " (being built)" : "")}").ToList();
+            if (built.Count > 0) land.Add("Built here (places): " + string.Join(", ", built));
             Workers(land, races, x, y);
 
             foreach (RaceManager race in races)

@@ -249,7 +249,7 @@ public static class Shocks
     {
         var lost = new Dictionary<(RaceManager race, Town town), (int slots, int x, int y)>();
         var order = new List<(RaceManager race, Town town)>();
-        foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.Field.Capacity > 0).OrderBy(s => s.X).ThenBy(s => s.Y).ToList())
+        foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.Field.Capacity + s.Fishing.Capacity > 0).OrderBy(s => s.X).ThenBy(s => s.Y).ToList())
         {
             Block block = BlockOf(game, stock.X, stock.Y);
             if (block == null || !block.isRiver) continue;
@@ -264,6 +264,14 @@ public static class Shocks
                 if (field.SpoiledAt(slot)) continue;
                 Sites.Spoil(field, slot, FloodMonths);
                 taken++;
+            }
+            // The same water washes out a place at a fishing camp on the bank.
+            for (int slot = stock.Fishing.Capacity - 1; slot >= 0; slot--)
+            {
+                if (stock.Fishing.SpoiledAt(slot)) continue;
+                Sites.Spoil(stock.Fishing, slot, FloodMonths);
+                game.Ledger.Tally(nameof(ShockKind.Flood), "fishing slots", 1);
+                break;
             }
             if (taken == 0) continue;
             stock.Soil = Math.Min(1.0, stock.Soil + Silt);
@@ -306,8 +314,9 @@ public static class Shocks
                 foreach (var (x, y) in tiles)
                 {
                     if (race.jobManager.TownOfTile(x, y) != town || game.Land.At(x, y) is not TileStock stock) continue;
-                    foreach (Site site in new[] { stock.Field, stock.Pasture, stock.Camp })
+                    foreach (Site site in stock.AllSites)
                     {
+                        if (site == stock.Racks) continue;
                         if (site == stock.Pasture && site.Herd.Animals > 0) continue;
                         bool ripening = site.NewSlots > 0 && site.Maturity(year, month) < 1f;
                         for (int slot = 0; slot < site.Capacity; slot++)

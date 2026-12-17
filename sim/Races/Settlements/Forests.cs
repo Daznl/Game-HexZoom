@@ -91,14 +91,17 @@ public class Forests
             if (forests.Any(s => s.Forest == Forestry.Clearing)) Clearing = true;
 
             // Woodcutters: those clearing always work; the rest as many as the shortfall needs.
-            var cutting = jobs.Where(j => j.Stock.Forest != Forestry.Clearing && j.Stock.Wood - Land.WoodFloor(j.Stock) >= 1f)
+            // Only the jobs that can be worked now: by hand, or at a logging camp that stands.
+            bool Built(Job j) => j.Site == null || j.SiteSlot < j.Site.Capacity;
+            var cutting = jobs.Where(j => Built(j) && j.Stock.Forest != Forestry.Clearing && j.Stock.Wood - Land.WoodFloor(j.Stock) >= 1f)
                               .OrderByDescending(j => j.ResourcesGathered).ThenBy(j => j.TileX).ThenBy(j => j.TileY).ToList();
             float perCutter = Math.Max(1f, cutting.Count > 0 ? (float)cutting.Average(j => j.ResourcesGathered) : 1f);
             int wanted = shortOfWood ? Math.Max(1, (int)Math.Ceiling((target - have) / (perCutter * MakeUpMonths * race.timeCounter.daysInMonth))) : 0;
             var working = new HashSet<Job>(cutting.Take(wanted));
             foreach (Job job in jobs)
             {
-                bool open = job.Stock.Forest == Forestry.Clearing || working.Contains(job);
+                // Places not yet built stay open, so that a camp can be wanted for them.
+                bool open = job.Stock.Forest == Forestry.Clearing || working.Contains(job) || !Built(job);
                 race.jobManager.SetClosed(race, job, !open);
             }
         }
@@ -125,7 +128,7 @@ public class Forests
         int open = 0, taken = 0, bestFree = 0;
         foreach (Job j in race.jobManager.Jobs)
         {
-            if (j.Town != town || j.ResourceType != GameResource.MainFood || !JobManager.IsOpen(j, race)) continue;
+            if (j.Town != town || j.ResourceType != GameResource.MainFood || j.SiteTag == "orchard" || !JobManager.IsOpen(j, race)) continue;
             open++;
             if (j.AssignedCharacter != null) taken++;
             else bestFree = Math.Max(bestFree, j.ResourcesGathered);

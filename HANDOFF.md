@@ -22,7 +22,9 @@ technical fix that looks "forced" gets rejected.
 **L1 (decisions 106-113), L2 (114-123), D1 (124-129) and L3 (130-138) are in `real-world`. L4, herds as animals (139-149), is on
 this branch, not merged. All build; none is tested, and the pictures of D1, L3 and L4 have never been seen. One hidden start after L4
 logged no `SHADER ERROR`.**
-**Next:** merge into `real-world`, then package L5 (decay and return to wild). The checks below are deferred.
+**Next:** merge into `real-world`, then package L5 (decay and return to wild) on `real-5-decay-and-wild`. L5 must reset a site's
+`Peak` when land goes wild, or its lost slots keep showing as ruins. The checks below are deferred. `realism.ps1` still lacks
+columns for L3 (fallow share, exhausted tiles) and L4 (herd growth, herders' food share, worst winter).
 
 ### Land checks to do
 
@@ -98,7 +100,7 @@ Unsure about, from reading the code:
 To run:
 - `dotnet test` (`StateGuardTests` first: `state_fields.txt` edited by hand again), `resume.ps1` with saves during a long fallow and
   during a rotation.
-- Write tests: soil falls with cropping and only in autumn, recovers fallow, more beside a pasture, never above the terrain's; long
+- Write tests: soil falls with cropping and only in autumn, recovers fallow, more beside a herd, never above the terrain's; long
   fallow after 2 cropped years and back above 0.8; rotation closes a half, or a third, of a tile's slots and moves on each year, also
   for 1-slot plots; resting slots are never removed by decay, stay in `Capacity` and aren't ruins; `LedgerTests` passes.
 - 5 seeds, 150 years: **no extinctions**; fallow share by technology (0% hoe gardens with long fallow, a half or a third with

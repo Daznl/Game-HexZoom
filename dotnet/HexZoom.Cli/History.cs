@@ -18,6 +18,7 @@ public static class History
         int scale = Number(options, "scale", 3, 1, 8);
         bool pictures = options.GetValueOrDefault("pictures", "yes") != "no";
         bool brief = options.GetValueOrDefault("brief", "no") == "yes";
+        bool realism = options.GetValueOrDefault("realism", "no") == "yes";
         string? outFolder = options.GetValueOrDefault("out");
         string? load = options.GetValueOrDefault("load"), save = options.GetValueOrDefault("save"), saveAt = options.GetValueOrDefault("save-at");
         if (saveAt != null && save == null) throw new UsageException("--save-at needs --save FILE.");
@@ -29,14 +30,14 @@ public static class History
             int[] seeds = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(s => int.TryParse(s, out int n) ? n : throw new UsageException("--seeds is a list of numbers, like 1,2,3.")).ToArray();
             if (seeds.Length == 0) throw new UsageException("--seeds is a list of numbers, like 1,2,3.");
-            return Several(file, seeds, years, every, scale, pictures, outFolder ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, "history"));
+            return Several(file, seeds, years, every, scale, pictures, realism, outFolder ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, "history"));
         }
 
         int seed = Number(options, "seed", 1, 0, int.MaxValue);
         var history = new HistoryOptions
         {
             WorldFile = file, Years = years, Seed = seed, OutDirectory = outFolder, PictureEvery = every, TilePixels = scale, Pictures = pictures,
-            LoadFile = load, SaveFile = save, SaveAt = saveAt,
+            LoadFile = load, SaveFile = save, SaveAt = saveAt, Realism = realism,
         };
         HistoryResult result;
         try { result = PlanetHistory.Run(history, line => Console.Error.WriteLine(line)); }
@@ -48,7 +49,7 @@ public static class History
         return sb.ToString();
     }
 
-    private static string Several(string file, int[] seeds, int years, int every, int scale, bool pictures, string folder)
+    private static string Several(string file, int[] seeds, int years, int every, int scale, bool pictures, bool realism, string folder)
     {
         string exe = Environment.ProcessPath ?? throw new UsageException("Can't find the program to run each seed with.");
         var runs = seeds.Select(seed =>
@@ -61,7 +62,7 @@ public static class History
             foreach (string a in new[]
             {
                 "history", "--world", file, "--years", years.ToString(), "--seed", seed.ToString(), "--out", output, "--every", every.ToString(),
-                "--scale", scale.ToString(), "--pictures", pictures ? "yes" : "no", "--brief", "yes",
+                "--scale", scale.ToString(), "--pictures", pictures ? "yes" : "no", "--brief", "yes", "--realism", realism ? "yes" : "no",
             }) start.ArgumentList.Add(a);
             var process = Process.Start(start)!;
             var stdout = process.StandardOutput.ReadToEndAsync();

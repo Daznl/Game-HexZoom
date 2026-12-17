@@ -1,7 +1,12 @@
 extends SceneTree
 ## Opens a world on its saved history (nothing is replayed) and takes pictures of the small hexes in use, on levels 2 to 4, flat and tilted.
 ##   godot --path godot -s tests/work_shots.gd -- --world COPY.json --out FOLDER [--size 1600x900] [--only NAME,NAME]
-## Give it a copy of a world and its histories folder. Needs a display.
+##     [--year 5,15,40,100] [--picture-set towns] [--id ID]
+## --year takes the pictures at each of those years (files start y005-...), from saves made first with
+##   hexzoom history --world COPY.json --years 100 --pictures no --save "COPY.histories/Seed 1.hxz" --save-at 5,15,40,100
+## --picture-set towns shoots the three most different settlements in place of the usual views, and towns.png puts them side by side.
+## --id ID sends the pictures to ../HexZoomWorld/real-ID-pictures when there is no --out.
+## Give it a copy of a world and its histories folder. Needs a display (tools/hidden.ps1 gives it one that isn't shown).
 
 const USES := ["", "farm", "camp", "logging", "mine", "quarry", "pasture", "fishing"]
 
@@ -21,7 +26,10 @@ func _args(name: String, fallback: String) -> String:
 
 
 func _play() -> void:
-	var out := _args("--out", OS.get_user_data_dir())
+	var fallback := OS.get_user_data_dir()
+	if _args("--id", "") != "":
+		fallback = ProjectSettings.globalize_path("res://").path_join("../../HexZoomWorld/real-%s-pictures" % _args("--id", "")).simplify_path()
+	var out := _args("--out", fallback)
 	var wanted := _args("--size", "1600x900").split("x")
 	DisplayServer.window_set_size(Vector2i(int(wanted[0]), int(wanted[1])))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -29,10 +37,34 @@ func _play() -> void:
 	for i in 8: await process_frame
 	while not main.loaded: await process_frame
 	var sim: RefCounted = main.sim
+	var years: PackedStringArray = _args("--year", "").split(",", false)
+	if years.is_empty():
+		await _shoot_history(sim, out, "")
+	else:
+		for year: String in years:
+			var file := ""
+			for save: Dictionary in sim.Saves():
+				if save["year"] == int(year) and save["problem"] == "": file = save["file"]
+			if file == "":
+				printerr("no save at year %s: make one with hexzoom history --save-at (see the top of this file)" % year)
+				continue
+			main._open_history(file)
+			await process_frame
+			await _shoot_history(sim, out, "y%03d-" % int(year))
+	main.queue_free()
+	await process_frame
+	quit()
+
+
+## The pictures of the history now open; prefix starts every file's name.
+func _shoot_history(sim: RefCounted, out: String, prefix: String) -> void:
 	while not sim.HasSnapshot or sim.StateCode == 1: await process_frame
 	sim.Paused = true
 	main._spinning = false
 	for i in 30: await process_frame
+	if _args("--picture-set", "") == "towns":
+		await _shoot_towns(sim, out, prefix)
+		return
 	print("year %d: %d people, %d settlements" % [sim.Year, sim.People, sim.SettlementCount])
 	var places := _places(sim)
 	var only: PackedStringArray = _args("--only", "").split(",", false)
@@ -77,10 +109,60 @@ func _play() -> void:
 		if not places.has(view[5]):
 			print("%s: nowhere in this history" % view[0])
 			continue
-		await _take(view, places[view[5]], out)
-	main.queue_free()
-	await process_frame
-	quit()
+		await _take([prefix + view[0]] + view.slice(1), places[view[5]], out)
+
+
+## The three settlements most unlike each other: the oldest (of those, the biggest), the youngest (of those, the smallest), and the
+## one that differs most from both in age, size, people and what is built there.
+func _three_towns(sim: RefCounted) -> Array:
+	var towns: Array = []
+	for t: Dictionary in sim.Towns():
+		var whole := t.duplicate()
+		whole["founded"] = sim.TownAt(t["tile"]).get("founded", 0)
+		towns.append(whole)
+	if towns.size() <= 3: return towns
+	towns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["founded"] != b["founded"]: return a["founded"] < b["founded"]
+		if a["people"] != b["people"]: return a["people"] > b["people"]
+		return a["tile"] < b["tile"])
+	var oldest: Dictionary = towns.pop_front()
+	var youngest: Dictionary = towns.pop_back()
+	var span := maxf(1.0, youngest["founded"] - oldest["founded"])
+	var most := 1.0
+	for t: Dictionary in towns + [oldest, youngest]: most = maxf(most, t["people"])
+	var apart := func(a: Dictionary, b: Dictionary) -> float:
+		var built := 0
+		for bit in 6: built += (int(a["built"]) ^ int(b["built"])) >> bit & 1
+		return absf(a["founded"] - b["founded"]) / span + absf(a["size"] - b["size"]) / 4.0 + absf(a["people"] - b["people"]) / most + built / 6.0
+	var third: Dictionary = towns[0]
+	var best := -1.0
+	for t: Dictionary in towns:
+		var score := minf(apart.call(t, oldest), apart.call(t, youngest))
+		if score > best:
+			best = score
+			third = t
+	return [oldest, third, youngest]
+
+
+func _shoot_towns(sim: RefCounted, out: String, prefix: String) -> void:
+	var shots: Array[Image] = []
+	var number := 0
+	for t: Dictionary in _three_towns(sim):
+		number += 1
+		print("year %d, town %d: %s, founded year %d, %d people, tier %d, built %d" % [sim.Year, number, t["name"], t["founded"], t["people"], t["size"], t["built"]])
+		var small := Vector2i(int(t["tile"]) * 7, 4)
+		var tilted := "%stown%d-l4-tilt" % [prefix, number]
+		await _take(["%stown%d-l4-flat" % [prefix, number], 4, 130.0, 0.0, 0.0], small, out)
+		await _take([tilted, 4, 130.0, 1.05, 0.7], small, out)
+		shots.append(Image.load_from_file("%s/%s.png" % [out, tilted]))
+		await _take(["%stown%d-l3-tilt" % [prefix, number], 3, 110.0, 0.95, 0.7], small, out)
+	if shots.is_empty(): return
+	# The middle third of each, side by side: the town is in the middle of its picture.
+	var wide := shots[0].get_width() / 3
+	var sheet := Image.create_empty(wide * shots.size(), shots[0].get_height(), false, shots[0].get_format())
+	for i in shots.size():
+		sheet.blit_rect(shots[i], Rect2i(wide, 0, wide, shots[i].get_height()), Vector2i(wide * i, 0))
+	sheet.save_png("%s/%stowns.png" % [out, prefix])
 
 
 ## Small hexes to look at: for each use one among many of the same, one by the biggest settlement, and one with the most kinds round it.

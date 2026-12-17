@@ -816,3 +816,23 @@ except tilted level 4 at 10.5-10.8 ms in two of the four years.
       towns built only when all standing land was full, so they worked poorer land than before.
     - The picture reads the sites (`LiveSim.ReadWorked`), not who is working today, so it no longer flickers. Ruins are not drawn yet (the folk
       texture has no spare value for them).
+102. **The realism figures are kept apart from the timeline** (package R0 of `REAL_WORLD_PLAN.md`). The plan adds columns to
+    `TimelineRecorder` and also asks `compare.ps1` to pass; new columns would change `timeline.csv` and `timeline.txt`, and new
+    fields would change the save format. So they are a recorder of their own (`sim/Races/Diagnostics/RealismRecorder.cs`),
+    made only for `hexzoom history --realism yes`, writing `realism.csv` and `realism-towns.csv`. It only reads. It is not
+    saved: with `--load` it counts from the load. To fold them into the timeline, move the columns to `Metrics` and freeze new
+    references.
+103. **How each figure is worked out** (`sim/reference/realism.ps1`; change it there):
+    - Food workers: jobs held for farming, fishing, herding or hunting, over all jobs held (the idle are left out), a year's mean.
+    - Land worked: jobs held on a standing field, pasture or camp slot, per person. Fishing and hunting without a site don't count.
+    - Slots standing: slots on every site the race has a job on; abandoned land out of reach is not counted, and two races
+      sharing a tile both count it.
+    - Famine events: the history report's count (a settlement gone hungry, a drought or a blight), up to that year.
+    - Settlement growth: each settlement's compound yearly rate over the 20 years up to the checkpoint, never starting before
+      year 30, needing 10 years and 10 people at both ends; then the median. It includes people moving in and out. No figure at year 25.
+    - Urban share: people in settlements of tier 3 (town) and up. Urban births per death: in those settlements, since the
+      checkpoint before. A birth counts where a parent lived, a death where the person last lived, taken month by month.
+104. **The base is `a955b34`**: `a1f86a2`'s code with the plan committed on top. The plan calls its founding land "wide", but
+    `a1f86a2` narrowed it (the three best plots, one slot each); the code as it stands is what was measured.
+105. **Pictures by year** (`work_shots.gd`): `--year` opens saves made beforehand with `hexzoom history --save-at` (the script
+    does not run histories itself). `--picture-set towns` picks the oldest settlement, the youngest, and the one most unlike both.

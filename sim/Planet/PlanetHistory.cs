@@ -31,6 +31,8 @@ namespace SimPlanet
         public string SaveFile;
         /// <summary>When to save (SavePoint.Parse), several to a comma; each then gets its own file.</summary>
         public string SaveAt;
+        /// <summary>Whether to write realism.csv and realism-towns.csv too (sim/reference/realism.ps1).</summary>
+        public bool Realism;
     }
 
     public sealed class HistoryResult
@@ -150,6 +152,8 @@ namespace SimPlanet
             var races = begun.Races;
             var homelands = begun.Homelands;
             var recorder = begun.Recorder;
+            RealismRecorder realism = o.Realism && o.OutDirectory != null
+                ? new RealismRecorder(clock, gameManager, races.RaceDataHolder.raceManagersList) : null;
             var result = new HistoryResult
             {
                 Planet = planet, Homelands = homelands, Races_ = races, Recorder = recorder, GameManager = gameManager,
@@ -213,6 +217,11 @@ namespace SimPlanet
                 File.WriteAllText(Path.Combine(o.OutDirectory, "timeline.txt"), TimelineReport.Render(recorder, new TimelineReport.Options { Title = $"{Path.GetFileName(o.WorldFile)} seed {o.Seed}" }));
                 File.WriteAllText(Path.Combine(o.OutDirectory, "timeline.csv"), TimelineReport.Csv(recorder));
                 File.WriteAllText(Path.Combine(o.OutDirectory, "timeline-events.csv"), TimelineReport.EventsCsv(recorder));
+                if (realism != null)
+                {
+                    File.WriteAllText(Path.Combine(o.OutDirectory, "realism.csv"), realism.RaceCsv);
+                    File.WriteAllText(Path.Combine(o.OutDirectory, "realism-towns.csv"), realism.TownCsv);
+                }
                 result.Files.AddRange(new[] { report, Path.Combine(o.OutDirectory, "timeline.txt"), Path.Combine(o.OutDirectory, "timeline.csv"), Path.Combine(o.OutDirectory, "timeline-events.csv") });
             }
             return result;

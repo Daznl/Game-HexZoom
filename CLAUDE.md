@@ -28,6 +28,9 @@ In the game (decisions 80-85): the **Saves** menu (`godot/panels/SavesMenu.cs`, 
 is the `<world>.histories` folder beside the world file. What the screen shows that a save keeps is `main.gd` `_note_view` / `_restore_view`. `drive.gd` saves, restarts the game and loads damaged files (give it a world copy with no histories folder);
 `tests/resume.gd` is the year 100 to 150 test inside the game (see its header).
 
+**Built land** (package L1, decisions 106-113): fields, gardens, pasture and camps are `Land` buildings in `buildings.json`; `LandPlanner` starts the one a settlement wants
+(`Town.WantsLand`), builders raise it, and it stays on the tile as a `Site` (`sim/Races/Settlements/Sites.cs`). Testing of the land packages is deferred: add to "Land checks to do" in `HANDOFF.md`.
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

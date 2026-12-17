@@ -1,6 +1,6 @@
 # Plan: land, towns and cities that follow real-world rules
 
-**Status:** a plan, written 2026-12-17 by Claude (Sonnet 5.5) with the owner. **Nothing in it is built.** It replaces `docs/REAL_LAND_PLAN.md`.
+**Status:** a plan, written 2026-12-17 by Claude (Sonnet 5.5) with the owner. **Built so far:** R0, and L1 (untested; `HANDOFF.md`, "Land checks to do"; decisions 106-113). It replaces `docs/REAL_LAND_PLAN.md`.
 **Asked for by the owner:** a settlement starts from nothing, and after that everything follows real rules. Fields, pastures and camps are
 built, cost resources and time, and stay until there is a real reason for them to go. Towns and cities should stop being game tiers
 (Camp, Village, Town, City, Great City) and behave like real settlements. Old saves don't matter, as long as saving and loading work.

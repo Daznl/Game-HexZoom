@@ -102,19 +102,37 @@ public class LandTests
         finally { Debug.Sink = previous; }
     }
 
+    // Decision 118 (package L2, step 7 of the plan): no free clearing round a new settlement. Its wooded neighbours start as
+    // woodland: the trees stand, there are no fields on them, and only foraging until someone does the work of clearing.
     [Fact]
-    public void A_settlement_stands_in_a_clearing()
+    public void A_new_settlements_wooded_neighbours_stay_woodland()
     {
         var previous = Debug.Sink;
         try
         {
-            var (gm, race) = Start();
-            var (cx, cy) = (race.spawnPoint.x, race.spawnPoint.y);
-            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            Debug.Sink = (level, message) => { };
+            Rng.InitState(1);
+            var gm = TestWorld.LoadedGameManager();
+            var wooded = gm.globalMap.Where(t => JobManager.Wooded(t.Value)).Select(t => (t.Key.x, t.Key.y)).ToHashSet();
+            var races = new RaceSystem(gm, new TimeCounter());
+            races.CreateRaces.CreateRacesStart();
+            int checkedTiles = 0;
+            foreach (RaceManager race in races.RaceDataHolder.raceManagersList.Where(r => r.jobManager?.Jobs != null && r.spawnPoint != null))
             {
-                if (!race.jobManager.IsWorked(cx + dx, cy + dy)) continue;
-                Assert.False(JobManager.Wooded(gm.gameMapBlocks[cx + dx, cy + dy]), $"{cx + dx},{cy + dy} still wooded");
+                if (!race.hasSpawnedInitialCharacters) race.characterFunctions.SpawnInitialCharacters(race, race.timeCounter);
+                foreach (var (x, y) in race.Grid.Within(race.spawnPoint.x, race.spawnPoint.y, 1))
+                {
+                    if ((x, y) == (race.spawnPoint.x, race.spawnPoint.y) || !wooded.Contains((x, y)) || !race.jobManager.IsWorked(x, y)) continue;
+                    checkedTiles++;
+                    Assert.True(JobManager.Wooded(gm.gameMapBlocks[x, y]), $"{x},{y} was cleared for free");
+                    TileStock stock = Land.Of(race, x, y);
+                    Assert.NotEqual(Forestry.Cleared, stock.Forest);
+                    Assert.Equal(0, stock.Field.Capacity);
+                    var food = race.jobManager.Jobs.Where(job => job.OnTile && (job.TileX, job.TileY) == (x, y) && job.ResourceType == GameResource.MainFood);
+                    Assert.All(food, job => Assert.Contains("forage", job.JobName));
+                }
             }
+            Assert.True(checkedTiles > 0, "no settlement has a wooded neighbour: nothing was checked");
         }
         finally { Debug.Sink = previous; }
     }
@@ -160,14 +178,21 @@ public class LandTests
             var woodJobs = race.jobManager.Jobs.Where(j => IsWood(j) && (j.Town ?? capital) == capital).ToList();
             Assert.NotEmpty(woodJobs);
 
+            // Package L7 (decisions 170 and 174): a logging camp's places are jobs before it is built. They stay open, so that the
+            // camp can be wanted, but nobody can work them. Every place that stands (by hand or at a camp) is closed.
+            bool Stands(Job j) => j.Site == null || j.SiteSlot < j.Site.Capacity;
             capital.Store.Wood = 1_000_000;
             race.forests.Month();
-            Assert.All(woodJobs.Where(j => !j.Clearing), j => Assert.True(j.Closed));
+            var idle = woodJobs.Where(j => !j.Clearing).ToList();
+            Assert.Contains(idle, Stands);
+            Assert.All(idle.Where(Stands), j => Assert.True(j.Closed));
+            Assert.All(idle, j => Assert.False(JobManager.Workable(j, race)));
+            Assert.All(idle, j => Assert.Null(j.AssignedCharacter));
             Assert.All(woodJobs, j => Assert.NotEqual(Forestry.WorkedHard, j.Stock.Forest));
 
             capital.Store.Wood = capital.Store.BonusWood = 0;
             race.forests.Month();
-            Assert.Contains(woodJobs, j => !j.Closed);
+            Assert.Contains(woodJobs, j => JobManager.Workable(j, race));
             Assert.Contains(woodJobs, j => j.Stock.Forest == Forestry.WorkedHard);
         }
         finally { Debug.Sink = previous; }

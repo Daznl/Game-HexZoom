@@ -29,11 +29,6 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Two old tests fail, and did before this work** (`LandTests`, the same on `fee8d94`): `A_settlement_stands_in_a_clearing` expects
-wooded neighbours to be cleared at founding, which decision 118 removed, and `A_settlement_cuts_wood_only_while_it_needs_some`
-expects every wood job closed, but places not yet built stay open for logging camps (L7). The owner's call: rewrite them to the new
-rules or bring the old behaviour back.
-
 **Next:** the towns section (package S1 on), then the long checks below once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams

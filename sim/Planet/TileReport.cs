@@ -41,7 +41,12 @@ namespace SimPlanet
                 if (race.buildingManager?.StartingTown == null) continue;
                 Town town = race.buildingManager.AllTowns.FirstOrDefault(t => t.Location.x == x && t.Location.y == y);
                 if (town != null) Describe(settlement, race, town);
-                foreach (TownConstruction site in race.buildingManager.StartingTown.townConstructionInProgress)
+                foreach (Town ruin in race.buildingManager.Ruins.Where(t => t.Location.x == x && t.Location.y == y))
+                {
+                    settlement.Add($"Ruins of {ruin.Name} of the {race.raceProperties.RaceName}, abandoned in year {ruin.AbandonedYear}");
+                    settlement.Add($"  Still standing: {ruin.Houses.Count} houses, {ruin.Works.Count} other buildings; fallen: {ruin.RuinedHouses + ruin.RuinedWorks}");
+                }
+                foreach (TownConstruction site in race.buildingManager.Foundings)
                     if (!site.Built && !site.Abandoned && site.location.x == x && site.location.y == y)
                     {
                         settlement.Add($"{site.town.Name} is being founded here by the {race.raceProperties.RaceName}");
@@ -102,7 +107,7 @@ namespace SimPlanet
             {
                 if (race.jobManager?.Jobs == null) continue;
                 var here = race.jobManager.Jobs.Where(j => j.TileX == x && j.TileY == y && j.AssignedCharacter != null)
-                                              .GroupBy(j => (town: j.Town ?? race.buildingManager.StartingTown, what: Work(j.ResourceType)));
+                                              .GroupBy(j => (town: j.Town ?? race.Capital, what: Work(j.ResourceType)));
                 foreach (var group in here)
                 {
                     var names = group.Select(j => j.AssignedCharacter.Data.name).ToList();

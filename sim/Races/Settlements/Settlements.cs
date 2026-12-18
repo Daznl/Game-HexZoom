@@ -173,8 +173,7 @@ public static class Settlements
     // Land round a settlement its people keep explored: further the more of them there are.
     public static int KnownRadius(int people) => people < 100 ? 5 : people < 500 ? 6 : people < 2000 ? 7 : 8;
 
-    // The race's first settlement is its capital.
-    public static bool IsCapital(Town town, RaceManager race) => race.buildingManager.StartingTown == town;
+    public static bool IsCapital(Town town, RaceManager race) => race.Capital == town;
 
     // People living in the settlement, housed or homeless (a homeless household stays where it
     // last lived; the first homeless, before any houses, are the capital's).
@@ -183,7 +182,7 @@ public static class Settlements
         int people = town.Residents;
         foreach (LivingGroup group in race.livingTogetherManager.LivingGroups)
         {
-            if (!group.IsHoused && (group.Town ?? race.buildingManager.StartingTown) == town) people += group.Members.Count;
+            if (!group.IsHoused && (group.Town ?? race.Capital) == town) people += group.Members.Count;
         }
         return people;
     }
@@ -193,7 +192,7 @@ public static class Settlements
     {
         var census = new Dictionary<Town, int>();
         foreach (Town town in race.buildingManager.AllTowns) census[town] = town.Residents;
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         foreach (LivingGroup group in race.livingTogetherManager.LivingGroups)
         {
             if (group.IsHoused) continue;
@@ -245,7 +244,7 @@ public static class Settlements
     public static Town HomeOf(Character character, RaceManager race)
     {
         LivingGroup group = character.Data.LivingGroup;
-        return group?.CurrentHome?.Town ?? group?.Town ?? race.buildingManager.StartingTown;
+        return group?.CurrentHome?.Town ?? group?.Town ?? race.Capital;
     }
 
     // ---- Moving (monthly) ----
@@ -295,7 +294,7 @@ public static class Settlements
             // Households whose workers are mostly idle, the most idle first; for land that can't
             // feed them, any household with workers, the smallest first.
             var households = race.livingTogetherManager.LivingGroups
-                .Where(g => g.Members.Count > 0 && (g.CurrentHome?.Town ?? g.Town ?? race.buildingManager.StartingTown) == from)
+                .Where(g => g.Members.Count > 0 && (g.CurrentHome?.Town ?? g.Town ?? race.Capital) == from)
                 .Select(g => (group: g, idle: g.Members.Count(m => m.Data.job == null && race.aliveCharacters.Workers.Contains(m)),
                               working: g.Members.Count(m => m.Data.job != null)))
                 .Where(h => (hungry ? h.idle + h.working > 0 : h.idle > 0 && h.idle >= h.working) && !h.group.Members.Any(away.Contains))
@@ -303,7 +302,7 @@ public static class Settlements
             foreach (var (group, idleHere, workingHere) in households)
             {
                 if (excess <= 0) break;
-                Town to = towns.Where(t => t != from && t.FamineYears < Shocks.FamineYearsToLeave && (!hungry || t.FoodState.FoodOutlook > GoodOutlook)).OrderByDescending(Spare).FirstOrDefault();
+                Town to = towns.Where(t => t != from && t.FamineYears < Shocks.FamineYearsToLeave && !LifeCycle.Failing(t) && (!hungry || t.FoodState.FoodOutlook > GoodOutlook)).OrderByDescending(Spare).FirstOrDefault();
                 int hands = idleHere + (hungry ? workingHere : 0);
                 if (to == null || Spare(to) < hands) break;
                 Migration.Move(group, from, to);
@@ -328,7 +327,7 @@ public static class Settlements
         var towns = race.buildingManager.AllTowns;
         float Pay(Town t) => t.Wealth / Math.Max(1, census.GetValueOrDefault(t));
         Town city = towns.Where(t => census.GetValueOrDefault(t) >= Tiers[2].People && census.GetValueOrDefault(t) < Capacity(t)
-                                     && t.FamineYears == 0 && spare(t) > 0)
+                                     && t.FamineYears == 0 && !LifeCycle.Failing(t) && spare(t) > 0)
                          .OrderByDescending(Pay).FirstOrDefault();
         if (city == null) return 0;
         var away = race.aliveCharacters.OnExpedition;

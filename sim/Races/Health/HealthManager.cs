@@ -103,6 +103,13 @@ public class HealthManager
         this.race = race;
     }
 
+    // An abandoned settlement is no longer watched (its past outbreaks stay on record).
+    public void Forget(Town town)
+    {
+        if (!towns.Remove(town, out TownHealth health)) return;
+        order.Remove(health);
+    }
+
     // 1 for no medicine. Disease effects (technologies, healers, clothing...) add up, but with
     // diminishing returns, and medicine before germ theory could do only so much: illness never
     // falls below MinDiseaseMultiplier (-100 % gives 0.73, -200 % 0.63).
@@ -178,7 +185,7 @@ public class HealthManager
             housed += t.Residents;
         }
         // The homeless camp by the first town.
-        HealthOf(race.buildingManager.StartingTown).Residents += Math.Max(0, race.aliveCharacters.Characters.Count - housed);
+        HealthOf(race.Capital).Residents += Math.Max(0, race.aliveCharacters.Characters.Count - housed);
         foreach (var t in order) t.Crowding = Crowding(t.Residents, (int)Settlements.Capacity(t.Town), sanitation);
 
         // Outbreaks that were running at the start of the month spread before they can end.
@@ -279,7 +286,7 @@ public class HealthManager
         float[] yearly = YearlyIllness(race.raceProperties.BirthingAge, race.raceProperties.LifeSpan, race.raceProperties.MaximumChildAmount);
         for (int s = 0; s < 4; s++) everydayDaily[s] = Daily(yearly[s], race.timeCounter.daysInYear) * raceMultiplier * EndemicFactor;
 
-        if (order.Count == 0) HealthOf(race.buildingManager.StartingTown);
+        if (order.Count == 0) HealthOf(race.Capital);
         foreach (var t in order)
         {
             for (int s = 0; s < 4; s++)
@@ -300,7 +307,7 @@ public class HealthManager
     public bool Roll(Character character, Town town)
     {
         var data = character.Data;
-        if (!towns.TryGetValue(town, out var t)) t = HealthOf(race.buildingManager.StartingTown);
+        if (!towns.TryGetValue(town, out var t)) t = HealthOf(race.Capital);
         int stage = Stage(data.age, race.raceProperties.BirthingAge, data.lifeSpan);
 
         float roll = Rng.value;

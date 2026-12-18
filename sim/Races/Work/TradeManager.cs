@@ -74,6 +74,9 @@ public class TradeManager
         return trades;
     }
 
+    // An abandoned settlement has no trades.
+    public void Forget(Town town) => settlements.Remove(town);
+
     // The race's settlements' trades, in settlement order (so a run plays out the same every time).
     private List<TownTrades> All => race.buildingManager.AllTowns.Select(Of).ToList();
 
@@ -145,7 +148,7 @@ public class TradeManager
     {
         daysThisMonth++;
         var all = All;
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         var hunters = new Dictionary<Town, int>();
         // Herders' hides and wool come off the animals on their slot (Herds).
         var herded = new Dictionary<Town, (float hides, float wool)>();
@@ -268,7 +271,7 @@ public class TradeManager
     private void CountUsers(List<TownTrades> all)
     {
         var census = Settlements.Census(race);
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         foreach (TownTrades t in all)
         {
             t.People = census.GetValueOrDefault(t.Town);

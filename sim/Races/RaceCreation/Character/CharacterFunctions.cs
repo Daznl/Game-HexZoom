@@ -342,7 +342,7 @@ public class CharacterFunctions
             return V($"{t.Name} ({Settlements.Tier(t).Name.ToLowerInvariant()}) {Settlements.People(t, race)}/{Settlements.Capacity(t):0}", over > 1f ? "red" : over > 0.8f ? "orange" : "lime");
         }
         Town crowded = towns.OrderByDescending(t => race.TownCrowding.GetValueOrDefault(t)).First();
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         var hungry = towns.Where(t => t.FoodState.UnfedFraction > 0).ToList();
         // Days the settlement's store would feed its people (settlements with people only).
         float DaysOfFood(Town t) => t.Store.Food / (float)System.Math.Max(1, t.FoodState.People * race.raceProperties.FoodConsumption);
@@ -367,7 +367,7 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Towns", Count(3)),
             new CounterStat("Settlements", "Cities", Count(4)),
             new CounterStat("Settlements", "Great Cities", Count(5)),
-            new CounterStat("Settlements", "Capital", Describe(race.buildingManager.StartingTown)),
+            new CounterStat("Settlements", "Capital", Describe(race.Capital)),
             new CounterStat("Settlements", "Most Crowded", Describe(crowded)),
             new CounterStat("Settlements", "Newest", newest == race.buildingManager.StartingTown ? "-" : V($"{newest.Name}, Y{newest.FoundedYear}, for {newest.FoundedFor}", "#FFFFFF")),
             new CounterStat("Settlements", "Workplaces", V(towns.Sum(t => t.Works.Count(b => b.Function == Building.BuildingFunction.Workplace)), "#FFFFFF")),
@@ -375,7 +375,7 @@ public class CharacterFunctions
             new CounterStat("Settlements", "Being Built", V(string.Join(", ", HousingPlanner.Sites(race).Where(s => !s.building.Definition.IsHouse)
                                                                   .GroupBy(s => s.building.Definition.Name).Take(3).Select(g => g.Count() == 1 ? g.Key : $"{g.Key} x{g.Count()}")) is { Length: > 0 } b ? b : "-", "#FFFFFF")),
             // A settlement being founded: how far along, what has arrived, who is there.
-            new CounterStat("Settlements", "Founding", V(race.buildingManager.StartingTown.townConstructionInProgress.FirstOrDefault() is TownConstruction site ? Founding.Describe(race, site) : "-", "#FFFFFF")),
+            new CounterStat("Settlements", "Founding", V(race.buildingManager.Foundings.FirstOrDefault() is TownConstruction site ? Founding.Describe(race, site) : "-", "#FFFFFF")),
             new CounterStat("Settlements", "Food Lost", V($"{1f - race.crowdingFoodFactor:P0} to crowding", race.crowdingFoodFactor < 0.99f ? "red" : "lime")),
             // Each settlement keeps its own store and goes hungry on its own.
             new CounterStat("Settlements", "Hungry", hungry.Count == 0 ? V("none", "lime") : V(string.Join(", ", hungry.Take(3).Select(t => t.Name)) + (hungry.Count > 3 ? $" +{hungry.Count - 3}" : ""), "red")),
@@ -477,7 +477,7 @@ public class CharacterFunctions
     public static float PeoplePerHouse(RaceManager raceManager)
     {
         BuildingManager buildings = raceManager.buildingManager;
-        int houses = buildings.StartingTown.Houses.Count + buildings.Expansion.Sum(t => t.Houses.Count);
+        int houses = buildings.AllTowns.Sum(t => t.Houses.Count);
         return raceManager.aliveCharacters.Characters.Count / (float)System.Math.Max(1, houses);
     }
 
@@ -764,8 +764,8 @@ public class CharacterFunctions
         float luxuryResourceProductionRate = store.LuxuryResourceProductionRate;
         float luxuryResourceConsumptionRate = store.LuxuryResourceConsumptionRate;
 
-        int totalUnoccupiedHomes = raceManager.buildingManager.StartingTown.UnoccupiedHouse.Count;
-        int totalOccupiedHomes = raceManager.buildingManager.StartingTown.OccupiedHouse.Count;
+        int totalUnoccupiedHomes = raceManager.buildingManager.AllTowns.Sum(t => t.UnoccupiedHouse.Count);
+        int totalOccupiedHomes = raceManager.buildingManager.AllTowns.Sum(t => t.OccupiedHouse.Count);
 
         int totalHomelessGroups = CountHomelessGroups(raceManager.livingTogetherManager.LivingGroups);
         int totalCouplesLookingForHomes = raceManager.CoupleLookingForHome.Count;

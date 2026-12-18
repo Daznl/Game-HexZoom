@@ -13,10 +13,21 @@ public class BuildingManager
     public List<SupplyRun> SupplyRuns { get; } = new List<SupplyRun>();
     public int FoundingsGivenUp { get; private set; }
 
-    // The starting town and every expansion town (a snapshot, safe to iterate while towns are added).
-    public List<Town> AllTowns => new List<Town> { StartingTown }.Concat(Expansion).ToList();
+    // Settlements abandoned (see LifeCycle), the oldest ruin first.
+    public List<Town> Ruins { get; } = new List<Town>();
+    // Settlements being founded. The list is kept on the starting town, whether or not anyone still lives there.
+    public List<TownConstruction> Foundings => StartingTown.townConstructionInProgress;
+
+    // Every settlement still lived in, the starting town first (a snapshot, safe to iterate while towns are added).
+    public List<Town> AllTowns => (StartingTown.Abandoned ? Expansion : new List<Town> { StartingTown }.Concat(Expansion)).ToList();
     // How many there are, without the snapshot.
-    public int TownCount => 1 + Expansion.Count;
+    public int TownCount => (StartingTown.Abandoned ? 0 : 1) + Expansion.Count;
+
+    public void Abandon(Town town)
+    {
+        Expansion.Remove(town);
+        Ruins.Add(town);
+    }
 
     public RaceManager raceManager;
 
@@ -47,7 +58,7 @@ public class BuildingManager
     public void ConstructNewTown(MapData.CoordinateWithAmount location, RaceManager raceManager, string foundedFor = "land", string story = null)
     {
         Vector2Int townLocation = new Vector2Int(location.x, location.y);
-        Town newTown = new Town(Settlements.Name(raceManager, Expansion.Count + 1), townLocation)
+        Town newTown = new Town(Settlements.Name(raceManager, Expansion.Count + Ruins.Count(t => t != StartingTown) + 1), townLocation)
         {
             FoundedFor = foundedFor,
             FoundedYear = raceManager.timeCounter.currentYear,
@@ -55,7 +66,7 @@ public class BuildingManager
         };
 
         TownConstruction newConstruction = new TownConstruction(Founding.Labour, townLocation, newTown) { StartDay = raceManager.timeCounter.totalDays };
-        StartingTown.townConstructionInProgress.Add(newConstruction);
+        Foundings.Add(newConstruction);
         Debug.Log($"Adding town construction: {newConstruction}");
 
         CreateNewTownJob(newConstruction, raceManager, 10, Founding.BuilderPriority);
@@ -110,8 +121,12 @@ public class BuildingManager
             CompleteConstruction(raceManager, completedConstruction, town);
         }
 
-        // Settlements being founded: builders travel there and build with what porters bring.
-        foreach (TownConstruction construction in town.townConstructionInProgress.ToList())
+    }
+
+    // Daily: settlements being founded. Builders travel there and build with what porters bring.
+    public void ProgressFoundings(RaceManager raceManager)
+    {
+        foreach (TownConstruction construction in Foundings.ToList())
         {
             Founding.Day(raceManager, construction);
             if (construction.progress >= construction.totalToConstruct) CompleteTownConstruction(raceManager, construction);
@@ -129,7 +144,7 @@ public class BuildingManager
         townConstruction.Stock = default;
         FoundingsGivenUp++;
         foreach (Job job in townConstruction.jobs) raceManager.jobManager.RemoveJob(raceManager, job);
-        StartingTown.townConstructionInProgress.Remove(townConstruction);
+        Foundings.Remove(townConstruction);
         raceManager.explorationManager.constructingNewTown = false;
         raceManager.explorationManager.Log($"Gave up founding {townConstruction.town.Name}: no work done on it for {Founding.AbandonDays / 360} years", "gaveup", townConstruction.town.Location.x, townConstruction.town.Location.y);
     }
@@ -199,7 +214,7 @@ public class BuildingManager
         townConstruction.town.Store.Food += System.Math.Max(0, townConstruction.Stock.Food);
         townConstruction.Stock = default;
         // The capital hands it a purse.
-        Wealth.Found(StartingTown, townConstruction.town);
+        Wealth.Found(raceManager.Capital, townConstruction.town);
         townConstruction.town.FoundedYear = raceManager.timeCounter.currentYear;
         raceManager.explorationManager.TownFounded(townConstruction.town, townConstruction);
 
@@ -212,7 +227,7 @@ public class BuildingManager
             raceManager.jobManager.RemoveJob(raceManager, job);
         }
 
-        StartingTown.townConstructionInProgress.Remove(townConstruction);
+        Foundings.Remove(townConstruction);
 
         raceManager.explorationManager.constructingNewTown = false;
     }

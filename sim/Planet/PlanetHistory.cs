@@ -289,7 +289,9 @@ namespace SimPlanet
             {
                 sb.AppendLine($"  {r.raceProperties.RaceName}:");
                 foreach (Town town in r.buildingManager.AllTowns.OrderBy(x => x.FoundedYear))
-                    sb.AppendLine($"    Y{town.FoundedYear,-3} {Pad(town.Name, 18)} {Pad(tierName(town.TownLevel), 8)} {town.FoundedFor}{(string.IsNullOrEmpty(town.FoundingStory) ? "" : " - " + town.FoundingStory)}");
+                    sb.AppendLine($"    Y{town.FoundedYear,-3} {Pad(town.Name, 18)} {Pad(tierName(town.TownLevel), 8)} {town.FoundedFor}{(string.IsNullOrEmpty(town.FoundingStory) ? "" : " - " + town.FoundingStory)}{(town == r.Capital ? " (capital)" : "")}");
+                foreach (Town town in r.buildingManager.Ruins)
+                    sb.AppendLine($"    Y{town.FoundedYear,-3} {Pad(town.Name, 18)} abandoned in year {town.AbandonedYear}");
             }
             sb.AppendLine();
 

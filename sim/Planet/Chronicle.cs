@@ -18,6 +18,7 @@ namespace SimPlanet
         Voyage, Sighted, Landed,
         Lost,
         Flood, Exodus, Raid,
+        Capital,
     }
 
     /// <summary>Something that happened, and where.</summary>
@@ -38,8 +39,7 @@ namespace SimPlanet
     /// watched is the same as one that isn't. It looks after every day, so the events are the same at every speed, and a history can be
     /// halted on the very day of one.
     ///
-    /// The simulation has no capitals that move, no settlement that is pulled down once built and no "great people", so none of those is
-    /// told of.
+    /// The simulation has no "great people", so none is told of. Capitals that move and settlements abandoned come from the race's own log.
     /// </summary>
     internal sealed class Chronicle
     {
@@ -108,7 +108,7 @@ namespace SimPlanet
         private string Name(int race) => races[race].raceProperties.RaceName;
         private static int Tile(int x, int y) => y * HexGrid.Row + x;
         private static int Tile(Town t) => Tile(t.Location.x, t.Location.y);
-        private int Capital(int race) => Tile(races[race].buildingManager.StartingTown);
+        private int Capital(int race) => Tile(races[race].Capital);
 
         private void Add(EventKind kind, int race, int tile, string text, bool important = false) =>
             fresh.Add(new SimEvent { Seq = ++seq, Day = day, Year = day / 360, Kind = kind, Race = race, Tile = tile, Text = text, Important = important });
@@ -201,6 +201,9 @@ namespace SimPlanet
                 int tile = e.X < 0 ? Capital(i) : Tile(e.X, e.Y);
                 switch (e.Tag)
                 {
+                    case "emptied": Add(EventKind.Emptied, i, tile, $"The {Name(i)}: {e.Text}"); break;
+                    case "declined": Add(EventKind.Shrank, i, tile, $"The {Name(i)}: {e.Text}"); break;
+                    case "capital": Add(EventKind.Capital, i, tile, $"The {Name(i)}: {e.Text}", true); break;
                     case "gaveup": Add(EventKind.GivenUp, i, tile, $"The {Name(i)}: {Lower(e.Text)}"); break;
                     case "lost": Add(EventKind.Lost, i, tile, $"The {Name(i)}: {Lower(e.Text)}"); break;
                     case "sighted": Add(EventKind.Sighted, i, tile, $"The {Name(i)}: {Lower(e.Text)}"); break;

@@ -39,8 +39,8 @@ public class ResourceManager
         get
         {
             if (race == null) return ownStore;
-            ResourceStruct total = race.buildingManager.StartingTown.Store;
-            foreach (Town town in race.buildingManager.Expansion) total = total.Plus(town.Store);
+            ResourceStruct total = race.Capital.Store;
+            foreach (Town town in race.buildingManager.AllTowns) if (town != race.Capital) total = total.Plus(town.Store);
             return total;
         }
     }
@@ -145,7 +145,7 @@ public class ResourceManager
     public void Day(RaceManager raceManager)
     {
         TechnologyManager tech = raceManager.technology;
-        Town capital = raceManager.buildingManager.StartingTown;
+        Town capital = raceManager.Capital;
         var towns = raceManager.buildingManager.AllTowns;
         // Each settlement feeds the people there today (people away eat what they carry, or where they are).
         var census = Settlements.Census(raceManager);

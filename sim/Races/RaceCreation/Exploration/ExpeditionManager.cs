@@ -5,7 +5,7 @@ using RaceProgression.Compat;
 using static MapData;
 
 // Why a race sends scouts out (see ExplorationManager.Pressures).
-public enum ExploreReason { Land, Ore, Wood, Crowding, Curiosity, Luxury }
+public enum ExploreReason { Land, Ore, Wood, Crowding, Curiosity, Luxury, Trade, Split }
 
 // A party of scouts. It walks out towards a target a tile at a time, looks around there for a
 // few days, then walks back the way it came, so it always finds its way home. What it sees joins
@@ -565,7 +565,8 @@ public class ExpeditionManager
             ExploreReason.Ore => newOre.Count > 0,
             ExploreReason.Wood => newWood.Count > 0,
             ExploreReason.Luxury => newGems.Count > 0,
-            ExploreReason.Land or ExploreReason.Crowding => exploration.PickExpansionLocation() != null,
+            ExploreReason.Land or ExploreReason.Crowding or ExploreReason.Split => exploration.PickExpansionLocation() != null,
+            ExploreReason.Trade => exploration.PickTradeSite() != null,
             _ => true,
         };
         e.NewTiles = newTiles;
@@ -610,6 +611,8 @@ public class ExpeditionManager
         ExploreReason.Wood => "wood",
         ExploreReason.Crowding => "room to settle",
         ExploreReason.Luxury => "rare stones",
+        ExploreReason.Trade => "a trading place",
+        ExploreReason.Split => "a new home",
         _ => "what lies beyond",
     };
 

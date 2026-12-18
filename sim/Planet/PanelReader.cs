@@ -106,7 +106,7 @@ namespace SimPlanet
         private RaceRow ReadRace(int i, RaceManager r, TimelineRecorder.RaceTrack track, Dictionary<string, int> index)
         {
             var towns = r.buildingManager.AllTowns;
-            Town capital = r.buildingManager.StartingTown;
+            Town capital = r.Capital;
             var census = Settlements.Census(r);
             var store = r.resourceManager.Totals;
             var p = r.raceProperties;
@@ -155,12 +155,12 @@ namespace SimPlanet
             if (!string.IsNullOrEmpty(p.Description)) lines.Add(p.Description);
             if (!r.hasSpawnedInitialCharacters) { lines.Add($"They arrive in year {p.RaceStart}."); return lines; }
             if (track?.ExtinctYear != null) lines.Add($"The last of them died in year {track.ExtinctYear}.");
-            Town capital = r.buildingManager.StartingTown;
+            Town capital = r.Capital;
             lines.Add($"Capital: {capital.Name}, {Settlements.Tier(capital).Name.ToLowerInvariant()} of {N(Settlements.People(capital, r))}");
 
             var newest = r.buildingManager.AllTowns.Where(t => t != capital).OrderByDescending(t => t.FoundedYear).Take(3).ToList();
             foreach (Town t in newest) lines.Add($"Founded {t.Name} in year {t.FoundedYear}: {t.FoundingStory ?? "for " + t.FoundedFor}");
-            foreach (TownConstruction site in capital.townConstructionInProgress)
+            foreach (TownConstruction site in r.buildingManager.Foundings)
                 if (!site.Built && !site.Abandoned) lines.Add("Founding now: " + Plain(Founding.Describe(r, site)));
 
             var exploration = r.explorationManager;
@@ -252,7 +252,7 @@ namespace SimPlanet
 
         // Where they live, or where they last lived.
         private static Town HomeTown(RaceManager r, Character c) =>
-            Alive(c) ? Settlements.HomeOf(c, r) : c.Life.LastTown ?? r.buildingManager.StartingTown;
+            Alive(c) ? Settlements.HomeOf(c, r) : c.Life.LastTown ?? r.Capital;
 
         private static string KindTitle(RaceManager r, string kind) => Catalogue(r).Title(Catalogue(r).Kind(kind), r.technology);
 

@@ -123,6 +123,7 @@ public partial class EventsPanel : VBoxContainer
         EventKind.Grew => $"{n} settlements grow",
         EventKind.Shrank => $"{n} settlements shrink",
         EventKind.Emptied => $"{n} settlements left empty",
+        EventKind.Capital => $"the capital moved {n} times",
         EventKind.GivenUp => $"{n} foundings given up",
         EventKind.Plague => $"plague in {n} settlements",
         EventKind.Famine => $"famine in {n} settlements",

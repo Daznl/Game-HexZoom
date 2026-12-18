@@ -43,7 +43,7 @@ public class Forests
         if (race.gameManager?.Land == null) return;
         int year = race.timeCounter.currentYear;
         var census = Settlements.Census(race);
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         var woodJobs = race.jobManager.Jobs.Where(j => j.Stock != null && j.ResourceType is GameResource.MainWood or GameResource.BonusWood)
                                            .GroupBy(j => j.Town ?? capital).ToDictionary(g => g.Key, g => g.ToList());
         bool changed = false;
@@ -128,7 +128,7 @@ public class Forests
     // "farmland full; 6 forests (4 kept, 1 worked hard, 1 being cleared); could clear 41,52"
     public string Explain(Town town)
     {
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         var jobs = race.jobManager.Jobs.Where(j => j.Stock != null && (j.Town ?? capital) == town && j.ResourceType is GameResource.MainWood or GameResource.BonusWood).ToList();
         var forests = jobs.Select(j => j.Stock).Distinct().Where(s => s.WoodFull > 0f && s.Forest != Forestry.Cleared).ToList();
         int people = Settlements.Census(race).GetValueOrDefault(town);

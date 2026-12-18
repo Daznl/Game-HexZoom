@@ -39,6 +39,16 @@ public class Town
     public float WoodImportedThisMonth;
     internal readonly Queue<float> WoodImports = new Queue<float>();
 
+    // Its decline and end (see LifeCycle): months in a row it has been failing, or has had nobody; whether it has ever had
+    // people, or fuel enough; the year it was abandoned; and what has fallen to ruin in it.
+    public int FailingMonths, EmptyMonths;
+    public bool Peopled, HadFuel;
+    public int? AbandonedYear;
+    public bool Abandoned => AbandonedYear != null;
+    public int RuinedHouses, RuinedWorks;
+    // The year a clan last split off it (see ExplorationManager.SplittingTown).
+    public int SplitYear;
+
     // What the settlement holds: food, wood, ore and rare stones, and what its workers bring in a
     // day (see docs/SETTLEMENT_STORES.md). A field, so it can be passed by ref.
     public ResourceStruct Store;

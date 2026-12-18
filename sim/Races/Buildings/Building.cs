@@ -20,6 +20,8 @@ public class Building
     public BuildingDefinition Definition { get; }
     // The town the building stands in (set when it is added to a town).
     public Town Town { get; set; }
+    // Months it has stood with nobody to keep it up (see LifeCycle).
+    public int EmptyMonths;
     public int Capacity => Definition?.Capacity ?? 0;
 
     public Building(BuildingDefinition definition)
@@ -37,6 +39,7 @@ public class Building
         {
             group.IsHoused = true;
             group.CurrentHome = this;
+            EmptyMonths = 0;
             if (Town != null) group.Town = Town;
         }
     }

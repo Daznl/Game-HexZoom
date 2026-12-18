@@ -340,7 +340,7 @@ namespace SimPlanet
                         Tile = t.Location.y * HexGrid.Row + t.Location.x, Race = i, Level = Math.Clamp(t.TownLevel, 1, 5), Name = t.Name,
                         People = census.TryGetValue(t, out int p) ? p : 0,
                         Capacity = (int)Settlements.Capacity(t), Limit = Settlements.Limit(t), FoundedYear = t.FoundedYear, FoundedFor = t.FoundedFor,
-                        Story = t.FoundingStory, Capital = r.buildingManager.StartingTown == t, Built = Landmarks(t),
+                        Story = t.FoundingStory, Capital = r.Capital == t, Built = Landmarks(t),
                     });
                 }
                 int count = r.aliveCharacters.Characters.Count;

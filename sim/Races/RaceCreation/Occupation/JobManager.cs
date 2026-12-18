@@ -541,6 +541,25 @@ public class JobManager
         }
     }
 
+    // An abandoned settlement's land and work are given up. What lies within reach of another settlement is taken up
+    // again from there; the rest goes back to the wild (Sites).
+    public void Forsake(RaceManager raceManager, Town town)
+    {
+        foreach (Job job in Jobs.Where(j => j.Town == town).ToList()) RemoveJob(raceManager, job);
+        foreach (var key in workedTiles.Where(t => t.Value.Town == town).Select(t => t.Key).ToList())
+        {
+            foreach (Job job in workedTiles[key].Work.SelectMany(w => w.Jobs)) RemoveJob(raceManager, job);
+            workedTiles.Remove(key);
+        }
+        for (int i = centres.Count - 1; i >= 0; i--)
+        {
+            if (centreTowns[i] != town) continue;
+            centres.RemoveAt(i);
+            centreTowns.RemoveAt(i);
+        }
+        for (int i = 0; i < centres.Count; i++) OpenLandAround(raceManager, centres[i].x, centres[i].y, centreTowns[i]);
+    }
+
     // What can be gathered on a tile (its jobs are made by Refresh).
     private static void DescribeWork(RaceManager raceManager, WorkedTile tile)
     {
@@ -751,7 +770,7 @@ public class JobManager
     public static bool Fits(Job job, Town town) => job.Town == null || job.Town == town;
 
     // The settlement whose store a job fills (the capital for work any settlement may take).
-    public static Town TownOf(Job job, RaceManager race) => job.Town ?? race.buildingManager.StartingTown;
+    public static Town TownOf(Job job, RaceManager race) => job.Town ?? race.Capital;
 
     // People who moved settlement leave the work of the old one (scouts away keep theirs).
     public void LeaveOtherSettlementsWork(RaceManager raceManager)
@@ -766,7 +785,7 @@ public class JobManager
 
     public void CalculateJobPriority(RaceManager raceManager)
     {
-        Town capital = raceManager.buildingManager.StartingTown;
+        Town capital = raceManager.Capital;
         // All jobs, not only vacant ones, so priorities of jobs people hold stay current (bug #4).
         // Each settlement's store sets what its own people are keenest to gather.
         foreach (var job in Jobs)

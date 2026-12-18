@@ -218,6 +218,8 @@ public class RaceManager
         {
             explorationManager.Log(rose ? $"{town.Name} grew into a {Settlements.Tier(town).Name.ToLowerInvariant()}" : $"{town.Name} shrank to a {Settlements.Tier(town).Name.ToLowerInvariant()}");
         }
+        // Failing places lose their people, empty ones are abandoned and what stands empty falls (see LifeCycle).
+        if (LifeCycle.Month(this)) travel.Moved();
         TownCrowding.Clear();
         foreach (Town town in buildingManager.AllTowns) TownCrowding[town] = Settlements.Overcrowding(town, this);
         crowdingFoodFactor = Settlements.RaceFoodFactor(this);
@@ -235,6 +237,7 @@ public class RaceManager
         // Each settlement earns from its people, and the race's settlements buy from one another
         // what they are short of (see Wealth, Market).
         Wealth.Month(this);
+        Capitals.Month(this);
         Market.Run(this);
         // Each settlement opens or closes its woodcutting by what it needs, and clears forest for
         // fields when its farmland is full (see Forests).
@@ -260,6 +263,30 @@ public class RaceManager
         LifeRecorder.Month(this);
         characterFunctions.UpdateCounterText(this);
     }
+    // The capital (see Capitals): where the race began until another settlement passes it.
+    private Town capital;
+    public Town Capital => capital ?? buildingManager?.StartingTown;
+    public int CapitalSince { get; private set; }
+
+    public void SetCapital(Town town)
+    {
+        capital = town;
+        CapitalSince = timeCounter.currentYear;
+    }
+
+    // An abandoned settlement's marker leaves the map.
+    public void RemoveMarker(Town town)
+    {
+        markedLevel.Remove(town);
+        var map = gameManager?.mapBuildings;
+        if (map == null || !gameManager.Grid.Contains(town.Location.x, town.Location.y)) return;
+        if (map.At(town.Location.x, town.Location.y) is GameManager.BuildingInfo marker && marker.Type == BuildingType.Town)
+        {
+            map[town.Location.x, town.Location.y] = null;
+            gameManager.UpdateBuildingOverlay();
+        }
+    }
+
     // Each settlement is drawn on the map by its tier; redrawn when that changes.
     private readonly Dictionary<Town, int> markedLevel = new Dictionary<Town, int>();
 
@@ -277,8 +304,9 @@ public class RaceManager
                 var (spent, earned) = market.Current(timeCounter.currentYear).Towns.GetValueOrDefault(town);
                 marker.Wealth = $"{town.Wealth:N0} (+{town.WealthIncome:N0} a month); this year spent {spent:N0}, earned {earned:N0} at market";
             }
-            if (markedLevel.TryGetValue(town, out int level) && level == town.TownLevel) continue;
-            markedLevel[town] = town.TownLevel;
+            int drawn = town.TownLevel + (town == Capital ? 10 : 0);
+            if (markedLevel.TryGetValue(town, out int level) && level == drawn) continue;
+            markedLevel[town] = drawn;
             buildingFunctions.AddBuildingElement(new Vector2Int(town.Location.x, town.Location.y), Settlements.MarkerSprite(town, this),
                 InstanceId, BuildingType.Town, Settlements.Describe(town));
         }
@@ -305,5 +333,6 @@ public class RaceManager
         Founding.UpdateRuns(this);
         Market.UpdateCaravans(this);
         foreach (Town town in buildingManager.AllTowns) buildingManager.ProgressBuilding(this, town);
+        buildingManager.ProgressFoundings(this);
     }
 }

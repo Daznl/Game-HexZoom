@@ -65,7 +65,7 @@ public class ExplorationManager
     // Site score per free source of a material in walking reach, times how short the race is of it.
     public const float NeedWeight = 8f;
 
-    public static readonly ExploreReason[] Reasons = { ExploreReason.Land, ExploreReason.Ore, ExploreReason.Wood, ExploreReason.Luxury, ExploreReason.Crowding, ExploreReason.Curiosity };
+    public static readonly ExploreReason[] Reasons = { ExploreReason.Land, ExploreReason.Ore, ExploreReason.Wood, ExploreReason.Luxury, ExploreReason.Crowding, ExploreReason.Curiosity, ExploreReason.Trade, ExploreReason.Split };
     public Dictionary<ExploreReason, float> Pressures { get; } = Reasons.ToDictionary(r => r, r => 0f);
     // Reasons a new settlement was wanted but no good site was known (they push scouts out harder).
     private readonly HashSet<ExploreReason> noSite = new HashSet<ExploreReason>();
@@ -272,7 +272,7 @@ public class ExplorationManager
         }
 
         Town home = reason == ExploreReason.Crowding ? PressedTown() ?? WorstCrowding().town : SetOutFrom();
-        home ??= raceManager.buildingManager.StartingTown;
+        home ??= raceManager.Capital;
         int workers = raceManager.aliveCharacters.Workers.Count;
         int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
         var target = PickTarget(reason, home, size);
@@ -291,7 +291,7 @@ public class ExplorationManager
     // from one), else from the capital.
     private Town SetOutFrom() =>
         raceManager.buildingManager.AllTowns.Where(Settlements.HasDock).OrderByDescending(t => Settlements.People(t, raceManager)).FirstOrDefault()
-        ?? raceManager.buildingManager.StartingTown;
+        ?? raceManager.Capital;
 
     // A need trip's target loses this much score per tile from home (a forest 25 tiles off still
     // beats open land 5 tiles off; of two forests the nearer wins).
@@ -461,7 +461,8 @@ public class ExplorationManager
         if (reason == null) return;
 
         var shortlist = new List<CoordinateWithAmount>();
-        CoordinateWithAmount site = reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceSite(reason.Value, shortlist) : PickExpansionLocation(shortlist);
+        CoordinateWithAmount site = reason is ExploreReason.Ore or ExploreReason.Wood or ExploreReason.Luxury ? ResourceSite(reason.Value, shortlist)
+            : reason == ExploreReason.Trade ? PickTradeSite(shortlist) : PickExpansionLocation(shortlist);
         if (site == null)
         {
             noSite.Add(reason.Value);
@@ -483,10 +484,13 @@ public class ExplorationManager
         string story = FoundingStory(reason.Value, site) + Compared(site, shortlist, surveyed ? surveyYear : (int?)null);
         surveyDay = null;
         Town sender = reason == ExploreReason.Crowding ? PressedTown() : null;
+        Town parent = reason == ExploreReason.Split ? SplittingTown() : null;
         race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value), story);
         constructingNewTown = true;
         // Its settlers have gone: it is years again before it sends more.
         if (sender != null) sender.PressedMonths = 0;
+        if (parent != null) parent.SplitYear = raceManager.timeCounter.currentYear;
+        if (reason == ExploreReason.Trade) lastTradePostYear = raceManager.timeCounter.currentYear;
     }
 
     // ---- Surveys ----
@@ -572,6 +576,8 @@ public class ExplorationManager
             ExploreReason.Crowding when PressedTown() is Town from =>
                 $"{from.Name} had been near all it could support for years, short of {Settlements.Limit(from)} ({Settlements.Overcrowding(from, raceManager):P0} full)",
             ExploreReason.Crowding => $"{WorstCrowding().town?.Name} was {WorstCrowding().over:P0} full",
+            ExploreReason.Trade => $"{race}'s goods were moving between their settlements and had nowhere to change hands on the water",
+            ExploreReason.Split when SplittingTown() is Town parent => $"A clan of {parent.Name}, grown to {parent.Headcount} people, went its own way",
             _ => $"{FoodLandTaken():P0} of {race}'s fields were worked",
         };
 
@@ -592,6 +598,8 @@ public class ExplorationManager
         here.Add($"farmland worth {site.amount} flat fields in walking reach");
         if (Near(site.x, site.y, 1, b => b.isRiver || b.isCoast || b.isLake)) here.Add("beside water");
         Block centre = BlockAt(site.x, site.y);
+        Town ruin = raceManager.buildingManager.Ruins.LastOrDefault(t => t.Location.x == site.x && t.Location.y == site.y);
+        if (ruin != null) here.Add($"by the ruins of {ruin.Name}");
         if (centre != null && Terrain.Liking(raceManager.raceProperties.LandPreference, centre.blockType) > 0)
             here.Add($"on {centre.blockType.ToString().ToLowerInvariant()}, which they like");
         Town nearest = raceManager.buildingManager.AllTowns
@@ -617,11 +625,66 @@ public class ExplorationManager
         ExploreReason.Wood => "wood",
         ExploreReason.Crowding => "crowding",
         ExploreReason.Luxury => "luxury",
+        ExploreReason.Trade => "trade",
+        ExploreReason.Split => "split",
         _ => "land",
     };
 
+    // A band smaller than this founds nothing: split in two it would die of old age.
+    public const int MinPeopleToFound = 40;
+    // A settlement this big can lose a clan, and not again for this many years.
+    public const int SplitPeople = 150;
+    public const int YearsBetweenSplits = 40;
+    // Trade between settlements a month before a post is founded for it, and years between posts.
+    public const float TradeForPost = 2f * MarketNeed.Threshold;
+    public const int YearsBetweenPosts = 30;
+    private int? lastTradePostYear;
+
+    // The settlement a clan would leave: the biggest that is big enough and has not lost one lately, or null.
+    public Town SplittingTown()
+    {
+        int year = raceManager.timeCounter.currentYear;
+        return raceManager.buildingManager.AllTowns
+            .Where(t => t.Headcount >= SplitPeople && year - Math.Max(t.SplitYear, t.FoundedYear) >= YearsBetweenSplits)
+            .OrderByDescending(t => t.Headcount).FirstOrDefault();
+    }
+
+    private bool WantsTradePost()
+    {
+        var towns = raceManager.buildingManager.AllTowns;
+        if (towns.Count < 2 || !towns.Any(Settlements.HasMarket)) return false;
+        if (lastTradePostYear != null && raceManager.timeCounter.currentYear - lastTradePostYear.Value < YearsBetweenPosts) return false;
+        return towns.Sum(t => t.Needs.Trade.Count == 0 ? 0f : t.Needs.Trade.Average()) >= TradeForPost;
+    }
+
+    // The best explored site for a trading post: on a river (a crossing) or the shore (a harbour), and the nearer the
+    // race's other settlements the better. It needs less farmland than a farming camp.
+    public CoordinateWithAmount PickTradeSite(List<CoordinateWithAmount> shortlist = null)
+    {
+        if (!HasMap) return null;
+        var towns = raceManager.buildingManager.AllTowns;
+        var others = OtherRacesTowns();
+        CoordinateWithAmount best = null;
+        float bestScore = float.MinValue;
+        var top = new List<(CoordinateWithAmount site, float score)>();
+        foreach (GenericCoordinate c in accessibleBlocks.ExploredBlocks)
+        {
+            Block block = BlockAt(c.x, c.y);
+            if (block == null || !(block.isRiver || block.isCoast) || !CanSettle(c, block, towns, others, out int nearest)) continue;
+            float value = raceManager.jobManager.SiteValue(raceManager, c.x, c.y);
+            if (value < MinNewTilesForTown / 2f) continue;
+            int reach = towns.Count(t => Grid.Steps(t.Location.x, t.Location.y, c.x, c.y) <= 2 * NearLimit());
+            float score = SiteScore(c, block, value, nearest) + 10f * reach + (block.isRiver && block.isCoast ? 10f : 0f);
+            if (score > bestScore) { bestScore = score; best = new CoordinateWithAmount(c.x, c.y, (int)value); }
+            if (shortlist != null) Shortlist(top, new CoordinateWithAmount(c.x, c.y, (int)value), score);
+        }
+        shortlist?.AddRange(top.Select(t => t.site));
+        return best;
+    }
+
     public ExploreReason? WhyFound()
     {
+        if (raceManager.aliveCharacters.Characters.Count < MinPeopleToFound) return null;
         if (NeedsOre() && ResourceSite(ExploreReason.Ore) != null) return ExploreReason.Ore;
         if (NeedsWood() && ResourceSite(ExploreReason.Wood) != null) return ExploreReason.Wood;
 
@@ -646,6 +709,8 @@ public class ExplorationManager
         {
             return ExploreReason.Land;
         }
+        if (WantsTradePost() && PickTradeSite() != null) return ExploreReason.Trade;
+        if (SplittingTown() != null && PickExpansionLocation() != null) return ExploreReason.Split;
         return null;
     }
 
@@ -943,6 +1008,8 @@ public class ExplorationManager
             "wood" => "for wood",
             "luxury" => "for rare stones",
             "crowding" => "for room",
+            "trade" => "to trade",
+            "split" => "as a clan of its own",
             _ => "for farmland",
         };
         string built = site?.StartDay == null ? "" : $", after {raceManager.timeCounter.totalDays - site.StartDay} days of building ({site.RunsSent} {(site.RunsSent == 1 ? "load" : "loads")} carried there)";

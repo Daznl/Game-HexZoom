@@ -89,7 +89,7 @@ public static class ScoutReports
         report.Met.AddRange(met);
 
         // What it went for first.
-        ExploreReason sought = e.Goal == ExploreReason.Crowding ? ExploreReason.Land : e.Goal;
+        ExploreReason sought = e.Goal is ExploreReason.Crowding or ExploreReason.Split or ExploreReason.Trade ? ExploreReason.Land : e.Goal;
         report.Finds.Sort((a, b) => (b.Kind == sought).CompareTo(a.Kind == sought));
         var parts = report.Finds.Select(f => f.Text).Concat(met.Select(m => $"met the {m}")).ToList();
         // Other races' settlements in sight, the biggest first.
@@ -121,7 +121,7 @@ public static class ScoutReports
     public static ScoutReport.Find Cited(IGrid grid, IEnumerable<ScoutReport> reports, ExploreReason kind, int x, int y, out ScoutReport report)
     {
         report = null;
-        if (kind == ExploreReason.Crowding) kind = ExploreReason.Land;
+        if (kind is ExploreReason.Crowding or ExploreReason.Split or ExploreReason.Trade) kind = ExploreReason.Land;
         foreach (ScoutReport r in reports.Reverse())
         {
             ScoutReport.Find f = r.Finds.FirstOrDefault(f => f.Kind == kind && grid.Steps(f.X, f.Y, x, y) <= CiteDistance);

@@ -5,7 +5,7 @@
 public static class Migration
 {
     public static Town Of(LivingGroup group, RaceManager race) =>
-        group.CurrentHome?.Town ?? group.Town ?? race.buildingManager.StartingTown;
+        group.CurrentHome?.Town ?? group.Town ?? race.Capital;
 
     public static void Move(LivingGroup group, Town from, Town to)
     {

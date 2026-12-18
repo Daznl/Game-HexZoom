@@ -62,7 +62,15 @@ public static class Ledger
                 Add(TradeMaterial.Luxury, store.LuxuryResource);
                 if (race.trades != null) foreach (var (id, amount) in race.trades.Holdings(town)) Add(id, amount);
             }
-            foreach (TownConstruction site in race.buildingManager.StartingTown.townConstructionInProgress)
+            // What has reached a ruin and not yet been taken on (LifeCycle).
+            foreach (Town ruin in race.buildingManager.Ruins)
+            {
+                Add(TradeMaterial.Food, ruin.Store.Food + ruin.Store.BonusFood);
+                Add(TradeMaterial.Wood, ruin.Store.Wood + ruin.Store.BonusWood);
+                Add(TradeMaterial.Ore, ruin.Store.Ore + ruin.Store.BonusOre);
+                Add(TradeMaterial.Luxury, ruin.Store.LuxuryResource);
+            }
+            foreach (TownConstruction site in race.buildingManager.Foundings)
             {
                 Add(TradeMaterial.Food, site.Stock.Food);
                 Add(TradeMaterial.Wood, site.Stock.Wood + site.Stock.BonusWood);

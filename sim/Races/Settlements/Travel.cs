@@ -188,7 +188,7 @@ public class Travel
 
         // Where each builder's work is.
         var workAt = new Dictionary<Character, (Town town, TownConstruction site)>();
-        foreach (TownConstruction site in race.buildingManager.StartingTown.townConstructionInProgress)
+        foreach (TownConstruction site in race.buildingManager.Foundings)
             foreach (Job job in site.jobs)
                 if (job.AssignedCharacter != null) workAt[job.AssignedCharacter] = (null, site);
         foreach (Town town in race.buildingManager.AllTowns)

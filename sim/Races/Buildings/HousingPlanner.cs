@@ -33,7 +33,7 @@ public class HousingPlanner
         SplitCrowdedHouseholds(race, adults);
         MoveIntoFreeHouses(race, adults);
 
-        BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race, race.buildingManager.StartingTown);
+        BuildingDefinition best = BuildingCatalogue.Standard.BestHouse(race, race.Capital);
         bool plentifulWood = race.buildingManager.AllTowns.Any(t => PlentifulWood(race, t, best));
         StartNeededHouses(race, best, plentifulWood);
         // Fields, pasture and camps the settlements want (see LandPlanner).
@@ -142,7 +142,7 @@ public class HousingPlanner
         var free = race.buildingManager.AllTowns.SelectMany(t => t.UnoccupiedHouse.Select(h => (town: t, home: h))).ToList();
 
         // The homeless take a house in the settlement they live in.
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         foreach (LivingGroup group in race.livingTogetherManager.LivingGroups.Where(g => !g.IsHoused && g.Members.Count > 0)
                                          .OrderByDescending(g => g.Members.Count).ToList())
         {
@@ -205,7 +205,7 @@ public class HousingPlanner
         int maxSites = Math.Max(1, BuilderWorkforce.Capacity(race) / best.Builders);
 
         // A house for each homeless household, in the settlement it lives in.
-        Town capital = race.buildingManager.StartingTown;
+        Town capital = race.Capital;
         foreach (var group in homeless.GroupBy(g => g.Town ?? capital))
         {
             Town town = group.Key;

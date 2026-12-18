@@ -1200,3 +1200,28 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 222. **No founding by a race under 40 people** (seen: a band of 21 split in two and died of old age).
 223. **Water and fuel floor kept.** Water never falls below 60, so only food can empty a place entirely; fuel loss drives
     people out as in 214.
+
+## Package D2, draw settlements by what they have (branch `real-d2-settlement-picture`; built, nothing tested or looked at)
+
+224. **What is drawn from what** (`LiveSim.Landmarks`): a trading post counts as a market; warded walls are their own wall
+    state (stone with blue ward stones); "harbour" is two pictures, the landing's one jetty and the harbour's quay; walls
+    being raised show on every second open side (footing, scaffold, stacked material), over the old wall where there is one.
+    Stone walls and palisade under construction look alike unless an older wall says it is stone's turn.
+225. **Declining** is what `LifeCycle.Failing` says, or a place that had people and now has none. Its share of ruins is its
+    empty and fallen houses over all it had, held between 2/7 and 6/7. Free houses in a sound town are not ruins, and a
+    recovered town shows none, though the sim still counts what once fell.
+226. **Abandoned** places (`BuildingManager.Ruins`) are drawn as long as the sim keeps them: houses still standing as
+    roofless shells, fallen ones (`RuinedHouses`) as rubble, other buildings the sim still has as broken, roofless and
+    weathered ones. The fallen kinds of `RuinedWorks` aren't known, so nothing marks where they stood.
+227. **A ruin is nobody's:** it goes in `SimSnapshot.Ruins`, not `Towns`, so it has no claim, name on the map, marker colour,
+    capital flag or place in the counts. In the folk texture it has no owner and no size in the first part. Its size is read
+    off the houses it had (under 6 a camp, 28 a village, 110 a town, 450 a city). A live settlement on the hex hides it;
+    of two ruins on one hex the later race's, or the later one, shows.
+228. **Texture** (`FolkMap`): settlements' part R bit 7 walls being raised, G granary and well in bits 6-7, A ruins in
+    sevenths and an abandoned place's size; the state part's A is the landing or harbour (small hex, side, which).
+229. **The waterside** is a dry small hex of the settlement beside water, or else by a river, or else another of its level 3
+    hex, which then belongs to the settlement in the picture. No wall is drawn on the side facing the water. A harbour whose
+    level 3 hex has no water or river in or beside any small hex draws nothing (the sim allows water a tile away).
+230. **Two small changes to what was there:** the market's middle is a market cross, since wells have their own picture, and
+    landmarks sharing a small hex stand 60 degrees apart. Other civic buildings (shrines, stone circle, halls, school,
+    barracks, watch post and so on) still have no picture.

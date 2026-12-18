@@ -17,7 +17,12 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-18, branch `real-s5-life-cycle`, from `real-world`, all local)
+## START HERE (2026-12-18, branch `real-d2-settlement-picture`, from `real-world`, all local)
+
+**Package D2 is built** (decisions 224-230), the last package of the plan: settlements show their granary, well, landing or
+harbour and walls going up, declining ones show roofless houses and rubble, and abandoned ones stay drawn as ruins. Both
+solutions build and one hidden start showed no `SHADER ERROR`; **none of it has been looked at or tested**. Next: the town and
+land checks below, once.
 
 **Package S5 is built** (`4bd42d7`, decisions 214-223): failing settlements lose households, empty ones are abandoned and
 their buildings fall by material, the capital can move (`race.Capital`), and founding also serves trade and a clan splitting
@@ -54,6 +59,26 @@ often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of 
 worked out).
 
 ### Town checks to do
+
+**D2, settlements drawn by what they have** (branch `real-d2-settlement-picture`, decisions 224-230): built, builds, shader
+compiles (start with no history loaded), **never seen**.
+
+To run:
+- `dotnet test` for `LandPictureTests`, `LiveSimTests`; a `FolkMap` test still to write: a ruin claims nothing, is in `Ruins`
+  not `Towns`, excludes uses from its small hexes, and two builds of one saved history give the same texture.
+- Pictures (`tests/work_shots.gd`, a newly saved history; `god-y130` predates the state changes and is refused): three towns
+  of different ages; a town with well and granary; landing and harbour on a coast and on a river; walls (none are built until
+  raids exist, so paint the case in a test); a declining town; a ruin just abandoned and 30 years on, near, at level 3, 2.
+- Frame times: `tests/live_frames.gd --saved yes --uncapped yes` at 1600x900 and 2560x1400. The town loop went from 11 to 17
+  groups and six landmarks; budget 10 % over stage 2 at level 4.
+- Determinism: the same save gives the same picture twice.
+
+Unsure about:
+- Sizes and crowding of up to six landmarks on a one-small-hex village; a camp's waterside adds a second hex of tents.
+- Which way a jetty faces on screen (level 4 sides are taken to match `side_way`, as on level 3), and whether it reads over
+  the ragged shore.
+- A ruin may hide worked land of a neighbour on its hex: its small hexes are kept from uses for as long as it stands.
+
 
 **S1, size from the food hinterland** (branch `real-s1-hinterland`, decisions 187-192): built, builds, **nothing run**.
 

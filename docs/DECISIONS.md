@@ -1225,3 +1225,15 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 230. **Two small changes to what was there:** the market's middle is a market cross, since wells have their own picture, and
     landmarks sharing a small hex stand 60 degrees apart. Other civic buildings (shrines, stone circle, halls, school,
     barracks, watch post and so on) still have no picture.
+
+## Town checks: the quick tests (branch `real-town-checks`)
+
+231. **The surplus is measured before anyone is staffed** (`RaceManager.OnMonthIncremented`): `Settlements.Measure` now runs
+    before `housing.Update`. Builders were staffed by last month's surplus, so there could be more builder jobs than the race
+    was allowed. To change: the order there.
+232. **A homeless family builds what can be had** (`HousingPlanner.HouseNow`). Wood "coming in" meant only that a woodcutting
+    job existed, so a hungry camp with all its people after food started a timber house nobody would cut wood for, and it held
+    up the queue. A house for the homeless now needs its materials in the store, or someone at work gathering them; else it
+    is a mud hut. An unstarted house waiting for materials in such a place is swapped the same way. To change: `HouseNow`.
+233. **Tests brought up to the new rules, not loosened:** `ResourceNeedsTests` makes its race 40 people (222), looks for the
+    founding in `BuildingManager.Foundings` (219) and lets the survey come home first.

@@ -17,7 +17,10 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-18, branch `real-land-checks`, on `real-world`, all local)
+## START HERE (2026-12-18, branch `real-s1-hinterland`, on `real-world`, all local)
+
+**Package S1 is built** (`647fb86`, decisions 187-192): a settlement holds the smallest of what its food, water and fuel support,
+overcrowding is people over that, the tier is only a name, and founding starts from pressure. It builds; nothing has been run.
 
 The land section of the real-world plan (R0, L1-L7, D1; decisions 102-181) is built, and now has its quick tests (`sim/Tests/`:
 `LandBuildingTests`, `SoilAndDecayTests`, `HerdTests`, `ShockTests`, `LandPictureTests`). They, `StateGuardTests`, `LedgerTests` and
@@ -29,8 +32,8 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** commit these documents, merge `real-land-checks` into `real-world`, then the towns section (package S1 on, branch
-`real-s1-hinterland`), then the long checks below once. `realism.ps1` still lacks
+**Next:** commit S1's documents, merge `real-s1-hinterland` into `real-world`, package S2 (`real-s2-specialists`), the rest of
+the towns, then the town and land checks below, once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
 worked out).

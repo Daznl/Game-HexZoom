@@ -42,6 +42,10 @@ Since L7 (decisions 169-178) fishing camps, logging camps, mines, quarries, orch
 first wood, ore, stone or fish of a tile is still taken by hand, and ore and stone come only out of the seam. In the picture a use
 is 4 bits (the fourth in the alpha of the uses part; `use_at` in `works.gdshaderinc`, change it with `FolkMap`).
 
+**Towns** (package S1, decisions 187-192): a settlement's capacity is the smallest of its food, water and fuel (`Settlements.Measure`, monthly),
+overcrowding is people over it, and Camp to Great City is only a name read off people and buildings (`Town.TownLevel` is computed). Nothing of it is
+tested yet: "Town checks to do" in `HANDOFF.md`.
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

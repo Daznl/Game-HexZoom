@@ -46,7 +46,7 @@ materials stalls, keeps one builder and lets the rest go back to other work.
 
 New settlements are founded by need on land the race's scouts have explored (see
 [EXPLORATION_AND_SETTLEMENTS.md](EXPLORATION_AND_SETTLEMENTS.md)). New houses go to the settlement
-with the most room for its tier (beds, built and being built, against its comfortable size), so a
+with the most room (beds, built and being built, against its capacity), so a
 new camp fills up first.
 
 ## Builders (`BuilderWorkforce`)

@@ -43,9 +43,8 @@ This is then multiplied by:
 - **Race size** (`Endemic`): a band of 10 has few diseases to catch (x0.5, rising to x1 at 200
   people). A big race keeps diseases going among its people: +50 % per doubling beyond 2000 (x1.5 at
   2000, x2 at 6000, x2.5 at 14000). This is the main brake on big races.
-- **Settlement size** (`Crowding`): a settlement is healthy up to its tier's comfortable size
-  (camp 40, village 120, town 400, city 1200, great city 3000; x1.5 for the capital, see
-  [EXPLORATION_AND_SETTLEMENTS.md](EXPLORATION_AND_SETTLEMENTS.md)); beyond it illness rises in step:
+- **Settlement size** (`Crowding`): a settlement is healthy up to its capacity (what its food, water and
+  fuel support; see [EXPLORATION_AND_SETTLEMENTS.md](EXPLORATION_AND_SETTLEMENTS.md)); beyond it illness rises in step:
   x2 at twice the size, up to x3. `sanitation` raises the healthy size (Wells +50 %, Sanitation
   +100 %). People without a house count in the settlement they last lived in. (Until 2026-10-07 every town was
   healthy up to 200 people, and each doubling beyond that added half again.)

@@ -23,8 +23,8 @@ fitting technology. The owner chose:
   its buildings there (finished and being built) hold, `TownPlanner.Update` starts there the best
   workplace for it that the race knows and the settlement can get materials for (the one holding
   most workers), biggest settlements first. Nothing is built for a post that rounds to no worker.
-- **Civic buildings.** One of each to a settlement of at least the building's tier (landings and harbours only beside water; a Meeting Hall in
-  every village), biggest settlements first, once the technology is known. A building that
+- **Civic buildings.** One of each to a settlement of at least the building's tier (its name, read off people and buildings; landings and harbours only beside water; a Meeting Hall in
+  every village), biggest settlements first, once the technology is known. Wells are the exception: a settlement digs another where water is what limits it. A building that
   `replaces` another (Stone Walls replace the Palisade) stops the older one being built there and
   takes over its effects.
 - **Effects** add to the race's modifiers (`TechnologyManager.Modifier` = technologies + goods and

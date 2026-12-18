@@ -37,7 +37,7 @@ if (-not $NoRun) {
     Copy-Item $World $copy -Force
     # Old results must not be taken for new ones if a seed fails.
     foreach ($seed in $seedList) {
-        foreach ($f in 'timeline.csv', 'timeline-events.csv', 'realism.csv', 'realism-towns.csv') {
+        foreach ($f in 'timeline.csv', 'timeline-events.csv', 'realism.csv', 'realism-towns.csv', 'realism-race.csv', 'realism-world.csv', 'realism-end.csv') {
             $old = Join-Path $runs "seed-$seed\$f"
             if (Test-Path $old) { Remove-Item $old }
         }
@@ -82,7 +82,7 @@ function Format-Figure($value, [int]$decimals) {
 $results = @{}
 foreach ($seed in $seedList) {
     $dir = Join-Path $runs "seed-$seed"
-    foreach ($f in 'timeline.csv', 'timeline-events.csv', 'realism.csv', 'realism-towns.csv') {
+    foreach ($f in 'timeline.csv', 'timeline-events.csv', 'realism.csv', 'realism-towns.csv', 'realism-race.csv', 'realism-world.csv', 'realism-end.csv') {
         if (-not (Test-Path (Join-Path $dir $f))) { Write-Host "seed ${seed}: no $f in $dir"; exit 1 }
     }
     $timeline = Import-Csv (Join-Path $dir 'timeline.csv')

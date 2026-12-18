@@ -27,13 +27,26 @@ public class RealismRecorder
         // Everyone alive at the last month end, and where they lived then.
         public Dictionary<Character, Town> Homes;
         public int DeadSeen;
+        // For realism-race.csv (the acceptance figures of the land and town packages).
+        public double HerdFood, AllFood, Specialists;
+        public readonly double[] Loads = new double[6];
+        public readonly HashSet<Caravan> Carried = new HashSet<Caravan>();
+        public Town Capital;
+        public int CapitalMoves;
     }
 
     private readonly TimeCounter clock;
     private readonly GameManager game;
     private readonly List<RaceState> races;
     private readonly StringBuilder raceRows = new StringBuilder("race,year,people,food_jobs,jobs,land_worked,slots_standing,builder_jobs,land_builder_jobs\n");
-    private readonly StringBuilder townRows = new StringBuilder("race,year,town,name,founded,tier,people,births,deaths\n");
+    private readonly StringBuilder townRows = new StringBuilder("race,year,town,name,founded,tier,people,births,deaths,river,coast,road,capital\n");
+    private readonly StringBuilder moreRows = new StringBuilder("race,year,people,techs,crop_rotation,selective_breeding,plough,iron,trade_routes,wells,sanitation,"
+        + "field_slots,resting_slots,herd_food_share,specialists,surplus_fed,trade_spent,load_porter,load_pack,load_cart,load_road,load_boat,load_ship,"
+        + "abandoned,declining,capital_moves\n");
+    private readonly StringBuilder worldRows = new StringBuilder("year,standing,neglected,scrub,young,wild_tiles,exhausted,seams_out,animals,cattle,sheep,pigs,horses,herds,"
+        + string.Join(",", global::Sites.Kinds.Select(k => "sites_" + k)) + "\n");
+    private readonly HashSet<TileStock> built = new HashSet<TileStock>();
+    private int wildTiles;
 
     public RealismRecorder(TimeCounter clock, GameManager game, IEnumerable<RaceManager> managers)
     {
@@ -47,6 +60,36 @@ public class RealismRecorder
 
     public string RaceCsv => raceRows.ToString();
     public string TownCsv => townRows.ToString();
+    public string MoreCsv => moreRows.ToString();
+    public string WorldCsv => worldRows.ToString();
+
+    // What stands at the end: civic buildings and their lag from need, how settlements came and went, and the shocks.
+    public string EndCsv()
+    {
+        var rows = new StringBuilder("race,kind,what,town,value\n");
+        foreach (RaceState s in races)
+        {
+            RaceManager r = s.Race;
+            if (r.buildingManager == null) continue;
+            foreach (Town town in r.buildingManager.AllTowns.Concat(r.buildingManager.Ruins))
+            {
+                bool ruin = town.Abandoned;
+                rows.AppendLine($"{s.Name},town,{town.FoundedFor ?? "first"},{town.Name},{(ruin ? town.AbandonedYear : -1)}");
+                if (ruin) continue;
+                foreach (Building work in town.Works)
+                {
+                    string id = work.Definition.Id;
+                    if (!Needs.Rules.ContainsKey(id)) continue;
+                    bool recorded = town.Needs.Records.TryGetValue(id, out NeedRecord record) && record.Finished >= 0;
+                    rows.AppendLine($"{s.Name},{(recorded ? "built" : "unneeded")},{id},{town.Name},{(recorded ? record.Finished - record.Arose : -1)}");
+                }
+                if (town.Needs.Records.TryGetValue("road", out NeedRecord road) && road.Finished >= 0)
+                    rows.AppendLine($"{s.Name},built,road,{town.Name},{road.Finished - road.Arose}");
+            }
+            foreach (Shock shock in r.shocks?.Log ?? new List<Shock>()) rows.AppendLine($"{s.Name},shock,{shock.Kind},,{shock.Year}");
+        }
+        return rows.ToString();
+    }
 
     private static bool IsFood(GameResource r) =>
         r == GameResource.MainFood || r == GameResource.Fish || r == GameResource.Herd || r == GameResource.BonusFood;
@@ -77,7 +120,100 @@ public class RealismRecorder
                 }
             }
             CountBirthsAndDeaths(s);
+            CountMore(s);
         }
+    }
+
+    private void CountMore(RaceState s)
+    {
+        RaceManager r = s.Race;
+        s.Specialists += r.jobManager.activeJobs.Count(j => j.ResourceType is GameResource.Craft or GameResource.Service);
+        foreach (Town town in r.buildingManager.AllTowns)
+        {
+            s.HerdFood += town.FoodState.HerdFood;
+            s.AllFood += town.FoodState.BaseFoodProductionRate;
+        }
+        foreach (Caravan caravan in r.market.Caravans)
+        {
+            if (!s.Carried.Add(caravan)) continue;
+            s.Loads[(int)Transport.Way(r, caravan.Home, caravan.Other).Mode] += caravan.Goods.Sum(g => (double)g.amount * g.item.Bulk);
+        }
+        if (s.Capital != null && r.Capital != s.Capital) s.CapitalMoves++;
+        s.Capital = r.Capital;
+    }
+
+    private void MoreYear(RaceState s, int year)
+    {
+        RaceManager r = s.Race;
+        var inv = CultureInfo.InvariantCulture;
+        int Knows(string id) => r.technology.Knows(id) ? 1 : 0;
+        double fields = 0, resting = 0;
+        foreach (var (x, y) in r.jobManager.WorkedTiles)
+        {
+            if (game.Land?.At(x, y) is not TileStock stock) continue;
+            fields += stock.Field.Capacity;
+            resting += Enumerable.Range(0, stock.Field.Capacity).Count(stock.Field.Rests);
+        }
+        double months = Math.Max(1, s.Months);
+        int people = r.aliveCharacters.Characters.Count;
+        int fed = people == 0 ? 0 : global::Specialists.Fed(r);
+        moreRows.AppendLine(string.Format(inv, "{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13:0.###},{14:0.##},{15},{16:0.##},{17:0},{18:0},{19:0},{20:0},{21:0},{22:0},{23},{24},{25}",
+            s.Name, year, people, r.technology.Known.Count, Knows("crop_rotation"), Knows("selective_breeding"), Knows("plough"), Knows("iron_working"),
+            Knows("trade_routes"), Knows("wells"), Knows("sanitation"), fields, resting, s.AllFood > 0 ? s.HerdFood / s.AllFood : 0, s.Specialists / months,
+            fed == int.MaxValue ? "" : fed.ToString(inv),
+            r.market.Current(year - 1).Towns.Values.Sum(t => (double)t.spent),
+            s.Loads[0], s.Loads[1], s.Loads[2], s.Loads[3], s.Loads[4], s.Loads[5],
+            r.buildingManager.Ruins.Count, r.buildingManager.AllTowns.Count(LifeCycle.Failing), s.CapitalMoves));
+        s.HerdFood = s.AllFood = s.Specialists = 0;
+        Array.Clear(s.Loads);
+        s.Carried.RemoveWhere(c => !r.market.Caravans.Contains(c));
+    }
+
+    private void WorldYear(int year)
+    {
+        if (game.Land == null) return;
+        double[] states = new double[4], kinds = new double[global::Sites.Kinds.Length], species = new double[5];
+        int exhausted = 0, seams = 0, herds = 0;
+        foreach (TileStock stock in game.Land.Tiles.Values)
+        {
+            if (stock.AnyBuilt) built.Add(stock);
+            else if (built.Remove(stock)) wildTiles++;
+            for (int k = 0; k < kinds.Length; k++)
+            {
+                Site site = global::Sites.OfKind(stock, global::Sites.Kinds[k]);
+                kinds[k] += site.Capacity;
+                for (int slot = 0; slot < site.Peak; slot++) states[(int)global::Sites.StateOf(stock, site, slot)]++;
+            }
+            if (stock.Field.LetGo && stock.Soil < 0.5 * stock.SoilFull) exhausted++;
+            if (stock.Mine.Peak > 0 && stock.Ore < 1 || stock.Quarry.Peak > 0 && stock.Stone < 1) seams++;
+            Herd herd = stock.Pasture.Herd;
+            if (herd.Animals > 0)
+            {
+                herds++;
+                species[0] += herd.Animals;
+                int at = herd.Species switch { HerdSpecies.Cattle => 1, HerdSpecies.Sheep => 2, HerdSpecies.Pigs => 3, HerdSpecies.Horses => 4, _ => 0 };
+                if (at > 0) species[at] += herd.Animals;
+            }
+        }
+        worldRows.AppendLine(string.Join(",", new double[] { year, states[0], states[1], states[2], states[3], wildTiles, exhausted, seams }
+            .Concat(species).Append(herds).Concat(kinds).Select(v => v.ToString(CultureInfo.InvariantCulture))));
+    }
+
+    // The waterside of a settlement: a river (or lake) or the sea on its tile or beside it, and whether a road leaves it.
+    private (int river, int coast, int road) Site_(RaceManager r, Town town)
+    {
+        IGrid grid = r.Grid;
+        int x = town.Location.x, y = town.Location.y;
+        if (game.globalMap == null || !grid.Contains(x, y)) return (0, 0, 0);
+        bool river = false, coast = false;
+        foreach (var (cx, cy) in grid.Touching(x, y).Append((x, y)))
+        {
+            MapData.Block block = game.BlockAt(cx, cy);
+            if (block == null) continue;
+            river |= block.isRiver || block.isLake;
+            coast |= block.isCoast || !block.isLake && ExpeditionManager.IsWater(block);
+        }
+        return (river ? 1 : 0, coast ? 1 : 0, game.roadLinks != null && game.roadLinks[x, y] != 0 ? 1 : 0);
     }
 
     // Who is new and who has gone since the last month end, each counted to the settlement they lived in (a newborn: a parent's).
@@ -133,11 +269,14 @@ public class RealismRecorder
             foreach (Town town in standingTowns)
             {
                 TownTrack t = TrackOf(s, town);
-                townRows.AppendLine($"{s.Name},{year},{t.Id},{t.Name},{town.FoundedYear},{town.TownLevel},{census.GetValueOrDefault(town)},{t.Births},{t.Deaths}");
+                var (river, coast, road) = Site_(r, town);
+                townRows.AppendLine($"{s.Name},{year},{t.Id},{t.Name},{town.FoundedYear},{town.TownLevel},{census.GetValueOrDefault(town)},{t.Births},{t.Deaths},{river},{coast},{road},{(r.Capital == town ? 1 : 0)}");
                 t.Births = t.Deaths = 0;
             }
+            MoreYear(s, year);
             s.Months = 0;
             s.FoodJobs = s.Jobs = s.LandWorked = s.BuilderJobs = s.LandBuilderJobs = 0;
         }
+        WorldYear(year);
     }
 }

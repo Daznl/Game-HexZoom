@@ -1240,3 +1240,7 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 234. **No yield or birth rule changed after seed 1.** The towns packages end above the 4,392 people of 184-186 (6,655), so S2's
     yields stay. One small desert band still dies out, late (Zephyra, year 148): its cause is in "Town checks to do", one seed
     swings that much (Serrulia died in one run and reached 846 in the next), and the five seeds should decide.
+235. **The acceptance figures get their own files** (written, not yet run over five seeds): `RealismRecorder` also writes
+    `realism-race.csv`, `realism-world.csv` and `realism-end.csv`, and adds river, coast, road and capital to
+    `realism-towns.csv`; `sim/reference/realism_extra.py` tables them. It reads only, which is still to be proved: seed 1 must
+    end on 6,655 people, as before the change. To change: the recorder.

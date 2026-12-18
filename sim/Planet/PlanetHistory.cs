@@ -221,6 +221,9 @@ namespace SimPlanet
                 {
                     File.WriteAllText(Path.Combine(o.OutDirectory, "realism.csv"), realism.RaceCsv);
                     File.WriteAllText(Path.Combine(o.OutDirectory, "realism-towns.csv"), realism.TownCsv);
+                    File.WriteAllText(Path.Combine(o.OutDirectory, "realism-race.csv"), realism.MoreCsv);
+                    File.WriteAllText(Path.Combine(o.OutDirectory, "realism-world.csv"), realism.WorldCsv);
+                    File.WriteAllText(Path.Combine(o.OutDirectory, "realism-end.csv"), realism.EndCsv());
                 }
                 result.Files.AddRange(new[] { report, Path.Combine(o.OutDirectory, "timeline.txt"), Path.Combine(o.OutDirectory, "timeline.csv"), Path.Combine(o.OutDirectory, "timeline-events.csv") });
             }

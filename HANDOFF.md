@@ -35,6 +35,30 @@ columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food s
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
 worked out).
 
+### Town checks to do
+
+**S1, size from the food hinterland** (branch `real-s1-hinterland`, decisions 187-192): built, builds, **nothing run**.
+
+To run:
+- `dotnet test`: rewrite `sim/Tests/state_fields.txt` first (`Town` and `TownFood` gained and lost fields). The old tier test was
+  removed from `SettlementTests`; others only had `new Town` calls updated. Expect failures where a test assumes tiers
+  (`TileInspectorTests` once made a village by number; `HealthTests` assumes a village holds 120).
+- New tests from the plan: the name is derived and monotone; capacity is the smallest of its parts; no well means at most
+  60 plus the waterside 200; overcrowding uses capacity; nothing writes `TownLevel`.
+- 5 seeds: how many settlements of each name at years 50, 100, 150; no extinction; biggest on rivers or coasts (share
+  reported); famines not over 25 % worse. Pictures of a river city against an inland town.
+- `resume.ps1`, `compare.ps1` (new references), and the game: the inspector's "Can support" lines.
+
+Unsure about:
+- **Food support follows the workers**, not the land: farmers aim at 1.25 times need, so a well-fed place sits near 80 %
+  full and founding may start rarely, or often where the target is just missed. A food shortfall now also counts as crowding.
+- **Treeless places** have no fuel and stay at 30, with full crowding penalties. Grassland and desert races could die of it.
+- **Water:** inland with no `wells` technology holds 60; wells cost ore, so a place with none stays at 60 or 260.
+- **Big places may never appear:** a City needs a market and walls; 2,000 inland needs about 15 wells and forest enough.
+- **Penalties bite harder** than before: the old camp held 40 and the capital half again.
+- **Markers** on the map follow the name month by month and may flicker at 30, 120 or 500 people.
+- **Houses** go to the place with most room by capacity, which may be one with no food to spare for newcomers to grow.
+
 ### Land checks to do
 
 To run:

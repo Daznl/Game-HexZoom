@@ -35,15 +35,15 @@ public class WealthTests
     [Fact]
     public void A_new_settlement_gets_a_purse_from_the_capital()
     {
-        var capital = new Town("Capital", new Vector2Int(0, 0), 1) { WealthIncome = 10f, Wealth = 1000f };
-        var camp = new Town("Camp", new Vector2Int(10, 0), 1);
+        var capital = new Town("Capital", new Vector2Int(0, 0)) { WealthIncome = 10f, Wealth = 1000f };
+        var camp = new Town("Camp", new Vector2Int(10, 0));
         Wealth.Found(capital, camp);
         Assert.Equal(120f, camp.Wealth, 3);      // a year of the capital's income
         Assert.Equal(880f, capital.Wealth, 3);
 
         // A poor capital gives no more than half its purse.
-        var poor = new Town("Poor", new Vector2Int(0, 0), 1) { WealthIncome = 10f, Wealth = 100f };
-        var other = new Town("Other", new Vector2Int(10, 0), 1);
+        var poor = new Town("Poor", new Vector2Int(0, 0)) { WealthIncome = 10f, Wealth = 100f };
+        var other = new Town("Other", new Vector2Int(10, 0));
         Wealth.Found(poor, other);
         Assert.Equal(50f, other.Wealth, 3);
         Assert.Equal(50f, poor.Wealth, 3);

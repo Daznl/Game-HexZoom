@@ -1075,3 +1075,22 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     now keeps twice what it wants (`Forests.WoodKept`) and the rest is burnt on the spot, booked as "burnt clearing land".
 186. **Left as it was:** `Forests.LandFull` still counts only built fields, so forest is felled while open ground is unploughed.
     Stopping that gave more people but four extinctions against one on seed 1.
+187. **Capacity is the smallest of food, water and fuel** (package S1; the plan's formula line shows a sum, its text and the
+    task say the smallest). Never under 30 (`Settlements.MinCapacity`): a band just arrived or a camp just founded has brought
+    in nothing and would otherwise be crowded without end. To change: `Settlements.Capacity`.
+188. **Food support is averaged over a year** of monthly samples of `TownFood.BaseFoodProductionRate` and of caravan food, so
+    a month with builders or scouts away doesn't swing it. It counts food brought in, not what unworked land could give.
+    Fuel is the regrowth of the standing forests on the settlement's worked tiles (`JobManager.Regrowth`); wood bought at
+    market doesn't count until S4.
+189. **A settlement digs as many wells as water needs** (the formula counts wells, and only one civic building of a kind was
+    ever built): another once it is above 85 % of its water support and water is what binds (`Settlements.WantsWell`).
+190. **Names.** Each name needs those below it, so it only rises with people and functions. A market is a marketplace or
+    trading post; a defensive work a palisade, stone or warded walls or a castle; a trading harbour a harbour (the market is
+    already asked); a road hub 3 road sides at the settlement's tile. A shrinking place is told of only below 80 % of the
+    name's people (`Town.ToldLevel`, used by the log and events only). Civic `minTier` still reads the name until S3, so
+    stone walls and bathhouses now wait for a town with a market.
+191. **The explored ring grows with people** (5, 6 from 100, 7 from 500, 8 from 2,000) instead of with tiers, and a second
+    scouting party goes with 500 people in one place instead of a city.
+192. **Founding by pressure replaces the crowding reason only** (85 % of capacity for 36 months in a row, counted afresh
+    once settlers go). Founding for ore, wood, rare stones and full farmland is as it was; S5 ties them together. No new
+    migration line for the removed `LowSinceYear` and `TownLevel`: old saves are not read (plan section 1).

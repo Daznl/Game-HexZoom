@@ -98,7 +98,7 @@ public class FoodTests
                 // Founding the town explores its surroundings and works that land: jobs appear and
                 // the tiles count as worked.
                 int jobsBefore = rm.jobManager.Jobs.Count;
-                rm.explorationManager.ExploreAround(site.x, site.y, Settlements.Tiers[0].KnownRadius);
+                rm.explorationManager.ExploreAround(site.x, site.y, Settlements.KnownRadius(0));
                 rm.jobManager.CreateJobsAround(rm, site.x, site.y);
                 Assert.True(rm.jobManager.Jobs.Count > jobsBefore, name + "'s new town brought no jobs");
                 Assert.Equal(0, rm.jobManager.UnworkedTilesAround(rm, site.x, site.y));

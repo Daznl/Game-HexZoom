@@ -4,7 +4,7 @@ How races learn the map, send scouts, choose where to settle and grow their sett
 stage `exploration-and-settlements` (2026-10-07); terrain and shortages added in `settlement-sites`
 (2026-10-10). The original plan is in git history (this file before 2026-10-10).
 
-Code: `Races/Settlements/Settlements.cs` (tiers, comfortable sizes, drawbacks, names),
+Code: `Races/Settlements/Settlements.cs` (capacity, names, drawbacks),
 `Races/RaceCreation/Exploration/ExplorationManager.cs` (known map, reasons to explore, founding,
 site scores, surveys), `ExpeditionManager.cs` (scouting parties, supplies, seasons),
 `ScoutReports.cs` (reports), `Sightings.cs` (other races' settlements), `ResourceNeeds.cs` (shortages),
@@ -18,8 +18,8 @@ reworked in stage `scouting` (2026-10-11, `SCOUTING_PLAN.md`).
 ## The owner's brief and choices
 
 - Exploration that works. **A race can't expand without finding a good place to settle.**
-- **Tiers:** camp, village, town, city, great city. **No cap** on size, but **severe drawbacks**
-  above a comfortable size, which push a race to explore and found new settlements.
+- **Names:** camp, village, town, city, great city. **No cap** on size, but **severe drawbacks**
+  above what a place can support, which push a race to explore and found new settlements.
 - New settlements appear **to reach missing resources** and **to find more land for food**.
 - Start: 5 tiles explored around the spawn (7 seen). **Races meet only by exploring** (no random
   roll). Settlements splitting away: later.
@@ -30,7 +30,7 @@ reworked in stage `scouting` (2026-10-11, `SCOUTING_PLAN.md`).
 
 - Each race has **explored** tiles (terrain and resources known) and **seen** tiles (terrain only).
   At the start: explored within 5 tiles of the spawn, seen 2 tiles beyond.
-- Every settlement keeps its surroundings explored: 5, 5, 6, 7, 8 tiles by tier.
+- Every settlement keeps its surroundings explored: 5 tiles, 6 from 100 people, 7 from 500, 8 from 2,000.
 - Gatherers only work explored tiles, and settlements are only founded on explored tiles.
 - What scouts find joins the map only when someone gets home.
 - **Forests show from afar:** a race knows of wood on tiles it has only *seen*, so it can found a
@@ -59,7 +59,7 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   | Reason | Pushes when | Scouts head for |
   |---|---|---|
   | Land | 75 %+ of food jobs taken and no site known (up to 0.6; 1 once a search failed) | seen flat land, then hills, away from settlements |
-  | Crowding | a settlement over its comfortable size and no site known | as for land, from that settlement |
+  | Crowding | a settlement over its capacity, or long near it, and no site known | as for land, from that settlement |
   | Ore, wood, rare stones | the race wants it (see "Shortages") and knows no free source: as hard as it is short (wood x0.8, rare stones x0.7) | ore: high ground and seen seams; wood: seen forest; rare stones: seen rare stones, high ground |
   | Curiosity | otherwise, every 8 / (1 + how many of Trails, Rafts, Horseback Riding, Sailing, Navigation it knows) years | the far unknown |
 
@@ -158,7 +158,7 @@ In order:
 
 1. **No ore, or no wood, at all** and a free source known: at once.
 2. Otherwise only 2+ years after the last founding:
-   1. **Crowding:** a settlement over 1.2x its comfortable size.
+   1. **Crowding:** a settlement above 85 % of its capacity for 36 months in a row; after founding it counts afresh.
    2. **Short of something** it wants (above) with a free source known: the shortest first.
    3. **Land:** 85 % of the open food jobs are taken (or the best free field gives less than half
       what a field by a new settlement would), and no settlement is clearing forest for fields or
@@ -184,7 +184,7 @@ the race founds on what it knew.
 
 One settlement is built at a time. It is built on its site like a building (`FOUNDING.md`):
 2,000 builder labour, 100 wood and 300 food, and the builders and the goods all travel there.
-New houses go to the settlement with most room for its tier.
+New houses go to the settlement with most room (beds against capacity).
 
 ## Choosing where to settle
 
@@ -236,23 +236,28 @@ The tile inspector says "(under snow)"; the map draws the snow layer over it.
 A settlement hungry in each of two years running loses a quarter of its households, each further such year too, to the
 race's best fed other settlement (`Shocks.Famine`, `Migration`; decision 165).
 
-## Settlement tiers
+## Capacity and names
 
-A settlement rises when it has the people and the race the technology; it drops a tier after 5
-years below half the population it rose at.
+A settlement supports the **smallest** of three numbers of people, measured monthly (`Settlements.Measure`), never less than 30:
 
-| Tier | Name | Rises at | Needs | Comfortable size | Keeps explored |
-|---|---|---|---|---|---|
-| 1 | Camp | (founded) | | 40 | 5 |
-| 2 | Village | 30 people | Kinship & Clans | 120 | 5 |
-| 3 | Town | 100 | Chiefdom | 400 | 6 |
-| 4 | City | 300 | Code of Laws | 1,200 | 7 |
-| 5 | Great City | 1,000 | Guilds or Feudalism | 3,000 | 8 |
+- **Food:** what its workers bring in a day (before season, harvest and crowding), and what caravans brought, both averaged
+  over 12 months, over the food a person eats.
+- **Water:** 60, plus 120 a well, plus 200 beside a river, lake or coast. Where water binds, more wells are dug.
+- **Fuel:** what the standing forests on the land it works regrow in a year, at 1 wood a person a year.
 
-The capital (the race's first settlement) is comfortable at 1.5x; Roads add 25 %. The homeless
-count in the settlement they last lived in.
+The tile inspector shows the three and which limits the place. The name is only a label:
 
-**Over the comfortable size** (`over` = people / comfortable size), from 1 upwards:
+| Name | People | And |
+|---|---|---|
+| Camp | under 30 | |
+| Village | 30 | |
+| Town | 120 | a marketplace or trading post |
+| City | 500 | also walls, a palisade or a castle |
+| Great City | 2,000 | also a harbour, or roads leaving in 3 or more directions |
+
+The homeless count in the settlement they last lived in.
+
+**Over capacity** (`over` = people / capacity), from 1 upwards:
 
 | Drawback | 1.5x | 2x | 3x |
 |---|---|---|---|

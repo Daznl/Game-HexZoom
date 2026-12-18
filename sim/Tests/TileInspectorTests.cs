@@ -193,7 +193,7 @@ public class TileInspectorTests
         var (manager, world) = CreateTestWorld(20);
         manager.InitialiseBuildingArray();
 
-        var town = new Town("Ashmere", new RaceProgression.Compat.Vector2Int(5, 5), 2);
+        var town = new Town("Ashmere", new RaceProgression.Compat.Vector2Int(5, 5));
         town.AddWork(new Building(BuildingCatalogue.Standard.Get("smithy")));
         town.AddWork(new Building(BuildingCatalogue.Standard.Get("smithy")));
         town.AddWork(new Building(BuildingCatalogue.Standard.Get("meeting_hall")));

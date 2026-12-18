@@ -126,6 +126,18 @@ namespace SimPlanet
             lines.Add(town.Name);
             lines.Add($"{(capital ? "Capital " : "")}{tier.Name.ToLowerInvariant()} of the {race.raceProperties.RaceName}".TrimStart());
             lines.Add($"People: {N(people)}");
+            if (town.WaterSupport > 0) // measured monthly; nothing to say before the first time
+            {
+                float capacity = Settlements.Capacity(town);
+                string limit = Settlements.Limit(town);
+                lines.Add($"Can support: {N(capacity)}, limited by {limit}" + (people > capacity ? $" ({people / capacity:0.0}x over)" : ""));
+                int wells = Settlements.Wells(town);
+                lines.Add($"  food for {N(town.FoodSupport)}; water for {N(town.WaterSupport)} ({wells} {(wells == 1 ? "well" : "wells")}"
+                          + (Settlements.IsWaterside(town, race) ? ", beside water" : "") + ")"
+                          + (town.FuelSupport < float.MaxValue ? $"; fuel for {N(town.FuelSupport)}" : ""));
+                if (capacity > Math.Min(town.FoodSupport, Math.Min(town.WaterSupport, town.FuelSupport)))
+                    lines.Add($"  (a place always supports {N(Settlements.MinCapacity)}, living off the land round it)");
+            }
             lines.Add($"Founded: year {town.FoundedYear}");
             lines.Add("Why here: " + (town.FoundingStory ?? (town.FoundedFor == null
                 ? $"the first settlement of the {race.raceProperties.RaceName}, where they began"

@@ -213,8 +213,8 @@ public class RaceManager
         // People who moved settlement set out for their new home with their share of food.
         travel.Moved();
 
-        // Settlements rise or drop a tier; overcrowded ones suffer (see Settlements).
-        foreach (var (town, rose) in Settlements.UpdateTiers(this, timeCounter.currentYear))
+        // Each settlement's capacity is measured and its name read off; overcrowded ones suffer (see Settlements).
+        foreach (var (town, rose) in Settlements.Measure(this))
         {
             explorationManager.Log(rose ? $"{town.Name} grew into a {Settlements.Tier(town).Name.ToLowerInvariant()}" : $"{town.Name} shrank to a {Settlements.Tier(town).Name.ToLowerInvariant()}");
         }
@@ -258,7 +258,7 @@ public class RaceManager
         LifeRecorder.Month(this);
         characterFunctions.UpdateCounterText(this);
     }
-    // Each settlement is drawn on the map by its tier; redrawn when it rises or drops.
+    // Each settlement is drawn on the map by its tier; redrawn when that changes.
     private readonly Dictionary<Town, int> markedLevel = new Dictionary<Town, int>();
 
     private void UpdateSettlementMarkers()

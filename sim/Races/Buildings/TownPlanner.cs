@@ -62,6 +62,18 @@ public class TownPlanner
             free--;
         }
 
+        // Wells first, where water is what holds a settlement back: as many as it takes.
+        BuildingDefinition well = catalogue.Civic.FirstOrDefault(b => b.Id == "well");
+        if (well != null && catalogue.Unlocked(well, race.technology))
+        {
+            foreach (Town town in towns.Where(t => t.TownLevel >= well.MinTier && Settlements.WantsWell(t)).OrderByDescending(t => people[t]))
+            {
+                if (raising[town].Contains(well.Id) || !materials[town].CanGet(well)) continue;
+                Start(town, well);
+                if (free <= 0) return;
+            }
+        }
+
         // Workplaces, for the trades that matter most first, in the biggest settlements first.
         foreach (TradeDefinition trade in race.trades.Catalogue.Trades.Where(t => t.Unlocked(race.technology)).OrderByDescending(t => t.Priority))
         {

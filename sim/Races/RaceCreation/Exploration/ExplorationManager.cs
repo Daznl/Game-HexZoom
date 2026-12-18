@@ -10,7 +10,7 @@ using static MapData;
 //   Known map: tiles explored (terrain and resources known) and seen (terrain only). A race starts
 //   knowing the land around its spawn point, each settlement keeps its surroundings explored, and
 //   scouts bring back the rest. Settlements are founded only on explored land.
-//   Monthly: the reasons to explore (land for food, a missing resource, overcrowding, curiosity)
+//   Monthly: the reasons to explore (land for food, a missing resource, crowding, curiosity)
 //   get a pressure from 0 to 1; the strongest sends a party of scouts (ExpeditionManager). Then
 //   the race founds a new settlement if one is needed and a good site is known.
 public class ExplorationManager
@@ -58,7 +58,6 @@ public class ExplorationManager
     // Founding.
     public const float LandFullShare = 0.85f;
     public const float PoorFieldShare = 0.5f;
-    public const float CrowdedToFound = 1.2f;
     public const int MinNewTilesForTown = 10;
     public const int MinTownSpacing = 4;
     public const int NearDistance = 12, NearDistanceWithRoads = 20, MaxSettleDistance = 30;
@@ -211,7 +210,7 @@ public class ExplorationManager
     // What the first farmer on a field two steps from a new settlement brings in.
     public float NewFieldYield() => JobManager.Gathered(raceManager, 2) * JobManager.FoodSlots[0].yield;
 
-    // The most overcrowded settlement that can't rise to the next tier yet, and how overcrowded it is.
+    // The most overcrowded settlement, and how overcrowded it is.
     public (Town town, float over) WorstCrowding()
     {
         Town worst = null;
@@ -224,6 +223,11 @@ public class ExplorationManager
         return (worst, most);
     }
 
+    // The fullest settlement that has been near its capacity for years (see Settlements.Pressed), or null.
+    public Town PressedTown() =>
+        raceManager.buildingManager.AllTowns.Where(Settlements.Pressed)
+            .OrderByDescending(t => Settlements.Overcrowding(t, raceManager)).FirstOrDefault();
+
     // A reason pushes scouts out only when the race has no answer to it on the land it knows: no
     // site to settle while it wants (or will soon want) a new settlement, no ore seam while it
     // needs ore. Once a site is known it founds a settlement there instead.
@@ -231,9 +235,10 @@ public class ExplorationManager
     {
         var (_, over) = WorstCrowding();
         float landTaken = FoodLandTaken();
-        bool siteKnown = (landTaken >= 0.75f || over >= 1f) && PickExpansionLocation() != null;
+        bool pressed = PressedTown() != null;
+        bool siteKnown = (landTaken >= 0.75f || over >= 1f || pressed) && PickExpansionLocation() != null;
         Pressures[ExploreReason.Land] = siteKnown ? 0f : noSite.Contains(ExploreReason.Land) ? 1f : Math.Clamp((landTaken - 0.75f) / 0.1f, 0f, 0.6f);
-        Pressures[ExploreReason.Crowding] = siteKnown ? 0f : noSite.Contains(ExploreReason.Crowding) ? 1f : Math.Clamp((over - 1f) / 0.5f, 0f, 0.6f);
+        Pressures[ExploreReason.Crowding] = siteKnown ? 0f : noSite.Contains(ExploreReason.Crowding) ? 1f : pressed ? 0.6f : Math.Clamp((over - 1f) / 0.5f, 0f, 0.6f);
         // A missing resource nobody has found yet pushes hardest, a short one as hard as it is
         // short; once a source is known the race founds a settlement by it instead of exploring.
         foreach (ExploreReason material in ResourceNeeds.Materials)
@@ -250,7 +255,8 @@ public class ExplorationManager
     private void MaybeSendScouts()
     {
         if (!HasMap || raceManager.aliveCharacters.Workers.Count < MinWorkersToScout) return;
-        bool city = raceManager.buildingManager.AllTowns.Any(t => t.TownLevel >= 4);
+        // A race with a great many people in one place can keep two parties out.
+        bool city = raceManager.buildingManager.AllTowns.Any(t => t.Headcount >= Settlements.Tiers[3].People);
         if (expeditionManager.expeditions.Count >= (city ? 2 : 1)) return;
         int today = raceManager.timeCounter.totalDays;
         if (today - lastSentDay < MinDaysBetweenTrips) return;
@@ -264,7 +270,7 @@ public class ExplorationManager
             reason = ExploreReason.Curiosity;
         }
 
-        Town home = reason == ExploreReason.Crowding ? WorstCrowding().town : SetOutFrom();
+        Town home = reason == ExploreReason.Crowding ? PressedTown() ?? WorstCrowding().town : SetOutFrom();
         home ??= raceManager.buildingManager.StartingTown;
         int workers = raceManager.aliveCharacters.Workers.Count;
         int size = Math.Min(workers >= 200 ? 4 : workers >= 60 ? 3 : 2, Math.Max(1, (int)(workers * MaxScoutShare)));
@@ -443,7 +449,7 @@ public class ExplorationManager
     // ---- Founding settlements ----
 
     // A race founds a new settlement when it has no ore or wood at all and knows where some is,
-    // when a settlement is overcrowded and can't rise yet, when it is short of ore, wood or rare
+    // when a settlement has been near its capacity for years, when it is short of ore, wood or rare
     // stones with its own sources all worked (ResourceNeeds) and knows of more, or when its
     // farmland is nearly all worked. It needs a good site on land it has explored; without one it
     // explores instead.
@@ -475,8 +481,11 @@ public class ExplorationManager
         // food from the nearest settlements (Founding).
         string story = FoundingStory(reason.Value, site) + Compared(site, shortlist, surveyed ? surveyYear : (int?)null);
         surveyDay = null;
+        Town sender = reason == ExploreReason.Crowding ? PressedTown() : null;
         race.buildingManager.ConstructNewTown(site, race, Reason(reason.Value), story);
         constructingNewTown = true;
+        // Its settlers have gone: it is years again before it sends more.
+        if (sender != null) sender.PressedMonths = 0;
     }
 
     // ---- Surveys ----
@@ -559,7 +568,9 @@ public class ExplorationManager
             ExploreReason.Ore when NeedsOre() => $"{race} had no ore at all",
             ExploreReason.Wood when NeedsWood() => $"{race} had no wood at all",
             _ when resource => $"{race} was {Needs?.Shortage(reason) ?? 0f:P0} short of {what}, with its own sources all worked",
-            ExploreReason.Crowding => $"{WorstCrowding().town?.Name} was {WorstCrowding().over:0.0}x as full as is comfortable",
+            ExploreReason.Crowding when PressedTown() is Town from =>
+                $"{from.Name} had been near all it could support for years, short of {Settlements.Limit(from)} ({Settlements.Overcrowding(from, raceManager):P0} full)",
+            ExploreReason.Crowding => $"{WorstCrowding().town?.Name} was {WorstCrowding().over:P0} full",
             _ => $"{FoodLandTaken():P0} of {race}'s fields were worked",
         };
 
@@ -620,8 +631,7 @@ public class ExplorationManager
                        || raceManager.timeCounter.currentYear - newest.FoundedYear >= YearsBetweenFoundings;
         if (!settled) return null;
 
-        var (crowded, over) = WorstCrowding();
-        if (crowded != null && over >= CrowdedToFound) return ExploreReason.Crowding;
+        if (PressedTown() != null) return ExploreReason.Crowding;
 
         // Short of something, with its own sources all worked: the shortest first.
         foreach (ExploreReason material in ResourceNeeds.Materials.Where(Needs.Wants).OrderByDescending(Needs.Shortage))
@@ -925,7 +935,7 @@ public class ExplorationManager
     public void TownFounded(Town town, TownConstruction site = null)
     {
         SettlementsFounded++;
-        ExploreAround(town.Location.x, town.Location.y, Settlements.Tier(town).KnownRadius);
+        ExploreAround(town.Location.x, town.Location.y, town.ExploredRadius);
         string why = town.FoundedFor switch
         {
             "ore" => "to mine ore",

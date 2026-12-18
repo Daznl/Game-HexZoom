@@ -338,7 +338,8 @@ namespace SimPlanet
                     towns.Add(new TownInfo
                     {
                         Tile = t.Location.y * HexGrid.Row + t.Location.x, Race = i, Level = Math.Clamp(t.TownLevel, 1, 5), Name = t.Name,
-                        People = census.TryGetValue(t, out int p) ? p : 0, FoundedYear = t.FoundedYear, FoundedFor = t.FoundedFor,
+                        People = census.TryGetValue(t, out int p) ? p : 0,
+                        Capacity = (int)Settlements.Capacity(t), Limit = Settlements.Limit(t), FoundedYear = t.FoundedYear, FoundedFor = t.FoundedFor,
                         Story = t.FoundingStory, Capital = r.buildingManager.StartingTown == t, Built = Landmarks(t),
                     });
                 }

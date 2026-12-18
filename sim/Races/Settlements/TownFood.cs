@@ -27,6 +27,12 @@ public class TownFood
     // Food lost to overcrowding (1 = none).
     public float CrowdingFoodFactor = 1f;
 
+    // For the food support (Settlements.Measure): each of the last months' daily food brought in and food bought, and what
+    // caravans have brought this month.
+    internal readonly Queue<float> Yields = new Queue<float>();
+    internal readonly Queue<float> Imports = new Queue<float>();
+    public float ImportedThisMonth;
+
     internal readonly Queue<(long produced, long needed)> Months = new Queue<(long, long)>();
     internal long MonthProduced, MonthNeeded;
 }

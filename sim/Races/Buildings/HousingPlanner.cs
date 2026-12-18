@@ -223,11 +223,11 @@ public class HousingPlanner
 
         for (int i = 0; i < toStart; i++)
         {
-            // New houses go to the settlement with the most room for its tier (beds, built and
-            // being built, against its comfortable size), so a newly founded camp fills up first
+            // New houses go to the settlement with the most room (beds, built and being built,
+            // against what it can support), so a newly founded camp fills up first
             // and people don't pile into an overcrowded one while another has room.
             Town town = race.buildingManager.AllTowns
-                .OrderBy(t => (t.Beds + t.constructionsInProgress.Sum(c => c.building.Capacity)) / (float)Settlements.ComfortableSize(t, race)).First();
+                .OrderBy(t => (t.Beds + t.constructionsInProgress.Sum(c => c.building.Capacity)) / Settlements.Capacity(t)).First();
             race.buildingManager.StartHouse(town, BuildingCatalogue.Standard.BestHouse(race, town));
         }
     }

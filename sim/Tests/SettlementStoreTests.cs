@@ -57,7 +57,7 @@ public class SettlementStoreTests
         Job Field(int dx) => jobs.Jobs.Where(j => j.ResourceType == GameResource.MainFood && !j.JobName.Contains("worker"))
                                       .FirstOrDefault(j => At(j) == (spawn.x + dx, spawn.y));
         int side = Field(3) != null && Field(-3) != null ? 1 : throw new InvalidOperationException("no fields either side");
-        var outpost = new Town("Outpost", new Vector2Int(spawn.x + 2 * side, spawn.y), 1);
+        var outpost = new Town("Outpost", new Vector2Int(spawn.x + 2 * side, spawn.y));
         Quietly(() => { jobs.CreateJobsAround(race, outpost.Location.x, outpost.Location.y, outpost); return 0; });
 
         Assert.Same(outpost, Field(3 * side).Town);

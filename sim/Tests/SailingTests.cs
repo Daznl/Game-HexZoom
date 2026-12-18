@@ -70,7 +70,7 @@ public class SailingTests
         var inland = gameManager.globalMap.Values.First(b => !ExpeditionManager.IsWater(b)
             && Enumerable.Range(-1, 3).All(dx => Enumerable.Range(-1, 3).All(dy =>
                 gameManager.globalMap.TryGetValue(new GenericCoordinate(b.Coordinate.x + dx, b.Coordinate.y + dy), out Block n) && !ExpeditionManager.IsWater(n))));
-        Assert.False(Settlements.IsCoastal(new Town("Inland", new Vector2Int(inland.Coordinate.x, inland.Coordinate.y), 1), islanders));
+        Assert.False(Settlements.IsCoastal(new Town("Inland", new Vector2Int(inland.Coordinate.x, inland.Coordinate.y)), islanders));
         Assert.True(BuildingCatalogue.Standard.Get("landing").Coastal);
         Assert.Equal("landing", BuildingCatalogue.Standard.Get("harbour").Replaces);
 

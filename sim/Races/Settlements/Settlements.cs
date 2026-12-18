@@ -3,51 +3,130 @@ using System.Collections.Generic;
 using System.Linq;
 using static MapData;
 
-// One tier of settlement: a camp rises to a village, a town, a city.
+// One tier of settlement: only a name, read off what the place is (see Settlements.TierOf).
 public class SettlementTier
 {
     public int Level;
     public string Name;
-    public int RisesAt;         // residents needed to rise to this tier
-    public string Tech;         // technology the race must know to rise to it (null: none)
-    public int Comfortable;     // residents it holds before overcrowding starts
-    public int KnownRadius;     // land the settlement keeps explored around it
+    public int People;          // residents from which a place with its functions is called this
 }
 
-// Settlement tiers and overcrowding. A settlement has no cap, but above its tier's comfortable
-// size its people fall ill more, bring in less food, have fewer children and suffer more
-// accidents, steeply. Rising a tier lifts the comfortable size; a race that can't rise yet has
-// to found new settlements instead. See docs/EXPLORATION_AND_SETTLEMENTS.md.
+// Settlements: how many each can feed, water and warm (its capacity), what overcrowding does, and what it is called.
+// A settlement has no cap, but above its capacity its people fall ill more, bring in less food, have fewer children and
+// suffer more accidents, steeply. See docs/EXPLORATION_AND_SETTLEMENTS.md.
 public static class Settlements
 {
     public static readonly IReadOnlyList<SettlementTier> Tiers = new List<SettlementTier>
     {
-        new SettlementTier { Level = 1, Name = "Camp",       RisesAt = 0,    Tech = null,           Comfortable = 40,   KnownRadius = 5 },
-        new SettlementTier { Level = 2, Name = "Village",    RisesAt = 30,   Tech = "kinship",      Comfortable = 120,  KnownRadius = 5 },
-        new SettlementTier { Level = 3, Name = "Town",       RisesAt = 100,  Tech = "chiefdom",     Comfortable = 400,  KnownRadius = 6 },
-        new SettlementTier { Level = 4, Name = "City",       RisesAt = 300,  Tech = "code_of_laws", Comfortable = 1200, KnownRadius = 7 },
-        new SettlementTier { Level = 5, Name = "Great City", RisesAt = 1000, Tech = null,           Comfortable = 3000, KnownRadius = 8 },
+        new SettlementTier { Level = 1, Name = "Camp",       People = 0 },
+        new SettlementTier { Level = 2, Name = "Village",    People = 30 },
+        new SettlementTier { Level = 3, Name = "Town",       People = 120 },    // with a market
+        new SettlementTier { Level = 4, Name = "City",       People = 500 },    // and a defensive work
+        new SettlementTier { Level = 5, Name = "Great City", People = 2000 },   // and a harbour or road hub
     };
-    // A Great City needs either of these.
-    public static readonly string[] GreatCityTechs = { "guilds", "feudalism" };
 
-    public const float CapitalFactor = 1.5f;
-    public const float RoadsBonus = 0.25f;
-    // A settlement below half the population it rose at for this long drops a tier.
-    public const int DropAfterYears = 5;
+    // ---- Capacity ----
 
-    public static SettlementTier Tier(Town town) => Tiers[Math.Clamp(town.TownLevel, 1, Tiers.Count) - 1];
+    // What water holds: what springs and streams give anyone, each well, and a river, lake or coast beside the place.
+    public const float BaseWater = 60f, WaterPerWell = 120f, WatersideWater = 200f;
+    // No place holds fewer than a camp's people, whatever its figures say: a band just arrived or a camp just founded has
+    // brought in nothing yet, and lives off the land round it.
+    public const float MinCapacity = 30f;
+    // A place above this share of its capacity is pressed; pressed this long, it sends settlers to found (ExplorationManager).
+    public const float PressureShare = 0.85f;
+    public const int PressureMonths = 36;
+    // Months of food brought in and bought that the food support is averaged over.
+    public const int FoodMonths = 12;
+
+    // The people the settlement can support: the smallest of food, water and fuel (as last measured, see Measure).
+    public static float Capacity(Town town) =>
+        Math.Max(MinCapacity, Math.Min(town.FoodSupport, Math.Min(town.WaterSupport, town.FuelSupport)));
+
+    // Which of the three is the smallest.
+    public static string Limit(Town town) =>
+        town.WaterSupport <= town.FoodSupport && town.WaterSupport <= town.FuelSupport ? "water"
+        : town.FuelSupport <= town.FoodSupport ? "fuel" : "food";
+
+    public static bool Pressed(Town town) => town.PressedMonths >= PressureMonths;
+
+    // A river, lake or sea on the settlement's tile or beside it.
+    public static bool IsWaterside(Town town, RaceManager race)
+    {
+        if (race.gameManager?.globalMap == null) return false;
+        IGrid grid = race.Grid;
+        bool Water(int x, int y)
+        {
+            Block block = race.gameManager.BlockAt(x, y);
+            return block != null && (block.isRiver || block.isCoast || block.isLake || ExpeditionManager.IsWater(block));
+        }
+        if (grid.Contains(town.Location.x, town.Location.y) && Water(town.Location.x, town.Location.y)) return true;
+        foreach (var (x, y) in grid.Touching(town.Location.x, town.Location.y))
+            if (Water(x, y)) return true;
+        return false;
+    }
+
+    public static int Wells(Town town) => town.Works.Count(b => b.Definition.Id == "well");
+
+    // Water binds and the place is filling it: another well would let it hold more.
+    public static bool WantsWell(Town town) =>
+        town.Headcount > PressureShare * town.WaterSupport && town.WaterSupport <= Math.Min(town.FoodSupport, town.FuelSupport);
+
+    // Takes the month's food figures and works out the three supports.
+    private static void MeasureSupports(Town town, RaceManager race)
+    {
+        TownFood food = town.FoodState;
+        food.Yields.Enqueue(food.BaseFoodProductionRate);
+        while (food.Yields.Count > FoodMonths) food.Yields.Dequeue();
+        food.Imports.Enqueue(food.ImportedThisMonth);
+        while (food.Imports.Count > FoodMonths) food.Imports.Dequeue();
+        food.ImportedThisMonth = 0f;
+
+        // Food a day: what its workers bring in, and what caravans bring.
+        float daily = food.Yields.Average() + food.Imports.Average() / Math.Max(1, race.timeCounter.daysInMonth);
+        town.FoodSupport = daily / Math.Max(1, race.raceProperties.FoodConsumption);
+        town.WaterSupport = BaseWater + WaterPerWell * Wells(town) + (IsWaterside(town, race) ? WatersideWater : 0f);
+        // Without land stocks (some tests) fuel is no limit.
+        town.FuelSupport = race.gameManager?.Land == null ? float.MaxValue
+            : (float)(race.jobManager.Regrowth(race, town) / Forests.WoodPerPersonYear);
+    }
+
+    // ---- The tier ----
+
+    public static bool HasMarket(Town town) => town.Has("marketplace") || town.Has("trading_post");
+    public static bool HasDefence(Town town) => town.Has("palisade") || town.Has("stone_walls") || town.Has("warded_walls") || town.Has("castle");
+
+    // What a place of this many people and these functions is called, 1 to 5. Each name needs those below it.
+    public static int TierOf(int people, bool market, bool defence, bool hub)
+    {
+        if (people < Tiers[1].People) return 1;
+        if (people < Tiers[2].People || !market) return 2;
+        if (people < Tiers[3].People || !defence) return 3;
+        if (people < Tiers[4].People || !hub) return 4;
+        return 5;
+    }
+
+    public static int TierOf(Town town) =>
+        TierOf(town.Headcount, HasMarket(town), HasDefence(town), town.Has("harbour") || town.RoadHub);
+
+    public static SettlementTier Tier(Town town) => Tiers[TierOf(town) - 1];
+
+    // Roads leaving the settlement's tile in this many directions make it a hub.
+    public const int HubRoads = 3;
+
+    private static bool IsRoadHub(Town town, RaceManager race)
+    {
+        var links = race.gameManager?.roadLinks;
+        if (links == null || !race.Grid.Contains(town.Location.x, town.Location.y)) return false;
+        int bits = links[town.Location.x, town.Location.y], roads = 0;
+        for (; bits != 0; bits &= bits - 1) roads++;
+        return roads >= HubRoads;
+    }
+
+    // Land round a settlement its people keep explored: further the more of them there are.
+    public static int KnownRadius(int people) => people < 100 ? 5 : people < 500 ? 6 : people < 2000 ? 7 : 8;
 
     // The race's first settlement is its capital.
     public static bool IsCapital(Town town, RaceManager race) => race.buildingManager.StartingTown == town;
-
-    public static int ComfortableSize(Town town, RaceManager race)
-    {
-        float size = Tier(town).Comfortable;
-        if (IsCapital(town, race)) size *= CapitalFactor;
-        if (race.technology?.Knows("roads") == true) size *= 1f + RoadsBonus;
-        return (int)size;
-    }
 
     // People living in the settlement, housed or homeless (a homeless household stays where it
     // last lived; the first homeless, before any houses, are the capital's).
@@ -76,8 +155,8 @@ public static class Settlements
         return census;
     }
 
-    // Residents over the comfortable size (1 = just full; 2 = twice as many).
-    public static float Overcrowding(Town town, RaceManager race) => People(town, race) / (float)Math.Max(1, ComfortableSize(town, race));
+    // People over capacity (1 = just full; 2 = twice as many).
+    public static float Overcrowding(Town town, RaceManager race) => People(town, race) / Capacity(town);
 
     // The drawbacks, by how overcrowded a settlement is. None up to 1; at 1.5x, 2x and 3x:
     //   food -10 %, -25 %, -50 %;  births -10 %, -25 %, -50 %;  accidents x1.25, x1.5, x2.5;
@@ -189,50 +268,36 @@ public static class Settlements
         return moved;
     }
 
-    // ---- Rising and dropping (monthly) ----
+    // ---- Measuring (monthly) ----
 
-    public static bool CanRiseTo(SettlementTier tier, RaceManager race)
-    {
-        if (tier.Level == 5) return GreatCityTechs.Any(t => race.technology?.Knows(t) == true);
-        return tier.Tech == null || race.technology?.Knows(tier.Tech) == true;
-    }
+    // How far below a name's people a place must fall before it is told that it shrank, so one on the line isn't told of
+    // every month.
+    public const float ShrankShare = 0.8f;
 
-    // The tier a settlement of this many people rises to from its current one: each next tier
-    // needs its population and the race's technology.
-    public static int RiseTo(int level, int people, Func<SettlementTier, bool> canRise)
-    {
-        level = Math.Clamp(level, 1, Tiers.Count);
-        while (level < Tiers.Count && people >= Tiers[level].RisesAt && canRise(Tiers[level])) level++;
-        return level;
-    }
-
-    // Returns the settlements that rose or dropped, for the race's log.
-    public static List<(Town town, bool rose)> UpdateTiers(RaceManager race, int year)
+    // Each settlement's people, capacity and pressure. Returns those whose name has changed, for the race's log.
+    public static List<(Town town, bool rose)> Measure(RaceManager race)
     {
         var changes = new List<(Town, bool)>();
+        var census = Census(race);
         foreach (Town town in race.buildingManager.AllTowns)
         {
-            int people = People(town, race);
-            int level = RiseTo(town.TownLevel, people, tier => CanRiseTo(tier, race));
-            if (level > town.TownLevel)
+            town.Headcount = census.GetValueOrDefault(town);
+            town.RoadHub = IsRoadHub(town, race);
+            MeasureSupports(town, race);
+            town.PressedMonths = town.Headcount > PressureShare * Capacity(town) ? town.PressedMonths + 1 : 0;
+
+            int radius = KnownRadius(town.Headcount);
+            if (radius > town.ExploredRadius)
             {
-                for (int l = town.TownLevel; l < level; l++) changes.Add((town, true));
-                town.TownLevel = level;
-                town.LowSinceYear = -1;
-                race.explorationManager?.ExploreAround(town.Location.x, town.Location.y, Tier(town).KnownRadius);
-                continue;
+                town.ExploredRadius = radius;
+                race.explorationManager?.ExploreAround(town.Location.x, town.Location.y, radius);
             }
 
-            // Too few people for its tier for years: it drops one.
-            bool low = level > 1 && people < Tiers[level - 1].RisesAt / 2;
-            if (!low) town.LowSinceYear = -1;
-            else if (town.LowSinceYear < 0) town.LowSinceYear = year;
-            else if (year - town.LowSinceYear >= DropAfterYears)
-            {
-                town.TownLevel = level - 1;
-                town.LowSinceYear = -1;
-                changes.Add((town, false));
-            }
+            int level = town.TownLevel;
+            if (level > town.ToldLevel) changes.Add((town, true));
+            else if (level < town.ToldLevel && town.Headcount < ShrankShare * Tiers[town.ToldLevel - 1].People) changes.Add((town, false));
+            else continue;
+            town.ToldLevel = level;
         }
         return changes;
     }

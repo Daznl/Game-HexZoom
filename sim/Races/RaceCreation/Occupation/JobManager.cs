@@ -413,6 +413,15 @@ public class JobManager
             else if (job.SiteTag == "fish") SetClosed(raceManager, job, job.Site.SpoiledAt(job.SiteSlot));
     }
 
+    // What the standing forests on the land a settlement works regrow in a year between them.
+    public double Regrowth(RaceManager raceManager, Town town)
+    {
+        double regrowth = 0;
+        foreach (WorkedTile tile in workedTiles.Values)
+            if (tile.Town == town && raceManager.gameManager.Land.At(tile.X, tile.Y) is TileStock forest) regrowth += Forests.Regrowth(forest);
+        return regrowth;
+    }
+
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
     // woodland (ranked lower by the extra labour). Only land that grows outward from what stands (LandPlanner.Joins).
     public List<LandWant> LandCandidates(RaceManager raceManager, Town town)
@@ -420,9 +429,7 @@ public class JobManager
         var wants = new List<LandWant>();
         float woodland = BuildingCatalogue.Standard.LandOf("field").Max(b => b.Woodland);
         // What the settlement's forests regrow between them, and what it needs of that.
-        double regrowth = 0;
-        foreach (WorkedTile tile in workedTiles.Values)
-            if (tile.Town == town && raceManager.gameManager.Land.At(tile.X, tile.Y) is TileStock forest) regrowth += Forests.Regrowth(forest);
+        double regrowth = Regrowth(raceManager, town);
         float? use = raceManager.forests?.YearlyUse(town);
         bool spare = Herds.HasSpare(raceManager);
 

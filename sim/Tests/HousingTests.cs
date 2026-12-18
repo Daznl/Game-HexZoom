@@ -35,7 +35,7 @@ public class HousingTests
     public void Construction_keeps_its_building()
     {
         var house = new Building(Catalogue.Get("hut"));
-        var site = new Construction(house, new Town("t", new Vector2Int(0, 0), 1));
+        var site = new Construction(house, new Town("t", new Vector2Int(0, 0)));
         Assert.Same(house, site.building);
         Assert.Equal(Catalogue.Get("hut").Labour, site.totalToConstruct);
     }
@@ -43,7 +43,7 @@ public class HousingTests
     [Fact]
     public void Materials_are_paid_as_the_work_progresses()
     {
-        var site = new Construction(new Building(Catalogue.Get("stone_house")), new Town("t", new Vector2Int(0, 0), 1)); // wood 100, ore 300, labour 1800
+        var site = new Construction(new Building(Catalogue.Get("stone_house")), new Town("t", new Vector2Int(0, 0))); // wood 100, ore 300, labour 1800
         var store = new ResourceStruct(0, 1000, 30, 0, 0, 20, 0); // 50 ore in all, main and bonus
 
         // A tenth of the work costs a tenth of the materials.

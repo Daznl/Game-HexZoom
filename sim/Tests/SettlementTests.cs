@@ -30,24 +30,6 @@ public class SettlementTests
         Assert.True(Settlements.FoodLoss(100f) < 1f);
     }
 
-    [Fact]
-    public void A_settlement_rises_only_with_the_people_and_the_technology()
-    {
-        Func<SettlementTier, bool> knowsAll = _ => true;
-        Func<SettlementTier, bool> knowsNothing = t => t.Tech == null && t.Level != 5;
-        Assert.Equal(1, Settlements.RiseTo(1, 29, knowsAll));
-        Assert.Equal(2, Settlements.RiseTo(1, 30, knowsAll));
-        Assert.Equal(1, Settlements.RiseTo(1, 500, knowsNothing));    // no Kinship & Clans: still a camp
-        Assert.Equal(4, Settlements.RiseTo(1, 300, knowsAll));        // straight up to a city
-        Assert.Equal(5, Settlements.RiseTo(2, 5000, knowsAll));
-        Assert.Equal(3, Settlements.RiseTo(3, 10, knowsAll));         // never drops here (that takes years)
-
-        // Kinship & Clans lets a camp become a village; Chiefdom a town.
-        Assert.Equal("kinship", Settlements.Tiers[1].Tech);
-        Assert.Equal("chiefdom", Settlements.Tiers[2].Tech);
-        Assert.Equal(new[] { 40, 120, 400, 1200, 3000 }, Settlements.Tiers.Select(t => t.Comfortable));
-    }
-
     // ---- In the real world (seed 1) ----
 
     private static (GameManager, TimeCounter, List<RaceManager>) World()

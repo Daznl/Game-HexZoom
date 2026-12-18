@@ -24,7 +24,7 @@ public class ShockTests
         state.Regions.Add(region);
         Assert.Equal(0.5f, Shocks.DroughtFactor(f.Race, f.Town), 3);
         var far = f.Game.globalMap.Keys.Select(k => (k.x, k.y)).First(t => f.Game.Grid.Steps(region.X, region.Y, t.x, t.y) == Shocks.DroughtRadius + 1);
-        Assert.Equal(1f, Shocks.DroughtFactor(f.Race, new Town("Far", new Vector2Int(far.x, far.y), 1)), 3);
+        Assert.Equal(1f, Shocks.DroughtFactor(f.Race, new Town("Far", new Vector2Int(far.x, far.y))), 3);
         f.Learn("irrigation");
         Assert.InRange(Shocks.DroughtFactor(f.Race, f.Town), 0.501f, 0.999f);
     }
@@ -98,7 +98,7 @@ public class ShockTests
     private static (LandFixture f, Town to, int households) Hungry()
     {
         var f = new LandFixture();
-        var to = new Town("Elsewhere", new Vector2Int(f.Town.Location.x + 4, f.Town.Location.y), 1);
+        var to = new Town("Elsewhere", new Vector2Int(f.Town.Location.x + 4, f.Town.Location.y));
         f.Race.buildingManager.Expansion.Add(to);
         var living = f.Race.livingTogetherManager.LivingGroups;
         living.Clear();

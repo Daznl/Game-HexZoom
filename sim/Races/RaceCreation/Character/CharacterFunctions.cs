@@ -339,7 +339,7 @@ public class CharacterFunctions
         string Describe(Town t)
         {
             float over = race.TownCrowding.GetValueOrDefault(t);
-            return V($"{t.Name} ({Settlements.Tier(t).Name.ToLowerInvariant()}) {Settlements.People(t, race)}/{Settlements.ComfortableSize(t, race)}", over > 1f ? "red" : over > 0.8f ? "orange" : "lime");
+            return V($"{t.Name} ({Settlements.Tier(t).Name.ToLowerInvariant()}) {Settlements.People(t, race)}/{Settlements.Capacity(t):0}", over > 1f ? "red" : over > 0.8f ? "orange" : "lime");
         }
         Town crowded = towns.OrderByDescending(t => race.TownCrowding.GetValueOrDefault(t)).First();
         Town capital = race.buildingManager.StartingTown;

@@ -324,7 +324,11 @@ public static class Market
 
     private static void Unload(RaceManager race, Caravan caravan, Town buyer)
     {
-        foreach (var (item, amount) in caravan.Goods) Put(race, buyer, item, amount);
+        foreach (var (item, amount) in caravan.Goods)
+        {
+            Put(race, buyer, item, amount);
+            if (item.IsFood && amount > 0) buyer.FoodState.ImportedThisMonth += amount;
+        }
         caravan.Delivered = true;
     }
 

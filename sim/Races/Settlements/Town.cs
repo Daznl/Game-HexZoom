@@ -8,15 +8,25 @@ public class Town
     public string Name { get; set; }
     public Vector2Int Location { get; set; }
 
-    // The settlement's tier, 1 (camp) to 5 (great city); see Settlements.
-    public int TownLevel { get; set; }
+    // What the place is called, 1 (camp) to 5 (great city): read off what it is (see Settlements.TierOf), and nothing
+    // in its growth depends on it.
+    public int TownLevel => Settlements.TierOf(this);
+    // As measured each month (see Settlements.Measure): its people, whether roads meet here, the people its food, water and
+    // fuel support, and the months in a row it has been near the smallest of those.
+    public int Headcount { get; set; }
+    public bool RoadHub { get; set; }
+    public float FoodSupport { get; set; }
+    public float WaterSupport { get; set; }
+    public float FuelSupport { get; set; }
+    public int PressedMonths { get; set; }
+    // The name last told of, for the log and the events, and how far round it has explored.
+    public int ToldLevel { get; set; } = 1;
+    public int ExploredRadius { get; set; } = 5;
     // Why and when it was founded ("land", "ore", "wood", "crowding"; null for the first).
     public string FoundedFor { get; set; }
     public int FoundedYear { get; set; }
     // Why the race settled here, for the tile inspector (see ExplorationManager.FoundingStory).
     public string FoundingStory { get; set; }
-    // The year it fell below half its tier's population (-1 when it hasn't).
-    public int LowSinceYear { get; set; } = -1;
     // Whether a road has been looked for to the race's other settlements (see Roads).
     public bool OnRoad { get; set; }
 
@@ -55,11 +65,10 @@ public class Town
     public int Beds => System.Linq.Enumerable.Sum(Houses, h => h.Capacity);
     public int Residents => System.Linq.Enumerable.Sum(OccupiedHouse, h => h.OccupantGroup?.Members.Count ?? 0);
 
-    public Town(string name, Vector2Int location, int level)
+    public Town(string name, Vector2Int location)
     {
         Name = name;
         Location = location;
-        TownLevel = level;
     }
 
     public void AddWork(Building building)

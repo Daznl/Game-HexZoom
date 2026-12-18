@@ -28,7 +28,7 @@ public class HealthManager
     public const float EndemicPopulation = 2000f;
     public const float EndemicPerDoubling = 0.5f;
 
-    // A settlement is healthy up to its tier's comfortable size (see Settlements); beyond it,
+    // A settlement is healthy up to its capacity (see Settlements); beyond it,
     // illness rises in step with the crowding: x2 at twice the size, up to x3. Sanitation raises
     // the healthy size (+100 % sanitation = twice as big).
     public const float MaxCrowding = 3f;
@@ -143,7 +143,7 @@ public class HealthManager
     public static float Endemic(int population) =>
         Math.Min(1f, 0.5f + 0.5f * population / BandPopulation) + EndemicPerDoubling * (float)Math.Log2(1f + population / EndemicPopulation);
 
-    // How much sicker a settlement of this many people is than one within its comfortable size.
+    // How much sicker a settlement of this many people is than one within its capacity.
     public static float Crowding(int residents, int comfortable, float sanitation)
     {
         float healthy = comfortable * Math.Max(0.1f, 1f + sanitation);
@@ -179,7 +179,7 @@ public class HealthManager
         }
         // The homeless camp by the first town.
         HealthOf(race.buildingManager.StartingTown).Residents += Math.Max(0, race.aliveCharacters.Characters.Count - housed);
-        foreach (var t in order) t.Crowding = Crowding(t.Residents, Settlements.ComfortableSize(t.Town, race), sanitation);
+        foreach (var t in order) t.Crowding = Crowding(t.Residents, (int)Settlements.Capacity(t.Town), sanitation);
 
         // Outbreaks that were running at the start of the month spread before they can end.
         var sick = order.Where(t => t.Outbreak != null).ToList();

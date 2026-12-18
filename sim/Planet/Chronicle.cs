@@ -99,7 +99,7 @@ namespace SimPlanet
             for (int i = 0; i < races.Count; i++)
             {
                 Watched w = watched[i];
-                foreach (Town t in races[i].buildingManager.AllTowns) w.Levels[t] = t.TownLevel;
+                foreach (Town t in races[i].buildingManager.AllTowns) w.Levels[t] = t.ToldLevel;
                 w.Logged = races[i].explorationManager.EventsLogged;
                 w.Discoveries = races[i].technology.Discoveries.Count;
             }
@@ -135,14 +135,14 @@ namespace SimPlanet
                 {
                     if (!w.Levels.TryGetValue(t, out int level))
                     {
-                        w.Levels[t] = t.TownLevel;
+                        w.Levels[t] = t.ToldLevel;
                         Add(EventKind.Founded, i, Tile(t), $"The {Name(i)} found {t.Name}");
                     }
-                    else if (level != t.TownLevel)
+                    else if (level != t.ToldLevel)
                     {
-                        w.Levels[t] = t.TownLevel;
-                        string tier = Settlements.Tier(t).Name.ToLowerInvariant();
-                        if (t.TownLevel > level) Add(EventKind.Grew, i, Tile(t), $"{t.Name} of the {Name(i)} grows into a {tier}", t.TownLevel >= 4);
+                        w.Levels[t] = t.ToldLevel;
+                        string tier = Settlements.Tiers[t.ToldLevel - 1].Name.ToLowerInvariant();
+                        if (t.ToldLevel > level) Add(EventKind.Grew, i, Tile(t), $"{t.Name} of the {Name(i)} grows into a {tier}", t.ToldLevel >= 4);
                         else Add(EventKind.Shrank, i, Tile(t), $"{t.Name} of the {Name(i)} shrinks to a {tier}");
                     }
                 }

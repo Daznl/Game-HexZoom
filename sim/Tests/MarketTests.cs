@@ -52,7 +52,7 @@ public class MarketTests
             capital.Wealth = 0;
             capital.Store.BonusOre = 0;
             // A camp 8 tiles away with no ore and a stone house waiting for 300.
-            var camp = new Town("Ashford", new Vector2Int(capital.Location.x + 8, capital.Location.y), 1);
+            var camp = new Town("Ashford", new Vector2Int(capital.Location.x + 8, capital.Location.y));
             race.buildingManager.Expansion.Add(camp);
             camp.Wealth = 1000;
             camp.constructionsInProgress.Add(new Construction(new Building(BuildingCatalogue.Standard.Get("stone_house")), camp) { waitingForMaterials = true });
@@ -91,7 +91,7 @@ public class MarketTests
     private static Town Camp(RaceManager race, string name, int dx, int dy = 0)
     {
         Town capital = race.buildingManager.StartingTown;
-        var camp = new Town(name, new Vector2Int(capital.Location.x + dx, capital.Location.y + dy), 1);
+        var camp = new Town(name, new Vector2Int(capital.Location.x + dx, capital.Location.y + dy));
         race.buildingManager.Expansion.Add(camp);
         return camp;
     }

@@ -24,6 +24,8 @@ namespace SimPlanet
         public int Level;          // 1 (camp) to 5 (great city)
         public string Name;
         public int People;
+        public int Capacity;       // the people its food, water and fuel support
+        public string Limit;       // which of the three is smallest
         public int FoundedYear;
         public string FoundedFor; // "land", "ore", ..., null for the first
         public string Story;       // why the race settled there

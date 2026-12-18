@@ -17,7 +17,11 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-18, branch `real-s3-functions`, from `real-world`, all local)
+## START HERE (2026-12-18, branch `real-s4-logistics`, from `real-world`, all local)
+
+**Package S4 is built** (decisions 208-213): food loses part of each load on the way, by the mode that carries it
+(`sim/Races/Settlements/Transport.cs`), towns are unhealthy from 60 % full and are kept up by arrivals, fuel counts hauling and
+bought wood, and a busy trade route gets a road. It builds; nothing has been run.
 
 **Package S3 is built** (decisions 199-207): civic buildings, and the workplaces in the plan's table, are raised where a
 settlement needs them (`sim/Races/Settlements/Needs.cs`), not by tier. It builds; nothing has been run. No walls, watch post or
@@ -40,8 +44,7 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** merge `real-s3-functions` into `real-world`, package S4 (`real-s4-logistics`, from `real-world`), then the rest of
-the towns, then the town and land checks below, once. `realism.ps1` still lacks
+**Next:** merge `real-s4-logistics` into `real-world`, then package S5, then the town and land checks below, once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
 worked out).
@@ -111,6 +114,28 @@ Unsure about, from reading the code:
 - **Granaries everywhere** once known (202), and a well at once in every dry new camp.
 - **Fewer docks,** so shorter and riskier voyages for coastal races until fishing or boat trade builds up.
 - **Fewer Towns by name** until a market is earned (some years of trade); no City or Great City without walls.
+
+**S4, logistics and limits** (branch `real-s4-logistics`, decisions 208-213): built, builds, **nothing run**.
+
+To run:
+- `dotnet test` (rewrite `state_fields.txt` first: `Town.Linked`, `CrowdStrain`, fuel fields, `NeedState.Routes`,
+  `RouteTraffic`, `Caravan.Share`). Expect failures in `MarketTests` (food arrives short, no carrying price on food, ranges
+  replaced) and perhaps `LedgerTests`, `HealthTests`, `BuildingTests` (`Needs.Rules` now has `road`, not a building).
+- New tests: each better mode delivers more of the same load; food support counts only what arrives; the ledger balances
+  with "lost on the way to market" and "burnt for fuel"; strain is 0 under 120 people or 60 % full and halves with `wells`
+  and again with `sanitation`; arrivals go to the best purse with spare work; a busy route gets one road; `GridUseTests`.
+- 5 seeds: urban births per death before wells and sanitation (under 1); largest settlements on rivers, coasts or roads
+  (share); how rare big inland places are; loads by carrying mode (needs a column); roads laid for trade; no extinction;
+  trade volume and technology pace against the baseline.
+- `resume.ps1` (the water cache and road walks must give the same after a load), `compare.ps1` (new references).
+
+Unsure about, from reading the code:
+- **Thresholds are guesses:** 0.05 lost a tile, 20 loads for a road, 0.4 % arrivals, strain 0.5 births and 1.0 illness.
+- **River boats** may join almost any two river towns (one connected network, however long the way round), and are charged by
+  the straight distance.
+- **Towns may die out**: strain, S1 crowding and too little spare work for arrivals together.
+- **Fuel burning** spends wood that the settlement's own woodcutters then cut again, which may wear its forests down.
+- **Speed:** road walks and need figures are worked out monthly; not timed.
 
 ### Land checks to do
 

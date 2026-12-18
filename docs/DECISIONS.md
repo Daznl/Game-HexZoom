@@ -1141,3 +1141,28 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     10 or more, a quarter of those at work, are not on food.
 207. **Lag**: `Town.Needs.Records` keeps, for each building, the day the need first arose (whether or not the technology was
     known yet) and the day the first one was finished.
+208. **Carrying** (package S4; `Settlements/Transport.cs`). A porter's food load arrives as `1 / (1 + tiles * 0.05 / power)` of
+    what was sent: half at 20 tiles on foot. Powers are the plan's (porter 1, pack animal 2, cart 3 or 5, river boat 15, ship
+    25). Food is no longer charged a carrying price as well: the buyer values a load by the share that will arrive. Other
+    goods pay `price * bulk * tiles / (15 * power)` (15: a porter's old range; trail and road ranges are gone). The carriers'
+    road rations still come from their home store as before. Loads per porter are unchanged (`Founding.Load`), as are supply
+    runs to founding sites and households moving, which are not imports.
+209. **Which mode.** Pack animal: `animal_taming` and a carrying animal (as porters' loads). Cart: `the_wheel`, same race, and
+    a road joining the two, measured in steps along it; 5 with `roads`, else 3. River boat: `rafts`, and a river or lake on or
+    beside both that joins them. Ship: `sailing`, and the same sea beside both (no dock needed: a harbour's need comes from
+    boat trade). The one with the least tiles over power is used. `Waterways` caches joined water from the terrain alone; it
+    is only compared, so `SimState` doesn't carry it.
+210. **Town strain** is "urban": places of 120 people or more (the Town line, with or without a market), since fed villages
+    also sit near 80 % full. Strain is (people / capacity - 0.6) / 0.4, up to 1.5; at 1 births halve and everyday illness
+    doubles (births never below a quarter). The `wells` and `sanitation` technologies each halve it. The S1 penalties above
+    capacity stay on top. To change: `Settlements.UrbanStrain`, `StrainBirths`, `StrainIllness`.
+211. **Arrivals** (`Settlements.DrawIn`, moved with the shocks' `Migration.Move`): the town with the fullest purse a head that
+    has room, spare work and no famine takes up to 0.4 % of its people a month, one household a village, from villages of
+    30 to 120 with emptier purses, nearest first. Only into spare work, so `Migrate` doesn't send them straight back.
+212. **Fuel.** Regrowth is weighted by the haul from where it stands (by the best land carrier the race has). Wood bought and
+    delivered in the last year adds to fuel support. What the forests don't give (people x 1 wood a year) is wanted at market,
+    and a twelfth of it is burnt from the store each month, never the wood owed to building sites.
+213. **Roads for trade** (`RoadNeed`, `Roads.Busy`): a pair of settlements averaging 20 loads a month (bulk) for 12 months,
+    with `the_wheel` (without carts a road changes nothing), gets a road if none joins them or it is over 1.25 times the
+    straight steps. It costs nothing, like the other roads. `Town.Linked` now says whether a settlement is really on the
+    network, and new trails join only such ones.

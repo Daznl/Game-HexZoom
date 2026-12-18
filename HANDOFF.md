@@ -1,6 +1,6 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-17 (Claude Sonnet 5.5), after package L6 of the real-world plan. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-18 (Claude Sonnet 5.5), after the land tests and growth tuning. A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
 `main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
@@ -17,11 +17,11 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-17, branch `real-land-checks`, on `real-world`, all local)
+## START HERE (2026-12-18, branch `real-land-checks`, on `real-world`, all local)
 
 The land section of the real-world plan (R0, L1-L7, D1; decisions 102-181) is built, and now has its quick tests (`sim/Tests/`:
 `LandBuildingTests`, `SoilAndDecayTests`, `HerdTests`, `ShockTests`, `LandPictureTests`). They, `StateGuardTests`, `LedgerTests` and
-`GridUseTests` pass (69). One bug was found and fixed (decision 182: founding bands arrived to scrub). The full `dotnet test`, the five
+`GridUseTests`, `LandTests` and `JobTests` passed at their last runs (`fee8d94` to `8ea4d0f`). One bug was found and fixed (decision 182: founding bands arrived to scrub). The full `dotnet test`, the five
 seeds and the pictures have not been run, and the pictures of D1 and L3-L7 have never been seen.
 
 **Growth was loosened on 2026-12-18** (decisions 184-186; seed 1 only). At year 150: 4,392 people and 25 settlements, 17 of them
@@ -29,7 +29,8 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** the towns section (package S1 on), then the long checks below once. `realism.ps1` still lacks
+**Next:** commit these documents, merge `real-land-checks` into `real-world`, then the towns section (package S1 on, branch
+`real-s1-hinterland`), then the long checks below once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
 worked out).
@@ -73,8 +74,8 @@ To run:
 - Pictures at years 5, 15, 40, 100: 1-2 plots by year 5 and 15, then slow growth, no jump at a founding.
 
 Unsure about, from reading the code:
-- **Woodland bands may never clear:** with forage camps only, 6 surplus months and a half-full store may not happen.
-- **Small stores:** a store holds at least 5,000, so half of it can be far more than a small band ever saves, and no land starts.
+- **Woodland bands may never clear:** with forage camps only, 3 surplus months and a quarter-full store (decision 184) may not happen.
+- **Small stores:** a store holds at least 5,000, so a quarter of it can be far more than a small band ever saves, and no land starts.
 - **Camps may rarely be built:** hungry towns forage without them, and hunger starts no land.
 - **Too slow:** land is wanted only when food falls short, but started only after a surplus year and only in autumn and winter.
 - **Forest clearing** (`Forests`) now yields up to fifty times more wood a clearer a day than before; watch wood stores and trade.

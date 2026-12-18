@@ -220,6 +220,8 @@ in the right season, with the first harvest a year later. Wild food carries a yo
    figures set the final ones so land per person stays in the target band.
 3. **Surplus before expansion.** A settlement starts new land only if, over the last 12 months, `FoodState.MonthProduced >= 1.1 * MonthNeeded`
    in at least 6 of them *and* the store is above half capacity. Starting only after a comfortable harvest. A town in deficit starts none.
+   **Since decision 184** (seed 1 starved for land): a surplus is 3 months of 12 with a quarter-full store, the clearing rates of
+   item 2 are three times those above, and a full store no longer lowers the food target.
 4. **Hunger means wild food, not new land.** When the store is below 25% of capacity, `BalanceFoodWorkers` prefers hunting, foraging, fishing
    and herd slots that need no building (the camp and wild "game"/"forage" jobs) and does **not** call for land. This is the real "eat the seed
    corn" behaviour. Check that a founding band survives its first two years on wild food alone (the two extinctions seen with tight founding

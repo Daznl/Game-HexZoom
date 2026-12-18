@@ -30,7 +30,8 @@ is the `<world>.histories` folder beside the world file. What the screen shows t
 
 **Built land** (package L1, decisions 106-113): fields, gardens, pasture and camps are `Land` buildings in `buildings.json`; `LandPlanner` starts the one a settlement wants
 (`Town.WantsLand`), builders raise it, and it stays on the tile as a `Site` (`sim/Races/Settlements/Sites.cs`). Since L2 (decisions 114-123) land also grows only outward, within a yearly allowance, after a surplus, in autumn and winter,
-with a first harvest the next autumn (`Site.ReadyYear`); hungry settlements forage without camps. Since D1 (decisions 124-129) each slot is one small hex with a fixed place (`FolkMap.Deal`), and the folk texture has a state for it
+with a first harvest the next autumn (`Site.ReadyYear`); hungry settlements forage without camps (the surplus, clearing rate and food target
+were loosened by decision 184; felled wood a settlement can't use is burnt, 185). Since D1 (decisions 124-129) each slot is one small hex with a fixed place (`FolkMap.Deal`), and the folk texture has a state for it
 (`LandState`: change `FolkMap`, `farms.gdshaderinc` and `works.gdshaderinc` together). Since L3 (decisions 130-138) cropping tires a tile's soil and fields
 rest (`sim/Races/Settlements/Tilth.cs`; a resting slot's job is `Closed`). Since L4 (decisions 139-149) a pasture holds a counted
 herd (`sim/Races/Settlements/Herds.cs`; every animal is booked as `livestock` in the ledger), and herders' yields follow it. Since L5 (decisions 150-158) unworked land is neglected, then scrub, young forest and wild

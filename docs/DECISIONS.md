@@ -1237,3 +1237,6 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     is a mud hut. An unstarted house waiting for materials in such a place is swapped the same way. To change: `HouseNow`.
 233. **Tests brought up to the new rules, not loosened:** `ResourceNeedsTests` makes its race 40 people (222), looks for the
     founding in `BuildingManager.Foundings` (219) and lets the survey come home first.
+234. **No yield or birth rule changed after seed 1.** The towns packages end above the 4,392 people of 184-186 (6,655), so S2's
+    yields stay. One small desert band still dies out, late (Zephyra, year 148): its cause is in "Town checks to do", one seed
+    swings that much (Serrulia died in one run and reached 846 in the next), and the five seeds should decide.

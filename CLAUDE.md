@@ -43,8 +43,8 @@ first wood, ore, stone or fish of a tile is still taken by hand, and ore and sto
 is 4 bits (the fourth in the alpha of the uses part; `use_at` in `works.gdshaderinc`, change it with `FolkMap`).
 
 **Towns** (package S1, decisions 187-192): a settlement's capacity is the smallest of its food, water and fuel (`Settlements.Measure`, monthly),
-overcrowding is people over it, and Camp to Great City is only a name read off people and buildings (`Town.TownLevel` is computed). Nothing of it is
-tested yet: "Town checks to do" in `HANDOFF.md`.
+overcrowding is people over it, and Camp to Great City is only a name read off people and buildings (`Town.TownLevel` is computed). S1-S5 and D2
+have quick tests only (decisions 231-234): "Town checks to do" in `HANDOFF.md`.
 
 **Specialists** (package S2, decisions 193-198, untested): a first field two steps out feeds 1.3 (`JobManager.FirstFieldFeeds`; fields carry
 fractions, `Job.FieldYield`), and crafts, services and builders beyond the first 3 exist only as far as surplus food feeds them

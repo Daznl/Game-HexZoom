@@ -60,6 +60,24 @@ worked out).
 
 ### Town checks to do
 
+**Quick tests done** (2026-12-18, branch `real-town-checks`, decisions 231-234). `TownTests`, `NeedTests` (with
+`NeedHistoryTests`), `LogisticsTests`, `LifeCycleTests` and two more `LandPictureTests` passed with the land tests,
+`StateGuardTests`, `LedgerTests`, `GridUseTests`, `LandTests`, `JobTests`, `HousingTests` and `ResourceNeedsTests` (126 of 126).
+`state_fields.txt` is rewritten. Where the lists below ask for those tests or that rewrite, it is done; the five seeds, the
+pictures, `resume.ps1`, `compare.ps1`, frame times and the full `dotnet test` are not. Other older tests (`SettlementTests`,
+`FoundingTests`, `ScoutingTests` and more) have not been run and some are likely to fail on the new rules. Trade and split
+foundings are tested for what they log and for the split's size, not for `WhyFound` choosing them.
+
+**Seed 1, 150 years** (no crash). Years 25 / 50 / 100 / 150:
+- Before S1: 108 / 284 / 1,386 / 4,392 people; 6 / 14 / 18 / 25 settlements; largest 443; 112 famines; none extinct.
+- Towns with 231: 109 / 275 / 1,127 / 5,576; 6 / 12 / 34 / 78; largest 280; 376 famines; Serrulia extinct in year 97.
+- Towns with 231 and 232: 109 / 292 / 1,222 / 6,655; 6 / 12 / 40 / 98; largest 252; 371 famines; Zephyra extinct in year 148.
+
+To judge over five seeds: many more and smaller settlements, three times the famines, and 3 places of tier 3 or more against 17.
+**Zephyra** (desert, seed 1): under S2 a field there is worth less than hunting, so the band hunts; in a drought (years 24-30)
+it lost 10 to hunger and fell from 20 to 12, and among so few close relatives births stopped by year 60. Not changed
+(decision 234).
+
 **D2, settlements drawn by what they have** (branch `real-d2-settlement-picture`, decisions 224-230): built, builds, shader
 compiles (start with no history loaded), **never seen**.
 

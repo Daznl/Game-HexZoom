@@ -24,15 +24,17 @@ The land section of the real-world plan (R0, L1-L7, D1; decisions 102-181) is bu
 `GridUseTests` pass (69). One bug was found and fixed (decision 182: founding bands arrived to scrub). The full `dotnet test`, the five
 seeds and the pictures have not been run, and the pictures of D1 and L3-L7 have never been seen.
 
-**Growth is far below the baseline and the towns need it looked at first.** Seed 1, 150 years: 1,528 people and no cities, against
-16,135 as the baseline's five-seed mean (the plan allows 25% less at L1). It matched the baseline at year 25 (105 against 89), then
-fell behind (249 at year 50 against 383, 556 at year 100 against 3,157). The birth modifier sits at 0.36-0.55 where the baseline's
-first hundred years had about 1.0. Likely cause, from reading the code and **not tried**: land starts only after 6 months at 1.1 times
-need with a half-full store (`LandPlanner.Surplus`), a full store asks farmers for only 1.0 times need
-(`JobManager.BalanceFoodWorkers`), and births need a food outlook over 1.1 (`ResourceManager.BirthModifierFor`), so outlook settles
-near 1.2. It is the owner's call what to loosen (decision 183). Wood stores also pile up (about 6 million at year 100 and after).
+**Growth was loosened on 2026-12-18** (decisions 184-186; seed 1 only). At year 150: 4,392 people and 25 settlements, 17 of them
+of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% a year (before: 1,528, 19, 5, one extinct). The
+baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
+five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** the growth question, then the towns section (package S1 on), then the long checks below once. `realism.ps1` still lacks
+**Two old tests fail, and did before this work** (`LandTests`, the same on `fee8d94`): `A_settlement_stands_in_a_clearing` expects
+wooded neighbours to be cleared at founding, which decision 118 removed, and `A_settlement_cuts_wood_only_while_it_needs_some`
+expects every wood job closed, but places not yet built stay open for logging camps (L7). The owner's call: rewrite them to the new
+rules or bring the old behaviour back.
+
+**Next:** the towns section (package S1 on), then the long checks below once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
 worked out).
@@ -61,7 +63,6 @@ Unsure about, from reading the code:
 - `HousingTests` and `TechnologyTests` were not run against the new category of building.
 
 **Seen in the one-seed runs** (`hexzoom history`, seed 1, 150 years, no crash):
-- Growth and wood stores, as at the top of this file.
 - Xylara died out in year 141, 97 years after arriving: a band that never passed about 21 split into two camps and died of old age
   with food in store. Not from hunger. Founding from a band that small may want a floor (towns section, S5).
 

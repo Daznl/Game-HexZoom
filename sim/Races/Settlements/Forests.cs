@@ -20,6 +20,8 @@ public class Forests
     public const int ReservePerPerson = 2, MinReserve = 100;
     // Months in which a settlement short of wood means to make it up.
     public const int MakeUpMonths = 6;
+    // Times its wants in wood a clearing settlement keeps; the rest of what is felled is burnt.
+    public const float WoodKept = 2f;
     // A forest being cleared counts as cleared once this share of its wood is left.
     public const float BareShare = 0.05f;
     // A forest is cleared only with at least this share of its wood standing (below what cutting ever leaves a kept one).
@@ -71,6 +73,11 @@ public class Forests
             float target = owed + 12f * use + Math.Max(MinReserve, ReservePerPerson * people);
             float have = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood);
             bool shortOfWood = have < target;
+
+            // Felling for fields brings far more wood than a settlement can use: what is beyond twice its wants is burnt where it
+            // fell, to clear the ground, as long as it is clearing.
+            bool felling = forests.Any(s => s.Forest == Forestry.Clearing) || town.constructionsInProgress.Any(c => c.Clears);
+            if (felling && have > WoodKept * target) Burn(town, have - WoodKept * target);
             foreach (TileStock s in forests.Where(s => s.Forest is Forestry.Kept or Forestry.WorkedHard))
                 s.Forest = shortOfWood ? Forestry.WorkedHard : Forestry.Kept;
 
@@ -106,6 +113,16 @@ public class Forests
             }
         }
         if (changed) race.gameManager.UpdateLand();
+    }
+
+    private void Burn(Town town, float wood)
+    {
+        int left = (int)wood;
+        int main = Math.Clamp(left, 0, Math.Max(0, (int)town.Store.Wood));
+        town.Store.Wood -= main;
+        int bonus = Math.Clamp(left - main, 0, Math.Max(0, (int)town.Store.BonusWood));
+        town.Store.BonusWood -= bonus;
+        Ledger.Out(race, TradeMaterial.Wood, "burnt clearing land", main + bonus);
     }
 
     // "farmland full; 6 forests (4 kept, 1 worked hard, 1 being cleared); could clear 41,52"

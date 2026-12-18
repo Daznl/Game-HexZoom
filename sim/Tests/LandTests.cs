@@ -120,6 +120,36 @@ public class LandTests
     }
 
     [Fact]
+    public void What_a_clearing_settlement_cannot_use_is_burnt()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (gm, race) = Start();
+            Town capital = race.buildingManager.StartingTown;
+            var woodJobs = race.jobManager.Jobs.Where(j => IsWood(j) && (j.Town ?? capital) == capital).ToList();
+            Assert.NotEmpty(woodJobs);
+            foreach (Job j in woodJobs) j.Stock.Forest = Forestry.Kept;
+
+            // Not clearing: a big store stays.
+            capital.Store.Wood = 1_000_000;
+            capital.Store.BonusWood = 0;
+            race.forests.Month();
+            bool clearing = woodJobs.Any(j => j.Stock.Forest == Forestry.Clearing);
+            if (!clearing) Assert.Equal(1_000_000, capital.Store.Wood);
+
+            woodJobs[0].Stock.Forest = Forestry.Clearing;
+            woodJobs[0].Stock.Wood = woodJobs[0].Stock.WoodFull;
+            capital.Store.Wood = 1_000_000;
+            double before = gm.Ledger.Net("wood");
+            race.forests.Month();
+            Assert.InRange(capital.Store.Wood, 100, 100_000);
+            Assert.Equal(before - (1_000_000 - capital.Store.Wood), gm.Ledger.Net("wood"));
+        }
+        finally { Debug.Sink = previous; }
+    }
+
+    [Fact]
     public void A_settlement_cuts_wood_only_while_it_needs_some()
     {
         var previous = Debug.Sink;

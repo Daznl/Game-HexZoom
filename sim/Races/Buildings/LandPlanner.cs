@@ -27,15 +27,15 @@ public static class LandPlanner
     public const int BuilderPriority = 30;
     // A surplus year: at least this many of the last twelve months brought in this many times what was needed,
     // and the store is this full.
-    public const int SurplusMonths = 6;
-    public const float SurplusShare = 1.1f, SurplusStore = 0.5f;
+    public const int SurplusMonths = 3;
+    public const float SurplusShare = 1.1f, SurplusStore = 0.25f;
 
     // Slots of new land one food worker can open in a year, by the race's tools.
     public static float ClearingRate(TechnologyManager tech)
     {
         bool Knows(string id) => tech?.Knows(id) == true;
-        float rate = Knows("iron_working") ? 0.30f : Knows("plough") ? 0.25f : Knows("agriculture") ? 0.15f : 0.10f;
-        return Knows("the_wheel") ? rate + 0.05f : rate;
+        float rate = Knows("iron_working") ? 0.90f : Knows("plough") ? 0.75f : Knows("agriculture") ? 0.45f : 0.30f;
+        return Knows("the_wheel") ? rate + 0.15f : rate;
     }
 
     // Whether a plot here would join up with the settlement: within a step of it, or of a tile where it has a standing

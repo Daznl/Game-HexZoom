@@ -823,9 +823,6 @@ public class JobManager
     // Explorers are away and are never pulled back. Each settlement feeds itself.
     public const float FoodSurplusTarget = 1.25f;       // winter (x0.2 for three months) needs a reserve
     public const float FoodSurplusTargetWhenLow = 1.6f;
-    // With the store nearly full, extra food only rots: enough for today is enough, and the
-    // surplus farmers go back to other work (building above all).
-    public const float FullStoreShare = 0.9f;
     // Unbuilt land is wanted when it yields this many times what the best standing free land does.
     public const float BuildMargin = 1.25f;
 
@@ -866,8 +863,9 @@ public class JobManager
         int dailyNeed = Settlements.People(town, raceManager) * raceManager.raceProperties.FoodConsumption;
         // Low: under half of what the settlement can store (food beyond storage only rots).
         bool storeLow = town.Store.Food < 0.5f * food.StorageCapacity;
-        bool storeFull = town.Store.Food >= FullStoreShare * food.StorageCapacity;
-        float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : storeFull ? 1f : FoodSurplusTarget);
+        // A full store doesn't lower the target: farmers sow a margin against a bad year, and it is from that margin that new
+        // land is started and families grow (docs/DECISIONS.md 184).
+        float target = dailyNeed * (storeLow ? FoodSurplusTargetWhenLow : FoodSurplusTarget);
         town.WantsLand = null;
 
         // Hunters feed the village too, and technologies raise what each worker brings in.

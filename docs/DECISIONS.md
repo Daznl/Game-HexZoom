@@ -1062,3 +1062,16 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     themselves (`sim/Tests/LandFixture.cs`). The same-seed shock test compares years, kinds and places, not text, as town names come
     from a count kept for the whole process. The slow growth seen in the one-seed run (1,528 people at year 150) is left for the owner,
     as L2's acceptance says; so is the one late extinction (Xylara, year 141).
+184. **Land growth loosened, on the owner's word** (changes 119's numbers and 183). Measured on seed 1, 150 years, one change at a
+    time: births were not the first limit (every woman at the full birth rate gave 1,701 people against 1,528, with twelve times the
+    hunger deaths); settlements short of food had no free land to work. Now: a surplus is 3 months of the last 12 at 1.1 times need
+    (was 6) with a quarter-full store (was half) (`LandPlanner`); a food worker opens 0.30 slots a year with stone tools, 0.45 with
+    agriculture, 0.75 with the plough, 0.90 with iron, 0.15 more with the wheel (three times what it was, `ClearingRate`); and a full
+    store no longer lowers the food target to today's need, farmers keep 1.25 (`JobManager.FoodSurplusTarget`; `FullStoreShare` is
+    gone). Seed 1 at year 150: 4,392 people, 25 settlements, none extinct, median settlement growth 1.8% a year. The costs of land,
+    the seasons, the first harvest and the hunger rule are as they were. To change: those constants.
+185. **Wood felled for fields that nobody can use is burnt** (changes 117). Clearing sends every felled load to the store, and a
+    settlement with all its built fields worked clears all the time, so stores reached 6 million. While it is clearing, a settlement
+    now keeps twice what it wants (`Forests.WoodKept`) and the rest is burnt on the spot, booked as "burnt clearing land".
+186. **Left as it was:** `Forests.LandFull` still counts only built fields, so forest is felled while open ground is unploughed.
+    Stopping that gave more people but four extinctions against one on seed 1.

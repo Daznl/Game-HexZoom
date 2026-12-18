@@ -91,7 +91,8 @@ good farmland (fertility 0.85+ for the race) it had never explored.
   reach, the need waits a year and curiosity may send the scouts instead. Curiosity aims at the far
   unknown (+0.05 a tile).
 - **Where scouts set out from:** the biggest settlement with a landing or a harbour, else the
-  capital (crowding: the crowded settlement).
+  capital (crowding: the crowded settlement). Since package S5 the capital moves to the settlement with the most wealth and
+  surplus food (`Capitals.cs`), and abandoned settlements drop out of all of the above (`LifeCycle.cs`).
 - **Range** (tiles out) and **days per tile:** 15 and 1 on foot; Trails 20 and 0.75; Horseback
   Riding 30 and 0.4; Roads x1.25 range, x0.75 days; Sailing 40, Navigation 60 over water (boats
   0.3 days a tile; Rafts cross lakes and shallows); a voyage of discovery goes x1.5 as far from a

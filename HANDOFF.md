@@ -17,7 +17,11 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-18, branch `real-s4-logistics`, from `real-world`, all local)
+## START HERE (2026-12-18, branch `real-s5-life-cycle`, from `real-world`, all local)
+
+**Package S5 is built** (`4bd42d7`, decisions 214-223): failing settlements lose households, empty ones are abandoned and
+their buildings fall by material, the capital can move (`race.Capital`), and founding also serves trade and a clan splitting
+off. It builds; nothing has been run. Next: merge into `real-world`, then package D2.
 
 **Package S4 is built** (decisions 208-213): food loses part of each load on the way, by the mode that carries it
 (`sim/Races/Settlements/Transport.cs`), towns are unhealthy from 60 % full and are kept up by arrivals, fuel counts hauling and

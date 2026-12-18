@@ -5,6 +5,11 @@
 **Tests:** `Tests/FoundingTests.cs`. When and where a race founds a settlement:
 `EXPLORATION_AND_SETTLEMENTS.md`.
 
+**Since package S5** (`docs/DECISIONS.md` 214-223): the purse comes from the capital of the day (`race.Capital`), sites under way
+are `BuildingManager.Foundings`, a race under 40 people founds nothing, and there are two more purposes: a trading post on a
+river or shore, and a clan splitting off a big settlement. A finished settlement can later decline and be abandoned
+(`Races/Settlements/LifeCycle.cs`).
+
 ## Owner's brief
 
 A new settlement needs builders and resources, and they all have to travel to the site, for every

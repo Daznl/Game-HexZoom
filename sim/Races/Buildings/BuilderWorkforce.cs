@@ -31,11 +31,16 @@ public class BuilderWorkforce
 
     public static bool HasCompanies(RaceManager race) => race.technology?.Knows(CompaniesTechnology) == true;
 
-    // Builder jobs the race can support at once.
+    // Builders a deficit never takes off their sites (JobManager.BalanceFoodWorkers).
+    public const int KeptBuilders = 2;
+
+    // Builder jobs the race can support at once: as many as its size calls for, but beyond the first few only as many as the
+    // settlements' surpluses can feed (see Specialists).
     public static int Capacity(RaceManager race)
     {
         int population = race.aliveCharacters.Characters.Count;
-        return BaseBuilders + population / (HasCompanies(race) ? PeoplePerBuilderWithCompanies : PeoplePerBuilder);
+        int bySize = BaseBuilders + population / (HasCompanies(race) ? PeoplePerBuilderWithCompanies : PeoplePerBuilder);
+        return Math.Min(bySize, Math.Max(BaseBuilders, Specialists.Fed(race)));
     }
 
     public int ActiveBuilders(RaceManager race) =>

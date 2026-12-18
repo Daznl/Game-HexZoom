@@ -32,7 +32,7 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** commit S1's documents, merge `real-s1-hinterland` into `real-world`, package S2 (`real-s2-specialists`), the rest of
+**Next:** S2 is built on `real-s2-specialists` (decisions 193-198, not merged; read its warnings under "Town checks to do"), then the rest of
 the towns, then the town and land checks below, once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
@@ -61,6 +61,27 @@ Unsure about:
 - **Penalties bite harder** than before: the old camp held 40 and the capital half again.
 - **Markers** on the map follow the name month by month and may flicker at 30, 120 or 500 people.
 - **Houses** go to the place with most room by capacity, which may be one with no food to spare for newcomers to grow.
+
+**S2, specialists from surplus** (branch `real-s2-specialists`, decisions 193-198): built, builds, **nothing run**.
+
+To run:
+- `dotnet test` (rewrite `state_fields.txt` first: `Job.FieldYield`). Expect failures where a test assumes the old yields or
+  `foodYield` values (`TechnologyTests`, `TravelTests`, perhaps `FoodTests`, `JobTests`, `TradeTests`, `HousingTests`).
+- New tests: a first field two steps out gives 1.3, and the technology steps; no craft or service job without a surplus,
+  and never more than it feeds; a deficit moves specialists back to food before anyone starves; 3 builders with no surplus;
+  a new settlement still raises its first field and hut.
+- 5 seeds: **extinctions first**; food workers' share (60-80 % early); specialists against surplus by year (needs a column
+  in `RealismRecorder`, not written); trade volume and technology pace against the baseline; people against decision 184.
+- `resume.ps1`, `compare.ps1` (new references).
+
+Unsure about, from arithmetic only:
+- **It may starve or stall.** About three quarters of people work and all eat, so a food worker must bring in about 1.6 to
+  break even with 80 % of them on food, and farmers aim at 1.25 times need. Fields give 2.2 one step out, 1.3 at two.
+- **Little new land:** the surplus year of decision 184 will be rare, so the growth tuning is largely blocked.
+- **Few specialists**, so few healers (more disease), toolmakers (lower yields), traders and research.
+- **Hunting and fishing** now beat farming by far.
+- **Capacity** (S1) follows food brought in, so more places will be overcrowded.
+- If it fails, the dials are `JobManager.FirstFieldFeeds` and the `foodYield` values.
 
 ### Land checks to do
 

@@ -1094,3 +1094,25 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 192. **Founding by pressure replaces the crowding reason only** (85 % of capacity for 36 months in a row, counted afresh
     once settlers go). Founding for ore, wood, rare stones and full farmland is as it was; S5 ties them together. No new
     migration line for the removed `LowSinceYear` and `TownLevel`: old saves are not read (plan section 1).
+193. **What "a first field feeds 1.3 people" is measured on** (package S2): flat ground two steps from the settlement, where a
+    worker has 3 of 7 stamina left and no farming technology. Nearer land gives 2.2, three steps out 0.4. The later slots and
+    the orchards keep their old proportions to the first (0.93, 0.65 ...). Fields and orchards now carry fractions
+    (`Job.FieldYield`), added up by settlement each day and then rounded, as whole numbers can't hold 1.3. To change:
+    `JobManager.FirstFieldFeeds`.
+194. **Technology steps** are `foodYield` in `technologies.json`, and fields now take them in full (`FoodBonus` still damps
+    herds, game and fish): with Foraging Lore and Plant Lore 1.4, agriculture 1.5, plough 1.8, iron working 1.9, crop
+    rotation 2.2, mills and their miller 2.3. `foodYield` was removed from irrigation, husbandry, calendar, tree planting,
+    feudalism and selective breeding (their other effects stay), and Fishing's became `fishYield`. Baskets still add 0.02.
+195. **The surplus rule** (`Specialists`): a settlement feeds floor(food support - people) specialists, food support being the
+    year's food a day brought in and bought; none if its year fell short (`FoodOutlook` under 1). Crafts and services (the
+    guard is the soldier) take what its builders leave, highest priority first; jobs above that go at once, and workshops
+    are wanted only for posts that can be fed. `ProfessionManager` opens no jobs, so it is unchanged. Scouts, porters,
+    woodcutters and miners are not counted as specialists.
+196. **Hunger takes specialists first:** while the food brought in is under the day's need, `BalanceFoodWorkers` moves crafts
+    and services, then builders, before woodcutters and miners, and all of them only if there is food work to take.
+197. **A young settlement can still build:** the race always has its 3 base builders, whatever the surplus, and only builder
+    jobs beyond them need feeding. A deficit never takes the last 2 builders off their sites (`BuilderWorkforce.KeptBuilders`).
+    The settlers raising a new settlement are not capped. Builders are race-wide, so they are not guaranteed to each place.
+198. **Left as they were:** wild food, fish, herd, wood and ore yields, and the land rules of 184 (a surplus year before new
+    land, none while hungry). S2's yields work against 184: farmers will seldom bring in 1.1 times need, so little new land
+    will be started. A hunter near game now brings in far more than a farmer.

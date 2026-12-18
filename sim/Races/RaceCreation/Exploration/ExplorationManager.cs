@@ -195,13 +195,14 @@ public class ExplorationManager
     // when better land can be settled (see docs/TRAVEL.md).
     public float FoodLandTaken()
     {
-        int open = 0, taken = 0, bestFree = 0;
+        int open = 0, taken = 0;
+        float bestFree = 0f;
         foreach (Job j in raceManager.jobManager.Jobs)
         {
             if (j.ResourceType != GameResource.MainFood || j.SiteTag == "orchard" || !JobManager.IsOpen(j, raceManager)) continue;
             open++;
             if (j.AssignedCharacter != null) taken++;
-            else bestFree = Math.Max(bestFree, j.ResourcesGathered);
+            else bestFree = Math.Max(bestFree, j.Amount);
         }
         if (open == 0 || bestFree < PoorFieldShare * NewFieldYield()) return 1f;
         return taken / (float)open;

@@ -142,13 +142,14 @@ public class Forests
     // left is poor (as ExplorationManager.FoodLandTaken, for one settlement).
     private bool LandFull(Town town)
     {
-        int open = 0, taken = 0, bestFree = 0;
+        int open = 0, taken = 0;
+        float bestFree = 0f;
         foreach (Job j in race.jobManager.Jobs)
         {
             if (j.Town != town || j.ResourceType != GameResource.MainFood || j.SiteTag == "orchard" || !JobManager.IsOpen(j, race)) continue;
             open++;
             if (j.AssignedCharacter != null) taken++;
-            else bestFree = Math.Max(bestFree, j.ResourcesGathered);
+            else bestFree = Math.Max(bestFree, j.Amount);
         }
         float poor = ExplorationManager.PoorFieldShare * (race.explorationManager?.NewFieldYield() ?? 0f);
         return open == 0 || bestFree < poor || taken >= ExplorationManager.LandFullShare * open;

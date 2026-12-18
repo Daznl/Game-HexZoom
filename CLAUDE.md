@@ -46,6 +46,10 @@ is 4 bits (the fourth in the alpha of the uses part; `use_at` in `works.gdshader
 overcrowding is people over it, and Camp to Great City is only a name read off people and buildings (`Town.TownLevel` is computed). Nothing of it is
 tested yet: "Town checks to do" in `HANDOFF.md`.
 
+**Specialists** (package S2, decisions 193-198, untested): a first field two steps out feeds 1.3 (`JobManager.FirstFieldFeeds`; fields carry
+fractions, `Job.FieldYield`), and crafts, services and builders beyond the first 3 exist only as far as surplus food feeds them
+(`sim/Races/Settlements/Specialists.cs`).
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

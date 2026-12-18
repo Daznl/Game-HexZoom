@@ -138,7 +138,7 @@ public class ResourceManager
     // ---- Daily ----
 
     // What each settlement's workers bring in today, by kind of work (a row per settlement).
-    private readonly Dictionary<Town, int[]> todaysWork = new Dictionary<Town, int[]>();
+    private readonly Dictionary<Town, float[]> todaysWork = new Dictionary<Town, float[]>();
     private static readonly int ResourceKinds = Enum.GetValues(typeof(GameResource)).Length;
 
     // Each settlement's workers fill its store, and its people eat from it.
@@ -151,28 +151,33 @@ public class ResourceManager
         var census = Settlements.Census(raceManager);
         if (raceManager.travel != null) census = raceManager.travel.Eaters(census);
         todaysWork.Clear();
-        foreach (Town town in towns) todaysWork[town] = new int[ResourceKinds];
+        foreach (Town town in towns) todaysWork[town] = new float[ResourceKinds];
 
         LandStocks land = raceManager.gameManager?.Land;
         WorldLedger ledger = raceManager.gameManager?.Ledger;
         // The bonuses are the same for every job of a kind, so look them up once a day.
         var bonuses = new float?[ResourceKinds];
         // Each settlement's field food that blight took today (see Shocks).
-        var blighted = new Dictionary<Town, int>();
+        var blighted = new Dictionary<Town, float>();
         foreach (Job job in raceManager.jobManager.activeJobs)
         {
             int kind = (int)job.ResourceType;
             int gathered = job.ResourcesGathered;
             if (gathered == 0) continue;
+            // A field or orchard gives a fraction (Job.FieldYield), which the town's day adds up before it is rounded.
+            float field = job.FieldYield;
             if (tech != null)
             {
                 bonuses[kind] ??= YieldBonus(job.ResourceType, tech);
-                gathered = Yield(gathered, bonuses[kind].Value, ProfessionManager.SkillOf(tech.Race, job));
+                float skill = ProfessionManager.SkillOf(tech.Race, job);
+                gathered = Yield(gathered, bonuses[kind].Value, skill);
+                field *= Math.Max(0f, 1f + bonuses[kind].Value) * skill;
             }
             // A field gives by its soil, and a newly broken one half its crop the first year.
             float ripe = Sites.Ripeness(job, raceManager);
             if (ripe > 0f) Tilth.Cropped(raceManager, job);
             if (ripe < 1f) gathered = (int)Math.Round(gathered * ripe);
+            field *= Math.Min(1f, ripe);
             // What is gathered comes off the tile (Land); for what the land limits, only what it gave.
             // The books (Ledger): wood moves tile to store; game and fish become food; ore, rare
             // stone and anything gathered off the map still come partly from nothing.
@@ -195,14 +200,15 @@ public class ResourceManager
             else if (ledger != null && Ledger.MaterialOf(job.ResourceType) is string m && m != TradeMaterial.Food && m != Ledger.Game && m != Ledger.Fish)
                 Ledger.FromNothing(raceManager, m, "gathered off the map", gathered);
             Town town = job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital;
+            float brought = job.FieldYield > 0f ? field : gathered;
             float healthy = Shocks.BlightFactor(raceManager, job);
             if (healthy < 1f)
             {
-                int left = (int)Math.Round(gathered * healthy);
-                blighted[town] = blighted.GetValueOrDefault(town) + gathered - left;
-                gathered = left;
+                float left = job.FieldYield > 0f ? brought * healthy : (float)Math.Round(brought * healthy);
+                blighted[town] = blighted.GetValueOrDefault(town) + brought - left;
+                brought = left;
             }
-            todaysWork[town][kind] += gathered;
+            todaysWork[town][kind] += brought;
         }
 
         float season = SeasonFoodMultiplier(CurrentSeason);
@@ -216,7 +222,8 @@ public class ResourceManager
         int baseFood = 0;
         foreach (Town town in towns)
         {
-            int[] work = todaysWork[town];
+            // Whole food and materials from here on.
+            int[] work = Array.ConvertAll(todaysWork[town], amount => (int)Math.Round(amount));
             TownFood food = town.FoodState;
             food.People = census.GetValueOrDefault(town);
             food.CropFood = work[(int)GameResource.MainFood];
@@ -288,12 +295,16 @@ public class ResourceManager
     }
 
     // Output of one job after technology bonuses and its worker's skill.
-    public static int JobYield(Job job, TechnologyManager tech)
+    // A whole number for everything but fields and orchards, which keep the fraction (see Job.FieldYield).
+    public static float JobYield(Job job, TechnologyManager tech)
     {
-        int gathered = tech == null ? job.ResourcesGathered
-            : Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech), ProfessionManager.SkillOf(tech.Race, job));
         // Thinned or poor game gives a hunter less, big game more; a new field less than an old one.
         float catches = Land.Catch(job) * Sites.Ripeness(job, tech?.Race);
+        if (job.FieldYield > 0f)
+            return job.FieldYield * catches
+                   * (tech == null ? 1f : Math.Max(0f, 1f + YieldBonus(job.ResourceType, tech)) * ProfessionManager.SkillOf(tech.Race, job));
+        int gathered = tech == null ? job.ResourcesGathered
+            : Yield(job.ResourcesGathered, YieldBonus(job.ResourceType, tech), ProfessionManager.SkillOf(tech.Race, job));
         return catches == 1f ? gathered : (int)Math.Round(gathered * catches);
     }
 
@@ -315,12 +326,12 @@ public class ResourceManager
         bool gathering = resource != GameResource.Builder && resource != GameResource.Explorer
                          && resource != GameResource.Craft && resource != GameResource.Service;
         if (gathering) bonus += tech.Modifier(TechEffect.AllYield);
-        return JobManager.IsFood(resource) ? FoodBonus(bonus) : bonus;
+        // Fields take their technologies in full: technologies.json gives the steps a farmer feeds (JobManager.FirstFieldFeeds).
+        return JobManager.IsFood(resource) && resource != GameResource.MainFood ? FoodBonus(bonus) : bonus;
     }
 
-    // Land gives diminishing returns: every technology raises the harvest, but less and less.
-    // +25 % counts as +20 %, +100 % as +50 %, and a Feudal race's +240 % as about +70 %, so a
-    // farmer feeds two or three people rather than ten.
+    // Herds, game and fish give diminishing returns: every technology raises the catch, but less and less.
+    // +25 % counts as +20 %, +100 % as +50 %, and +240 % as about +70 %.
     public static float FoodBonus(float bonus) => bonus > 0f ? bonus / (1f + bonus) : bonus;
 
     // ---- Monthly ----

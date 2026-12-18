@@ -514,13 +514,15 @@ public class TradeManager
         }
 
         var targets = new Dictionary<TradeDefinition, float>();
+        // Workers each trade with a building to work in (or to be built) would take, before the surplus is counted.
+        var sought = new Dictionary<TradeDefinition, int>();
         // A trade works only in its buildings (see TownPlanner): what it would like is recorded, so
         // more get built, and only as many as there is room for work.
         float Housed(TradeDefinition trade, float workers)
         {
             if (race.works == null) return workers;
             // Rounded as the target is, so nothing is built for a post nobody would fill.
-            race.works.SetWanted(t.Town, trade.Id, (int)Math.Floor(workers + 0.5f));
+            sought[trade] = (int)Math.Floor(workers + 0.5f);
             return Math.Min(workers, race.works.Room(t.Town, trade.Id));
         }
         // Higher-priority trades get first call on shared materials.
@@ -556,11 +558,28 @@ public class TradeManager
             t.Unmet[good.Id] = Math.Max(0f, local - made);
         }
 
-        foreach (TradeDefinition trade in Catalogue.Trades)
+        // Crafts and services open only for the workers the surplus can feed, builders first, then the highest priority
+        // (see Specialists).
+        int room = Specialists.RoomForTrades(t.Town, race);
+        var fed = new Dictionary<TradeDefinition, int>();
+        foreach (TradeDefinition trade in open)
         {
             int target = (int)Math.Floor(targets.GetValueOrDefault(trade) + 0.5f);
+            int allowed = Math.Min(room, sought.TryGetValue(trade, out int posts) ? posts : target);
+            race.works?.SetWanted(t.Town, trade.Id, allowed);
+            fed[trade] = Math.Min(target, allowed);
+            room -= fed[trade];
+            // What an unfed maker would have made is wanted still.
+            if (trade.IsCraft && fed[trade] < target)
+                t.Unmet[trade.Makes] = t.Unmet.GetValueOrDefault(trade.Makes) + (target - fed[trade]) * trade.PerDay * days;
+        }
+
+        foreach (TradeDefinition trade in Catalogue.Trades)
+        {
+            int target = fed.GetValueOrDefault(trade);
             t.Targets[trade.Id] = target;
-            SetJobs(t, trade, target, trade.Title(tech));
+            // Above what can be fed, jobs go at once; otherwise the trade grows and shrinks by steps.
+            SetJobs(t, trade, target, trade.Title(tech), atOnce: target < (int)Math.Floor(targets.GetValueOrDefault(trade) + 0.5f));
         }
     }
 
@@ -611,14 +630,14 @@ public class TradeManager
 
     // Moves the trade's number of jobs in the settlement towards the target: up by half (+2), down
     // by a quarter (at least 1). Vacant jobs go first; then workers are let go.
-    private void SetJobs(TownTrades t, TradeDefinition trade, int target, string title)
+    private void SetJobs(TownTrades t, TradeDefinition trade, int target, string title, bool atOnce = false)
     {
         if (!t.Jobs.TryGetValue(trade, out var list))
         {
             if (target <= 0) return;
             list = t.Jobs[trade] = new List<Job>();
         }
-        int goal = StepTowards(list.Count, target);
+        int goal = atOnce ? Math.Min(target, StepTowards(list.Count, target)) : StepTowards(list.Count, target);
 
         foreach (Job job in list) job.JobName = title;
         while (list.Count < goal)

@@ -13,6 +13,10 @@ public class Job
     public string JobName;
     public GameResource ResourceType;
     public int ResourcesGathered;
+    // A field's (or orchard's) exact food a day; ResourcesGathered is it rounded. A first field gives about 1.3, which whole
+    // numbers can't hold. 0 for every other job.
+    public float FieldYield;
+    public float Amount => FieldYield > 0f ? FieldYield : ResourcesGathered;
     public int Priority;
     public Character AssignedCharacter;
     // A technology the race must know before anyone can take this job (null = always open).
@@ -79,14 +83,21 @@ public class JobManager
         CreateJobsAroundSpawn(raceManager);
     }
 
+    // What the first farmer brings in, in people fed, before any farming technology: on flat ground two steps from the
+    // settlement, where a worker has ReferenceGathered stamina left (7, less 2 a step). Nearer land gives more, further less.
+    // technologies.json raises it through foodYield: agriculture 1.5, plough 1.8, iron working 1.9, crop rotation 2.2.
+    public const float FirstFieldFeeds = 1.3f;
+    private const float ReferenceGathered = 3f;
+    private const float FieldScale = FirstFieldFeeds / ReferenceGathered;
+
     // Workers one food tile can take: each extra worker yields less (diminishing returns), so a
     // growing village farms its land harder for less food per person instead of standing idle.
-    // The first farmer on a tile feeds about 3 people, later ones fewer, as in a pre-industrial
-    // village, so most adults work the land. Workers 4-5 need Agriculture, 6
-    // Irrigation. A slot that would bring in nothing (on poor, distant tiles) isn't offered.
+    // Workers 4-5 need Agriculture, 6 Irrigation. A slot that would bring in next to nothing (on poor, distant tiles)
+    // isn't offered.
     public static readonly IReadOnlyList<(float yield, string tech)> FoodSlots = new List<(float, string)>
     {
-        (0.7f, null), (0.5f, null), (0.35f, null), (0.25f, "agriculture"), (0.2f, "agriculture"), (0.15f, "irrigation"),
+        (FieldScale, null), (FieldScale * 5 / 7, null), (FieldScale * 3.5f / 7, null),
+        (FieldScale * 2.5f / 7, "agriculture"), (FieldScale * 2 / 7, "agriculture"), (FieldScale * 1.5f / 7, "irrigation"),
     };
 
     // Water can't be farmed. Anyone can gather shellfish and wade for fish along the shore; nets,
@@ -119,7 +130,10 @@ public class JobManager
     };
     public static readonly IReadOnlyList<(float yield, string tech)> StoneSlots = new List<(float, string)> { (0.5f, null), (1f, "mining"), (1f, "mining") };
     // Fruit and nuts from planted trees: less than a first field, and nothing for six years.
-    public static readonly IReadOnlyList<(float yield, string tech)> OrchardSlots = new List<(float, string)> { (0.45f, "tree_planting"), (0.35f, "tree_planting") };
+    public static readonly IReadOnlyList<(float yield, string tech)> OrchardSlots = new List<(float, string)>
+    {
+        (FieldScale * 4.5f / 7, "tree_planting"), (FieldScale * 3.5f / 7, "tree_planting"),
+    };
     private const string OrchardTag = "orchard";
 
     // Births by the share of workers with no job: unchanged up to 10 % idle (people between jobs),
@@ -394,7 +408,7 @@ public class JobManager
                 // A pasture is a founding plot only where there are animals to put in it.
                 if (job.Site != null && job.SiteSlot == 0 && job.SiteTag != OrchardTag && IsFood(job.ResourceType) && Unlocked(job, raceManager)
                     && (job.SiteTag != "herd" || Herds.Promise(raceManager, job.Stock, spare)))
-                    plots.Add((job.ResourcesGathered * Tilth.Yield(job), tile.X, tile.Y, job.Site));
+                    plots.Add((job.Amount * Tilth.Yield(job), tile.X, tile.Y, job.Site));
         }
         // OrderBy is stable, so a tile's uses of equal yield keep the order its work was described in.
         foreach (var plot in plots.OrderByDescending(p => p.score).ThenBy(p => p.x).ThenBy(p => p.y).Take(Sites.FoundersPlots))
@@ -450,7 +464,7 @@ public class JobManager
                 // A pasture is worth a new slot only if there will be animals in it.
                 float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare) ? 1f : 0f;
                 if (share <= 0f) continue;
-                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.ResourcesGathered * Land.Catch(job) * share, Again = again });
+                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.Amount * Land.Catch(job) * share, Again = again });
             }
 
             Block block = null;
@@ -460,7 +474,7 @@ public class JobManager
             if (stock == null || stock.Field.Capacity > 0 || stock.Field.Raising > 0 || stock.Forest is Forestry.Clearing or Forestry.Cleared) continue;
             if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, "field")) continue;
             if (stock.WoodFull > 0 && regrowth - Forests.Regrowth(stock) < use) continue;
-            int yield = (int)Math.Round(Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block) * Tilth.Yield(stock.Soil));
+            float yield = Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block) * Tilth.Yield(stock.Soil);
             if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
         }
         return wants.OrderByDescending(w => w.Worth).ThenByDescending(w => w.Again).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
@@ -577,19 +591,24 @@ public class JobManager
             {
                 // One job per slot, each bringing in its share of what the tile gives. A slot that
                 // would bring in nothing isn't offered (the first food slot always brings in at least 1).
-                int amount = (int)Math.Round(gathered * (work.Slots?[slot].yield ?? 1f) * work.Fertility);
+                float exact = gathered * (work.Slots?[slot].yield ?? 1f) * work.Fertility;
+                int amount = (int)Math.Round(exact);
                 if (slot == 0 && (work.Slots == null || work.Resource == GameResource.MainFood || work.Free > 0)) amount = Math.Max(1, amount);
+                // Fields and orchards keep the fraction; wild food stays in whole loads.
+                float field = work.Resource == GameResource.MainFood && work.Tag != ForageTag ? exact : 0f;
                 string tag = slot == 0 ? work.Tag : $"{work.Tag} (worker {slot + 1})";
                 if (slot < work.Jobs.Count)
                 {
                     Job job = work.Jobs[slot];
                     job.Town = tile.Town;
                     job.ResourcesGathered = Math.Max(1, amount);
+                    job.FieldYield = field;
                     job.JobName = GatheringName(job.ResourcesGathered, tag, tile.X, tile.Y);
                     continue;
                 }
                 if (amount == 0) break;
                 Job created = new Job(GatheringName(amount, tag, tile.X, tile.Y), work.Resource, amount, 0, null);
+                created.FieldYield = field;
                 created.RequiresTech = work.Slots?[slot].tech;
                 created.Clearing = work.Tag == ClearingTag;
                 created.Town = tile.Town;
@@ -876,13 +895,13 @@ public class JobManager
         town.WantsLand = null;
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
-        int farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
+        float farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
         if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
         if (farmed >= target) return;
 
         // Fields, fishing, herds and hunting, best first. A hungry settlement turns to everything but its crops first.
         bool hungry = Hungry(town);
-        float Worth(Job j) => j.ResourcesGathered * Land.Catch(j) * Sites.Ripeness(j, raceManager);
+        float Worth(Job j) => j.Amount * Land.Catch(j) * Sites.Ripeness(j, raceManager);
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && Workable(j, raceManager))
                                                  .OrderByDescending(j => hungry && j.SiteTag != "food")
@@ -903,13 +922,19 @@ public class JobManager
             if (fields.Count == 0) { Want(unbuilt); break; }
             Job field = fields.Dequeue();
 
+            // Hunger takes specialists first (docs/DECISIONS.md 196): while the food brought in is under the day's need,
+            // crafts and services go back to it before anyone else is moved, then the builders.
+            bool deficit = farmed < dailyNeed;
+            // Builders leave their sites when food is running short: otherwise no house or settlement would ever be finished
+            // while the fields want more hands. Those raising land stay (it is what will feed the settlement), and so does
+            // a small crew, so a young settlement still gets its huts.
+            Character TakeBuilder() => activeJobs.Count(j => j.ResourceType == GameResource.Builder) <= BuilderWorkforce.KeptBuilders ? null
+                : TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder
+                                                   && !(j.Building?.IsLand == true && Sites.Feeds(j.Building.SiteKind)), town);
             Character worker = TakeIdle(idle)
+                ?? (deficit ? TakeWorkerFrom(raceManager, j => j.ResourceType is GameResource.Craft or GameResource.Service, town) ?? TakeBuilder() : null)
                 ?? TakeWorkerFrom(raceManager, j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Builder && j.ResourceType != GameResource.Explorer, town)
-                // Builders leave their sites only when food is running short: otherwise no
-                // house or settlement would ever be finished while the fields want more hands.
-                // Those raising land stay: it is what will feed the settlement.
-                ?? (storeLow ? TakeWorkerFrom(raceManager, j => j.ResourceType == GameResource.Builder
-                                                               && !(j.Building?.IsLand == true && Sites.Feeds(j.Building.SiteKind)), town) : null);
+                ?? (storeLow ? TakeBuilder() : null);
             if (worker == null) return; // nobody left to farm
 
             AssignJob(raceManager, worker, field);
@@ -967,10 +992,10 @@ public class JobManager
     {
         var openWork = new Queue<Job>(availableJobs.Where(j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Explorer && Fits(j, town) && Workable(j, raceManager))
                                                    .OrderByDescending(j => j.Priority));
-        foreach (Job food in HeldIn(raceManager, town, j => IsFood(j.ResourceType)).OrderBy(j => j.ResourcesGathered).ToList())
+        foreach (Job food in HeldIn(raceManager, town, j => IsFood(j.ResourceType)).OrderBy(j => j.Amount).ToList())
         {
             if (openWork.Count == 0) return;
-            int yield = ResourceManager.JobYield(food, raceManager.technology);
+            float yield = ResourceManager.JobYield(food, raceManager.technology);
             if (yield > surplus) return;
             surplus -= yield;
             Character worker = food.AssignedCharacter;

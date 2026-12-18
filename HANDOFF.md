@@ -21,12 +21,12 @@ technical fix that looks "forced" gets rejected.
 
 **Package D2 is built** (decisions 224-230), the last package of the plan: settlements show their granary, well, landing or
 harbour and walls going up, declining ones show roofless houses and rubble, and abandoned ones stay drawn as ruins. Both
-solutions build and one hidden start showed no `SHADER ERROR`; **none of it has been looked at or tested**. Next: the town and
-land checks below, once.
+solutions build and one hidden start showed no `SHADER ERROR`; **none of it has been looked at or tested**. Next: merge into
+`real-world`, then the last stage on `real-town-checks`: the town and land checks below, once.
 
 **Package S5 is built** (`4bd42d7`, decisions 214-223): failing settlements lose households, empty ones are abandoned and
 their buildings fall by material, the capital can move (`race.Capital`), and founding also serves trade and a clan splitting
-off. It builds; nothing has been run. Next: merge into `real-world`, then package D2.
+off. It builds; nothing has been run.
 
 **Package S4 is built** (decisions 208-213): food loses part of each load on the way, by the mode that carries it
 (`sim/Races/Settlements/Transport.cs`), towns are unhealthy from 60 % full and are kept up by arrivals, fuel counts hauling and
@@ -53,7 +53,7 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** merge `real-s4-logistics` into `real-world`, then package S5, then the town and land checks below, once. `realism.ps1` still lacks
+**Still missing for the checks:** `realism.ps1` lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams
 worked out).
@@ -66,7 +66,7 @@ compiles (start with no history loaded), **never seen**.
 To run:
 - `dotnet test` for `LandPictureTests`, `LiveSimTests`; a `FolkMap` test still to write: a ruin claims nothing, is in `Ruins`
   not `Towns`, excludes uses from its small hexes, and two builds of one saved history give the same texture.
-- Pictures (`tests/work_shots.gd`, a newly saved history; `god-y130` predates the state changes and is refused): three towns
+- Pictures (`tests/work_shots.gd`, a newly saved history; `god-y130` predates the state changes, so expect it to be refused): three towns
   of different ages; a town with well and granary; landing and harbour on a coast and on a river; walls (none are built until
   raids exist, so paint the case in a test); a declining town; a ruin just abandoned and 30 years on, near, at level 3, 2.
 - Frame times: `tests/live_frames.gd --saved yes --uncapped yes` at 1600x900 and 2560x1400. The town loop went from 11 to 17

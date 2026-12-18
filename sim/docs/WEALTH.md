@@ -150,17 +150,17 @@ so a run plays out the same every time. No random rolls are drawn.
   and merchants.
 
 **Carrying costs and capacity:**
-- **Carrying cost** per unit: `base price x bulk x distance / range`, where distance is in tiles
-  as the crow flies (across water too) and `range` is 15 tiles on foot, 30 when both settlements
-  are on the race's roads (Trails), 45 with Roads. So wood carried 15 tiles on foot doubles in
-  cost; metal tools barely notice.
+- **Carrying** (package S4, `Settlements/Transport.cs`, decisions 208-209): each way has a power against a porter's 1:
+  pack animal 2, cart on a trail 3 or road 5, river boat 15, ship 25. Goods other than food pay
+  `base price x bulk x tiles / (15 x power)` per unit. Food pays no price: only `1 / (1 + tiles x 0.05 / power)` of a load
+  arrives, and the buyer values it by that.
 - **Capacity** per pair per month, counted in loads (`units x bulk`, so a load of tools is many
   tools), the most that can be moved between two settlements (`CarryPerPerson` starts at 2 loads
   a person a month):
   - own race: `CarryPerPerson x (smaller settlement's people) x (1 + carters filled)`;
   - another race: the same, times `max(buyer's, seller's) TradeReach` (merchants).
 
-  This is what "Roads and merchants raise it" means in practice: roads lower the cost, carters and
+  This is what "Roads and merchants raise it" means in practice: roads lower the cost to carts, carters and
   merchants carry more.
 
 **A trade happens** when, for an item,

@@ -53,6 +53,10 @@ fractions, `Job.FieldYield`), and crafts, services and builders beyond the first
 **Functions** (package S3, decisions 199-207, untested): civic buildings and the plan's table of workplaces are raised from a
 monthly need, one `INeed` class a rule (`sim/Races/Settlements/Needs.cs`); `minTier` is only a display hint. Walls wait for raids.
 
+**Logistics** (package S4, decisions 208-213, untested): food loses part of a load by distance and carrier
+(`sim/Races/Settlements/Transport.cs`), towns of 120 or more are unhealthy from 60 % full and are kept up by arrivals, fuel counts
+hauling and bought wood, and a busy trade route gets a road.
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

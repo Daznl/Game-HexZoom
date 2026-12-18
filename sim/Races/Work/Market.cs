@@ -279,6 +279,13 @@ public static class Market
             race.market.Record(year, deal);
         }
 
+        // For the need of a market and a harbour (see Needs).
+        foreach (Town town in new[] { seller, buyer })
+        {
+            town.Needs.TradeThisMonth += caravan.Price;
+            if (byBoat) town.Needs.SeaTradeThisMonth += caravan.Price;
+        }
+
         int today = race.timeCounter.totalDays;
         int days = Math.Max(1, (int)Math.Ceiling(Founding.RouteDays(race, home.Location.x, home.Location.y, other.Location.x, other.Location.y)));
         // Their own food for the road there and back comes out of their store.

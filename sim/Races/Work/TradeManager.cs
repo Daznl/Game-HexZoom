@@ -342,6 +342,8 @@ public class TradeManager
                     float amount = Math.Min(spare, buyer.Unmet.GetValueOrDefault(good.Id) * reach);
                     if (amount <= 0f) continue;
                     spare -= amount;
+                    seller.Town.Needs.TradeThisMonth += amount * good.Price;
+                    buyer.Town.Needs.TradeThisMonth += amount * good.Price;
                     seller.Goods[good.Id] -= amount;
                     buyer.Goods[good.Id] = buyer.Goods.GetValueOrDefault(good.Id) + amount;
                     buyer.Unmet[good.Id] -= amount;

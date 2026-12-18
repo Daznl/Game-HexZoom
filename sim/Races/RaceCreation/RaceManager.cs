@@ -243,6 +243,8 @@ public class RaceManager
         jobManager.SiteMonth(this);
         // Trades (crafts and services) open or close jobs before people look for work.
         trades.Month();
+        // What each settlement needs in the way of civic buildings (see Needs); built from next month.
+        Needs.Month(this);
         jobManager.CalculateJobPriority(this);
 
         // People work for the settlement they live in (see docs/SETTLEMENT_STORES.md).

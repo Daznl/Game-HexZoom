@@ -390,5 +390,6 @@ public static class Shocks
 
     // For the war stage (REAL_WORLD_PLAN.md, L6): burn up to a third of a border settlement's fields (Sites.Spoil), kill part
     // of its herds (booked out of the ledger), cut both by its walls (palisade, stone walls), and log it (ShockKind.Raid).
+    // It must also call Needs.Raided for the settlement, so that it raises walls (package S3, DefenceNeed).
     private static void Raid(RaceManager attacker, RaceManager other) { }
 }

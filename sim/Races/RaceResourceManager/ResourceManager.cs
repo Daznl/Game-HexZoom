@@ -228,6 +228,7 @@ public class ResourceManager
             food.People = census.GetValueOrDefault(town);
             food.CropFood = work[(int)GameResource.MainFood];
             food.HerdFood = work[(int)GameResource.Herd];
+            food.FishFood = work[(int)GameResource.Fish];
             // Hunted game feeds people the same as gathered food.
             int fishAndGame = work[(int)GameResource.Fish] + work[(int)GameResource.BonusFood];
             food.BaseFoodProductionRate = food.CropFood + food.HerdFood + fishAndGame;

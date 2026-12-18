@@ -19,7 +19,7 @@ public class BuildingDefinition
     // Workplace: the trade (trades.json) that works in it, and how many workers it holds.
     [JsonProperty("trade")] public string Trade;
     [JsonProperty("workers")] public int Workers;
-    // Civic: the smallest settlement tier that raises one.
+    // Civic: the settlement tier it goes with, a hint for the display. It gates nothing (see Needs).
     [JsonProperty("minTier")] public int MinTier = 1;
     // Land: the built use of a tile it adds to (Sites.Kinds) and the worker slots it adds.
     [JsonProperty("site")] public string SiteKind;

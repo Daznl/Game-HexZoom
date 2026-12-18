@@ -13,6 +13,8 @@ public class TownFood
     public int BaseFoodProductionRate;
     // The parts of it from fields and from herds (the harvest hits these; fish and game it doesn't).
     public int CropFood, HerdFood;
+    // And from fishing.
+    public int FishFood;
 
     // The last twelve months brought in against a year's need, plus a little for food in store.
     public float FoodOutlook = 2f;

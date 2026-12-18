@@ -313,6 +313,7 @@ public class HealthManager
             t.Outbreak.Deaths++;
         }
         if (data.age < race.raceProperties.BirthingAge) ChildDeaths++;
+        t.Town.Needs.SickThisMonth++;
         return true;
     }
 

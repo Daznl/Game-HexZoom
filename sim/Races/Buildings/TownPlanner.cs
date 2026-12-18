@@ -7,8 +7,8 @@ using System.Linq;
 //                settlement runs its own trades. When a settlement's trade wants more workers than
 //                its buildings there hold (TradeManager.Plan records what it wanted), more are
 //                started there, the best kind the settlement can get the materials for.
-//   Civic      - one of each to a settlement of at least the building's tier (a Meeting Hall in
-//                every village), biggest settlements first.
+//   Needed     - civic buildings, and the workplaces in Needs.Rules (market, walls, temple...), are raised where the
+//                settlement needs them (Settlements/Needs.cs), biggest settlements first; never by tier.
 // Both are paid and built like houses. Their effects add to the race's modifiers, in proportion to
 // the share of the race's people who live in a settlement that has one.
 public class TownPlanner
@@ -56,17 +56,18 @@ public class TownPlanner
         BuildingCatalogue catalogue = BuildingCatalogue.Standard;
         void Start(Town town, BuildingDefinition kind)
         {
+            Needs.Arose(race, town, kind.Id);
             race.buildingManager.StartHouse(town, kind);
             raising[town].Add(kind.Id);
             materials[town].Reserve(kind);
             free--;
         }
 
-        // Wells first, where water is what holds a settlement back: as many as it takes.
+        // Wells first: the first where there is no fresh water or much disease, then as many as water needs.
         BuildingDefinition well = catalogue.Civic.FirstOrDefault(b => b.Id == "well");
         if (well != null && catalogue.Unlocked(well, race.technology))
         {
-            foreach (Town town in towns.Where(t => t.TownLevel >= well.MinTier && Settlements.WantsWell(t)).OrderByDescending(t => people[t]))
+            foreach (Town town in towns.Where(t => Needs.Met(race, t, well.Id)).OrderByDescending(t => people[t]))
             {
                 if (raising[town].Contains(well.Id) || !materials[town].CanGet(well)) continue;
                 Start(town, well);
@@ -83,7 +84,7 @@ public class TownPlanner
                 while (missing > 0 && free > 0)
                 {
                     BuildingDefinition kind = catalogue.WorkplacesOf(trade.Id)
-                        .Where(b => catalogue.Unlocked(b, race.technology) && materials[town].CanGet(b))
+                        .Where(b => catalogue.Unlocked(b, race.technology) && materials[town].CanGet(b) && Needs.Met(race, town, b.Id))
                         .OrderByDescending(b => b.Workers).FirstOrDefault();
                     if (kind == null) break;
                     Start(town, kind);
@@ -93,18 +94,25 @@ public class TownPlanner
             }
         }
 
-        // Civic buildings, biggest settlements first.
-        foreach (BuildingDefinition kind in catalogue.Civic.Where(b => catalogue.Unlocked(b, race.technology)))
+        // Civic buildings and the needed workplaces, the roomiest first (a marketplace before a trading post).
+        foreach (BuildingDefinition kind in catalogue.Buildings.Where(b => (b.IsCivic || b.IsWorkplace) && b.Id != "well"
+                                                                           && Needs.Rules.ContainsKey(b.Id) && catalogue.Unlocked(b, race.technology))
+                                                              .OrderByDescending(b => b.Workers))
         {
-            foreach (Town town in towns.Where(t => t.TownLevel >= kind.MinTier && (!kind.Coastal || Settlements.IsCoastal(t, race))).OrderByDescending(t => people[t]))
+            foreach (Town town in towns.Where(t => !kind.Coastal || Settlements.IsCoastal(t, race)).OrderByDescending(t => people[t]))
             {
                 if (built[town].Contains(kind.Id) || raising[town].Contains(kind.Id) || Replaced(town, kind.Id)) continue;
-                if (!materials[town].CanGet(kind)) continue;
+                if (Answered(town, kind) || !Needs.Met(race, town, kind.Id) || !materials[town].CanGet(kind)) continue;
                 Start(town, kind);
                 if (free <= 0) return;
             }
         }
     }
+
+    // A workplace whose need another of its trade already answers there (a temple's by the spirit lodge).
+    private bool Answered(Town town, BuildingDefinition kind) =>
+        kind.IsWorkplace && built[town].Concat(raising[town]).Any(id =>
+            BuildingCatalogue.Standard.Get(id).Trade == kind.Trade && Needs.Rules.GetValueOrDefault(id) == Needs.Rules[kind.Id]);
 
     // A settlement's buildings other than houses, e.g. "Smithy x2, Temple, Well"; null if none.
     public static string Describe(Town town)

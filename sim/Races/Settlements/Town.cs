@@ -48,6 +48,8 @@ public class Town
     public float WealthIncome;
     // How well it is fed (see ResourceManager).
     public TownFood FoodState { get; } = new TownFood();
+    // What it needs in the way of civic buildings (see Needs).
+    public NeedState Needs { get; } = new NeedState();
 
     public List<Construction> constructionsInProgress = new List<Construction>();
     public List<TownConstruction> townConstructionInProgress = new List<TownConstruction>();

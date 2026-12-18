@@ -284,7 +284,7 @@ public class HealthManager
         {
             for (int s = 0; s < 4; s++)
             {
-                t.Everyday[s] = everydayDaily[s] * t.Crowding * Hunger(t.Town);
+                t.Everyday[s] = everydayDaily[s] * t.Crowding * Hunger(t.Town) * Settlements.StrainIllnessFactor(t.Town);
                 t.Daily[s] = t.Everyday[s] + (t.Outbreak != null ? t.Outbreak.DailyChance * OutbreakVulnerability[s] : 0f);
             }
         }

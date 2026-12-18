@@ -135,6 +135,8 @@ namespace SimPlanet
                 lines.Add($"  food for {N(town.FoodSupport)}; water for {N(town.WaterSupport)} ({wells} {(wells == 1 ? "well" : "wells")}"
                           + (Settlements.IsWaterside(town, race) ? ", beside water" : "") + ")"
                           + (town.FuelSupport < float.MaxValue ? $"; fuel for {N(town.FuelSupport)}" : ""));
+                if (town.CrowdStrain > 0)
+                    lines.Add($"  crowded town life: {1f - Settlements.StrainBirthFactor(town):P0} fewer births, {town.CrowdStrain * Settlements.StrainIllness:P0} more illness");
                 if (capacity > Math.Min(town.FoodSupport, Math.Min(town.WaterSupport, town.FuelSupport)))
                     lines.Add($"  (a place always supports {N(Settlements.MinCapacity)}, living off the land round it)");
             }

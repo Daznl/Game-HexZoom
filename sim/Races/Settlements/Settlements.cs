@@ -85,10 +85,58 @@ public static class Settlements
         float daily = food.Yields.Average() + food.Imports.Average() / Math.Max(1, race.timeCounter.daysInMonth);
         town.FoodSupport = daily / Math.Max(1, race.raceProperties.FoodConsumption);
         town.WaterSupport = BaseWater + WaterPerWell * Wells(town) + (IsWaterside(town, race) ? WatersideWater : 0f);
-        // Without land stocks (some tests) fuel is no limit.
-        town.FuelSupport = race.gameManager?.Land == null ? float.MaxValue
-            : (float)(race.jobManager.Regrowth(race, town) / Forests.WoodPerPersonYear);
+        MeasureFuel(town, race);
     }
+
+    // Fuel: what the forests within reach regrow, less what is lost hauling it in, and the wood bought and brought in over the
+    // last year. What its own forests don't give it wants from market (Market.StandingOf), and burns from its store.
+    private static void MeasureFuel(Town town, RaceManager race)
+    {
+        town.WoodImports.Enqueue(town.WoodImportedThisMonth);
+        while (town.WoodImports.Count > FoodMonths) town.WoodImports.Dequeue();
+        town.WoodImportedThisMonth = 0f;
+        // Without land stocks (some tests) fuel is no limit.
+        if (race.gameManager?.Land == null)
+        {
+            town.FuelSupport = float.MaxValue;
+            town.FuelShortfall = 0f;
+            return;
+        }
+        float local = (float)race.jobManager.HauledRegrowth(race, town);
+        float bought = town.WoodImports.Average() * 12f;
+        town.FuelSupport = (local + bought) / Forests.WoodPerPersonYear;
+        town.FuelShortfall = Math.Max(0f, town.Headcount * Forests.WoodPerPersonYear - local);
+
+        // The month's share of the shortfall goes on the fire, but not the wood its building sites still owe.
+        float owed = town.constructionsInProgress.Sum(c => Math.Max(0, c.CostOf(BuildingMaterial.Wood) - c.paid.GetValueOrDefault(BuildingMaterial.Wood)));
+        float spare = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood) - owed;
+        int burnt = (int)Math.Max(0f, Math.Min((float)Math.Ceiling(town.FuelShortfall / 12f), spare));
+        if (burnt <= 0) return;
+        BuildingMaterial.Take(ref town.Store, BuildingMaterial.Wood, burnt);
+        Ledger.Out(race, TradeMaterial.Wood, "burnt for fuel", burnt);
+    }
+
+    // ---- Town life ----
+
+    // Towns are unhealthy before they are full (package S4): from this share of capacity, in places of town size, births fall
+    // and illness rises, in step with how full the place is, up to MaxStrain. Wells halve it, and sanitation halves it again.
+    public const float StrainShare = 0.6f;
+    public const float MaxStrain = 1.5f;
+    // At strain 1 (a town just full, with neither): half the births lost, and twice the everyday illness.
+    public const float StrainBirths = 0.5f, StrainIllness = 1f;
+
+    public static float UrbanStrain(Town town, RaceManager race)
+    {
+        if (town.Headcount < Tiers[2].People) return 0f;
+        float full = town.Headcount / Capacity(town);
+        float strain = Math.Clamp((full - StrainShare) / (1f - StrainShare), 0f, MaxStrain);
+        if (race.technology?.Knows("wells") == true) strain /= 2f;
+        if (race.technology?.Knows("sanitation") == true) strain /= 2f;
+        return strain;
+    }
+
+    public static float StrainBirthFactor(Town town) => Math.Max(0.25f, 1f - StrainBirths * town.CrowdStrain);
+    public static float StrainIllnessFactor(Town town) => 1f + StrainIllness * town.CrowdStrain;
 
     // ---- The tier ----
 
@@ -265,6 +313,44 @@ public static class Settlements
                 moved += group.Members.Count;
             }
         }
+        return moved + DrawIn(race, census, Spare, idle);
+    }
+
+    // ---- Arrivals (monthly, package S4) ----
+
+    // The share of its people a town takes in from the villages in a month, where it has work going spare and room.
+    public const float ArrivalShare = 0.004f;
+
+    // Households leave villages for the town that pays best (the fullest purse a head, see Wealth), a household a village
+    // a month at most, so that towns, which lose more than they bear, are kept up.
+    private static int DrawIn(RaceManager race, Dictionary<Town, int> census, Func<Town, int> spare, Dictionary<Town, int> idle)
+    {
+        var towns = race.buildingManager.AllTowns;
+        float Pay(Town t) => t.Wealth / Math.Max(1, census.GetValueOrDefault(t));
+        Town city = towns.Where(t => census.GetValueOrDefault(t) >= Tiers[2].People && census.GetValueOrDefault(t) < Capacity(t)
+                                     && t.FamineYears == 0 && spare(t) > 0)
+                         .OrderByDescending(Pay).FirstOrDefault();
+        if (city == null) return 0;
+        var away = race.aliveCharacters.OnExpedition;
+        IGrid grid = race.Grid;
+        int wanted = (int)Math.Ceiling(census[city] * ArrivalShare), moved = 0;
+        foreach (Town village in towns.Where(t => t != city && census.GetValueOrDefault(t) > MinCapacity
+                                                  && census.GetValueOrDefault(t) < Tiers[2].People && Pay(t) < Pay(city))
+                                      .OrderBy(t => grid.Steps(t.Location.x, t.Location.y, city.Location.x, city.Location.y)))
+        {
+            if (moved >= wanted) break;
+            int room = spare(city);
+            var household = race.livingTogetherManager.LivingGroups
+                .Where(g => g.Members.Count > 0 && Migration.Of(g, race) == village && !g.Members.Any(away.Contains))
+                .Select(g => (group: g, hands: g.Members.Count(m => race.aliveCharacters.Workers.Contains(m))))
+                .Where(h => h.hands > 0 && h.hands <= room)
+                .OrderBy(h => h.group.Members.Count).FirstOrDefault();
+            if (household.group == null) continue;
+            Migration.Move(household.group, village, city);
+            // They are looking for work there now.
+            idle[city] = idle.GetValueOrDefault(city) + household.hands;
+            moved += household.group.Members.Count;
+        }
         return moved;
     }
 
@@ -284,6 +370,7 @@ public static class Settlements
             town.Headcount = census.GetValueOrDefault(town);
             town.RoadHub = IsRoadHub(town, race);
             MeasureSupports(town, race);
+            town.CrowdStrain = UrbanStrain(town, race);
             town.PressedMonths = town.Headcount > PressureShare * Capacity(town) ? town.PressedMonths + 1 : 0;
 
             int radius = KnownRadius(town.Headcount);

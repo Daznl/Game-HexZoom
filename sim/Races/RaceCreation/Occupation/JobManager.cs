@@ -436,6 +436,19 @@ public class JobManager
         return regrowth;
     }
 
+    // What a settlement's forests regrow in a year, less what is lost hauling it in from where they stand (see Transport).
+    public double HauledRegrowth(RaceManager raceManager, Town town)
+    {
+        TechnologyManager tech = raceManager.technology;
+        float power = Transport.Power(tech?.Knows("the_wheel") == true ? CarryMode.TrailCart
+                                      : tech?.Knows("animal_taming") == true ? CarryMode.PackAnimal : CarryMode.Porter);
+        double regrowth = 0;
+        foreach (WorkedTile tile in workedTiles.Values)
+            if (tile.Town == town && raceManager.gameManager.Land.At(tile.X, tile.Y) is TileStock forest)
+                regrowth += Forests.Regrowth(forest) / (1f + tile.Distance / power * Transport.LossPerTile);
+        return regrowth;
+    }
+
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
     // woodland (ranked lower by the extra labour). Only land that grows outward from what stands (LandPlanner.Joins).
     public List<LandWant> LandCandidates(RaceManager raceManager, Town town)

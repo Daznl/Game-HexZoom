@@ -145,7 +145,7 @@ public class CharacterFunctions
     {
         TownFood food = Settlements.HomeOf(character, raceManager).FoodState;
         float work = raceManager.aliveCharacters.Characters.Count < RaceManager.SmallBand ? 1f : food.WorkBirthModifier;
-        return food.BirthModifier * work;
+        return food.BirthModifier * work * Settlements.StrainBirthFactor(Settlements.HomeOf(character, raceManager));
     }
 
     public bool CanGiveBirth(RaceManager raceManager, Character character)

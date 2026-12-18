@@ -29,6 +29,15 @@ public class Town
     public string FoundingStory { get; set; }
     // Whether a road has been looked for to the race's other settlements (see Roads).
     public bool OnRoad { get; set; }
+    // Whether it is joined to the race's road network (see Roads).
+    public bool Linked { get; set; }
+    // How hard town life is on it (0: not at all; see Settlements.UrbanStrain), worked out monthly.
+    public float CrowdStrain { get; set; }
+    // Fuel (see Settlements.MeasureFuel): wood a year it needs beyond what its own forests give, the wood bought and delivered
+    // this month, and in each of the last months.
+    public float FuelShortfall { get; set; }
+    public float WoodImportedThisMonth;
+    internal readonly Queue<float> WoodImports = new Queue<float>();
 
     // What the settlement holds: food, wood, ore and rare stones, and what its workers bring in a
     // day (see docs/SETTLEMENT_STORES.md). A field, so it can be passed by ref.

@@ -36,7 +36,36 @@ public class NeedState
     public int SurplusMonths;                   // in a row
     public int Workers, NonFarmers;
     public int LastRaidDay = -1;
+    public List<RouteTraffic> Routes = new List<RouteTraffic>();  // loads the market carries to and from each partner
     public Dictionary<string, NeedRecord> Records = new Dictionary<string, NeedRecord>();
+
+    // The market has set out with this many loads between here and there.
+    public void Carried(Town other, float loads)
+    {
+        RouteTraffic route = Routes.Find(r => r.Other == other);
+        if (route == null) Routes.Add(route = new RouteTraffic { Other = other });
+        route.ThisMonth += loads;
+    }
+}
+
+// What is carried between a settlement and one other: this month, a month on average over about a year, and the months in a
+// row that average has been busy.
+public class RouteTraffic
+{
+    public Town Other;
+    public float ThisMonth, Average;
+    public int BusyMonths;
+}
+
+// A route busy for a year is worth a road of its own, to a race whose carts can use it (package S4; laid by Roads).
+public class RoadNeed : INeed
+{
+    public const float Loads = 20f;     // a month: what one porter carries
+    public const int Months = 12;
+
+    public float Score(RaceManager race, Town town) =>
+        race.technology?.Knows("the_wheel") != true || town.Needs.Routes.Count == 0 ? 0f
+        : town.Needs.Routes.Max(r => r.BusyMonths) / (float)Months;
 }
 
 // Trade above a threshold for two years.
@@ -201,6 +230,8 @@ public static class Needs
         ["scriptorium"] = Learning,
         ["courthouse"] = Learning,
         ["great_library"] = new LearningNeed(100),
+        // Not a building: a road laid between two settlements (see Roads).
+        ["road"] = new RoadNeed(),
     };
 
     // Whether the settlement may raise this: always for a building with no rule.
@@ -270,6 +301,12 @@ public static class Needs
             Sample(needs.SeaTrade, needs.SeaTradeThisMonth, Year);
             needs.TradeThisMonth = needs.SeaTradeThisMonth = 0f;
             needs.BusyMonths = needs.Trade.Average() >= MarketNeed.Threshold ? needs.BusyMonths + 1 : 0;
+            foreach (RouteTraffic route in needs.Routes)
+            {
+                route.Average += (route.ThisMonth - route.Average) / Year;
+                route.ThisMonth = 0f;
+                route.BusyMonths = route.Average >= RoadNeed.Loads ? route.BusyMonths + 1 : 0;
+            }
 
             Sample(needs.Fish, town.FoodState.FishFood, Year);
             Sample(needs.Crops, town.FoodState.CropFood, Year);

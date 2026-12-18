@@ -24,20 +24,54 @@ public static class Roads
 
         IGrid grid = race.Grid;
         var towns = race.buildingManager.AllTowns;
-        towns[0].OnRoad = true;
+        towns[0].OnRoad = towns[0].Linked = true;
         bool laid = false;
         foreach (Town town in towns.Where(t => !t.OnRoad))
         {
             town.OnRoad = true;
             // The nearest that can be reached over land, of the closest few.
-            var nearest = towns.Where(t => t != town && t.OnRoad)
+            var nearest = towns.Where(t => t != town && t.Linked)
                 .OrderBy(t => grid.Steps(t.Location.x, t.Location.y, town.Location.x, town.Location.y))
                 .Take(3);
             foreach (Town other in nearest)
             {
                 if (!Lay(map, links, (town.Location.x, town.Location.y), (other.Location.x, other.Location.y))) continue;
-                laid = true;
+                laid = town.Linked = true;
                 break;
+            }
+        }
+        return Busy(race, map, links) || laid;
+    }
+
+    // A busy route gets a road of its own where there is none, or only a roundabout one (see RoadNeed).
+    public const float Detour = 1.25f;
+
+    private static bool Busy(RaceManager race, TileLayer<Block> map, TileLayer<byte> links)
+    {
+        if (race.technology?.Knows("the_wheel") != true) return false;
+        IGrid grid = race.Grid;
+        var towns = race.buildingManager.AllTowns;
+        bool laid = false;
+        foreach (Town town in towns)
+        {
+            if (!Needs.Met(race, town, "road")) continue;
+            foreach (RouteTraffic route in town.Needs.Routes)
+            {
+                if (route.BusyMonths < RoadNeed.Months || !towns.Contains(route.Other)) continue;
+                Needs.Arose(race, town, "road");
+                // Looked at once a year of traffic, from both ends.
+                route.BusyMonths = 0;
+                foreach (RouteTraffic back in route.Other.Needs.Routes)
+                    if (back.Other == town) back.BusyMonths = 0;
+                // Walked afresh: an earlier road this month may have changed the way.
+                int road = new RoadDistances(race).Between(town, route.Other);
+                int steps = grid.Steps(town.Location.x, town.Location.y, route.Other.Location.x, route.Other.Location.y);
+                if (road >= 0 && road <= Detour * steps) continue;
+                if (!Lay(map, links, (town.Location.x, town.Location.y), (route.Other.Location.x, route.Other.Location.y))) continue;
+                if (town.Linked || route.Other.Linked) town.Linked = route.Other.Linked = true;
+                Needs.Finished(race, town, "road");
+                race.explorationManager?.Log($"{town.Name} and {route.Other.Name} laid a road for their trade");
+                laid = true;
             }
         }
         return laid;

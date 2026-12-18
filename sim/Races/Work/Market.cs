@@ -8,7 +8,9 @@ using System.Linq;
 //   demand = TargetMonths x monthly use (+ what it wants on hand)
 //   value  = base price x clamp(demand / supply, MinFactor, MaxFactor)
 // A trade happens when the buyer's value beats the seller's plus the carrying cost; the price is
-// halfway between. Values are worked out again after every lot, so a seller keeps selling what it
+// halfway between. How dear carrying is depends on the way (see Transport). Food isn't charged for
+// carriage: part of it is eaten or spoils on the way, so the buyer values a load only by the share
+// that will arrive. Values are worked out again after every lot, so a seller keeps selling what it
 // needs only while the buyer offers more than its own rising value.
 //
 // Run is the market in the game (monthly, between a race's own settlements so far). Preview runs
@@ -29,8 +31,8 @@ public static class Market
     // Loads (units x bulk) a pair of settlements can move in a month, per person of the larger one
     // (it does the carrying, so a new camp can still be supplied).
     public const float CarryPerPerson = 10f;
-    // Tiles at which carrying doubles an item's cost: on foot, on the race's roads (Trails), with Roads.
-    public const float FootRange = 15f, TrailRange = 30f, RoadRange = 45f;
+    // Tiles at which a porter's carrying doubles an item's cost; a better mode goes as many times further as it carries better.
+    public const float FootRange = 15f;
 
     // A material or a good, as the market sees it.
     public sealed class Item
@@ -93,6 +95,8 @@ public static class Market
             };
             s.Income = trades?.Income(town, item.Material) ?? 0f;
             s.Use = trades?.MaterialWanted(town, item.Material) ?? 0f;
+            // Fuel its own forests don't give (see Settlements.MeasureFuel).
+            if (item.Material == TradeMaterial.Wood) s.Use += town.FuelShortfall / 12f;
             s.Demand = months * s.Use;
             if (item.Material is TradeMaterial.Wood or TradeMaterial.Ore)
             {
@@ -125,14 +129,7 @@ public static class Market
 
     public static float Distance(IGrid grid, Town a, Town b) => grid.Straight(a.Location.x, a.Location.y, b.Location.x, b.Location.y);
 
-    // Tiles at which carrying doubles the cost between two settlements: roads only join a race's own.
-    public static float Range(RaceManager race, Town a, Town b, bool sameRace)
-    {
-        if (!sameRace || !a.OnRoad || !b.OnRoad || race.technology?.Knows(Roads.Tech) != true) return FootRange;
-        return race.technology.Knows("roads") ? RoadRange : TrailRange;
-    }
-
-    public static float CarryCost(Item item, float distance, float range) => item.Price * item.Bulk * distance / range;
+    public static float CarryCost(Item item, CarryWay way) => item.Price * item.Bulk * way.Effort / FootRange;
 
     // Whether two races trade: they have met, one of them knows Barter and its merchants reach.
     public static float RaceReach(RaceManager a, RaceManager b)
@@ -149,6 +146,9 @@ public static class Market
         public Town Buyer, Seller;
         public Item Item;
         public float Amount, Paid, Distance;
+        public CarryWay Way;
+        // Of what is sent, the share that arrives (less than all only for food).
+        public float Share => Item.IsFood ? Way.Delivered : 1f;
         public bool SameRace => BuyerRace == SellerRace;
         public float Price => Amount > 0 ? Paid / Amount : 0f;
     }
@@ -248,14 +248,15 @@ public static class Market
 
         bool sellerCarries = people.GetValueOrDefault(seller) >= people.GetValueOrDefault(buyer);
         Town home = sellerCarries ? seller : buyer, other = sellerCarries ? buyer : seller;
-        bool byBoat = Founding.CrossesWater(race, home.Location.x, home.Location.y, other.Location.x, other.Location.y)
-                      && race.technology?.Knows("rafts") == true;
+        bool byBoat = deals[0].Way.ByWater
+                      || (Founding.CrossesWater(race, home.Location.x, home.Location.y, other.Location.x, other.Location.y)
+                          && race.technology?.Knows("rafts") == true);
         float load = Founding.Load(race, byBoat);
         int away = race.market.Caravans.Where(c => c.Home == home).Sum(c => c.Carriers.Count);
         int allowed = Math.Max(1, (int)(CarrierShare * people.GetValueOrDefault(home))) - away;
         int wanted = Math.Min(allowed, (int)Math.Ceiling(loads / load));
 
-        var caravan = new Caravan { Home = home, Other = other, SellerCarries = sellerCarries };
+        var caravan = new Caravan { Home = home, Other = other, SellerCarries = sellerCarries, Share = deals[0].Way.Delivered };
         for (int i = 0; i < wanted; i++)
         {
             if (!Founding.TakePorter(race, home, "Carry for the market", caravan.Carriers, caravan.Jobs)) break;
@@ -277,6 +278,14 @@ public static class Market
             caravan.Goods.Add((deal.Item, deal.Amount));
             caravan.Price += deal.Paid;
             race.market.Record(year, deal);
+        }
+
+        // For the need of a road between the two (see Needs).
+        float carried = caravan.Goods.Sum(g => g.amount * g.item.Bulk);
+        if (carried > 0f)
+        {
+            seller.Needs.Carried(buyer, carried);
+            buyer.Needs.Carried(seller, carried);
         }
 
         // For the need of a market and a harbour (see Needs).
@@ -331,10 +340,18 @@ public static class Market
 
     private static void Unload(RaceManager race, Caravan caravan, Town buyer)
     {
-        foreach (var (item, amount) in caravan.Goods)
+        foreach (var (item, sent) in caravan.Goods)
         {
+            float amount = sent;
+            if (item.IsFood)
+            {
+                // The carriers eat of it on the way, and some spoils.
+                amount = (float)Math.Floor(sent * caravan.Share);
+                Ledger.Out(race, TradeMaterial.Food, "lost on the way to market", (int)sent - (int)amount);
+            }
             Put(race, buyer, item, amount);
             if (item.IsFood && amount > 0) buyer.FoodState.ImportedThisMonth += amount;
+            if (item.Material == TradeMaterial.Wood && amount > 0) buyer.WoodImportedThisMonth += amount;
         }
         caravan.Delivered = true;
     }
@@ -365,7 +382,7 @@ public static class Market
         foreach (Caravan c in race.market?.Caravans ?? Enumerable.Empty<Caravan>())
         {
             if (c.Delivered || c.Buyer != town) continue;
-            foreach (var (it, amount) in c.Goods) if (it.Id == item.Id) sum += amount;
+            foreach (var (it, amount) in c.Goods) if (it.Id == item.Id) sum += it.IsFood ? amount * c.Share : amount;
         }
         return sum;
     }
@@ -419,13 +436,15 @@ public static class Market
 
     // Who each settlement may buy from: its race's nearest, and (otherRaces) the nearest of each
     // race it trades with.
-    private static Dictionary<Party, List<(Party seller, float distance, float range, float reach)>> Sellers(List<Party> parties, bool otherRaces)
+    private static Dictionary<Party, List<(Party seller, CarryWay way, float reach)>> Sellers(List<Party> parties, bool otherRaces)
     {
-        var sellersOf = new Dictionary<Party, List<(Party seller, float distance, float range, float reach)>>();
+        var sellersOf = new Dictionary<Party, List<(Party seller, CarryWay way, float reach)>>();
+        var roads = new Dictionary<RaceManager, RoadDistances>();
         foreach (Party buyer in parties)
         {
             IGrid grid = buyer.Race.Grid;
-            var list = new List<(Party, float, float, float)>();
+            var list = new List<(Party, CarryWay, float)>();
+            if (!roads.TryGetValue(buyer.Race, out RoadDistances network)) roads[buyer.Race] = network = new RoadDistances(buyer.Race);
             foreach (var group in parties.Where(p => p != buyer).GroupBy(p => p.Race))
             {
                 bool same = group.Key == buyer.Race;
@@ -434,7 +453,7 @@ public static class Market
                 if (reach <= 0f) continue;
                 foreach (Party p in group.OrderBy(p => Distance(grid, buyer.Town, p.Town)).ThenBy(p => p.Order).Take(Neighbours))
                 {
-                    list.Add((p, Distance(grid, buyer.Town, p.Town), Range(buyer.Race, buyer.Town, p.Town, same), reach));
+                    list.Add((p, Transport.Way(buyer.Race, buyer.Town, p.Town, same, network), reach));
                 }
             }
             sellersOf[buyer] = list;
@@ -460,7 +479,7 @@ public static class Market
 
     // One month's matching.
     private static void Match(List<Party> parties, List<Item> items,
-                              Dictionary<Party, List<(Party seller, float distance, float range, float reach)>> sellersOf, Result result)
+                              Dictionary<Party, List<(Party seller, CarryWay way, float reach)>> sellersOf, Result result)
     {
         // Loads left to carry between each pair this month.
         var capacity = new Dictionary<(int, int), float>();
@@ -498,20 +517,24 @@ public static class Market
                     float want = ValueOf(buyer);
                     if (want <= item.Price) { stopped = null; break; }
                     Party best = null;
-                    float bestDelivered = float.MaxValue, bestDistance = 0f, bestReach = 0f, bestRoom = 0f;
+                    CarryWay bestWay = default;
+                    float bestGain = 0f, bestDelivered = 0f, bestWorth = 0f, bestReach = 0f, bestRoom = 0f;
                     bool anyStock = false, anyCheapEnough = false;
-                    foreach (var (seller, distance, range, reach) in sellersOf[buyer])
+                    foreach (var (seller, way, reach) in sellersOf[buyer])
                     {
                         if (seller.Bought[i] || seller.Standings[i].Stock < 1f) continue;
                         anyStock = true;
-                        float delivered = ValueOf(seller) + CarryCost(item, distance, range);
-                        if (delivered >= want) continue;
+                        // What a unit sent is worth to the buyer, and what it costs to send.
+                        float worth = item.IsFood ? want * way.Delivered : want;
+                        float delivered = ValueOf(seller) + (item.IsFood ? 0f : CarryCost(item, way));
+                        if (delivered >= worth) continue;
                         anyCheapEnough = true;
                         float room = item.Bulk > 0f ? CapacityLeft(buyer, seller, reach) / item.Bulk : float.MaxValue;
                         if (room < 1f) continue;
-                        if (delivered < bestDelivered)
+                        if (worth - delivered > bestGain)
                         {
-                            best = seller; bestDelivered = delivered; bestDistance = distance; bestReach = reach; bestRoom = room;
+                            best = seller; bestGain = worth - delivered; bestDelivered = delivered; bestWorth = worth; bestWay = way;
+                            bestReach = reach; bestRoom = room;
                         }
                     }
                     if (best == null)
@@ -519,7 +542,7 @@ public static class Market
                         stopped = !anyStock ? "nobody has any" : !anyCheapEnough ? "too dear or too far" : "no carrying capacity left";
                         break;
                     }
-                    float price = (want + bestDelivered) / 2f;
+                    float price = (bestWorth + bestDelivered) / 2f;
                     float affordable = (float)Math.Floor(Math.Max(0f, buyer.Purse - buyer.Keep) / price);
                     if (affordable < 1f) { stopped = CantPay; break; }
                     float amount = (float)Math.Floor(Math.Min(Math.Min(Math.Min(lot, best.Standings[i].Stock), bestRoom), affordable));
@@ -528,8 +551,9 @@ public static class Market
                     best.Purse += amount * price;
 
                     buyer.Bought[i] = best.Sold[i] = true;
-                    buyer.Standings[i].Supply += amount;
-                    buyer.Standings[i].Stock += amount;
+                    float arriving = item.IsFood ? amount * bestWay.Delivered : amount;
+                    buyer.Standings[i].Supply += arriving;
+                    buyer.Standings[i].Stock += arriving;
                     best.Standings[i].Supply -= amount;
                     best.Standings[i].Stock -= amount;
                     UseCapacity(buyer, best, amount * item.Bulk);
@@ -537,7 +561,7 @@ public static class Market
                     {
                         deals[(buyer, best, item)] = deal = new Deal
                         {
-                            BuyerRace = buyer.Race, SellerRace = best.Race, Buyer = buyer.Town, Seller = best.Town, Item = item, Distance = bestDistance,
+                            BuyerRace = buyer.Race, SellerRace = best.Race, Buyer = buyer.Town, Seller = best.Town, Item = item, Way = bestWay, Distance = Distance(buyer.Race.Grid, buyer.Town, best.Town),
                         };
                         result.Deals.Add(deal);
                     }
@@ -567,6 +591,8 @@ public class Caravan
     public bool SellerCarries;
     public readonly List<(Market.Item item, float amount)> Goods = new List<(Market.Item, float)>();
     public float Price;
+    // Of the food sent, the share that arrives (see Transport).
+    public float Share = 1f;
     public readonly List<Character> Carriers = new List<Character>();
     public readonly List<Job> Jobs = new List<Job>();
     public int DepartDay, ArriveDay, HomeDay;

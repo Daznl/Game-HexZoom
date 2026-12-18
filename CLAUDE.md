@@ -50,6 +50,9 @@ tested yet: "Town checks to do" in `HANDOFF.md`.
 fractions, `Job.FieldYield`), and crafts, services and builders beyond the first 3 exist only as far as surplus food feeds them
 (`sim/Races/Settlements/Specialists.cs`).
 
+**Functions** (package S3, decisions 199-207, untested): civic buildings and the plan's table of workplaces are raised from a
+monthly need, one `INeed` class a rule (`sim/Races/Settlements/Needs.cs`); `minTier` is only a display hint. Walls wait for raids.
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

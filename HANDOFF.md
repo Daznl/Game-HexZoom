@@ -17,7 +17,11 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-18, branch `real-s2-specialists`, from `real-world`, all local)
+## START HERE (2026-12-18, branch `real-s3-functions`, from `real-world`, all local)
+
+**Package S3 is built** (decisions 199-207): civic buildings, and the workplaces in the plan's table, are raised where a
+settlement needs them (`sim/Races/Settlements/Needs.cs`), not by tier. It builds; nothing has been run. No walls, watch post or
+castle can appear until raids exist (204).
 
 **Package S2 is built** (`2fd5ba6`, decisions 193-198): a first field two steps out feeds 1.3, and crafts, services and
 builders beyond the first 3 exist only as far as surplus food feeds them. It builds; nothing has been run, and its yields
@@ -86,6 +90,27 @@ Unsure about, from arithmetic only:
 - **Hunting and fishing** now beat farming by far.
 - **Capacity** (S1) follows food brought in, so more places will be overcrowded.
 - If it fails, the dials are `JobManager.FirstFieldFeeds` and the `foodYield` values.
+
+**S3, functions from need** (branch `real-s3-functions`, decisions 199-207): built, builds, **nothing run**.
+
+To run:
+- `dotnet test` (rewrite `state_fields.txt` first: `Town.Needs`, `NeedState`, `NeedRecord`, `TownFood.FishFood`; new static
+  `Needs.Rules`). Expect failures where a test assumes civic buildings by tier or a workshop for guards, merchants, officials,
+  shamans, teachers and so on without its need (`BuildingTests`, perhaps `TradeTests`, `ProfessionTests`, `SailingTests`).
+- New tests: each rule's score on either side of its threshold; a need is recorded once, with its finishing day; no building
+  in `Needs.Rules` stands without a record; a palisade follows `Needs.Raided`.
+- 5 seeds: how many of each building, the lag from first need to completion, buildings without a need (none), no extinction.
+  `realism.ps1` needs columns for these first. Voyages from islands (docks now need fishing or boat trade).
+- Pictures of two towns with different functions. `resume.ps1`, `compare.ps1` (new references).
+
+Missing: raids (`Shocks.Raid` is empty, `Shocks.Hostile` always says no), so walls never follow from anything yet.
+
+Unsure about, from reading the code:
+- **The thresholds are guesses** (`Needs.cs`): trade 10 a month, fishing 5 people, mill 60 people, 10 who don't farm.
+- **Temples, shrines and halls may never come:** a fifth of surplus for five years is rare with S2's yields.
+- **Granaries everywhere** once known (202), and a well at once in every dry new camp.
+- **Fewer docks,** so shorter and riskier voyages for coastal races until fishing or boat trade builds up.
+- **Fewer Towns by name** until a market is earned (some years of trade); no City or Great City without walls.
 
 ### Land checks to do
 

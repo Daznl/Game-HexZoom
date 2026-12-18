@@ -1116,3 +1116,28 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 198. **Left as they were:** wild food, fish, herd, wood and ore yields, and the land rules of 184 (a surplus year before new
     land, none while hungry). S2's yields work against 184: farmers will seldom bring in 1.1 times need, so little new land
     will be started. A hunter near game now brings in far more than a farmer.
+199. **What has a need rule** (package S3; `Settlements/Needs.cs`, `Needs.Rules`). The plan's table mixes civic buildings and
+    workplaces; both are built from need, and a table workplace also gets no further room unless its need holds. Other workshops
+    are still built when their trade wants room. A need is `INeed.Score` of 1 or more. To change: one class each.
+200. **Civic buildings outside the table** had only the tier as a gate, so each got a rule: stone and warded walls with the
+    other walls; spirit shrine, stone circle and oracle on five years of surplus; bathhouse on disease above the race's
+    median ("sanitation later"); meeting hall at 30 people; great library like a school, with 100 who don't farm.
+201. **Market**: caravan prices, and goods sold to other races at their base price, at both ends; a year's average of 10 wealth
+    a month or more, 24 months running. A marketplace and a trading post are one need: the second of the two is built only
+    when the merchants want more room.
+202. **Granary**: the fewest days of food in store each autumn, under 90 two autumns running. A store's base size is 90 days,
+    so most places without racks or pots will want one once granaries are known.
+203. **Well**: the first where no river or lake is on or beside the tile (the sea doesn't count) or the dead of disease a head
+    over three years are above the race's median (at least 3 dead, places of 10 or more, two or more of them). Further wells
+    only where water binds (189).
+204. **Defence**: a raid in the last 10 years (`Needs.Raided`), or a race in contact that `Shocks.Hostile` calls hostile with a
+    settlement within 20 steps. **Both are still never true**: `Shocks.Raid` does nothing and `Hostile` says no, so no
+    palisade, watch post, stone or warded walls or castle is built until the war stage. A settlement can then be no more than
+    a Town by name (190), and the guard has only barracks.
+205. **Faith**: the year's food brought in more than a fifth over what was eaten, 60 months running, and posts of the
+    building's trade with no room (shaman, official, monk). Posts are counted after the surplus limit of 195.
+206. **Landing and harbour**: beside water, with 5 people fed by fishing or 3 wealth a month carried by boat (year's
+    averages). **Mill**: fields feeding 60 people (year's average). **School, scriptorium, courthouse**: the race writes, and
+    10 or more, a quarter of those at work, are not on food.
+207. **Lag**: `Town.Needs.Records` keeps, for each building, the day the need first arose (whether or not the technology was
+    known yet) and the day the first one was finished.

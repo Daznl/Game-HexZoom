@@ -40,7 +40,7 @@ of tier 3 or more, the largest 443, none extinct, median settlement growth 1.8% 
 baseline's five-seed mean is 16,135. Outcomes swing by a few hundred people and an extinction or two with any small change, so the
 five seeds are needed before trusting the figures. Wood stores are fixed (about 150,000 in all).
 
-**Next:** commit S2's documents, merge `real-s2-specialists` into `real-world`, package S3 (`real-s3-functions`), then the rest of
+**Next:** merge `real-s3-functions` into `real-world`, package S4 (`real-s4-logistics`, from `real-world`), then the rest of
 the towns, then the town and land checks below, once. `realism.ps1` still lacks
 columns for L3 (fallow share, exhausted tiles), L4 (herd growth, herders' food share, worst winter), L5 (slots in each state), L6 (how
 often each shock fired; `history.txt` has the SHOCKS table) and L7 (how many of each camp, mine, quarry, orchard and rack; seams

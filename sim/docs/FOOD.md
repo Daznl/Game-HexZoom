@@ -23,7 +23,11 @@ settlement, except the season and the ordinary weather, which are the race's.
 
 ## Land gives diminishing returns
 
-Technology and goods bonuses on food jobs follow `bonus / (1 + bonus)` (`ResourceManager.FoodBonus`):
+**Fields** (package S2, decisions 193-194): a first field two steps from the settlement feeds 1.3 people
+(`JobManager.FirstFieldFeeds`), more nearer in, and `foodYield` raises it in full: agriculture 1.5, plough 1.8, iron working
+1.9, crop rotation 2.2. Untested; the figures below about what a farmer feeds are from before it.
+
+Technology and goods bonuses on herd, game and fish jobs follow `bonus / (1 + bonus)` (`ResourceManager.FoodBonus`):
 +25 % counts as +20 %, +100 % as +50 %, a Feudal race's +240 % as about +70 %. Before this a late
 farmer fed 10 people and only a third of workers produced food; now one feeds two or three, and
 75-100 % of workers in a race that has filled its land produce food, as in a pre-industrial society.

@@ -85,7 +85,7 @@ Effects add up across known technologies. Each is wired into the simulation:
 
 | Key | What it changes |
 |---|---|
-| `foodYield`, `huntYield`, `woodYield`, `oreYield`, `allYield` | output of each gathering job (`ResourceManager.JobYield`) |
+| `foodYield`, `huntYield`, `woodYield`, `oreYield`, `allYield` | output of each gathering job (`ResourceManager.JobYield`); fields take `foodYield` in full, herds, game and fish with diminishing returns |
 | `spoilage` | monthly food spoilage |
 | `winterFood` | added to winter's food multiplier (0.2) |
 | `poorHarvest` | chance of a drought, and how much it takes (by half the figure; `Shocks`) |

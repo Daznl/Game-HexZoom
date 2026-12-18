@@ -52,7 +52,9 @@ new camp fills up first.
 ## Builders (`BuilderWorkforce`)
 
 - Builder jobs the race can support: `3 + population / 15`. Each site gets its usual crew
-  (3 or 4) in the order sites were started, while that lasts. Jobs are created and removed as
+  (3 or 4) in the order sites were started, while that lasts. Beyond the first 3, builders exist only as far as the
+  settlements' surplus food feeds them (`Specialists`, decisions 195-197); a deficit sends them to food work, but never
+  the last 2. Jobs are created and removed as
   sites start, stall and finish, so builders return to other work when nothing needs building.
 - **Master Builders** (Ancient era; needs Huts & Shelters and Chiefdom; learned by building and
   living together) brings **building companies**:

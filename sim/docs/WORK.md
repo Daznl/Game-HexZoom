@@ -16,6 +16,10 @@ with nothing to use them. Now:
 
 ## How many work in each trade (the realistic caps)
 
+First of all, the surplus (package S2, decision 195, untested): crafts and services in a settlement, the guard included, get
+no more jobs than its surplus food feeds, less the builders living there (`sim/Races/Settlements/Specialists.cs`), highest
+priority first. While food brought in is under the need, they go back to food work first (decision 196).
+
 Every month each trade is given a number of jobs (`TradeManager.Plan`), in each settlement on its
 own: its people are the users, its store holds the materials and goods, its workshops the room
 (see [SETTLEMENT_STORES.md](SETTLEMENT_STORES.md)):

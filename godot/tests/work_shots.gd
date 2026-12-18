@@ -88,7 +88,7 @@ func _shoot_history(sim: RefCounted, out: String, prefix: String) -> void:
 		var tier: int = t["size"]
 		tally[tier] += 1
 		var score := 0
-		for bit in 6: score += (int(t["built"]) >> bit & 1) * 100000
+		for bit in 8: score += (int(t["built"]) >> bit & 1) * 100000
 		score += int(t["people"])
 		if not best.has(tier) or score > best[tier][0]: best[tier] = [score, t]
 	print("settlements by tier: %s" % [tally.slice(1)])
@@ -132,8 +132,8 @@ func _three_towns(sim: RefCounted) -> Array:
 	for t: Dictionary in towns + [oldest, youngest]: most = maxf(most, t["people"])
 	var apart := func(a: Dictionary, b: Dictionary) -> float:
 		var built := 0
-		for bit in 6: built += (int(a["built"]) ^ int(b["built"])) >> bit & 1
-		return absf(a["founded"] - b["founded"]) / span + absf(a["size"] - b["size"]) / 4.0 + absf(a["people"] - b["people"]) / most + built / 6.0
+		for bit in 8: built += (int(a["built"]) ^ int(b["built"])) >> bit & 1
+		return absf(a["founded"] - b["founded"]) / span + absf(a["size"] - b["size"]) / 4.0 + absf(a["people"] - b["people"]) / most + built / 8.0
 	var third: Dictionary = towns[0]
 	var best := -1.0
 	for t: Dictionary in towns:

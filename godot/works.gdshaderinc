@@ -590,12 +590,14 @@ void fishing_part(inout Part p, Group g, int k, int number, bool afloat, float c
 // What stands on a small hex in use (fields have their farmstead, see farms.gdshaderinc). Nothing on land stands in a river.
 void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool water, int river, int flow, float clock, Town town) {
 	if (min(o.z, o.z + d.z * best.t) > (use == USE_TOWN ? TOWN_TALL : WORKS_TALL)) return; // the line passes over everything
-	for (int i = 0; i < GROUPS; i++) {
+	int groups = use == USE_TOWN ? TOWN_GROUPS : GROUPS;
+	for (int i = 0; i < groups; i++) {
 		Group g;
 		g.parts = 0;
 		group_of(g, i, use, number, water, river, town);
 		if (g.parts == 0 || !near_line(o, d, g.at, g.reach)) continue;
-		if (!water && river != 0 && use != USE_FISHING && use != USE_FISHING_LEFT && from_river(g.at, river, flow) < 0.03) continue;
+		bool moored = use == USE_TOWN && (g.kind == LANDING || g.kind == HARBOUR); // these belong on the water
+		if (!water && river != 0 && !moored && use != USE_FISHING && use != USE_FISHING_LEFT && from_river(g.at, river, flow) < 0.03) continue;
 		vec2 aside = vec2(-g.way.y, g.way.x);
 		vec2 rel = o.xy - g.at;
 		vec3 ol = vec3(dot(rel, g.way), dot(rel, aside), o.z);

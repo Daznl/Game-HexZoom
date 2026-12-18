@@ -326,6 +326,7 @@ namespace SimPlanet
         private void Publish(bool still = false)
         {
             var towns = new List<TownInfo>();
+            var ruins = new List<TownInfo>();
             var raceTotals = new List<RaceTotals>(races.Count);
             int people = 0;
             for (int i = 0; i < races.Count; i++)
@@ -335,14 +336,22 @@ namespace SimPlanet
                 var all = r.buildingManager.AllTowns;
                 foreach (Town t in all)
                 {
+                    int living = census.TryGetValue(t, out int p) ? p : 0;
                     towns.Add(new TownInfo
                     {
                         Tile = t.Location.y * HexGrid.Row + t.Location.x, Race = i, Level = Math.Clamp(t.TownLevel, 1, 5), Name = t.Name,
-                        People = census.TryGetValue(t, out int p) ? p : 0,
+                        People = living,
                         Capacity = (int)Settlements.Capacity(t), Limit = Settlements.Limit(t), FoundedYear = t.FoundedYear, FoundedFor = t.FoundedFor,
-                        Story = t.FoundingStory, Capital = r.Capital == t, Built = Landmarks(t),
+                        Story = t.FoundingStory, Capital = r.Capital == t, Built = Landmarks(t), Fallen = Decayed(t, living),
                     });
                 }
+                // What has been abandoned is drawn for as long as the simulation keeps it (only reading).
+                foreach (Town t in r.buildingManager.Ruins)
+                    ruins.Add(new TownInfo
+                    {
+                        Tile = t.Location.y * HexGrid.Row + t.Location.x, Race = i, Level = RuinSize(t), Name = t.Name, FoundedYear = t.FoundedYear,
+                        Built = Landmarks(t) & ~1024, Fallen = Sevenths(t.RuinedHouses, t.Houses.Count + t.RuinedHouses), Ruin = true,
+                    });
                 int count = r.aliveCharacters.Characters.Count;
                 people += count;
                 var track = run.Recorder.Tracks.FirstOrDefault(x => x.Source == r);
@@ -353,6 +362,8 @@ namespace SimPlanet
                 });
             }
             towns.Sort((a, b) => a.Tile.CompareTo(b.Tile));
+            // Of two ruins on a hex, the later one; a stable sort keeps the races' and their ruins' order.
+            ruins = ruins.OrderBy(t => t.Tile).ToList();
 
             // The big arrays are made again only when they changed.
             ulong signature = 1469598103934665603UL;
@@ -387,7 +398,9 @@ namespace SimPlanet
             foreach (int n in thinned) folkSig = folkSig * 1099511628211UL + (ulong)n;
             // What a settlement has built, and how many small hexes its people fill.
             foreach (TownInfo t in towns)
-                folkSig = folkSig * 1099511628211UL + (ulong)(t.Built | FolkMap.Spread(t.Level, t.People) << 8 | (t.Capital ? 1 << 12 : 0));
+                folkSig = folkSig * 1099511628211UL + (ulong)(t.Built | t.Fallen << 11 | FolkMap.Spread(t.Level, t.People) << 14 | (t.Capital ? 1 << 18 : 0));
+            foreach (TownInfo t in ruins)
+                folkSig = folkSig * 1099511628211UL + (ulong)t.Tile * 1048576UL + (ulong)(t.Built | t.Fallen << 11 | t.Level << 14);
             // What the land is used for follows the workers, looked at once a month so that the picture isn't made again every day (only reading).
             if (workedMonth != day / 30)
             {
@@ -407,7 +420,7 @@ namespace SimPlanet
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
             {
-                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked);
+                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins);
                 folkSignature = folkSig;
                 folkVersion++;
             }
@@ -427,18 +440,41 @@ namespace SimPlanet
             {
                 Panels = panels.Read(wanted, day, still),
                 Report = report,
-                Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Owner = owner, OwnerVersion = ownerVersion,
+                Version = ++version, Day = day, People = people, Races = raceTotals, Towns = towns, Ruins = ruins, Owner = owner, OwnerVersion = ownerVersion,
                 Roads = roads, RoadVersion = roadVersion, Folk = folk, FolkVersion = folkVersion, Travellers = TravellersToday(), Events = happened.GetRange(unread, happened.Count - unread).ToArray(), PausedFor = paused ? pausedFor : null,
             };
             last = snapshot;
             latest = snapshot;
         }
 
-        /// <summary>The landmarks a settlement has finished, as TownInfo.Built (only reading).</summary>
+        /// <summary>What a settlement has finished, as TownInfo.Built (only reading).</summary>
         private static int Landmarks(Town town)
         {
-            int walls = town.Has("stone_walls") || town.Has("warded_walls") ? 2 : town.Has("palisade") ? 1 : 0;
-            return walls | (town.Has("marketplace") ? 4 : 0) | (town.Has("temple") ? 8 : 0) | (town.Has("castle") ? 16 : 0) | (town.Has("mill") ? 32 : 0);
+            int walls = town.Has("warded_walls") ? 3 : town.Has("stone_walls") ? 2 : town.Has("palisade") ? 1 : 0;
+            int dock = town.Has("harbour") ? 2 : town.Has("landing") ? 1 : 0;
+            bool raising = town.IsBuilding("palisade") || town.IsBuilding("stone_walls") || town.IsBuilding("warded_walls");
+            return walls | (town.Has("marketplace") || town.Has("trading_post") ? 4 : 0) | (town.Has("temple") ? 8 : 0)
+                | (town.Has("castle") ? 16 : 0) | (town.Has("mill") ? 32 : 0) | (town.Has("granary") ? 64 : 0) | (town.Has("well") ? 128 : 0)
+                | dock << 8 | (raising ? 1024 : 0);
+        }
+
+        /// <summary>
+        /// How much of a lived-in settlement to draw as ruins: none unless it is declining (failing, or stood empty after having
+        /// had people), and then its empty and fallen houses, at least two sevenths and never the whole place (only reading).
+        /// </summary>
+        private static int Decayed(Town town, int people)
+        {
+            if (!LifeCycle.Failing(town) && !(people == 0 && town.Peopled)) return 0;
+            return Math.Clamp(Sevenths(town.UnoccupiedHouse.Count + town.RuinedHouses, town.Houses.Count + town.RuinedHouses), 2, 6);
+        }
+
+        private static int Sevenths(int part, int all) => all <= 0 ? 0 : Math.Clamp((14 * part + all) / (2 * all), 0, 7);
+
+        /// <summary>The size a ruin is drawn at, from the houses it had: nobody is left to name it by.</summary>
+        private static int RuinSize(Town town)
+        {
+            int houses = town.Houses.Count + town.RuinedHouses;
+            return houses < 6 ? 1 : houses < 28 ? 2 : houses < 110 ? 3 : houses < 450 ? 4 : 5;
         }
 
         /// <summary>

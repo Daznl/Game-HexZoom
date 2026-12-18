@@ -816,9 +816,10 @@ vec2 settlement_at(ivec4 f) {
 }
 
 vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, float hex_px, float past) {
-	int tier = clamp(f.x >> 5, 1, 5);
+	int old = (f.x >> 5) == 0 ? ruin_size(number, on) : 0; // abandoned: drawn, but nobody's and no settlement
+	int tier = clamp(old > 0 ? old : f.x >> 5, 1, 5);
 	int owner = f.x & 31;
-	vec3 hue = race_colour(owner);
+	vec3 hue = old > 0 ? vec3(0.55, 0.52, 0.45) : race_colour(owner);
 	vec2 where = settlement_at(f);
 	float half_size = CANVAS[tier] * (0.35 + 0.65 * float(f.w >> 4) / 15.0);
 	int stands_at = (f.w & 7) >= 6 ? 0 : (f.w & 7) + 1; // the small hex it grew from
@@ -851,6 +852,7 @@ vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, flo
 		float disc = (1.0 - smoothstep(r - 0.07, r, dist)) * far;
 		vec3 mark = mix(hue, vec3(1.0), 0.25);
 		mark = mix(mark, capital ? vec3(1.0, 0.88, 0.3) : mark, 1.0 - smoothstep(0.0, 0.5 * r, dist));
+		if (old > 0) disc *= smoothstep(0.35 * r, 0.55 * r, dist) * step(0.3, fract(atan(d.y, d.x) * 0.955)); // a broken ring
 		colour = mix(colour, mix(vec3(0.1, 0.08, 0.1), mark, smoothstep(r - 0.16, r - 0.06, r - dist)), disc);
 	}
 	vec2 uv = vec2(0.5) + vec2(d.x, -d.y) / (2.0 * half_size);
@@ -860,14 +862,21 @@ vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, flo
 		vec4 roof = textureLod(art, vec3(uv, float(SETTLE + 5 + tier - 1)), lod);
 		vec3 rgb = pic.rgb / max(pic.a, 0.01);
 		rgb = mix(rgb, rgb * hue * 1.3, clamp(roof.r / max(roof.a, 0.01), 0.0, 1.0));
-		colour = mix(colour, rgb, pic.a * near * dry);
+		float decay = old > 0 ? 1.0 : float(town_bits(number, 2).w & 7) / 7.0;
+		float holes = old > 0 ? step(0.28, speck(floor(uv * 22.0) + float(number % 61))) : 1.0;
+		colour = mix(colour, mix(rgb, weathered(rgb), decay), pic.a * near * dry * holes);
 	}
 	int walls = on == 2 ? town_bits(number, 2).y & 3 : 0;
 	if (walls != 0 && near > 0.0) { // a ring round the mark, only where walls were built
 		float round_it = 0.0;
 		for (int s = 0; s < 6; s++) round_it = max(round_it, dot(d, side_way(s)));
 		float ring = 1.0 - smoothstep(0.02, 0.02 + 1.0 / hex_px, abs(round_it - half_size * 0.82));
-		colour = mix(colour, walls == 2 ? vec3(0.80, 0.77, 0.70) : vec3(0.36, 0.23, 0.12), ring * near * dry);
+		vec3 stuff = walls >= 2 ? vec3(0.80, 0.77, 0.70) : vec3(0.36, 0.23, 0.12);
+		if (old > 0) {
+			ring *= step(0.45, fract(atan(d.y, d.x) * 1.6));
+			stuff = weathered(stuff);
+		}
+		colour = mix(colour, stuff, ring * near * dry);
 	}
 	if (near > 0.0 && capital && anchored && !(on == 4 && hex_px > STANDING)) { // the pennant leans towards the middle, so the hex's side doesn't cut it off
 		float size_of = on == 4 ? 0.34 : half_size;
@@ -1135,7 +1144,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	if (history && land > 2) {
 		if ((layers & 1) != 0 && (folk_here.x & 31) != 0) colour = borders(colour, folk_here, number, on, others, lands, off, hex_px);
 		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, off, number, on, (river & 63) != 0, hex_px, past);
-		if ((layers & 2) != 0 && on >= 2 && (folk_here.x >> 5) > 0) colour = settlement(colour, folk_here, h, off, number, on, hex_px, past);
+		if ((layers & 2) != 0 && on >= 2 && ((folk_here.x >> 5) > 0 || ruin_size(number, on) > 0)) colour = settlement(colour, folk_here, h, off, number, on, hex_px, past);
 	}
 	colour *= mix(vec3(0.54, 0.58, 0.69), vec3(1.04, 1.01, 0.96), shade); // warm in the sun, cool in the shade
 

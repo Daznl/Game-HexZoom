@@ -62,6 +62,10 @@ hauling and bought wood, and a busy trade route gets a road.
 material (`sim/Races/Settlements/LifeCycle.cs`). The capital is `race.Capital` (`Capitals.cs`), not `StartingTown`; founding
 sites are `buildingManager.Foundings`. Founding also serves trade and a clan splitting off.
 
+**Settlement picture** (package D2, decisions 224-230, never looked at): `TownInfo.Built`, `Fallen` and `SimSnapshot.Ruins`
+(abandoned places: drawn, but not in `Towns`, so they claim nothing) go through `FolkMap` to `towns.gdshaderinc` and
+`town_parts.gdshaderinc`; the bit layout is in `FolkMap`'s summary and `town_at`.
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

@@ -31,10 +31,15 @@ namespace SimPlanet
         public string Story;       // why the race settled there
         public bool Capital;
         /// <summary>
-        /// The landmarks that stand there, for the picture: bits 0-1 the walls (1 palisade, 2 stone), bit 2 a marketplace,
-        /// 3 a temple, 4 a castle, 5 a mill.
+        /// What stands there, for the picture: bits 0-1 the walls (1 palisade, 2 stone, 3 warded), bit 2 a marketplace or trading
+        /// post, 3 a temple, 4 a castle, 5 a mill, 6 a granary, 7 a well, bits 8-9 the waterside (1 a landing, 2 a harbour),
+        /// bit 10 walls being raised.
         /// </summary>
         public int Built;
+        /// <summary>For the picture: how much of the place is ruins, in sevenths (0 for a sound one).</summary>
+        public int Fallen;
+        /// <summary>Abandoned: it is in SimSnapshot.Ruins, not in Towns, and Level is read off the houses it had.</summary>
+        public bool Ruin;
     }
 
     public enum TravellerKind : byte { Scouts = 1, Porters = 2, Carriers = 3, Walkers = 4 }
@@ -67,6 +72,7 @@ namespace SimPlanet
         public int People;
         public IReadOnlyList<RaceTotals> Races;
         public IReadOnlyList<TownInfo> Towns;     // by tile number
+        public IReadOnlyList<TownInfo> Ruins;     // abandoned settlements, by tile number; for the picture only
         /// <summary>For each level 3 tile, who owns it: the race's index + 1, or 0. Display only; the simulation never reads it.</summary>
         public byte[] Owner;
         public int OwnerVersion;                  // goes up when Owner is a new array

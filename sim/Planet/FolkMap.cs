@@ -22,13 +22,17 @@ namespace SimPlanet
     /// low bits of a <see cref="Use"/>), then the crop of its fields (bits 21-22: 0 wheat, 1 barley, 2 millet, 3 rice) and whether
     /// they're irrigated (bit 23). A holds the fourth bit of each child's use (bit k for child k).
     ///
-    /// The third part of the rows, laid out like the first, is about settlements: on level 3, R the small hexes it covers (bit k for child
-    /// k) and G what it has built (TownInfo.Built); on level 2, G that of the biggest settlement inside. On level 3, B is the herd
-    /// of its pastures: the animal (an <see cref="Animal"/> number) in bits 0-4 and how many to draw a small hex in bits 5-7.
+    /// The third part of the rows, laid out like the first, is about settlements and ruins: on level 3, R the small hexes it covers (bit
+    /// k for child k) and whether walls are being raised (bit 7), G what it has built (the low eight bits of TownInfo.Built), and A how
+    /// much of it is ruins in sevenths (bits 0-2) and, for an abandoned one only, its size 1-5 (bits 3-5); on level 2, G and A those of
+    /// the biggest settlement inside, or else of a ruin. An abandoned place has no owner and no size in the first part, so it claims
+    /// nothing and counts as no settlement. On level 3, B is the herd of its pastures: the animal (an <see cref="Animal"/> number) in
+    /// bits 0-4 and how many to draw a small hex in bits 5-7.
     ///
     /// The fourth part of the rows, laid out like the second, is the state of the built land: in R, G and B three bits for each of the
     /// seven level 4 hexes (child k at bit 3k, a <see cref="LandState"/>), then the soil band of its fields (bits 21-22: 0 not told,
-    /// 1 tired, 2 middling, 3 rich).
+    /// 1 tired, 2 middling, 3 rich). Its A, on level 3, is a settlement's or ruin's landing or harbour: the small hex it is on (bits
+    /// 0-2), the side that faces the water (bits 3-5) and which it is (bits 6-7: 1 a landing, 2 a harbour, 0 none).
     /// </summary>
     public enum Use { None, Farm, Camp, Logging, Mine, Quarry, Pasture, Fishing, Orchard, Racks }
 
@@ -80,7 +84,7 @@ namespace SimPlanet
         public static int RowsFor(int hexes) => (hexes + Wide - 1) / Wide;
 
         public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut, IReadOnlyCollection<int> thinned,
-            IReadOnlyList<Worked> worked)
+            IReadOnlyList<Worked> worked, IReadOnlyList<TownInfo> ruins = null)
         {
             WorldMap map = planet.Source.Map;
             int[] nb3 = map.Neighbours[3], nb2 = map.Neighbours[2], nb1 = map.Neighbours[1];
@@ -103,6 +107,12 @@ namespace SimPlanet
             // Where roads meet in a river's hex, they meet on a bank and not in the water, so that each crossing is a clear bridge.
             for (int n = 0; n < n3; n++)
                 if (tier[n] == 0 && roads[n] != 0 && (rivers[n] & 63) != 0) anchor[n] = Place(1, rivers[n], flows[n], false);
+            // The ruins to draw: one a hex, and none where somebody lives again.
+            var fallen = new Dictionary<int, TownInfo>();
+            if (ruins != null)
+                foreach (TownInfo t in ruins)
+                    if (tier[t.Tile] == 0) fallen[t.Tile] = t;
+            foreach (TownInfo t in fallen.Values) anchor[t.Tile] = Place(t.Level, rivers[t.Tile], flows[t.Tile], false);
 
             for (int n = 0; n < n3; n++)
             {
@@ -197,8 +207,14 @@ namespace SimPlanet
                 px[at + 2] = Borders(nb1, owner1, q);
                 px[at + 3] = 6 | 15 << 4;
             }
-            Dictionary<int, int> covered = AddTowns(map, px, folk, half, anchor, towns);
+            var drawn = new List<TownInfo>(towns);
+            drawn.AddRange(fallen.Values);
+            drawn.Sort((a, b) => a.Tile.CompareTo(b.Tile));
+            var docks = new Dictionary<int, byte>();
+            Dictionary<int, int> covered = AddTowns(map, px, folk, half, anchor, drawn, docks);
             AddUses(map, px, folk, half, covered, worked);
+            // After the uses, whose writing fills this byte too.
+            foreach (var pair in docks) px[((3 * half + folk.RowLevel3) * Wide + pair.Key) * 4 + 3] = pair.Value;
             return folk;
         }
 
@@ -214,8 +230,9 @@ namespace SimPlanet
             }
         }
 
-        /// <summary>Says which small hexes each settlement covers and what stands in it. Returns the covered ones by level 3 hex.</summary>
-        private static Dictionary<int, int> AddTowns(WorldMap map, byte[] px, FolkMap folk, int half, byte[] anchor, IReadOnlyList<TownInfo> towns)
+        /// <summary>Says which small hexes each settlement or ruin covers and what stands in it. Returns the covered ones by level 3 hex.</summary>
+        private static Dictionary<int, int> AddTowns(WorldMap map, byte[] px, FolkMap folk, int half, byte[] anchor, IReadOnlyList<TownInfo> towns,
+            Dictionary<int, byte> docks)
         {
             var covered = new Dictionary<int, int>(towns.Count);
             var biggest = new Dictionary<int, TownInfo>();
@@ -223,20 +240,58 @@ namespace SimPlanet
             {
                 int n = t.Tile, first = (anchor[n] & 7) >= 6 ? 0 : (anchor[n] & 7) + 1;
                 int mask = Cover(map, n, first, Spread(t.Level, t.People));
+                int dock = t.Built >> 8 & 3;
+                if (dock != 0 && Waterside(map, n, mask, out int child, out int side))
+                {
+                    mask |= 1 << child; // the waterside belongs to the place
+                    docks[n] = (byte)(child | side << 3 | dock << 6);
+                }
                 covered[n] = mask;
                 int at = ((2 * half + folk.RowLevel3) * Wide + n) * 4;
-                px[at] = (byte)mask;
+                px[at] = (byte)(mask | ((t.Built & 1024) != 0 ? 128 : 0));
                 px[at + 1] = (byte)t.Built;
-                px[at + 3] = 255;
-                if (!biggest.TryGetValue(n / 7, out TownInfo other) || other.Level < t.Level) biggest[n / 7] = t;
+                px[at + 3] = Decay(t);
+                // Level 2 shows the biggest lived-in place, and a ruin only where nobody lives.
+                if (!biggest.TryGetValue(n / 7, out TownInfo other) || Rank(other) < Rank(t)) biggest[n / 7] = t;
             }
             foreach (var pair in biggest)
             {
                 int at = ((2 * half + folk.RowLevel2) * Wide + pair.Key) * 4;
                 px[at + 1] = (byte)pair.Value.Built;
-                px[at + 3] = 255;
+                px[at + 3] = Decay(pair.Value);
             }
             return covered;
+        }
+
+        private static int Rank(TownInfo t) => t.Ruin ? t.Level : 10 + t.Level;
+
+        private static byte Decay(TownInfo t) => (byte)((t.Fallen & 7) | (t.Ruin ? t.Level << 3 : 0));
+
+        /// <summary>
+        /// Where a landing or harbour stands: a dry small hex of the settlement with water (or else a river) on it or beside it,
+        /// failing that any other dry one of its level 3 hex, and the side that faces the water.
+        /// </summary>
+        private static bool Waterside(WorldMap map, int tile, int mask, out int child, out int side)
+        {
+            child = side = 0;
+            int[] beside = map.Neighbours[4];
+            double most = 0;
+            for (int k = 0; k < 7; k++)
+            {
+                int n = tile * 7 + k;
+                if (map.Lands[4][n] <= HexZoom.Land.ShallowWater) continue;
+                int river = map.Rivers[4][n] & 63;
+                for (int s = 0; s < 6; s++)
+                {
+                    double suits = 0;
+                    if (map.Lands[4][beside[n * 6 + s]] <= HexZoom.Land.ShallowWater) suits = 2;
+                    else if (river != 0 && (river >> s & 1) == 0) suits = 1; // from the bank out to the river in the middle
+                    if (suits == 0) continue;
+                    if ((mask >> k & 1) != 0) suits += 0.5;
+                    if (suits > most) { most = suits; child = k; side = s; }
+                }
+            }
+            return most > 0;
         }
 
         /// <summary>

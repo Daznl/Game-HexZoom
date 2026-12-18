@@ -17,6 +17,7 @@ BuilderCompany.Members : field List<Character>
 BuilderCompany.Site : field Construction
 BuilderWorkforce.Companies : field List<BuilderCompany>
 Building.Definition : field BuildingDefinition
+Building.EmptyMonths : field Int32
 Building.Function : field BuildingFunction
 Building.OccupantGroup : field LivingGroup
 Building.Town : field Town
@@ -47,6 +48,7 @@ BuildingDefinition.Woodland : field Single
 BuildingDefinition.Workers : field Int32
 BuildingManager.Expansion : field List<Town>
 BuildingManager.FoundingsGivenUp : field Int32
+BuildingManager.Ruins : field List<Town>
 BuildingManager.StartingTown : field Town
 BuildingManager.SupplyRuns : field List<SupplyRun>
 BuildingManager.raceManager : field RaceManager
@@ -64,6 +66,9 @@ Caravan.Jobs : field List<Job>
 Caravan.Other : field Town
 Caravan.Price : field Single
 Caravan.SellerCarries : field Boolean
+Caravan.Share : field Single
+CarryWay.Mode : field CarryMode
+CarryWay.Tiles : field Single
 Character.Data : field CharacterData
 Character.FamilyRelations : field FamilyRelations
 Character.FedBy : field Town
@@ -212,11 +217,13 @@ ExplorationManager.expeditionManager : field ExpeditionManager
 ExplorationManager.fruitless : field Dictionary<ExploreReason,Int32>
 ExplorationManager.gameManager : field GameManager
 ExplorationManager.lastSentDay : field Int32
+ExplorationManager.lastTradePostYear : field Nullable<Int32>
 ExplorationManager.nextTripDay : field Dictionary<ExploreReason,Int32>
 ExplorationManager.noSite : field HashSet<ExploreReason>
 ExplorationManager.raceManager : field RaceManager
 ExplorationManager.surveyDay : field Nullable<Int32>
 ExplorationManager.surveyYear : field Int32
+FaithNeed.trade : field String
 FamilyRelations.Children : field List<Character>
 FamilyRelations.Parents : field List<Character>
 FamilyRelations.Siblings : field List<Character>
@@ -343,6 +350,7 @@ Job.CachedLevelTrade : field TradeDefinition
 Job.CachedLevelVersion : field Int32
 Job.Clearing : field Boolean
 Job.Closed : field Boolean
+Job.FieldYield : field Single
 Job.JobName : field String
 Job.Priority : field Int32
 Job.RequiresTech : field String
@@ -433,6 +441,7 @@ LandWant.Y : field Int32
 Landmasses+Index.Id : field Dictionary<ValueTuple<Int32,Int32>,Int32>
 Landmasses+Index.Size : field List<Int32>
 Landmasses.indexes : static readonly ConditionalWeakTable<Dictionary<GenericCoordinate,Block>,Index>
+LearningNeed.people : field Int32
 LifeEvent.Day : field Int32
 LifeEvent.Kind : field LifeEventKind
 LifeEvent.Other : field Character
@@ -570,6 +579,7 @@ Market+Deal.Item : field Item
 Market+Deal.Paid : field Single
 Market+Deal.Seller : field Town
 Market+Deal.SellerRace : field RaceManager
+Market+Deal.Way : field CarryWay
 Market+Item.Bulk : field Single
 Market+Item.Good : field GoodDefinition
 Market+Item.Id : field String
@@ -615,6 +625,33 @@ MaterialCheck.store : field ResourceStruct
 MaterialDefinition.Bulk : field Single
 MaterialDefinition.Id : field String
 MaterialDefinition.Price : field Single
+NeedRecord.Arose : field Int32
+NeedRecord.Finished : field Int32
+NeedState.AutumnCover : field Single
+NeedState.BusyMonths : field Int32
+NeedState.Crops : field Queue<Int32>
+NeedState.Fish : field Queue<Int32>
+NeedState.LastRaidDay : field Int32
+NeedState.NonFarmers : field Int32
+NeedState.Records : field Dictionary<String,NeedRecord>
+NeedState.Routes : field List<RouteTraffic>
+NeedState.SeaTrade : field Queue<Single>
+NeedState.SeaTradeThisMonth : field Single
+NeedState.ShortAutumns : field Int32
+NeedState.Sick : field Queue<Int32>
+NeedState.SickAboveMedian : field Boolean
+NeedState.SickThisMonth : field Int32
+NeedState.SurplusMonths : field Int32
+NeedState.Trade : field Queue<Single>
+NeedState.TradeThisMonth : field Single
+NeedState.Workers : field Int32
+Needs.Defence : static readonly INeed
+Needs.Dock : static readonly INeed
+Needs.Learning : static readonly INeed
+Needs.Market : static readonly INeed
+Needs.Rites : static readonly INeed
+Needs.Rules : static readonly IReadOnlyDictionary<String,INeed>
+Needs.Shamans : static readonly INeed
 Profession+Skill.BestLevel : field Int32
 Profession+Skill.LastMonth : field Int32
 Profession+Skill.Years : field Single
@@ -680,6 +717,7 @@ RaceManager+DeadCharacters.Adults : field List<Character>
 RaceManager+DeadCharacters.Characters : field List<Character>
 RaceManager+DeadCharacters.Children : field List<Character>
 RaceManager.AllRaces : field IReadOnlyList<RaceManager>
+RaceManager.CapitalSince : field Int32
 RaceManager.CharactersEverBorn : field Int32
 RaceManager.CounterStats : field IReadOnlyList<CounterStat>
 RaceManager.CounterText : field String
@@ -696,6 +734,7 @@ RaceManager.allocatedTerritory : field Territory
 RaceManager.birthModifier : field Single
 RaceManager.buildingFunctions : field RaceBuildingFunctions
 RaceManager.buildingManager : field BuildingManager
+RaceManager.capital : field Town
 RaceManager.characterFunctions : field CharacterFunctions
 RaceManager.crowdingFoodFactor : field Single
 RaceManager.deadCharacters : field DeadCharacters
@@ -806,7 +845,7 @@ ResourceManager.StorageCapacity : field Single
 ResourceManager.UnfedFraction : field Single
 ResourceManager.ownStore : field ResourceStruct
 ResourceManager.race : field RaceManager
-ResourceManager.todaysWork : field Dictionary<Town,Int32[]>
+ResourceManager.todaysWork : field Dictionary<Town,Single[]>
 ResourceNeeds.Materials : static readonly ExploreReason[]
 ResourceNeeds.missing : field Dictionary<ExploreReason,Boolean>
 ResourceNeeds.race : field RaceManager
@@ -859,6 +898,12 @@ RiverSpriteManager.riverTripleSprite : field String
 RiverSpriteManager.riverTripleSprite1 : field String
 RiverSpriteManager.riverTripleSprite2 : field String
 RiverSpriteManager.riverTripleSprite3 : field String
+RoadDistances.from : field Dictionary<ValueTuple<Int32,Int32>,Dictionary<ValueTuple<Int32,Int32>,Int32>>
+RoadDistances.race : field RaceManager
+RouteTraffic.Average : field Single
+RouteTraffic.BusyMonths : field Int32
+RouteTraffic.Other : field Town
+RouteTraffic.ThisMonth : field Single
 ScoutReport+Find.Kind : field ExploreReason
 ScoutReport+Find.Short : field String
 ScoutReport+Find.Text : field String
@@ -893,14 +938,10 @@ ScoutTrip.TargetY : field Int32
 ScoutTrip.Voyage : field Boolean
 ScoutTrip.Winter : field Boolean
 ScoutTrip.Year : field Int32
-SettlementTier.Comfortable : field Int32
-SettlementTier.KnownRadius : field Int32
 SettlementTier.Level : field Int32
 SettlementTier.Name : field String
-SettlementTier.RisesAt : field Int32
-SettlementTier.Tech : field String
+SettlementTier.People : field Int32
 Settlements.Ends : static readonly String[]
-Settlements.GreatCityTechs : static readonly String[]
 Settlements.Middles : static readonly String[]
 Settlements.Starts : static readonly String[]
 Settlements.Tiers : static readonly IReadOnlyList<SettlementTier>
@@ -1254,6 +1295,7 @@ SimPlanet.SimSnapshot.Races : field IReadOnlyList<RaceTotals>
 SimPlanet.SimSnapshot.Report : field TileReport
 SimPlanet.SimSnapshot.RoadVersion : field Int32
 SimPlanet.SimSnapshot.Roads : field Byte[]
+SimPlanet.SimSnapshot.Ruins : field IReadOnlyList<TownInfo>
 SimPlanet.SimSnapshot.SeasonNames : static readonly String[]
 SimPlanet.SimSnapshot.Towns : field IReadOnlyList<TownInfo>
 SimPlanet.SimSnapshot.Travellers : field IReadOnlyList<Traveller>
@@ -1287,13 +1329,17 @@ SimPlanet.TileReport.Land : field IReadOnlyList<String>
 SimPlanet.TileReport.Settlement : field IReadOnlyList<String>
 SimPlanet.TileReport.Tile : field Int32
 SimPlanet.TownInfo.Built : field Int32
+SimPlanet.TownInfo.Capacity : field Int32
 SimPlanet.TownInfo.Capital : field Boolean
+SimPlanet.TownInfo.Fallen : field Int32
 SimPlanet.TownInfo.FoundedFor : field String
 SimPlanet.TownInfo.FoundedYear : field Int32
 SimPlanet.TownInfo.Level : field Int32
+SimPlanet.TownInfo.Limit : field String
 SimPlanet.TownInfo.Name : field String
 SimPlanet.TownInfo.People : field Int32
 SimPlanet.TownInfo.Race : field Int32
+SimPlanet.TownInfo.Ruin : field Boolean
 SimPlanet.TownInfo.Story : field String
 SimPlanet.TownInfo.Tile : field Int32
 SimPlanet.Traveller.Kind : field TravellerKind
@@ -1491,27 +1537,47 @@ TimelineReport+Options.Techs : field Boolean
 TimelineReport+Options.Title : field String
 TimelineReport+Options.To : field Int32
 TimelineReport+Options.Width : field Int32
+Town.AbandonedYear : field Nullable<Int32>
+Town.CrowdStrain : field Single
+Town.EmptyMonths : field Int32
+Town.ExploredRadius : field Int32
+Town.FailingMonths : field Int32
 Town.FamineYears : field Int32
 Town.FoodState : field TownFood
+Town.FoodSupport : field Single
 Town.FoundedFor : field String
 Town.FoundedYear : field Int32
 Town.FoundingStory : field String
+Town.FuelShortfall : field Single
+Town.FuelSupport : field Single
+Town.HadFuel : field Boolean
+Town.Headcount : field Int32
 Town.Houses : field List<Building>
 Town.HungerLoggedYear : field Int32
 Town.HungryThisYear : field Boolean
 Town.LandAllowance : field Single
 Town.LandShortfall : field Single
+Town.Linked : field Boolean
 Town.Location : field Vector2Int
-Town.LowSinceYear : field Int32
 Town.Name : field String
+Town.Needs : field NeedState
 Town.OccupiedHouse : field List<Building>
 Town.OnRoad : field Boolean
+Town.Peopled : field Boolean
+Town.PressedMonths : field Int32
+Town.RoadHub : field Boolean
+Town.RuinedHouses : field Int32
+Town.RuinedWorks : field Int32
+Town.SplitYear : field Int32
 Town.Store : field ResourceStruct
-Town.TownLevel : field Int32
+Town.ToldLevel : field Int32
 Town.UnoccupiedHouse : field List<Building>
 Town.WantsLand : field List<LandWant>
+Town.WaterSupport : field Single
 Town.Wealth : field Single
 Town.WealthIncome : field Single
+Town.WoodImportedThisMonth : field Single
+Town.WoodImports : field Queue<Single>
 Town.Works : field List<Building>
 Town.constructionsInProgress : field List<Construction>
 Town.townConstructionInProgress : field List<TownConstruction>
@@ -1539,8 +1605,11 @@ TownFood.ConsumptionModifier : field Single
 TownFood.CropFood : field Int32
 TownFood.CrowdingFoodFactor : field Single
 TownFood.DeathModifier : field Single
+TownFood.FishFood : field Int32
 TownFood.FoodOutlook : field Single
 TownFood.HerdFood : field Int32
+TownFood.ImportedThisMonth : field Single
+TownFood.Imports : field Queue<Single>
 TownFood.MonthNeeded : field Int64
 TownFood.MonthProduced : field Int64
 TownFood.Months : field Queue<ValueTuple<Int64,Int64>>
@@ -1548,6 +1617,7 @@ TownFood.People : field Int32
 TownFood.StorageCapacity : field Single
 TownFood.UnfedFraction : field Single
 TownFood.WorkBirthModifier : field Single
+TownFood.Yields : field Queue<Single>
 TownPlanner.ReplacedBy : static readonly ILookup<String,String>
 TownPlanner.built : field Dictionary<Town,HashSet<String>>
 TownPlanner.modifiers : field Dictionary<String,Single>
@@ -1620,6 +1690,10 @@ TradeTitle.Tech : field String
 Travel.Away : field Dictionary<Character,Whereabouts>
 Travel.neighbours : field Dictionary<Town,HashSet<Town>>
 Travel.race : field RaceManager
+Waterways+Index.Fresh : field Dictionary<ValueTuple<Int32,Int32>,Int32>
+Waterways+Index.Next : field Int32
+Waterways+Index.Sea : field Dictionary<ValueTuple<Int32,Int32>,Int32>
+Waterways.indexes : static readonly ConditionalWeakTable<Dictionary<GenericCoordinate,Block>,Index>
 Wealth.PerPerson : STATIC Single
 Whereabouts.ArriveDay : field Int32
 Whereabouts.DepartDay : field Int32

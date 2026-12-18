@@ -208,16 +208,17 @@ public class RaceManager
         technology?.LookForAnimals();
         // People with no work where they live move to a sister settlement that has some.
         Settlements.Migrate(this);
+        // Each settlement's capacity is measured and its name read off; overcrowded ones suffer (see Settlements).
+        // Before anyone staffs a building site or a trade: both go by the surplus measured here.
+        foreach (var (town, rose) in Settlements.Measure(this))
+        {
+            explorationManager.Log(rose ? $"{town.Name} grew into a {Settlements.Tier(town).Name.ToLowerInvariant()}" : $"{town.Name} shrank to a {Settlements.Tier(town).Name.ToLowerInvariant()}");
+        }
         // Houses are built when households need them (see HousingPlanner).
         housing.Update(this);
         // People who moved settlement set out for their new home with their share of food.
         travel.Moved();
 
-        // Each settlement's capacity is measured and its name read off; overcrowded ones suffer (see Settlements).
-        foreach (var (town, rose) in Settlements.Measure(this))
-        {
-            explorationManager.Log(rose ? $"{town.Name} grew into a {Settlements.Tier(town).Name.ToLowerInvariant()}" : $"{town.Name} shrank to a {Settlements.Tier(town).Name.ToLowerInvariant()}");
-        }
         // Failing places lose their people, empty ones are abandoned and what stands empty falls (see LifeCycle).
         if (LifeCycle.Month(this)) travel.Moved();
         TownCrowding.Clear();

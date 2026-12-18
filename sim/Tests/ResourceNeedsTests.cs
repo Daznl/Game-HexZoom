@@ -59,6 +59,9 @@ public class ResourceNeedsTests
             var exploration = race.explorationManager;
             var map = race.gameManager.globalMap;
             race.buildingManager.StartingTown.Store.Wood = 1000;
+            // Founding takes a race of some size (ExplorationManager.MinPeopleToFound).
+            while (race.aliveCharacters.Characters.Count < ExplorationManager.MinPeopleToFound)
+                race.characterFunctions.SpawnInitialCharacters(race, race.timeCounter);
 
             // First, no ore at all: it founds a mining camp by the nearest seam (as before).
             var seams = map.Values.Where(b => b.hasMainOre)
@@ -66,7 +69,10 @@ public class ResourceNeedsTests
             exploration.ExploreAround(seams[0].Coordinate.x, seams[0].Coordinate.y, 4);
             Assert.Equal(ExploreReason.Ore, exploration.WhyFound());
             exploration.HandleExpansion(race);
-            var founding = race.buildingManager.StartingTown.townConstructionInProgress.Single();
+            // It surveys the site first, when it doesn't know all the land round it.
+            for (int day = 0; exploration.Survey != null && day < 1000; day++) exploration.expeditionManager.UpdateExpeditions(race);
+            exploration.HandleExpansion(race);
+            var founding = race.buildingManager.Foundings.Single();
             race.buildingManager.CompleteTownConstruction(race, founding);
             exploration.constructingNewTown = false;
             var oreJobs = race.jobManager.Jobs.Where(j => ResourceNeeds.IsSource(ExploreReason.Ore, j.ResourceType) && JobManager.IsOpen(j, race)).ToList();

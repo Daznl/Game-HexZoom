@@ -206,13 +206,23 @@ public class HousingPlanner
 
         // A house for each homeless household, in the settlement it lives in.
         Town capital = race.Capital;
+        // One started for them that waits for what nobody there is gathering is built of what there is instead.
+        foreach (Town town in homeless.Select(g => g.Town ?? capital).Distinct().ToList())
+        {
+            foreach (Construction site in town.constructionsInProgress
+                         .Where(c => c.building.Definition.IsHouse && c.progress == 0 && c.waitingForMaterials).ToList())
+            {
+                BuildingDefinition now = HouseNow(race, town, site);
+                if (now != site.building.Definition) Replace(race, town, site, now);
+            }
+        }
         foreach (var group in homeless.GroupBy(g => g.Town ?? capital))
         {
             Town town = group.Key;
             int missing = group.Count() - town.UnoccupiedHouse.Count - town.constructionsInProgress.Count(c => c.building.Definition.IsHouse);
             for (int i = 0; i < missing && sites.Count < maxSites; i++)
             {
-                sites.Add(race.buildingManager.StartHouse(town, BuildingCatalogue.Standard.BestHouse(race, town)));
+                sites.Add(race.buildingManager.StartHouse(town, HouseNow(race, town)));
             }
         }
 
@@ -230,6 +240,32 @@ public class HousingPlanner
                 .OrderBy(t => (t.Beds + t.constructionsInProgress.Sum(c => c.building.Capacity)) / Settlements.Capacity(t)).First();
             race.buildingManager.StartHouse(town, BuildingCatalogue.Standard.BestHouse(race, town));
         }
+    }
+
+    // The roomiest house a family without one can have built now: of what is in the store beyond what the other sites are
+    // owed, or of what someone is at work gathering. A wood job nobody works (everyone is after food) brings in no timber;
+    // the house of no materials can always be had.
+    private static BuildingDefinition HouseNow(RaceManager race, Town town, Construction instead = null)
+    {
+        bool Had(string material, int amount) =>
+            BuildingMaterial.Stock(town.Store, material)
+            - town.constructionsInProgress.Where(c => c != instead).Sum(c => c.CostOf(material) - c.paid.GetValueOrDefault(material)) >= amount
+            || race.jobManager.activeJobs.Any(j => j.AssignedCharacter != null && (material == BuildingMaterial.Wood ? j.ResourceType is GameResource.MainWood or GameResource.BonusWood
+                                                        : j.ResourceType is GameResource.MainOre or GameResource.BonusOre)
+                                                   && JobManager.Fits(j, town));
+        return BuildingCatalogue.Standard.Houses
+            .Where(h => BuildingCatalogue.Standard.Unlocked(h, race.technology) && h.Cost.All(c => Had(c.Key, c.Value)))
+            .OrderByDescending(h => h.Capacity)
+            .First();
+    }
+
+    private static void Replace(RaceManager race, Town town, Construction site, BuildingDefinition with)
+    {
+        foreach (Job job in site.jobs.ToList()) race.jobManager.RemoveJob(race, job);
+        site.jobs.Clear();
+        if (site.company != null) site.company.Site = null;
+        town.constructionsInProgress.Remove(site);
+        race.buildingManager.StartHouse(town, with);
     }
 
     // The founders arrive as singles; they pair up rather than each getting a house.

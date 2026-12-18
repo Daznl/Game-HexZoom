@@ -57,6 +57,11 @@ monthly need, one `INeed` class a rule (`sim/Races/Settlements/Needs.cs`); `minT
 (`sim/Races/Settlements/Transport.cs`), towns of 120 or more are unhealthy from 60 % full and are kept up by arrivals, fuel counts
 hauling and bought wood, and a busy trade route gets a road.
 
+**Life cycle** (package S5, decisions 214-223, untested): failing settlements lose households, empty ones are abandoned
+(`BuildingManager.Ruins`; `AllTowns` is only the lived-in ones, `StartingTown` may be a ruin) and empty buildings fall by
+material (`sim/Races/Settlements/LifeCycle.cs`). The capital is `race.Capital` (`Capitals.cs`), not `StartingTown`; founding
+sites are `buildingManager.Foundings`. Founding also serves trade and a clan splitting off.
+
 **Realism** (`docs/REAL_WORLD_PLAN.md`: packages that make land, towns and cities follow real rules): `sim\reference\realism.ps1` runs 5 seeds and
 writes the figures (`-Label NAME`; about 6 min), from `hexzoom history --realism yes` (`sim/Races/Diagnostics/RealismRecorder.cs`, reads only; that folder is
 git-ignored, so `git add -f` new files). Targets are the owner's, in `docs/REAL_WORLD_TARGETS.md`; before any package: `docs/REAL_WORLD_BASELINE.md`.

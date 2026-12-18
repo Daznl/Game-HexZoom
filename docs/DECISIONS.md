@@ -1166,3 +1166,37 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     with `the_wheel` (without carts a road changes nothing), gets a road if none joins them or it is over 1.25 times the
     straight steps. It costs nothing, like the other roads. `Town.Linked` now says whether a settlement is really on the
     network, and new trails join only such ones.
+
+## Package S5, decline, capitals, founding by pressure (branch `real-s5-life-cycle`; built, nothing tested)
+
+214. **When a settlement is failing** (`LifeCycle`): after its first 2 years, while 15 % or more of its food need is unmet,
+    or it holds over 1.2 times its capacity, or it once had fuel enough and now has under half. Treeless places that never
+    had fuel aren't counted. After 12 months running, 5 % of its households a month (the smallest first) go to the nearest
+    settlement that isn't failing and has room. Nobody moves into a failing place. Famine, plague and the exodus are as
+    before. The drop timers the plan names went in S1; there are none left.
+215. **Remnants.** A place at least 5 years old with 10 people or fewer moves in whole with the nearest bigger settlement,
+    whether or not it has room. The capital only does so if it is failing.
+216. **Abandonment:** 12 months with nobody (5 years for a new camp nobody came to), never the capital or the race's last
+    settlement, and not while carriers are still on the road to or from it. Store and purse go to the capital; goods on the
+    workshops' shelves are lost ("left in a ruin"); building sites are dropped; its land and jobs are given up, and what
+    another settlement can reach is taken up from there. The rest goes wild by L5's states. It stays in
+    `BuildingManager.Ruins`, off the map, and a later camp may be founded on or beside it.
+217. **Ruin by material:** huts 10 years (no materials, or a house without stone of at most 600 labour), other timber 25,
+    anything with stone (ore) 100, walls and castles 150. It counts for every empty house anywhere, and for other
+    buildings only where nobody lives. Moving back in starts the count again.
+218. **The capital** (`Capitals`, `race.Capital`): score = share of the race's wealth + share of its surplus food. Reviewed
+    each new year; it moves when another scores over 1.25 times the capital and the capital has held 5 years, or at once if
+    the capital stands empty. No ruler or tribute (section 10 has no answer asking for them). Households with no settlement
+    of their own stay with the old capital.
+219. **`StartingTown` keeps:** the founders' homes, land and store, the arrival event, the founding sites list
+    (`BuildingManager.Foundings`, worked daily whether or not anyone lives there) and "no founding yet". Everything that
+    meant "the capital" reads `race.Capital`; race totals read every settlement.
+220. **Founding for trade** ("trade"): the race has a market, 2 or more settlements and 20 wealth a month of trade, and no
+    post was founded for 30 years. The site is on a river or the shore, nearer its settlements the better, and needs half
+    a farming camp's land.
+221. **A clan splitting** ("split"): a settlement of 150 people or more that hasn't lost a clan (or been founded) for 40
+    years. Clans aren't modelled: the camp fills by the usual moves. It comes last, after pressure, materials, land and
+    trade.
+222. **No founding by a race under 40 people** (seen: a band of 21 split in two and died of old age).
+223. **Water and fuel floor kept.** Water never falls below 60, so only food can empty a place entirely; fuel loss drives
+    people out as in 214.

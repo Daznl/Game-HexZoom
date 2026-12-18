@@ -137,6 +137,32 @@ Unsure about, from reading the code:
 - **Fuel burning** spends wood that the settlement's own woodcutters then cut again, which may wear its forests down.
 - **Speed:** road walks and need figures are worked out monthly; not timed.
 
+**S5, decline, capitals, founding by pressure** (branch `real-s5-life-cycle`, decisions 214-223): built, builds, **nothing
+run**.
+
+To run:
+- `dotnet test` (rewrite `state_fields.txt` first: `Town` life-cycle fields, `Building.EmptyMonths`,
+  `BuildingManager.Ruins`, `RaceManager.capital` and `CapitalSince`, `ExplorationManager.lastTradePostYear`, two new
+  `ExploreReason` values). Expect failures where a test founds with a band under 40, or reads `StartingTown` for the capital.
+- New tests: a starved settlement empties and is abandoned, a fed one never is; a new camp gets 5 years; huts, timber,
+  stone and walls fall in 10, 25, 100 and 150 years; the ledger balances across an abandonment (`LedgerTests`); the last
+  settlement is never abandoned; the capital moves past the margin, not within it, and at once when empty; trade and split
+  foundings log their purpose.
+- 5 seeds: settlements declining and abandoned (count, none by timer alone); seeds where the capital moves and how often;
+  foundings by purpose; no extinction beyond reason. `realism.ps1` needs columns for these.
+- `resume.ps1` with saves holding a ruin, a moved capital and a founding under way; `compare.ps1` (new references).
+- Pictures of a ruined town over 30 years. An abandoned town leaves the map; only the inspector tells of its ruins until
+  package D2 draws them.
+- The game: the events feed ("abandoned", "becomes the capital"), a ruin's tile in the inspector, the Races panel's capital.
+
+Unsure about, from reading the code:
+- **All thresholds are guesses** (`LifeCycle`, `Capitals`, `ExplorationManager`).
+- **Churn:** people leave a failing place, `Migrate` or a famine exodus may still bring some back once it recovers, and new
+  camps may be founded where one was just abandoned.
+- **The capital may jump** to a small rich place with a big surplus.
+- **Abandonment frees land** that other settlements retake with new jobs; watch the job lists and `Sites` slot numbering.
+- **Split and trade camps** may stay empty if no one has cause to move there.
+
 ### Land checks to do
 
 To run:

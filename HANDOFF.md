@@ -18,20 +18,14 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-20, evening): two-pass roads
+## START HERE (2026-12-20, late): roads on the level 4 hexes
 
-**Next task, approved by the owner ("yes, build the two-pass roads"):** roads are planned on level 3 hexes but seen on level 4,
-so they run over ledges inside a hex, turn sharply and cross a winding river several times. Their screenshot:
-`docs/Screenshot 2026-12-20 192033.png` (untracked). Build:
-1. Keep the level 3 route as now (`Roads.Plan`).
-2. Within that corridor, route small hex by small hex (level 4; the children of level 3 hex n are 7n to 7n + 6) on their own
-   heights, rivers and trees, with a cost for turning sharply. Climb limit (`Roads.MaxClimb`) and slope cost apply there; labour
-   and bridge wood are counted from that line. The owner was told footpaths could use the same method.
-3. Draw that line (gently curved) instead of the hub-to-side curves in `road_near` (`godot/hex_map.gdshader`).
-What this touches: planning, saved state (`RoadProject`, a line in `SaveMigrations.Current()`, `sim/Tests/state_fields.txt`),
-`FolkMap` and the shader. Level 4 lands, tops and rivers are in `PlanetWorld.Shown`; the sim has no level 4 layer yet (`heights`
-in `GameManager` is level 3). Roads already laid keep their old shape, so the owner judges on a new history.
-Levels above must reflect the ones below (a standing rule).
+**Built** on branch `god-roads-level4` (decisions 243-248), at the owner's word, in place of the two-pass plan: roads are planned
+and laid small hex by small hex, and footpaths are drawn that way. **The owner has not judged it yet**: show them
+`..\HexZoomWorld\roads-level4-pictures` (`before\` is the old build at the same tiles) or open
+`..\HexZoomWorld\roads-level4-year100`. When they approve, fast-forward `main` to the branch (push nothing).
+Not checked: the full `dotnet test` (the road, save, picture, ledger and trade sets ran; 3 `MarketTests` fail as they did before),
+`resume.ps1`, seeds other than 1. `godot/tests/road_shots.gd` takes the pictures.
 
 **Built today** (branch `road-costs`, fast-forwarded to local `main`; not pushed), decisions 239-242: roads on level 4; roads and
 bridges cost labour and wood and are laid step by step; trips have real routes, footpaths wear in, towns build roads to sites

@@ -1088,7 +1088,7 @@ func _send_folk() -> void:
 	_send("folk", 3 * world.planet.levels + 1, Image.create_from_data(WIDE, sim.FolkHeight, false, Image.FORMAT_RGBA8, pixels))
 	var rows: PackedInt32Array = sim.FolkRows()
 	_material.set_shader_parameter("folk_rows", Vector3i(rows[0], rows[1], rows[2]))
-	_material.set_shader_parameter("track_row", rows[3])
+	_material.set_shader_parameter("small_row", rows[3])
 	_material.set_shader_parameter("history", true)
 
 

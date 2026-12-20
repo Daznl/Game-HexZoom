@@ -26,7 +26,7 @@ public class LandPictureTests
     // The use drawn on each of the hex's seven small hexes.
     private static int[] Uses(FolkMap folk, int tile)
     {
-        int at = ((folk.TrackRow / 4 + folk.RowLevel3) * FolkMap.Wide + tile) * 4;
+        int at = ((folk.SmallRow / 4 + folk.RowLevel3) * FolkMap.Wide + tile) * 4;
         int bits = folk.Pixels[at] | folk.Pixels[at + 1] << 8 | folk.Pixels[at + 2] << 16, high = folk.Pixels[at + 3];
         return Enumerable.Range(0, 7).Select(k => (bits >> 3 * k & 7) | (high >> k & 1) << 3).ToArray();
     }
@@ -70,7 +70,7 @@ public class LandPictureTests
 
         Assert.All(owner, o => Assert.Equal(0, o));
         Assert.Equal(0, folk.Pixels[(folk.RowLevel3 * FolkMap.Wide + tile) * 4] & 31);   // no race holds its hex
-        int covered = folk.Pixels[((folk.TrackRow / 4 * 2 + folk.RowLevel3) * FolkMap.Wide + tile) * 4] & 127;
+        int covered = folk.Pixels[((folk.SmallRow / 4 * 2 + folk.RowLevel3) * FolkMap.Wide + tile) * 4] & 127;
         Assert.NotEqual(0, covered);
         int[] uses = Uses(folk, tile);
         for (int k = 0; k < 7; k++)

@@ -117,7 +117,43 @@ namespace SimPlanet
         {
             gameManager.FertilityScale = PlanetTuning.FarmYieldPercent / 100f;
             gameManager.heights = Heights;
+            gameManager.small = Small;
             gameManager.LoadMap(World, Grid, Blocks);
+        }
+
+        private SmallGround small;
+
+        /// <summary>The level 4 hexes as roads see them: seven in each tile.</summary>
+        public SmallGround Small => small ??= ReadSmall();
+
+        private SmallGround ReadSmall()
+        {
+            const int Level = HexGrid.Level + 1;
+            var shown = new ShownWorld(Source, Level);
+            int count = checked((int)Source.Planet.CountAt(Level));
+            var ground = new SmallGround
+            {
+                Neighbours = Source.Planet.NeighbourTables(Level)[Level],
+                Heights = new int[count], Land = new SmallGround.Kind[count], Rivers = new byte[count], RiverSize = new byte[count],
+            };
+            for (int n = 0; n < count; n++)
+            {
+                HLand land = shown.LandOf(Level, n);
+                Ground g = shown.GroundOf(Level, n);
+                bool wet = land <= HLand.ShallowWater;
+                ground.Heights[n] = wet ? g.Surface : g.Height;
+                ground.Land[n] = wet ? SmallGround.Kind.Water : land switch
+                {
+                    HLand.Peak => SmallGround.Kind.Peak,
+                    HLand.Forest or HLand.Jungle => SmallGround.Kind.Forest,
+                    HLand.Swamp => SmallGround.Kind.Swamp,
+                    HLand.Mountain or HLand.IceCap => SmallGround.Kind.Rough,
+                    _ => SmallGround.Kind.Open,
+                };
+                ground.Rivers[n] = (byte)g.RiverSides;
+                ground.RiverSize[n] = (byte)g.RiverSize;
+            }
+            return ground;
         }
 
         // ---- One tile ----

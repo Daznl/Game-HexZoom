@@ -28,7 +28,8 @@ public static class Terrain
 
     // What a river does to going over it. Square maps have no sizes (riverSize -1): a river is a river. On a planet a big
     // river (2) costs twice as much to bridge and slows a crossing by a quarter, a great river (3) four times and by half.
-    public static float CrossingFactor(Block block) => block.riverSize switch { 2 => 2f, 3 => 4f, _ => 1f };
+    public static float CrossingFactor(Block block) => CrossingFactor(block.riverSize);
+    public static float CrossingFactor(int riverSize) => riverSize switch { 2 => 2f, 3 => 4f, _ => 1f };
     public static float RiverDrag(Block block) => block.riverSize switch { 2 => 1.25f, 3 => 1.5f, _ => 1f };
 
     // Snow-covered land, hill or highland gives this share of what it would bare: a short,

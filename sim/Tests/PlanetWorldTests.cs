@@ -524,6 +524,41 @@ public class PlanetWorldTests
     }
 
     [Fact]
+    public void A_road_on_a_planet_is_planned_and_traced_small_hex_by_small_hex()
+    {
+        GameManager gm = LoadedGameManager();
+        var map = gm.gameMapBlocks;
+        SmallGround small = gm.small;
+        Assert.Equal(7 * gm.Grid.Count, small.Land.Length);
+
+        // Two land tiles a few steps apart that have a road between them.
+        Landmass big = Planet.Landmasses.OrderByDescending(m => m.Tiles.Count).First();
+        var good = big.Tiles.Where(t => map[t].blockType != Blocktype.Peak).Select(Planet.Grid.TileAt).ToList();
+        var from = good[0];
+        RoadProject plan = null;
+        var to = from;
+        foreach (var t in good.Where(t => Planet.Grid.Steps(from.x, from.y, t.x, t.y) == 6))
+            if ((plan = Roads.Plan(gm, from, t, out _, 100_000)) != null) { to = t; break; }
+        Assert.NotNull(plan);
+
+        Assert.Equal(Planet.Grid.Index(from.x, from.y) * 7, plan.Small[0]);
+        Assert.Equal(Planet.Grid.Index(to.x, to.y) * 7, plan.Small[^1]);
+        Assert.Equal(plan.Small.Count - 1, plan.Labour.Count);
+        Assert.Equal(plan.Small.Count - 1, plan.Wood.Count);
+        for (int i = 1; i < plan.Small.Count; i++) Assert.True(small.SideTo(plan.Small[i - 1], plan.Small[i]) >= 0);
+        for (int i = 2; i < plan.Small.Count; i++) Assert.NotEqual(plan.Small[i - 2], plan.Small[i]); // no turning back
+
+        // A save from before has the tiles' links only: tracing them gives a line over the small hexes.
+        var (nx, ny) = Planet.Grid.TileAt(plan.Small.Select(SmallGround.Tile).First(t => t != plan.Small[0] / 7));
+        int side = Planet.Grid.SideTo(from.x, from.y, nx, ny);
+        gm.roadLinks[from.x, from.y] |= GameManager.RoadBit(side);
+        gm.roadLinks[nx, ny] |= GameManager.RoadBit(Planet.Grid.Opposite(side));
+        Roads.Retrace(gm);
+        Assert.True(gm.smallRoads.ContainsKey(Planet.Grid.Index(from.x, from.y) * 7));
+        Assert.True(gm.smallRoads.ContainsKey(Planet.Grid.Index(nx, ny) * 7));
+    }
+
+    [Fact]
     public void A_road_over_a_planet_crosses_the_joined_edge_by_the_hex_sides()
     {
         GameManager gm = LoadedGameManager();

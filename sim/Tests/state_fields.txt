@@ -289,6 +289,8 @@ GameManager.numberOfRivers : field Int32
 GameManager.numberOfTerritories : field Int32
 GameManager.percentageOfLand : field Single
 GameManager.roadLinks : field TileLayer<Byte>
+GameManager.small : field SmallGround
+GameManager.smallRoads : field Dictionary<Int32,Byte>
 GoodDefinition.Bulk : field Single
 GoodDefinition.Description : field String
 GoodDefinition.Effects : field Dictionary<String,Single>
@@ -923,6 +925,7 @@ RoadProject.Labour : field List<Int32>
 RoadProject.Next : field Int32
 RoadProject.Path : field List<ValueTuple<Int32,Int32>>
 RoadProject.Progress : field Int32
+RoadProject.Small : field List<Int32>
 RoadProject.To : field Town
 RoadProject.ToSite : field Boolean
 RoadProject.Waiting : field Boolean
@@ -1030,7 +1033,7 @@ SimPlanet.FolkMap.RowLevel1 : field Int32
 SimPlanet.FolkMap.RowLevel2 : field Int32
 SimPlanet.FolkMap.RowLevel3 : field Int32
 SimPlanet.FolkMap.Rows : field Int32
-SimPlanet.FolkMap.TrackRow : field Int32
+SimPlanet.FolkMap.SmallRow : field Int32
 SimPlanet.FollowView.Alive : field Boolean
 SimPlanet.FollowView.Id : field Int32
 SimPlanet.FollowView.Name : field String
@@ -1125,6 +1128,7 @@ SimPlanet.LiveSim.loadFile : field String
 SimPlanet.LiveSim.mailbox : field ConcurrentQueue<Action>
 SimPlanet.LiveSim.ownerVersion : field Int32
 SimPlanet.LiveSim.panels : field PanelReader
+SimPlanet.LiveSim.pathWays : field Dictionary<Int32,List<Int32>>
 SimPlanet.LiveSim.pauseAtDay : field Int32
 SimPlanet.LiveSim.pauseOn : field Int32
 SimPlanet.LiveSim.paused : field Boolean
@@ -1270,6 +1274,7 @@ SimPlanet.PlanetWorld.World : field World
 SimPlanet.PlanetWorld.grounds : field Ground[]
 SimPlanet.PlanetWorld.lands : field Land[]
 SimPlanet.PlanetWorld.sea : field Boolean[]
+SimPlanet.PlanetWorld.small : field SmallGround
 SimPlanet.PlanetWorld.water : field Boolean[]
 SimPlanet.RaceRow.About : field IReadOnlyList<String>
 SimPlanet.RaceRow.CapitalName : field String
@@ -1404,6 +1409,11 @@ Site.Resting : field Int32
 Site.Spoiled : field List<Int32>
 Site.Wear : field Double
 Sites.Kinds : static readonly String[]
+SmallGround.Heights : field Int32[]
+SmallGround.Land : field Kind[]
+SmallGround.Neighbours : field Int32[]
+SmallGround.RiverSize : field Byte[]
+SmallGround.Rivers : field Byte[]
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]

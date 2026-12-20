@@ -129,6 +129,21 @@ public static class Tracks
         }
     }
 
+    // The steps from tile to tile that a planned road would newly lay: those with work in them since the last one.
+    private static IEnumerable<((int x, int y) a, (int x, int y) b)> NewLinks(IGrid grid, RoadProject plan)
+    {
+        int work = 0;
+        for (int i = 0; i < plan.Labour.Count; i++)
+        {
+            work += plan.Labour[i];
+            var a = plan.Small == null ? plan.Path[i] : grid.TileAt(SmallGround.Tile(plan.Small[i]));
+            var b = plan.Small == null ? plan.Path[i + 1] : grid.TileAt(SmallGround.Tile(plan.Small[i + 1]));
+            if (a == b) continue;
+            if (work > 0) yield return (a, b);
+            work = 0;
+        }
+    }
+
     // The road that pays back soonest, if any pays back soon enough. One at a time for each settlement.
     private static void SiteRoad(RaceManager race, Town town, List<Trip> trips, Dictionary<int, float> users)
     {
@@ -148,14 +163,14 @@ public static class Tracks
         {
             Block there = map[trip.X, trip.Y];
             if (ExpeditionManager.IsWater(there) || there.blockType == Blocktype.Peak) continue;
-            RoadProject plan = Roads.Plan(map, links, home, (trip.X, trip.Y), out _, race.gameManager.heights, Roads.MaxClimb(race.technology));
+            RoadProject plan = Roads.Plan(race.gameManager, home, (trip.X, trip.Y), out _, Roads.MaxClimb(race.technology));
             if (plan == null) continue;
             int labour = plan.Labour.Sum();
             if (labour == 0) continue;
             // What the road would bring in more each day: its users' walk is that much shorter, and the time goes to work.
             float gain = 0f;
-            for (int i = 1; i < plan.Path.Count; i++)
-                if (plan.Labour[i - 1] > 0 && users.TryGetValue(Link(grid, plan.Path[i - 1], plan.Path[i]), out float value))
+            foreach (var (a, b) in NewLinks(grid, plan))
+                if (users.TryGetValue(Link(grid, a, b), out float value))
                     gain += value * (1f - RoadStep) * JobManager.TileCost(race) / race.raceProperties.Stamina;
             if (gain <= 0f) continue;
             float payback = labour / (float)race.raceProperties.Stamina * day / gain;

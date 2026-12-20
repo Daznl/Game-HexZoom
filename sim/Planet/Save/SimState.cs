@@ -80,6 +80,7 @@ namespace SimPlanet.Saving
             rules.Ignored.Add((typeof(GameManager), "globalMap"));       // the same blocks as the planet's, by coordinate
             rules.Ignored.Add((typeof(GameManager), "gameMapBlocks"));   // the planet's blocks; the changed ones are saved
             rules.Ignored.Add((typeof(GameManager), "heights"));         // the planet's
+            rules.Ignored.Add((typeof(GameManager), "small"));           // the planet's
             rules.Ignored.Add((typeof(TimeCounter), "raceStartActions")); // subscriptions: Begin makes them, Apply drops the past ones
 
             GameManager game = session.Run.GameManager;
@@ -178,6 +179,8 @@ namespace SimPlanet.Saving
             var pending = (Dictionary<int, List<Action<TimeCounter>>>)starts;
             foreach (int year in new List<int>(pending.Keys))
                 if (year <= session.Run.Clock.currentYear) pending.Remove(year);
+
+            Roads.Retrace(session.Run.GameManager); // saves from before roads were laid on the small hexes
 
             Rng.RestoreState(root.Dice);
         }

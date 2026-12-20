@@ -378,7 +378,7 @@ namespace SimPlanet
             byte[] roads = ReadRoads(last?.Roads, out bool roadsChanged);
             if (roadsChanged) roadVersion++;
 
-            byte[] tracks = ReadTracks();
+            Dictionary<int, byte> paths = ReadPaths();
 
             // The shader's picture of all this, made again only when something in it changed.
             int[] classes = races.Select(RoadClass).ToArray();
@@ -393,7 +393,11 @@ namespace SimPlanet
                 if (s.Game <= 0) huntedOut.Add(planet.Grid.Index(s.X, s.Y));
                 else if (Land.Abundance(s) < 1f) thinned.Add(planet.Grid.Index(s.X, s.Y));
             }
-            foreach (byte b in tracks) folkSig = folkSig * 1099511628211UL + b;
+            // The roads and footpaths over the small hexes, whatever order they are kept in.
+            ulong lines = 0;
+            foreach (var pair in run.GameManager.smallRoads) lines += Names.Mix((ulong)pair.Key * 128 + pair.Value);
+            foreach (var pair in paths) lines += Names.Mix((ulong)pair.Key * 128 + pair.Value + 64);
+            folkSig = folkSig * 1099511628211UL + lines;
             huntedOut.Sort();
             thinned.Sort();
             foreach (int n in huntedOut) folkSig = folkSig * 1099511628211UL + (ulong)n;
@@ -423,7 +427,7 @@ namespace SimPlanet
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
             {
-                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins, tracks);
+                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins, run.GameManager.smallRoads, paths);
                 folkSignature = folkSig;
                 folkVersion++;
             }
@@ -579,20 +583,36 @@ namespace SimPlanet
             return changed ? now : before;
         }
 
-        // The footpaths worn in by every race, as road bits (only reading).
-        private byte[] ReadTracks()
+        // Where each worn link's footpath runs over the small hexes, found once (display only: the sim walks tile by tile).
+        private readonly Dictionary<int, List<int>> pathWays = new Dictionary<int, List<int>>();
+
+        // The footpaths worn in by every race where there is no road, as the sides of small hexes they leave by (only reading).
+        private Dictionary<int, byte> ReadPaths()
         {
             IGrid grid = planet.Grid;
-            var bits = new byte[grid.Count];
+            GameManager game = run.GameManager;
+            var bits = new Dictionary<int, byte>();
             foreach (RaceManager race in races)
                 foreach (var pair in race.TrackWear)
                 {
                     if (pair.Value < Tracks.Worn) continue;
                     int n = pair.Key / 6, side = pair.Key % 6;
                     var (x, y) = grid.TileAt(n);
-                    bits[n] |= GameManager.RoadBit(side);
-                    foreach (var (nx, ny) in grid.Neighbours(x, y))
-                        if (grid.SideTo(x, y, nx, ny) == side) bits[grid.Index(nx, ny)] |= GameManager.RoadBit(grid.Opposite(side));
+                    if ((game.roadLinks[x, y] & GameManager.RoadBit(side)) != 0) continue;
+                    if (!pathWays.TryGetValue(pair.Key, out List<int> way))
+                    {
+                        int other = -1;
+                        foreach (var (nx, ny) in grid.Neighbours(x, y))
+                            if (grid.SideTo(x, y, nx, ny) == side) other = grid.Index(nx, ny);
+                        // Over the land as it is, not along the roads, so that a loaded save shows what was seen before it.
+                        way = pathWays[pair.Key] = other < 0 ? null : Roads.Route(game, n, other, int.MaxValue / 2, null, out _)?.cells;
+                    }
+                    for (int i = 1; way != null && i < way.Count; i++)
+                    {
+                        int to = game.small.SideTo(way[i - 1], way[i]);
+                        bits[way[i - 1]] = (byte)(bits.GetValueOrDefault(way[i - 1]) | 1 << to);
+                        bits[way[i]] = (byte)(bits.GetValueOrDefault(way[i]) | 1 << (to + 3) % 6);
+                    }
                 }
             return bits;
         }

@@ -136,6 +136,9 @@ namespace SimPlanet.Saving
             migrations.Added[("RaceManager", "trackWear")] = _ => new Dictionary<int, int>();
             migrations.Added[("JobManager+WorkedTile", "Effort")] = _ => 0f;
             migrations.Added[("RoadProject", "ToSite")] = _ => false;
+            // Saves from before roads were laid on the small hexes: SimState.Apply traces the old ones there.
+            migrations.Added[("GameManager", "smallRoads")] = _ => new Dictionary<int, byte>();
+            migrations.Added[("RoadProject", "Small")] = _ => null;
             return migrations;
         }
     }

@@ -19,7 +19,7 @@ const int USE_FISHING_LEFT = 14; // a fishing camp nobody keeps: a swamped boat 
 
 // The 24 bits of a level 3 hex in one of the folk texture's four parts.
 int part_bits(int parent, int part) {
-	ivec3 v = ivec3(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + part * (track_row / 4)), 0).rgb * 255.0 + 0.5);
+	ivec3 v = ivec3(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + part * (small_row / 4)), 0).rgb * 255.0 + 0.5);
 	return v.x | (v.y << 8) | (v.z << 16);
 }
 int work_bits(int parent) { return part_bits(parent, 1); } // what its small hexes are used for
@@ -29,7 +29,7 @@ int state_bits(int parent) { return part_bits(parent, 3); } // what has become o
 int use_at(int number) {
 	int parent = number / 7;
 	int k = number % 7;
-	int high = int(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + track_row / 4), 0).a * 255.0 + 0.5);
+	int high = int(texelFetch(folk, ivec2(parent % WIDE, parent / WIDE + folk_rows.z + small_row / 4), 0).a * 255.0 + 0.5);
 	return ((work_bits(parent) >> (3 * k)) & 7) | (((high >> k) & 1) << 3);
 }
 

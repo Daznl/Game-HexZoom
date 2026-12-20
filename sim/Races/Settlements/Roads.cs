@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using static MapData;
 
-// Roads between a race's settlements, drawn on the map (GameManager.roadLinks). Once the race
+// Roads between a race's settlements, drawn on the map (GameManager.roadLinks). On a planet they are planned and laid small
+// hex by small hex (GameManager.smallRoads), so that they follow the ground as it is seen and turn gently, and the tiles'
+// links are read off the line they take. Once the race
 // knows Trails & Paths, each settlement is joined to the nearest one already on the network,
 // the first settlement being where it starts: of the nearest few, the one the cheapest road
 // reaches. The road takes the cheapest way over land: level ground before climbs (a steep step
@@ -15,8 +17,9 @@ using static MapData;
 public class RoadProject
 {
     public Town From, To;
-    public List<(int x, int y)> Path;
-    public List<int> Labour, Wood; // for the step from Path[i] to Path[i + 1]
+    public List<(int x, int y)> Path; // the tiles, on a square map; null on a planet, where Small has the way
+    public List<int> Small;           // the small hexes
+    public List<int> Labour, Wood;    // for each step from one of those to the next
     public int Next, Progress;
     public bool BridgePaid, ForTrade, Waiting;
     // A settlement's own road out to a site it works (see Tracks), not one to another settlement.
@@ -67,20 +70,20 @@ public static class Roads
             float cheapest = float.MaxValue;
             foreach (Town other in near)
             {
-                RoadProject plan = Plan(map, links, (town.Location.x, town.Location.y), (other.Location.x, other.Location.y), out float cost, race.gameManager.heights, MaxClimb(race.technology));
+                RoadProject plan = Plan(race.gameManager, (town.Location.x, town.Location.y), (other.Location.x, other.Location.y), out float cost, MaxClimb(race.technology));
                 if (plan == null || cost >= cheapest) continue;
                 (best, cheapest, plan.From, plan.To) = (plan, cost, town, other);
             }
             town.OnRoad = true;
             if (best != null) race.RoadWorks.Add(best);
         }
-        Busy(race, map, links);
+        Busy(race);
     }
 
     // A busy route gets a road of its own where there is none, or only a roundabout one (see RoadNeed).
     public const float Detour = 1.25f;
 
-    private static void Busy(RaceManager race, TileLayer<Block> map, TileLayer<byte> links)
+    private static void Busy(RaceManager race)
     {
         if (race.technology?.Knows("the_wheel") != true) return;
         IGrid grid = race.Grid;
@@ -100,7 +103,7 @@ public static class Roads
                 int road = new RoadDistances(race).Between(town, route.Other);
                 int steps = grid.Steps(town.Location.x, town.Location.y, route.Other.Location.x, route.Other.Location.y);
                 if (road >= 0 && road <= Detour * steps) continue;
-                RoadProject plan = Plan(map, links, (town.Location.x, town.Location.y), (route.Other.Location.x, route.Other.Location.y), out _, race.gameManager.heights, MaxClimb(race.technology));
+                RoadProject plan = Plan(race.gameManager, (town.Location.x, town.Location.y), (route.Other.Location.x, route.Other.Location.y), out _, MaxClimb(race.technology));
                 if (plan == null) continue;
                 (plan.From, plan.To, plan.ForTrade) = (town, route.Other, true);
                 race.RoadWorks.Add(plan);
@@ -173,12 +176,10 @@ public static class Roads
     // Puts labour into a road, its bridges' wood out of the store of the settlement that began it. True when a step was finished.
     public static bool Advance(RaceManager race, RoadProject work, int labour)
     {
-        var links = race.gameManager.roadLinks;
         bool laid = false;
         work.Waiting = false;
         while (!work.Done)
         {
-            var (a, b) = (work.Path[work.Next], work.Path[work.Next + 1]);
             if (work.Wood[work.Next] > 0 && !work.BridgePaid)
             {
                 int wood = work.Wood[work.Next];
@@ -191,7 +192,8 @@ public static class Roads
             work.Progress += used;
             labour -= used;
             if (work.Progress < work.Labour[work.Next]) break;
-            Link(links, a, b);
+            if (work.Small != null) LinkSmall(race.gameManager, work.Small[work.Next], work.Small[work.Next + 1]);
+            else Link(race.gameManager.roadLinks, work.Path[work.Next], work.Path[work.Next + 1]);
             laid = true;
             work.Next++;
             work.Progress = 0;
@@ -206,6 +208,169 @@ public static class Roads
         int side = grid.SideTo(a.x, a.y, b.x, b.y);
         links[a.x, a.y] |= GameManager.RoadBit(side);
         links[b.x, b.y] |= GameManager.RoadBit(grid.Opposite(side));
+    }
+
+    // Joins two neighbouring small hexes, and their tiles where the road passes from one to the next.
+    private static void LinkSmall(GameManager game, int a, int b)
+    {
+        int side = game.small.SideTo(a, b);
+        game.smallRoads[a] = (byte)(game.smallRoads.GetValueOrDefault(a) | 1 << side);
+        game.smallRoads[b] = (byte)(game.smallRoads.GetValueOrDefault(b) | 1 << (side + 3) % 6);
+        int from = SmallGround.Tile(a), to = SmallGround.Tile(b);
+        if (from != to) Link(game.roadLinks, game.Grid.TileAt(from), game.Grid.TileAt(to));
+    }
+
+    // A road between two tiles as a project: over the small hexes where the map has them, else tile by tile.
+    public static RoadProject Plan(GameManager game, (int x, int y) from, (int x, int y) to, out float total, int maxClimb)
+    {
+        if (game.small == null) return Plan(game.gameMapBlocks, game.roadLinks, from, to, out total, game.heights, maxClimb);
+        IGrid grid = game.Grid;
+        var way = Route(game, grid.Index(from.x, from.y), grid.Index(to.x, to.y), maxClimb, game.smallRoads, out total);
+        return way == null ? null : new RoadProject { Small = way.Value.cells, Labour = way.Value.labour, Wood = way.Value.wood };
+    }
+
+    // Small hexes are a third of a tile's step apart, so each costs that much of one.
+    private const float SmallStep = 1f / 3f;
+    // What turning adds, gently (60 degrees) and sharply (120). Turning back isn't done.
+    public const float Turn = 0.03f, SharpTurn = 0.4f;
+    // A small lake's hex inside a tile of land is crossed by a causeway.
+    private const float SmallWaterCost = 6f;
+
+    // The cheapest way from the middle of one tile to the middle of another, small hex by small hex, with what each step
+    // takes to build; null with no way. roads are those already laid. A* over (small hex, the side it was entered by), for
+    // turns and river crossings. The search is bounded, so that a place there is no way to doesn't cost the whole continent.
+    public static (List<int> cells, List<int> labour, List<int> wood)? Route(GameManager game, int fromTile, int toTile, int maxClimb,
+        Dictionary<int, byte> roads, out float total)
+    {
+        SmallGround small = game.small;
+        TileLayer<Block> map = game.gameMapBlocks;
+        IGrid grid = game.Grid;
+        var (fromX, fromY) = grid.TileAt(fromTile);
+        var (toX, toY) = grid.TileAt(toTile);
+        int start = SmallGround.Middle(fromTile), goal = SmallGround.Middle(toTile);
+        // A state is the small hex * 7 + the side it was entered by + 1 (0 at the start).
+        var best = new Dictionary<int, float> { [start * 7] = 0f };
+        var cameFrom = new Dictionary<int, (int state, float build, int wood)>();
+        var open = new PriorityQueue<int, (float, int)>();
+        open.Enqueue(start * 7, (0f, start * 7));
+        float Guess(int cell)
+        {
+            var (x, y) = grid.TileAt(SmallGround.Tile(cell));
+            return 0.6f * Math.Max(0, grid.Steps(x, y, toX, toY) - 1);
+        }
+        total = 0f;
+        int left = 40000 + 5000 * grid.Steps(fromX, fromY, toX, toY);
+
+        while (left-- > 0 && open.TryDequeue(out int here, out var priority))
+        {
+            float spent = best[here];
+            int cell = here / 7, cameBy = here % 7 - 1;
+            if (cell == goal)
+            {
+                total = spent;
+                var cells = new List<int> { goal };
+                var labour = new List<int>();
+                var wood = new List<int>();
+                for (int at = here; cameFrom.TryGetValue(at, out var step); at = step.state)
+                {
+                    cells.Add(step.state / 7);
+                    labour.Add((int)Math.Round(step.build * LabourPerCost));
+                    wood.Add(step.wood);
+                }
+                cells.Reverse();
+                labour.Reverse();
+                wood.Reverse();
+                return (cells, labour, wood);
+            }
+            if (priority.Item1 > spent + Guess(cell) + 1e-4f) continue;
+            int river = small.Rivers[cell];
+            for (int side = 0; side < 6; side++)
+            {
+                if (side == cameBy) continue;
+                int next = small.Neighbours[cell * 6 + side];
+                bool laid = roads != null && (roads.GetValueOrDefault(cell) & (1 << side)) != 0;
+                int tile = SmallGround.Tile(next);
+                var (x, y) = grid.TileAt(tile);
+                Block block = map[x, y];
+                // Only over tiles a road can go on, and the settlements' own.
+                if (tile != toTile && tile != fromTile && Cost(block, false) == null) continue;
+                SmallGround.Kind kind = small.Land[next];
+                if (kind == SmallGround.Kind.Peak && next != goal && !laid) continue;
+                int climb = small.Heights[next] - small.Heights[cell];
+                // Half a tile's limit for a step a third as long: the small hexes are bumpier.
+                if (!laid && Math.Abs(climb) > maxClimb / 2) continue;
+                // Nor along a river: it is crossed, not followed down.
+                if (!laid && (river & (1 << side)) != 0 && next != goal && cell != start) continue;
+
+                float ground = RoadCost * SmallStep, build = 0f, turn = 0f;
+                int timber = 0;
+                if (cameBy >= 0)
+                {
+                    int bend = (side - cameBy + 6) % 6;
+                    turn = bend == 3 ? 0f : bend == 2 || bend == 4 ? Turn : SharpTurn;
+                }
+                if (!laid)
+                {
+                    ground = kind switch
+                    {
+                        SmallGround.Kind.Forest => 1f + ForestCost,
+                        SmallGround.Kind.Swamp => 3f,
+                        SmallGround.Kind.Rough => 2f,
+                        SmallGround.Kind.Water => SmallWaterCost,
+                        _ => 1f,
+                    } * SmallStep;
+                    if (block.isSnowCovered) ground *= ExpeditionManager.SnowCoverHardship;
+                    // The same slope costs the same as over a tile's one step.
+                    float rise = Math.Abs(climb) / 100f, slope = rise + 6f * rise * rise;
+                    float water = 0f;
+                    if (river != 0 && Crosses(river, cameBy, side))
+                    {
+                        int size = small.RiverSize[cell];
+                        if (size == 0) water = StreamCost;
+                        else
+                        {
+                            float factor = Terrain.CrossingFactor(size);
+                            water = RiverCost * factor;
+                            timber = (int)(BridgeWood * factor);
+                        }
+                    }
+                    ground += slope + water;
+                    build = ground - slope + Math.Min(slope, SlopeWork * SmallStep);
+                }
+
+                int state = next * 7 + (side + 3) % 6 + 1;
+                float sum = spent + ground + turn;
+                if (sum > TooDear) continue;
+                if (best.TryGetValue(state, out float known) && known <= sum) continue;
+                best[state] = sum;
+                cameFrom[state] = (here, build, timber);
+                open.Enqueue(state, (sum + Guess(next), state));
+            }
+        }
+        return null;
+    }
+
+    // Traces roads that are only known tile by tile (an older save's) over the small hexes, so that they can be seen.
+    public static void Retrace(GameManager game)
+    {
+        if (game.small == null || game.roadLinks == null || game.smallRoads.Count > 0) return;
+        IGrid grid = game.Grid;
+        var pairs = new List<(int a, int b)>();
+        for (int n = 0; n < grid.Count; n++)
+        {
+            var (x, y) = grid.TileAt(n);
+            byte bits = game.roadLinks[x, y];
+            if (bits == 0) continue;
+            foreach (var (nx, ny) in grid.Neighbours(x, y))
+                if (grid.Index(nx, ny) > n && (bits & GameManager.RoadBit(grid.SideTo(x, y, nx, ny))) != 0) pairs.Add((n, grid.Index(nx, ny)));
+        }
+        foreach (var (a, b) in pairs)
+        {
+            var way = Route(game, a, b, int.MaxValue / 2, game.smallRoads, out _);
+            if (way == null) continue;
+            var cells = way.Value.cells;
+            for (int i = 1; i < cells.Count; i++) LinkSmall(game, cells[i - 1], cells[i]);
+        }
     }
 
     // Lays the cheapest road between two tiles at once, free: for tests. False when there's no way over land.

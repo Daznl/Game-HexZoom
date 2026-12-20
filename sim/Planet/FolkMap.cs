@@ -73,8 +73,9 @@ namespace SimPlanet
     {
         public const int Wide = 2048;
         public int Rows;
-        /// <summary>The first row of the level 3 footpaths (a bit for each side, as the roads; green).</summary>
-        public int TrackRow;
+        /// <summary>The first row of the level 4 roads and footpaths: R the sides a road leaves by (bit d for side d), G a footpath's,
+        /// B the road's quality (0-3).</summary>
+        public int SmallRow;
         public int RowLevel1, RowLevel2, RowLevel3;
         public byte[] Pixels;
 
@@ -86,15 +87,16 @@ namespace SimPlanet
         public static int RowsFor(int hexes) => (hexes + Wide - 1) / Wide;
 
         public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut, IReadOnlyCollection<int> thinned,
-            IReadOnlyList<Worked> worked, IReadOnlyList<TownInfo> ruins = null, byte[] tracks = null)
+            IReadOnlyList<Worked> worked, IReadOnlyList<TownInfo> ruins = null, IReadOnlyDictionary<int, byte> smallRoads = null,
+            IReadOnlyDictionary<int, byte> paths = null)
         {
             WorldMap map = planet.Source.Map;
             int[] nb3 = map.Neighbours[3], nb2 = map.Neighbours[2], nb1 = map.Neighbours[1];
             int n3 = nb3.Length / 6, n2 = nb2.Length / 6, n1 = nb1.Length / 6;
             var folk = new FolkMap { RowLevel3 = 0, RowLevel2 = RowsFor(n3), RowLevel1 = RowsFor(n3) + RowsFor(n2) };
             int half = folk.RowLevel1 + RowsFor(n1);
-            folk.TrackRow = 4 * half;
-            folk.Rows = folk.TrackRow + RowsFor(n3);
+            folk.SmallRow = 4 * half;
+            folk.Rows = folk.SmallRow + RowsFor(n3 * 7);
             byte[] px = folk.Pixels = new byte[folk.Rows * Wide * 4];
 
             // ---- Level 3 ----
@@ -218,7 +220,15 @@ namespace SimPlanet
             AddUses(map, px, folk, half, covered, worked);
             // After the uses, whose writing fills this byte too.
             foreach (var pair in docks) px[((3 * half + folk.RowLevel3) * Wide + pair.Key) * 4 + 3] = pair.Value;
-            for (int n = 0; tracks != null && n < n3; n++) px[(folk.TrackRow * Wide + n) * 4 + 1] = tracks[n];
+            if (smallRoads != null)
+                foreach (var pair in smallRoads)
+                {
+                    int at = (folk.SmallRow * Wide + pair.Key) * 4;
+                    px[at] = pair.Value;
+                    px[at + 2] = roadClass[pair.Key / 7];
+                }
+            if (paths != null)
+                foreach (var pair in paths) px[(folk.SmallRow * Wide + pair.Key) * 4 + 1] = pair.Value;
             return folk;
         }
 

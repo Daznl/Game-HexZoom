@@ -58,7 +58,7 @@ uniform int layers = 31;        // what to show: 1 owners and borders, 2 settlem
 uniform sampler2D beasts : filter_nearest, repeat_disable;
 // The fish on each level 3 hex, one bit each (red, then green), and in blue whether it has a coral reef.
 uniform sampler2D sealife : filter_nearest, repeat_disable;
-uniform int track_row = 0; // the first row of the level 3 footpaths
+uniform int small_row = 0; // the first row of the level 4 roads and footpaths
 uniform ivec3 folk_rows = ivec3(0, 0, 0); // the first row of level 1's hexes, level 2's and level 3's
 
 const int WIDE = 2048;
@@ -304,56 +304,62 @@ vec2 settlement_at(ivec4 f) {
 
 float road_half(int quality, int on) { return (0.020 + 0.010 * float(quality)) * (on == 2 ? 0.8 : 1.0); }
 
-// Where a road crosses the side between two hexes: both hexes work out the same spot (a different one from the river's).
-vec2 road_crossing(int number, int other, int side) {
-	vec2 way = side_way(side % 3);
-	return 0.5 * side_way(side) + vec2(-way.y, way.x) * 0.22 * (chance(min(number, other), max(number, other) + 90001) - 0.5);
+// The roads and footpaths of a level 4 hex: the sides a road leaves by (x), a footpath's (y), and the road's quality (z).
+ivec3 lines_of(int number) {
+	return ivec3(texelFetch(folk, ivec2(number % WIDE, number / WIDE + small_row), 0).rgb * 255.0 + 0.5);
 }
 
-// How far a spot in a hex is from the middle of its road, which runs from each side it crosses to the middle of the hex (to the
-// settlement if there is one), bending as the rivers do. along and across place the spot on the road, for a bridge's planks.
-float road_near(ivec4 f, ivec2 h, vec2 at, int number, int on, bool wet, out float along, out float across) {
-	vec2 hub = on == 2 ? vec2(0.0) : ((f.x >> 5) > 0 || wet ? settlement_at(f) : 0.14 * (vec2(chance(number, 21), chance(number, 22)) - 0.5));
+// How far a spot in a level 4 hex is from the middle of the line through it, in level 4 hexes. It leaves by the middle of
+// each side in bits: with two, in one gentle curve from one to the other; else each to near the middle of the hex. along and
+// across place the spot on the line, for a bridge's planks.
+float line_near(int bits, int number, vec2 at, out float along, out float across) {
+	vec2 hub = 0.14 * (vec2(chance(number, 21), chance(number, 22)) - 0.5);
+	int first = -1;
+	int count = 0;
+	for (int s = 0; s < 6; s++) {
+		if ((bits & (1 << s)) == 0) continue;
+		if (first < 0) first = s;
+		count++;
+	}
 	float nearest = 9.0;
 	along = 0.0;
 	across = 0.0;
 	for (int s = 0; s < 6; s++) {
-		if ((f.y & (2 << s)) == 0) continue;
-		int other = number_of(h + PETALS[s + 1], on);
-		vec2 a = road_crossing(number, other, s);
-		vec2 c = a - side_way(s) * 0.2;
+		if ((bits & (1 << s)) == 0 || (count == 2 && s != first)) continue;
+		vec2 a = 0.5 * side_way(s);
+		vec2 c = 0.25 * side_way(s);
+		vec2 end = hub;
+		if (count == 2) {
+			for (int o = s + 1; o < 6; o++) {
+				if ((bits & (1 << o)) != 0) end = 0.5 * side_way(o);
+			}
+			c = hub;
+		}
 		vec2 from = a;
+		float gone = 0.0;
 		for (int i = 1; i <= 6; i++) {
 			float t = float(i) / 6.0;
 			float u = 1.0 - t;
-			vec2 to = u * u * a + 2.0 * u * t * c + t * t * hub;
+			vec2 to = u * u * a + 2.0 * u * t * c + t * t * end;
 			vec2 step_by = to - from;
 			float part = clamp(dot(at - from, step_by) / max(dot(step_by, step_by), 1e-8), 0.0, 1.0);
 			vec2 away = at - from - step_by * part;
 			float d = length(away);
 			if (d < nearest) {
 				nearest = d;
-				along = (float(i) - 1.0 + part) / 6.0 + float(s);
+				along = gone + part * length(step_by) + float(s);
 				across = dot(away, vec2(-step_by.y, step_by.x)) / max(length(step_by), 1e-5);
 			}
+			gone += length(step_by);
 			from = to;
 		}
 	}
 	return nearest;
 }
 
-int road_quality(ivec4 f) { return (f.y & 1) | ((f.y >> 7) << 1); }
-
 #include "res://farms.gdshaderinc"
 #include "res://towns.gdshaderinc"
 #include "res://works.gdshaderinc"
-
-// How far a spot on the level 4 grid is from the road of a level 3 hex, in level 4 hexes.
-float road_gap(ivec4 f, ivec2 wide, int number, bool wet, vec2 spot) {
-	float along;
-	float across;
-	return road_near(f, wide, over(spot, ZOOM) - centre(wide), number, 3, wet, along, across) * ROOT7;
-}
 
 // What stands on a level 4 hex, tried against a line o + d * t through it, up to t = far. Nothing is kept beyond that.
 // clock moves the animals.
@@ -411,17 +417,11 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 	if (herd >= 0) animals(best, o, d, number, number / 7, herd, extra.x & 63, extra.z, clock, thinned);
 
 	// The road through here, if there is one: trees and loose rocks keep off it.
-	ivec2 wide = hex_at(over(centre(h), ZOOM));
-	int road_of = 0;
-	ivec4 road = ivec4(0);
-	bool wet = false;
-	if (history && (layers & 4) != 0) {
-		road_of = number_of(wide, 3);
-		road = folk_of(road_of, 3);
-		wet = (extra_of(road_of, 3).x & 63) != 0;
-	}
-	bool roaded = (road.y & 0x7E) != 0;
-	float clear_of = road_half(road_quality(road), 3) * ROOT7; // in level 4 hexes
+	ivec3 road = history && (layers & 4) != 0 ? lines_of(number) : ivec3(0);
+	bool roaded = road.x != 0;
+	float clear_of = road_half(road.z, 3) * ROOT7; // in level 4 hexes
+	float along;
+	float across;
 
 	// Loose rock: a great deal on the mountains, some on high ground, shores and cold land, a little anywhere.
 	float stony = land == 9 || land == 10 ? 0.55 : (land == 8 ? 0.22 : (land == 7 ? 0.13 : (land == 15 ? 0.07 : (land == 3 || land == 4 ? 0.025 : (land == 11 ? 0.04 : 0.012)))));
@@ -433,7 +433,7 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 			vec2 at = (0.08 + 0.22 * chance(number, 120 + i)) * vec2(cos(angle), sin(angle));
 			if ((resource > 0 || herd >= 0) && length(at) < 0.33) continue;
 			if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.09) continue;
-			if (roaded && road_gap(road, wide, road_of, wet, centre(h) + at) < clear_of + 0.06) continue;
+			if (roaded && line_near(road.x, number, at, along, across) < clear_of + 0.06) continue;
 			float big = (land == 9 || land == 10 ? 1.25 : 0.8) * (0.55 + 0.7 * chance(number, 125 + i));
 			rocks(best, o, d, at, big, chance(number, 130 + i), stone_colour * (0.9 + 0.2 * chance(number / 7, 45)));
 		}
@@ -474,7 +474,7 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 		if ((resource > 0 || herd >= 0) && length(at) < 0.34) continue; // room round the deposit or the animals
 		if (use != 0 && !regrown && !orchard && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
 		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
-		if (roaded && road_gap(road, wide, road_of, wet, centre(h) + at) < clear_of + 0.14) continue;
+		if (roaded && line_near(road.x, number, at, along, across) < clear_of + 0.14) continue;
 		float pick = chance(number, 80 + i);
 		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
 		tree(best, o, d, at, kind, stature * (0.82 + 0.4 * chance(number, 90 + i)), chance(number, 100 + i));
@@ -957,14 +957,10 @@ vec3 settlement(vec3 colour, ivec4 f, ivec2 h, vec2 off, int number, int on, flo
 	return colour;
 }
 
-// The road over a spot (already on the art's pixels), wider and firmer the better the race's roads. Where it meets water it turns into
-// a bridge of planks between rails.
-vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 at, int number, int on, bool wet, float hex_px, float past) {
-	int quality = road_quality(f);
+// The road over a spot, wider and firmer the better the race's roads. Where it meets water it turns into a bridge of planks
+// between rails. nearest, along and across say where the spot is by the line (line_near), in the hexes of level on.
+vec3 draw_road(vec3 colour, int quality, vec2 spot, float nearest, float along, float across, int on, float hex_px, float past) {
 	float half_wide = max(road_half(quality, on), (on == 2 ? 1.1 : 0.7) / hex_px); // still a line you can see from far up
-	float along;
-	float across;
-	float nearest = road_near(f, h, at, number, on, wet, along, across);
 	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
 	float seen = smoothstep(2.0, 6.0, hex_px);
 	bool over_water = past < 0.02 + 0.7 * half_wide;
@@ -984,7 +980,6 @@ vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 at, int number, int on, bool 
 	vec3 dirt = mix(vec3(0.45, 0.33, 0.20), vec3(0.84, 0.71, 0.50), on_dark);
 	vec3 stone = vec3(0.76, 0.73, 0.67);
 	vec3 surface = quality == 0 ? dust : (quality == 1 ? dirt : stone);
-	vec2 spot = centre(h) + at;
 	surface *= 0.94 + 0.12 * speck(floor(spot * 63.0));
 	float kerb = smoothstep(half_wide * 0.55, half_wide, nearest) * (quality >= 2 ? 0.30 : 0.14);
 	surface *= 1.0 - kerb;
@@ -992,25 +987,15 @@ vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 at, int number, int on, bool 
 	return mix(colour, surface, cover * strength * seen);
 }
 
-// The footpaths worn in from a level 3 hex, as a picture for road_near: those that aren't roads already.
-ivec4 track_of(int number, ivec4 f) {
-	ivec4 t = f;
-	t.y = int(texelFetch(folk, ivec2(number % WIDE, number / WIDE + track_row), 0).g * 255.0 + 0.5) & 0x7E & ~f.y;
-	return t;
-}
-
 // A footpath: a thin line of bare earth, fainter than any road, and no bridge.
-vec3 draw_track(vec3 colour, ivec4 f, ivec2 h, vec2 at, int number, bool wet, float hex_px, float past) {
-	if (f.y == 0 || past < 0.02) return colour;
-	float along;
-	float across;
-	float nearest = road_near(f, h, at, number, 3, wet, along, across);
+vec3 draw_track(vec3 colour, vec2 spot, float nearest, int on, float hex_px, float past) {
+	if (past < 0.02) return colour;
 	float half_wide = max(0.011, 0.45 / hex_px);
 	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
 	float cover = 1.0 - smoothstep(half_wide - fine, half_wide + fine, nearest);
 	float on_dark = 1.0 - smoothstep(0.38, 0.50, dot(colour, vec3(0.3, 0.59, 0.11)));
 	vec3 earth = mix(vec3(0.42, 0.31, 0.19), vec3(0.76, 0.63, 0.43), on_dark);
-	float broken = 0.55 + 0.35 * step(0.35, noise((centre(h) + at) * 22.0));
+	float broken = 0.55 + 0.35 * step(0.35, noise(spot * 22.0));
 	return mix(colour, earth, cover * broken * smoothstep(6.0, 14.0, hex_px));
 }
 
@@ -1199,22 +1184,36 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 			colour = mix(colour, icon.rgb / max(icon.a, 0.01), icon.a * smoothstep(12.0, 24.0, hex_px) * (land <= 2 ? 0.6 : 1.0));
 		}
 	}
-	// On level 4 the road is the level 3 hex's own, drawn where it runs there, so it doesn't move as you zoom. Small lakes in its way
-	// are bridged. (All of draw_road's widths are in level 3 hexes, hence the ROOT7.)
-	if (history && on == 4 && (layers & 4) != 0) {
-		vec2 spot = over(centre(h) + on_pixels(off, hex_px), ZOOM);
-		ivec2 wide = hex_at(spot);
-		int road_of = number_of(wide, 3);
-		ivec4 f = folk_of(road_of, 3);
-		if (height_of(road_of, 3) >= 0.0 && land_of(road_of, 3) > 2 && land > 2)
-			colour = draw_track(colour, track_of(road_of, f), wide, spot - centre(wide), road_of, (extra_of(road_of, 3).x & 63) != 0, hex_px * ROOT7, past / ROOT7);
-		if ((f.y & 0x7E) != 0 && height_of(road_of, 3) >= 0.0 && land_of(road_of, 3) > 2)
-			colour = draw_road(colour, f, wide, spot - centre(wide), road_of, 3, (extra_of(road_of, 3).x & 63) != 0, hex_px * ROOT7, land <= 2 ? 0.0 : past / ROOT7);
+	// Roads and footpaths are laid on the level 4 hexes, and every level draws the same line.
+	if (history && land > 2 && (layers & 4) != 0) {
+		vec2 spot = centre(h) + on_pixels(off, hex_px);
+		vec2 fine_spot = spot; // the same spot on the level 4 grid
+		float apart = 1.0;     // level 4 hexes to one of this level's
+		for (int k = on; k < 4; k++) {
+			fine_spot = times(fine_spot, ZOOM);
+			apart *= ROOT7;
+		}
+		ivec2 small = hex_at(fine_spot);
+		int small_number = on == 4 ? number : number_of(small, 4);
+		ivec3 lines = lines_of(small_number);
+		// On level 4 the widths are still the level 3 hex's.
+		int as_on = min(on, 3);
+		float as_px = on == 4 ? hex_px * ROOT7 : hex_px;
+		float shrink = on == 4 ? ROOT7 : apart; // level 4 hexes to one of as_on's
+		float past_as = on == 4 ? past / ROOT7 : past;
+		float along;
+		float across;
+		if (lines.y != 0 && on >= 3) {
+			float nearest = line_near(lines.y, small_number, fine_spot - centre(small), along, across) / shrink;
+			colour = draw_track(colour, spot, nearest, as_on, as_px, past_as);
+		}
+		if (lines.x != 0) {
+			float nearest = line_near(lines.x, small_number, fine_spot - centre(small), along, across) / shrink;
+			colour = draw_road(colour, lines.z, spot, nearest, along / shrink, across / shrink, as_on, as_px, past_as);
+		}
 	}
 	if (history && land > 2) {
 		if ((layers & 1) != 0 && (folk_here.x & 31) != 0) colour = borders(colour, folk_here, number, on, others, lands, off, hex_px);
-		if ((layers & 4) != 0 && on == 3) colour = draw_track(colour, track_of(number, folk_here), h, on_pixels(off, hex_px), number, (river & 63) != 0, hex_px, past);
-		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, on_pixels(off, hex_px), number, on, (river & 63) != 0, hex_px, past);
 		if ((layers & 2) != 0 && on >= 2 && ((folk_here.x >> 5) > 0 || ruin_size(number, on) > 0)) colour = settlement(colour, folk_here, h, off, number, on, hex_px, past);
 	}
 	colour *= mix(vec3(0.54, 0.58, 0.69), vec3(1.04, 1.01, 0.96), shade); // warm in the sun, cool in the shade

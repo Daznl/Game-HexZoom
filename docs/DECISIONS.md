@@ -1278,3 +1278,15 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 - A climb or drop of c hundred metres now costs c + 2c² in choosing the way (100 m: 3; 200 m: 10); builders' work counts at most 8 of it.
 - No new road step climbs or drops more than 200 m; 300 with `masonry`, 400 with `roads`, 600 with `trade_routes`. A town with no way is tried again once a year. Roads already laid stay. Footpaths are not limited.
 - On a planet (seed 42) half of neighbouring land hexes differ by under 51 m, a quarter by over 159 m, a tenth by over 386 m.
+
+## Roads on the small hexes (2026-12-20)
+
+243. Roads on a planet are planned and laid on the level 4 hexes (the owner's choice over planning on level 3 and refining). Level
+     3 links are read off the line, so travel, trade and walking are unchanged in kind.
+244. A small step costs a third of a tile's. A slope costs the same over three small steps as over one tile step; the climb limit
+     for a small step is half the tile's, as the small hexes are bumpier.
+245. Turning costs 0.03 (60 degrees) or 0.4 (120), and turning back isn't done. A road never runs along a river, only across it.
+     A small lake inside a tile of land is crossed by a causeway. The search is bounded by distance.
+246. Every level draws the one level 4 line; a hex with two ways is one curve from side to side.
+247. Footpaths are drawn over the small hexes by the same search (roads not counted), for the picture only; walking is unchanged.
+248. An older save's roads are traced over the small hexes when it loads, along their old tiles.

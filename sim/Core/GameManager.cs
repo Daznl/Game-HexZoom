@@ -40,6 +40,10 @@ public class GameManager
     public TileLayer<byte> roadLinks;
     // Metres above sea level by tile number, on a planet (null on a square map): what a road pays to climb. From the planet, so not saved.
     public int[] heights;
+    // The planet's small hexes (null on a square map), and the roads as laid over them: for each small hex with a road, a
+    // bit for each side it leaves by (bit d for side d). roadLinks says the same tile by tile.
+    public SmallGround small;
+    public System.Collections.Generic.Dictionary<int, byte> smallRoads = new System.Collections.Generic.Dictionary<int, byte>();
 
     public static byte RoadBit(MapData.Direction direction) => (byte)(1 << (int)direction);
     // The bit for a grid side: side s is Direction s + 1, so the bits are as they were on the square map.
@@ -102,6 +106,7 @@ public class GameManager
     {
         mapBuildings = new TileLayer<BuildingInfo>(Grid);
         roadLinks = new TileLayer<byte>(Grid);
+        smallRoads = new System.Collections.Generic.Dictionary<int, byte>();
     }
 
     // Raised when the land itself changes (a forest cleared): the map redraws its resources.

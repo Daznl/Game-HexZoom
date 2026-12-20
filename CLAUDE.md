@@ -42,6 +42,9 @@ Since L7 (decisions 169-178) fishing camps, logging camps, mines, quarries, orch
 first wood, ore, stone or fish of a tile is still taken by hand, and ore and stone come only out of the seam. In the picture a use
 is 4 bits (the fourth in the alpha of the uses part; `use_at` in `works.gdshaderinc`, change it with `FolkMap`).
 
+**Roads** (decisions 239-242): `Roads.cs` plans and builds them step by step for labour and bridge wood, `Tracks.cs` measures the trips to
+worked hexes, wears footpaths and starts roads to sites that pay. Planned on level 3, drawn on levels 3 and 4.
+
 **Towns** (package S1, decisions 187-192): a settlement's capacity is the smallest of its food, water and fuel (`Settlements.Measure`, monthly),
 overcrowding is people over it, and Camp to Great City is only a name read off people and buildings (`Town.TownLevel` is computed). S1-S5 and D2
 have quick tests only (decisions 231-234): "Town checks to do" in `HANDOFF.md`.

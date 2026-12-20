@@ -226,7 +226,7 @@ public class RaceManager
         crowdingFoodFactor = Settlements.RaceFoodFactor(this);
         foreach (var (town, over) in TownCrowding) town.FoodState.CrowdingFoodFactor = 1f - Settlements.FoodLoss(over);
         UpdateSettlementMarkers();
-        if (Roads.Month(this)) gameManager.UpdateBuildingOverlay();
+        Roads.Month(this);
         // Scouts go out, and new settlements are founded where they found good land. Races meet
         // only when their scouts do.
         explorationManager.Month();
@@ -264,6 +264,10 @@ public class RaceManager
         LifeRecorder.Month(this);
         characterFunctions.UpdateCounterText(this);
     }
+    // Roads being laid (see Roads).
+    private List<RoadProject> roadWorks;
+    public List<RoadProject> RoadWorks => roadWorks ??= new List<RoadProject>();
+
     // The capital (see Capitals): where the race began until another settlement passes it.
     private Town capital;
     public Town Capital => capital ?? buildingManager?.StartingTown;
@@ -320,6 +324,7 @@ public class RaceManager
         explorationManager.expeditionManager.UpdateExpeditions(this);
         // People on the road arrive; builders set out for their work, and home when it is done.
         travel.Day();
+        Roads.Day(this);
 
         resourceManager.Day(this);
         trades.Day();

@@ -50,6 +50,8 @@ public class HousingPlanner
         bool landSeason = global::Sites.BuildingSeason(race);
         foreach (Construction site in sites.Where(s => !landSeason && s.building.Definition.IsLand)) Builders.StandDown(race, site);
         Builders.Update(race, sites.Where(s => landSeason || !s.building.Definition.IsLand).ToList(), BuilderPriority());
+        // Roads get the builders the sites leave over.
+        Roads.Staff(race, BuilderWorkforce.Capacity(race) - sites.Sum(s => s.jobs.Count));
         foreach (Town town in race.buildingManager.AllTowns)
             SetMaterialPriorities(town, sites.Where(s => s.town == town).ToList(), PlentifulWood(race, town, best));
 

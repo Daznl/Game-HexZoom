@@ -58,6 +58,28 @@ public class RoadTests
     }
 
     [Fact]
+    public void A_steep_climb_costs_more_than_a_gentle_way_round()
+    {
+        var map = Land(10);
+        var heights = new int[map.Grid.Count];
+        for (int y = 0; y < 9; y++) heights[map.Grid.Index(5, y)] = 600; // a ridge, low at one end
+        var links = Links(map);
+        Assert.True(Roads.Lay(map, links, (3, 5), (7, 5), heights));
+        Assert.Equal(0, links[5, 5]);
+        Assert.NotEqual(0, links[5, 9]);
+        Assert.True(2 * Roads.SlopeCost(0, 200) < Roads.SlopeCost(0, 400));
+    }
+
+    [Fact]
+    public void A_river_is_crossed_only_between_its_two_sides()
+    {
+        int river = 1 << 0 | 1 << 3;
+        Assert.True(Roads.Crosses(river, 1, 4));
+        Assert.False(Roads.Crosses(river, 1, 2));
+        Assert.False(Roads.Crosses(river, -1, 2));
+    }
+
+    [Fact]
     public void Lay_FollowsAnExistingRoad()
     {
         var map = Land(12);

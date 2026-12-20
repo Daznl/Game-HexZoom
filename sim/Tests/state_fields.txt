@@ -279,6 +279,7 @@ GameManager.MapLoaded : subscription Action
 GameManager.blockArrayCreator : field BlockArrayCreator
 GameManager.gameMapBlocks : field TileLayer<Block>
 GameManager.globalMap : field Dictionary<GenericCoordinate,Block>
+GameManager.heights : field Int32[]
 GameManager.json : field Json
 GameManager.mapBuildings : field TileLayer<BuildingInfo>
 GameManager.mapName : field String
@@ -756,6 +757,7 @@ RaceManager.nextInstanceId : STATIC Int32
 RaceManager.professions : field ProfessionManager
 RaceManager.raceProperties : field RaceProperties
 RaceManager.resourceManager : field ResourceManager
+RaceManager.roadWorks : field List<RoadProject>
 RaceManager.shocks : field ShockState
 RaceManager.spawnPoint : field GenericCoordinate
 RaceManager.technology : field TechnologyManager
@@ -911,6 +913,17 @@ RiverSpriteManager.riverTripleSprite2 : field String
 RiverSpriteManager.riverTripleSprite3 : field String
 RoadDistances.from : field Dictionary<ValueTuple<Int32,Int32>,Dictionary<ValueTuple<Int32,Int32>,Int32>>
 RoadDistances.race : field RaceManager
+RoadProject.BridgePaid : field Boolean
+RoadProject.ForTrade : field Boolean
+RoadProject.From : field Town
+RoadProject.Jobs : field List<Job>
+RoadProject.Labour : field List<Int32>
+RoadProject.Next : field Int32
+RoadProject.Path : field List<ValueTuple<Int32,Int32>>
+RoadProject.Progress : field Int32
+RoadProject.To : field Town
+RoadProject.Waiting : field Boolean
+RoadProject.Wood : field List<Int32>
 RouteTraffic.Average : field Single
 RouteTraffic.BusyMonths : field Int32
 RouteTraffic.Other : field Town
@@ -1243,6 +1256,7 @@ SimPlanet.PlanetWorld.Blocks : field TileLayer<Block>
 SimPlanet.PlanetWorld.Deposits : field TileLayer<Resource>
 SimPlanet.PlanetWorld.FileOptions : static readonly JsonSerializerOptions
 SimPlanet.PlanetWorld.Grid : field HexGrid
+SimPlanet.PlanetWorld.Heights : field Int32[]
 SimPlanet.PlanetWorld.Landmasses : field List<Landmass>
 SimPlanet.PlanetWorld.Oil : field TileLayer<Byte>
 SimPlanet.PlanetWorld.PlaceNames : field Dictionary<Int32,String>

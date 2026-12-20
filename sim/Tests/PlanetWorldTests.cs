@@ -237,14 +237,14 @@ public class PlanetWorldTests
         float fertility(Block b) => Terrain.Fertility(RacePreference.RaceLandPreference.Land, b);
         Assert.True(fertility(River(2)) > fertility(River(1)));
         Assert.True(fertility(River(3)) > fertility(River(2)));
-        Assert.True(Roads.Cost(River(2), false) > Roads.Cost(River(1), false));
-        Assert.True(Roads.Cost(River(3), false) > Roads.Cost(River(2), false));
+        Assert.True(Roads.CrossingCost(River(2)) > Roads.CrossingCost(River(1)));
+        Assert.True(Roads.CrossingCost(River(3)) > Roads.CrossingCost(River(2)));
         Assert.True(ExpeditionManager.TerrainSlowness(River(3)) > ExpeditionManager.TerrainSlowness(River(2)));
         Assert.True(ExpeditionManager.TerrainSlowness(River(2)) > ExpeditionManager.TerrainSlowness(River(1)));
         // a square map's river has no size (-1) and behaves exactly as it always did
         Block square = River(-1);
         Assert.Equal(1f + Terrain.RiverBonus, fertility(square));
-        Assert.Equal(1f + Roads.RiverCost, Roads.Cost(square, false));
+        Assert.Equal(Roads.RiverCost, Roads.CrossingCost(square));
         Assert.Equal(1f, ExpeditionManager.TerrainSlowness(square));
         Assert.True(Terrain.IsMajorRiver(square));
         Assert.False(Terrain.IsMajorRiver(River(1)));

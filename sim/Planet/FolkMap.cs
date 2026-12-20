@@ -106,7 +106,7 @@ namespace SimPlanet
             byte[] roadClass = RoadClasses(nb3, owner, roads, roadClassByRace);
             // Where roads meet in a river's hex, they meet on a bank and not in the water, so that each crossing is a clear bridge.
             for (int n = 0; n < n3; n++)
-                if (tier[n] == 0 && roads[n] != 0 && (rivers[n] & 63) != 0) anchor[n] = Place(1, rivers[n], flows[n], false);
+                if (tier[n] == 0 && roads[n] != 0 && (rivers[n] & 63) != 0) anchor[n] = RoadBank(rivers[n], roads[n], Place(1, rivers[n], flows[n], false));
             // The ruins to draw: one a hex, and none where somebody lives again.
             var fallen = new Dictionary<int, TownInfo>();
             if (ruins != null)
@@ -505,6 +505,22 @@ namespace SimPlanet
         }
 
         // ---- Where a settlement stands ----
+
+        // The side of a river's hex to put a road junction towards: on the bank with most of the roads' sides.
+        private static byte RoadBank(byte river, byte roads, byte otherwise)
+        {
+            int water = river & 63, links = (roads >> 1) & 63, best = -1;
+            byte pick = otherwise;
+            for (int c = 0; c < 6; c++)
+            {
+                if ((water & (1 << c)) != 0) continue;
+                int same = 0;
+                for (int side = 0; side < 6; side++)
+                    if ((links & (1 << side)) != 0 && !Roads.Crosses(water, c, side)) same++;
+                if (same > best) (best, pick) = (same, (byte)c);
+            }
+            return pick;
+        }
 
         /// <summary>
         /// Chooses where in its hex a settlement stands so that its picture clears the river: the middle if there is no river, else the spot

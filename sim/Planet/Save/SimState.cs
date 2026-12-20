@@ -79,6 +79,7 @@ namespace SimPlanet.Saving
 
             rules.Ignored.Add((typeof(GameManager), "globalMap"));       // the same blocks as the planet's, by coordinate
             rules.Ignored.Add((typeof(GameManager), "gameMapBlocks"));   // the planet's blocks; the changed ones are saved
+            rules.Ignored.Add((typeof(GameManager), "heights"));         // the planet's
             rules.Ignored.Add((typeof(TimeCounter), "raceStartActions")); // subscriptions: Begin makes them, Apply drops the past ones
 
             GameManager game = session.Run.GameManager;

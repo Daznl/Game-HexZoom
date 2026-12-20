@@ -38,6 +38,8 @@ public class GameManager
     public TileLayer<BuildingInfo> mapBuildings;
     // The roads leaving each tile, one bit per side (see RoadBit); 0 is no road.
     public TileLayer<byte> roadLinks;
+    // Metres above sea level by tile number, on a planet (null on a square map): what a road pays to climb. From the planet, so not saved.
+    public int[] heights;
 
     public static byte RoadBit(MapData.Direction direction) => (byte)(1 << (int)direction);
     // The bit for a grid side: side s is Direction s + 1, so the bits are as they were on the square map.

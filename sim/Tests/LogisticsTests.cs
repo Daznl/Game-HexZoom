@@ -131,8 +131,16 @@ public class LogisticsTests
         f.Town.Needs.Routes.Add(new RouteTraffic { Other = other, Average = 30, BusyMonths = RoadNeed.Months });
         other.Needs.Routes.Add(new RouteTraffic { Other = f.Town, Average = 30, BusyMonths = RoadNeed.Months });
         Assert.Equal(-1, RoadSteps(f, other));
-        Assert.True(Roads.Month(f.Race), "no road was laid for the trade");
+        Roads.Month(f.Race);
+        RoadProject work = Assert.Single(f.Race.RoadWorks);
+        Assert.Equal(-1, RoadSteps(f, other)); // planned, not yet built
+        Assert.False(Roads.Advance(f.Race, work, work.Labour[0] - 1));
+        Assert.True(Roads.Advance(f.Race, work, 1)); // one step, and only one, is on the map
+        Assert.False(work.Done);
+        Roads.Advance(f.Race, work, int.MaxValue);
+        Assert.True(work.Done);
         Assert.True(RoadSteps(f, other) > 0);
-        Assert.False(Roads.Month(f.Race));
+        Roads.Month(f.Race);
+        Assert.Single(f.Race.RoadWorks);
     }
 }

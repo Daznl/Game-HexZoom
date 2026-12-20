@@ -35,6 +35,8 @@ namespace SimPlanet
         public ShownWorld Shown { get; }
         public HexGrid Grid { get; }
         public TileLayer<Block> Blocks { get; }
+        // Metres above sea level of each land tile.
+        public int[] Heights { get; private set; }
         public World World { get; }
 
         /// <summary>What lies under each tile (the planet's Resource), on land and under the water.</summary>
@@ -78,6 +80,7 @@ namespace SimPlanet
             Grid = new HexGrid(source.Planet);
             int count = Grid.Count;
             Blocks = new TileLayer<Block>(Grid);
+            Heights = new int[Grid.Count];
             Deposits = new TileLayer<Resource>(Grid);
             Oil = new TileLayer<byte>(Grid);
             World = new World(0) { mapName = $"Planet {source.Seed}", generationSeed = source.Seed };
@@ -113,6 +116,7 @@ namespace SimPlanet
         public void LoadInto(GameManager gameManager)
         {
             gameManager.FertilityScale = PlanetTuning.FarmYieldPercent / 100f;
+            gameManager.heights = Heights;
             gameManager.LoadMap(World, Grid, Blocks);
         }
 
@@ -147,6 +151,7 @@ namespace SimPlanet
             else
             {
                 block.blockType = LandType(n, land, g, wet, coast);
+                Heights[n] = g.Height;
                 block.isCoast = coast;
                 block.isSnowCovered = land == HLand.Tundra
                     || (g.Temperature < SnowBelow && (land == HLand.Hill || land == HLand.HighLand));

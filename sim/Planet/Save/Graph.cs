@@ -126,7 +126,13 @@ namespace SimPlanet.Saving
         /// <summary>(type, field) a save may lack, with what to give an object read from such a save (called once it is filled).</summary>
         public readonly Dictionary<(string type, string field), Func<object, object>> Added = new Dictionary<(string, string), Func<object, object>>();
 
-        /// <summary>The migrations of this version of the program. None yet: every save so far has today's names.</summary>
-        public static SaveMigrations Current() => new SaveMigrations();
+        /// <summary>The migrations of this version of the program.</summary>
+        public static SaveMigrations Current()
+        {
+            var migrations = new SaveMigrations();
+            // Saves from before roads took work to lay.
+            migrations.Added[("RaceManager", "roadWorks")] = _ => new List<RoadProject>();
+            return migrations;
+        }
     }
 }

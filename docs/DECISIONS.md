@@ -1261,3 +1261,9 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 ### 239. Roads on level 4
 - Level 4 draws the road of the level 3 hex under each pixel, at the same place and width as on level 3 (replaces "no roads" on level 4 in stage 4). Small lakes in its way are bridged; trees and loose rocks keep off it.
 - Cost: about 25 % more time a frame on level 4 (two spots, hidden window, 4 looks a pixel: 121 to 152 ms, about 129-148 to 172 ms). Not yet reduced.
+
+### 240. Roads and bridges cost work, and take the cheapest way
+- A road is a project (`Roads.Plan`, `RoadProject`), laid step by step by builders the building sites leave over (the first project always has one; up to 4 each). Each step shows on the map as it is finished.
+- A step costs 1 on open level ground; swamp 3, mountain or snow 2, forest +2, existing road 0.4; a climb of c hundred metres adds c + c*c/3. A river is paid only where the road crosses it: 3, 6 or 12 by size (a stream 0.5), and a bridge takes 60, 120 or 240 wood from the store of the settlement that began the road.
+- A unit of cost is 300 builder stamina-days. A new settlement's road goes to whichever of the 6 nearest is cheapest, not nearest. All these numbers are first guesses.
+- Heights come from the planet (`GameManager.heights`) and aren't saved. Older saves keep their roads (`roadWorks` is added on load).

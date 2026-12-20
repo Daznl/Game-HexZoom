@@ -1249,3 +1249,7 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     one month: from a save of seed 1, 122 camps changed 6 times or more in 5 years. A camp now shows as neglected at a count of 30
     (6 months hunted out, 2.5 years otherwise). Only the picture changes: histories are the same. To change:
     `Sites.CampNeglectedAfter`.
+237. **A field looks like one kind of tile through its states** (the owner: a change of farm state looked like a change of
+    tile). Working, sown, resting and neglected fields all keep the same strips and hedge; only colour, weeds and how whole the
+    hedge is change. A neglected field keeps its farmhouse and shows no fence. Broken fences are now only a pasture's: a
+    neglected camp, mine or quarry shows weeds. Scrub and young forest are as before, the field being lost by then. Drawing only.

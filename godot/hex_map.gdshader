@@ -313,7 +313,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	// Built land that isn't kept up has its own things, or only what grows on it (below).
 	int state = use != 0 ? state_of(number) : LAND_STANDING;
 	bool regrown = state == LAND_SCRUB || state == LAND_YOUNG;
-	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? USE_NEGLECTED : (state == LAND_RUIN ? USE_RUIN : (regrown || state == LAND_FALLOW || use == USE_ORCHARD ? 0 : use)));
+	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? (use == USE_PASTURE ? USE_NEGLECTED : 0) : (state == LAND_RUIN ? USE_RUIN : (regrown || state == LAND_FALLOW || use == USE_ORCHARD ? 0 : use)));
 	if (town.tier == 0 && state >= LAND_NEGLECTED && use == USE_LOGGING) thing = USE_LOGGING_LEFT;
 	if (town.tier == 0 && state >= LAND_NEGLECTED && use == USE_FISHING) thing = USE_FISHING_LEFT;
 	if (thing != 0 && thing != USE_FARM) works_things(best, o, d, number, thing, land <= 2, extra.x & 63, extra.z, clock, town);
@@ -337,7 +337,7 @@ Thing stands_on(int number, vec3 o, vec3 d, float far, float clock) {
 	}
 
 	// Land put to use has its own things on it, and no wild animals or loose rocks.
-	if (use == USE_FARM && state < LAND_NEGLECTED && resource == 0 && first_of(number, USE_FARM)) farmstead(best, o, d, number);
+	if (use == USE_FARM && state <= LAND_NEGLECTED && resource == 0 && first_of(number, USE_FARM)) farmstead(best, o, d, number);
 
 	// Wild animals: none by a settlement, on a deposit, or where the history has hunted the game out (bit 6 of folk's blue).
 	int herd = -1;

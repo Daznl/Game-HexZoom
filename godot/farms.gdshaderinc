@@ -17,7 +17,8 @@ const int LAND_RUIN = 6;
 
 // One level 4 hex of fields: three strips, each sown, ripe or lying ploughed, with furrows and a hedge between them.
 // bits are the second half of the folk texture for its level 3 hex: the crop, and whether it is watered. state is LAND_STANDING,
-// LAND_SOWN or LAND_FALLOW, and band the soil: 0 not told, 1 tired, 2 middling, 3 rich.
+// LAND_SOWN, LAND_FALLOW or LAND_NEGLECTED, all drawn as the same strips and hedge so that a field stays one kind of tile
+// through them (the owner: a change of state shouldn't look like a change of tile), and band the soil: 0 not told, 1 tired, 2 middling, 3 rich.
 vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px, int state, int band) {
 	float edge = 0.5;
 	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));
@@ -34,15 +35,16 @@ vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px, int s
 	vec3 plot = bare ? SOIL : (roll < 0.5 ? RIPE[crop] : GREEN[crop]);
 	vec3 earth = band == 1 ? vec3(0.68, 0.59, 0.44) : (band == 3 ? vec3(0.42, 0.29, 0.17) : SOIL);
 	if (bare) plot = earth;
-	if (state == LAND_SOWN) { bare = true; plot = mix(earth, GREEN[crop], 0.16); } // ploughed and sown, nothing up yet
-	else if (state == LAND_FALLOW) { bare = false; plot = vec3(0.49, 0.62, 0.29); } // gone to grass
+	if (state == LAND_SOWN) plot = mix(earth, GREEN[crop], bare ? 0.12 : (roll < 0.5 ? 0.30 : 0.48)); // sown, barely up
+	else if (state == LAND_FALLOW) // gone to grass, strip by strip
+		plot = bare ? mix(earth, vec3(0.50, 0.60, 0.30), 0.45) : (roll < 0.5 ? vec3(0.70, 0.66, 0.40) : vec3(0.49, 0.62, 0.29));
 	else if (band == 1) plot = mix(plot, earth, 0.35); // thin crops
 	else if (band == 3) plot *= vec3(0.92, 0.98, 0.90);
 	plot *= 0.93 + 0.14 * chance(number * 5 + strip, 414);
 	// Furrows and rows of plants, which blur into one colour from further off.
 	float rows = smoothstep(0.15, 0.5, abs(fract(across * 17.0) - 0.5));
 	float near = smoothstep(30.0, 80.0, hex_px);
-	if (crop == 3 && !bare && state != LAND_FALLOW) { // rice stands in water, in small banked paddies
+	if (crop == 3 && !bare && (state == LAND_STANDING)) { // rice stands in water, in small banked paddies
 		plot = mix(plot, vec3(0.38, 0.62, 0.66), 0.45 * (1.0 - rows) * near);
 		float bank = abs(fract(dot(off, along) * 4.0) - 0.5);
 		plot = mix(plot, SOIL * 1.15, near * step(0.45, bank));
@@ -52,13 +54,18 @@ vec3 draw_field(vec3 colour, vec2 off, int number, int bits, float hex_px, int s
 		plot = mix(plot, vec3(0.83, 0.74, 0.46), 0.7 * stubble * near);
 	}
 	plot += 0.07 * (speck(floor((off + centre(ivec2(number % 97, number % 89))) * 63.0)) - 0.5) * near;
+	if (state == LAND_NEGLECTED) { // the strips still show, faded, with weeds coming up in clumps
+		plot = mix(plot, vec3(0.55, 0.56, 0.29), 0.45);
+		float weeds = smoothstep(0.60, 0.72, noise(off * 13.0 + float(number % 41)));
+		plot = mix(plot, vec3(0.31, 0.43, 0.16), 0.75 * weeds * smoothstep(12.0, 30.0, hex_px));
+	}
 	// Between the strips a path, or where the land is watered a ditch.
 	float gap = abs(fract(place + 0.5) - 0.5) / 3.2;
 	vec3 between = (bits >> 23) != 0 ? vec3(0.36, 0.63, 0.74) : SOIL * 0.82;
 	plot = mix(plot, between, (1.0 - smoothstep(0.009, 0.009 + fine, gap)) * 0.6 * smoothstep(16.0, 40.0, hex_px));
 	colour = mix(colour, plot, 0.82 * inside_field); // the land still shows through, so it stays quiet
 	// The hedge round it.
-	float hedge = (1.0 - smoothstep(0.02, 0.02 + fine, abs(edge - 0.045))) * step(0.35, noise(off * 22.0 + float(number % 31)));
+	float hedge = (1.0 - smoothstep(0.02, 0.02 + fine, abs(edge - 0.045))) * step(state == LAND_NEGLECTED ? 0.52 : 0.35, noise(off * 22.0 + float(number % 31)));
 	return mix(colour, vec3(0.22, 0.34, 0.14), 0.75 * hedge * smoothstep(20.0, 50.0, hex_px));
 }
 

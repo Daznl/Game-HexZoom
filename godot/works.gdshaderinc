@@ -44,11 +44,11 @@ int use_of(int number) {
 }
 
 // Whether a small hex is the first of its level 3 hex's in that use that is still kept up: the first field has the farmhouse,
-// the first camp the tents.
+// the first camp the tents. A neglected field still counts, so the farmhouse doesn't move when one is left for a while.
 bool first_of(int number, int use) {
 	int states = state_bits(number / 7);
 	for (int k = 0; k < number % 7; k++)
-		if (use_at(number - number % 7 + k) == use && ((states >> (3 * k)) & 7) < LAND_NEGLECTED) return false;
+		if (use_at(number - number % 7 + k) == use && ((states >> (3 * k)) & 7) < (use == USE_FARM ? LAND_SCRUB : LAND_NEGLECTED)) return false;
 	return true;
 }
 
@@ -99,9 +99,10 @@ float bar(vec2 p, vec2 a, vec2 b, float half_width, float fine) {
 	return 1.0 - smoothstep(half_width - fine, half_width + fine, d);
 }
 
-// Built land let go: weeds and a broken fence, then bushes, then young trees; or where it has fallen, bare patches and rails in
-// the grass. Where things stand on it (standing) only the ground is drawn.
-vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool standing) {
+// Built land let go: weeds (and on a pasture its broken fence), then bushes, then young trees; or where it has fallen, bare
+// patches and rails in the grass. Where things stand on it (standing) only the ground is drawn. Only what was fenced shows a
+// fence, and only a pasture has things standing on it while neglected.
+vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool standing, bool fenced) {
 	float fine = 0.7 / hex_px;
 	float edge = 0.5;
 	for (int s = 0; s < 6; s++) edge = min(edge, 0.5 - dot(off, side_way(s)));
@@ -114,7 +115,7 @@ vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool sta
 	ground += 0.12 * (speck(floor((off + centre(ivec2(number % 97, number % 89))) * 63.0)) - 0.5) * near;
 	colour = mix(colour, ground, within * (0.35 + 0.4 * smoothstep(0.35, 0.65, patches)));
 	float seen = smoothstep(5.0, 11.0, hex_px);
-	if (standing || seen <= 0.0) return colour;
+	if ((standing && (fenced || state != LAND_NEGLECTED)) || seen <= 0.0) return colour;
 	vec3 drawn = colour;
 	if (state == LAND_SCRUB || state == LAND_YOUNG) {
 		for (int i = 0; i < 7; i++) {
@@ -124,7 +125,7 @@ vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool sta
 			drawn = mix(drawn, state == LAND_SCRUB ? vec3(0.34, 0.47, 0.20) : vec3(0.22, 0.44, 0.18), disc(p, wide * 0.8, fine));
 		}
 	} else {
-		for (int s = 0; s < 6; s++) {
+		for (int s = 0; s < 6 && (fenced || state == LAND_RUIN); s++) {
 			if (chance(number, 470 + s) > (state == LAND_RUIN ? 0.45 : 0.7)) continue;
 			vec2 way = side_way(s);
 			vec2 along = vec2(-way.y, way.x);
@@ -143,9 +144,11 @@ vec3 let_go(vec3 colour, vec2 off, int number, int state, float hex_px, bool sta
 // off is from its middle, hex_px how big it is on the screen.
 vec3 use_ground(vec3 colour, vec2 off, int number, int use, int bits, float hex_px, bool standing, float seconds) {
 	int state = state_of(number);
+	if (use == USE_FARM && state == LAND_NEGLECTED) // still the same field
+		return draw_field(colour, off, number, bits, hex_px, state, (state_bits(number / 7) >> 21) & 3);
 	if (state >= LAND_NEGLECTED) {
 		// Water stays water: only what was left on it shows.
-		if (!(use == USE_FISHING && land_of(number, 4) <= 2)) colour = let_go(colour, off, number, state, hex_px, standing);
+		if (!(use == USE_FISHING && land_of(number, 4) <= 2)) colour = let_go(colour, off, number, state, hex_px, standing, use == USE_PASTURE);
 		float left = smoothstep(5.0, 11.0, hex_px);
 		if (standing || left <= 0.0 || (use != USE_LOGGING && use != USE_FISHING)) return colour;
 		float edged = 0.7 / hex_px;

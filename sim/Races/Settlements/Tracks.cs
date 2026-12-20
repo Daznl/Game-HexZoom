@@ -148,7 +148,7 @@ public static class Tracks
         {
             Block there = map[trip.X, trip.Y];
             if (ExpeditionManager.IsWater(there) || there.blockType == Blocktype.Peak) continue;
-            RoadProject plan = Roads.Plan(map, links, home, (trip.X, trip.Y), out _, race.gameManager.heights);
+            RoadProject plan = Roads.Plan(map, links, home, (trip.X, trip.Y), out _, race.gameManager.heights, Roads.MaxClimb(race.technology));
             if (plan == null) continue;
             int labour = plan.Labour.Sum();
             if (labour == 0) continue;

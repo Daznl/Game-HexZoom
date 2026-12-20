@@ -34,8 +34,15 @@ public static class Roads
     public const float RoadCost = 0.4f, RiverCost = 3f, StreamCost = 0.5f, ForestCost = 2f;
     // Builder stamina-days for each unit of cost, wood for a bridge over a river of size 1, and a road crew's size.
     public const int LabourPerCost = 300, BridgeWood = 60, Crew = 4, Priority = 15;
-    // How many of the nearest settlements a new road is priced to.
+    // How many of the nearest settlements a new road is priced to, and the most a road may cost: the search stops there.
     public const int Candidates = 6;
+    public const float TooDear = 300f;
+    // The most of a slope that builders pay for in work: above this it only weighs against choosing the way.
+    public const float SlopeWork = 8f;
+
+    // The most a road may climb or drop in one step, in metres: more as the race learns to cut and bank.
+    public static int MaxClimb(TechnologyManager tech) =>
+        tech?.Knows("trade_routes") == true ? 600 : tech?.Knows("roads") == true ? 400 : tech?.Knows("masonry") == true ? 300 : 200;
 
     // Plans roads for settlements that aren't on the network yet, and for busy trade routes; the work is done in Day.
     public static void Month(RaceManager race)
@@ -47,6 +54,10 @@ public static class Roads
         IGrid grid = race.Grid;
         var towns = race.buildingManager.AllTowns;
         towns[0].OnRoad = towns[0].Linked = true;
+        // Once a year those with no way found are looked at again: the race may have learned to climb higher.
+        if (race.timeCounter.currentMonth % 12 == 0)
+            foreach (Town town in towns.Where(t => !t.Linked && !race.RoadWorks.Any(w => w.From == t)))
+                town.OnRoad = false;
         foreach (Town town in towns.Where(t => !t.OnRoad).ToList())
         {
             var near = towns.Where(t => t != town && t.Linked)
@@ -56,7 +67,7 @@ public static class Roads
             float cheapest = float.MaxValue;
             foreach (Town other in near)
             {
-                RoadProject plan = Plan(map, links, (town.Location.x, town.Location.y), (other.Location.x, other.Location.y), out float cost, race.gameManager.heights);
+                RoadProject plan = Plan(map, links, (town.Location.x, town.Location.y), (other.Location.x, other.Location.y), out float cost, race.gameManager.heights, MaxClimb(race.technology));
                 if (plan == null || cost >= cheapest) continue;
                 (best, cheapest, plan.From, plan.To) = (plan, cost, town, other);
             }
@@ -89,7 +100,7 @@ public static class Roads
                 int road = new RoadDistances(race).Between(town, route.Other);
                 int steps = grid.Steps(town.Location.x, town.Location.y, route.Other.Location.x, route.Other.Location.y);
                 if (road >= 0 && road <= Detour * steps) continue;
-                RoadProject plan = Plan(map, links, (town.Location.x, town.Location.y), (route.Other.Location.x, route.Other.Location.y), out _, race.gameManager.heights);
+                RoadProject plan = Plan(map, links, (town.Location.x, town.Location.y), (route.Other.Location.x, route.Other.Location.y), out _, race.gameManager.heights, MaxClimb(race.technology));
                 if (plan == null) continue;
                 (plan.From, plan.To, plan.ForTrade) = (town, route.Other, true);
                 race.RoadWorks.Add(plan);
@@ -230,7 +241,7 @@ public static class Roads
     public static float SlopeCost(int from, int to)
     {
         float climb = Math.Abs(to - from) / 100f;
-        return climb + climb * climb / 3f;
+        return climb + 2f * climb * climb;
     }
 
     // Whether a road that comes in by one side of a tile and leaves by another has the tile's river between them.
@@ -248,7 +259,7 @@ public static class Roads
 
     // The cheapest road between two tiles, as a project not yet given to anyone; null with no way over land. A* over
     // (tile, the side it was entered by), as whether a river is crossed depends on both sides.
-    public static RoadProject Plan(TileLayer<Block> map, TileLayer<byte> links, (int x, int y) from, (int x, int y) to, out float total, int[] heights = null)
+    public static RoadProject Plan(TileLayer<Block> map, TileLayer<byte> links, (int x, int y) from, (int x, int y) to, out float total, int[] heights = null, int maxClimb = int.MaxValue)
     {
         IGrid grid = map.Grid;
         var start = (from.x, from.y, side: -1);
@@ -288,6 +299,9 @@ public static class Roads
                 // The settlements themselves can always be reached.
                 float? ground = (x, y) == to ? 1f : Cost(there, links[x, y] != 0);
                 if (ground == null) continue;
+                // Too steep for them, unless a road is there already.
+                int climb = heights == null ? 0 : heights[grid.Index(x, y)] - heights[grid.Index(here.x, here.y)];
+                if (!laid && Math.Abs(climb) > maxClimb) continue;
                 float cost = ground.Value, build = 0f;
                 int wood = 0;
                 if (laid) cost = RoadCost;
@@ -306,10 +320,11 @@ public static class Roads
                     // A square map's river has no sides: it is bridged wherever the road enters it.
                     else if (there.isRiver && there.riverSides == 0) river = CrossingCost(there);
                     cost += slope + river;
-                    build = cost;
+                    build = cost - slope + Math.Min(slope, SlopeWork);
                 }
                 var next = (x, y, side: grid.SideTo(x, y, here.x, here.y));
                 float sum = spent + cost;
+                if (sum > TooDear) continue;
                 if (best.TryGetValue(next, out float known) && known <= sum) continue;
                 best[next] = sum;
                 cameFrom[next] = (here, build, wood);

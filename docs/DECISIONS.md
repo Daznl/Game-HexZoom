@@ -1273,3 +1273,8 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 - A link walked by 2 or more in a month wears by one (else loses one), and is a footpath from 3 (at most 8).
 - A town that knows trails builds a road to one of its 3 most valuable worked hexes if what the road's users gain pays for the labour within 2 years (a load of food 1, wood 1, ore 4, rare stone 12). One at a time a town. The numbers are first guesses.
 - Seed 1, 100 years: 1,339 people and no race lost (1,301 before). With heavier trip penalties it was 670 and 2 lost.
+
+### 242. Roads shun slopes and can't take a steep step
+- A climb or drop of c hundred metres now costs c + 2c² in choosing the way (100 m: 3; 200 m: 10); builders' work counts at most 8 of it.
+- No new road step climbs or drops more than 200 m; 300 with `masonry`, 400 with `roads`, 600 with `trade_routes`. A town with no way is tried again once a year. Roads already laid stay. Footpaths are not limited.
+- On a planet (seed 42) half of neighbouring land hexes differ by under 51 m, a quarter by over 159 m, a tenth by over 386 m.

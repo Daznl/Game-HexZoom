@@ -71,6 +71,16 @@ public class RoadTests
     }
 
     [Fact]
+    public void No_road_climbs_more_than_its_builders_can_in_one_step()
+    {
+        var map = Land(10);
+        var heights = new int[map.Grid.Count];
+        for (int y = 0; y < 10; y++) heights[map.Grid.Index(5, y)] = 250; // a step right across
+        Assert.Null(Roads.Plan(map, Links(map), (3, 5), (7, 5), out _, heights, 200));
+        Assert.NotNull(Roads.Plan(map, Links(map), (3, 5), (7, 5), out _, heights, 300));
+    }
+
+    [Fact]
     public void A_river_is_crossed_only_between_its_two_sides()
     {
         int river = 1 << 0 | 1 << 3;

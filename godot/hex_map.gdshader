@@ -106,9 +106,13 @@ ivec2 hex_at(vec2 p) {
 	return ivec2(whole.xy);
 }
 
+// Which of the seven petals a hex is, before the table: (q + 5r) mod 7. Never write it as % on a number that can be below
+// zero: under Vulkan that is undefined, and on this NVIDIA driver it numbered hexes wrongly in the copies of the map, which
+// showed as straight cuts across the land. 2^16 sevens keep it above zero for any hex the game can have.
+int residue_of(ivec2 h) { return (h.x + 5 * h.y + 7 * 65536) % 7; }
+
 ivec2 parent_of(ivec2 h) {
-	int residue = (h.x + 5 * h.y) % 7;
-	if (residue < 0) residue += 7;
+	int residue = residue_of(h);
 	ivec2 c = h - PETALS[PETAL_BY_RESIDUE[residue]];
 	return ivec2((3 * c.x + c.y) / 7, (2 * c.y - c.x) / 7);
 }
@@ -117,8 +121,7 @@ int hex_length(ivec2 h) { return (abs(h.x) + abs(h.y) + abs(h.x + h.y)) / 2; }
 ivec2 hex_times(ivec2 a, ivec2 b) { return ivec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x + a.y * b.y); }
 
 int petal_of(ivec2 h) {
-	int residue = (h.x + 5 * h.y) % 7;
-	if (residue < 0) residue += 7;
+	int residue = residue_of(h);
 	return PETAL_BY_RESIDUE[residue];
 }
 

@@ -1253,3 +1253,7 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     tile). Working, sown, resting and neglected fields all keep the same strips and hedge; only colour, weeds and how whole the
     hedge is change. A neglected field keeps its farmhouse and shows no fence. Broken fences are now only a pasture's: a
     neglected camp, mine or quarry shows weeds. Scrub and young forest are as before, the field being lost by then. Drawing only.
+238. **The straight cuts across the land were the shader's arithmetic** (the owner: hexes didn't meet, off by 20 or so). It
+    took `% 7` of numbers that can be below zero, which Vulkan leaves undefined, so since the change to Vulkan some hexes were
+    numbered wrongly in the tiled copies of the map. The world itself was right. The remainder is now taken of a number kept
+    above zero (`residue_of`). Never use `%` on a number that can be negative in a shader.

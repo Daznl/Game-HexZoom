@@ -29,7 +29,7 @@ struct Town {
 // The third part of the folk texture, for a hex of level 2 or 3: {covered small hexes and walls being raised, what is built,
 // unused (the herd), how much is ruins and an abandoned one's size}.
 ivec4 town_bits(int number, int on) {
-	int row = (on == 2 ? folk_rows.y : folk_rows.z) + 2 * (textureSize(folk, 0).y / 4);
+	int row = (on == 2 ? folk_rows.y : folk_rows.z) + 2 * (track_row / 4);
 	return ivec4(texelFetch(folk, ivec2(number % WIDE, number / WIDE + row), 0) * 255.0 + 0.5);
 }
 
@@ -58,7 +58,7 @@ Town town_at(int number) {
 	t.capital = !t.ruin && (f.w & 8) != 0;
 	t.fallen = bits.w & 7;
 	t.raising = !t.ruin && (bits.x & 128) != 0;
-	int row = folk_rows.z + 3 * (textureSize(folk, 0).y / 4);
+	int row = folk_rows.z + 3 * (track_row / 4);
 	int dock = int(texelFetch(folk, ivec2((number / 7) % WIDE, (number / 7) / WIDE + row), 0).a * 255.0 + 0.5);
 	if ((dock >> 6) <= 2 && (dock & 7) == number % 7) {
 		t.dock = dock >> 6;

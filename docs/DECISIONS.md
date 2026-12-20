@@ -1257,3 +1257,7 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     took `% 7` of numbers that can be below zero, which Vulkan leaves undefined, so since the change to Vulkan some hexes were
     numbered wrongly in the tiled copies of the map. The world itself was right. The remainder is now taken of a number kept
     above zero (`residue_of`). Never use `%` on a number that can be negative in a shader.
+
+### 239. Roads on level 4
+- Level 4 draws the road of the level 3 hex under each pixel, at the same place and width as on level 3 (replaces "no roads" on level 4 in stage 4). Small lakes in its way are bridged; trees and loose rocks keep off it.
+- Cost: about 25 % more time a frame on level 4 (two spots, hidden window, 4 looks a pixel: 121 to 152 ms, about 129-148 to 172 ms). Not yet reduced.

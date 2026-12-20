@@ -1,9 +1,10 @@
 # Handoff: Hex Zoom
 
-**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-18 (Claude Sonnet 5.5), after the land tests and growth tuning. A fresh session: `.agenthub/handoff.md`.
+**Written:** 2026-12-11, by Claude (Opus 5.5); last updated 2026-12-18 (Claude Sonnet 5.5), after the land tests and growth tuning, and 2026-12-20 (the owner's first look at the whole build). A fresh session: `.agenthub/handoff.md`.
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
 **Branch:** see START HERE below.
-`main` is at `map-art` (approved, pushed) and has none of that. Nothing since has been pushed.
+Since 2026-12-20 the **local** `main` holds all of it (the owner asked for the work not to be left on a branch). `origin/main` is
+still at `map-art` (`8972209`): nothing since has been pushed, and the GitHub repo is public.
 **The simulation (`sim/`, stage 2):** its square-map maths all sits behind one grid, `sim/Core/Grid/` (`IGrid`, `SquareGrid`, `TileLayer<T>`;
 races ask `race.Grid`). `sim/Tests/GridUseTests.cs` fails if hand-written distance, neighbour or edge maths appears in `Core` or `Races`.
 `sim/reference/compare.ps1` proves a change left the histories byte for byte alone. Stage 3 added the hex grid behind `IGrid`, `sim/Planet/` (the planet as the races' world, homelands, `PlanetTuning.cs`) and `hexzoom history`; its figures are in `docs/PLANET_BALANCE.md`.
@@ -17,7 +18,30 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-18, branch `real-d2-settlement-picture`, from `real-world`, all local)
+## START HERE (2026-12-20)
+
+**Where it is:** everything is on local `main`, fast-forwarded from `real-town-checks`. Start the next piece of work on a new
+branch from `main`. Don't push without the owner's yes: it would publish the simulation code.
+
+**The owner played the build** (on a copy of their world, `..\HexZoomWorld\look-2026-12-20`) and these were fixed:
+- Camps came and went every month (decision 236). Picture only.
+- Farm states looked like different kinds of tile, with fences on neglected fields (237). Before and after:
+  `..\HexZoomWorld\farm-states-pictures`.
+- Straight cuts across the land near a corner of the flat map (238): the shader took `%` of negative numbers, undefined under
+  Vulkan. `..\HexZoomWorld\split-fixed.png`.
+
+The owner has not yet said how 237 and 238 look to them: the game was reopened with them just before this handover.
+
+**Open:**
+- **Farm and camp swap, offered, not answered:** a field is drawn as a camp while the people claiming its hex don't farm, and
+  as a farm when nobody claims it (`LiveSim.ReadWorked`), so at a border it could flip back and forth. Seen only once, when a
+  race learned farming. The fix would be to draw a field by who built it.
+- `godot/tests/drive.gd` had one failure, `close: names { "mine": 1 }` (name labels). Not checked whether it failed before.
+- The full `dotnet test`, the five seeds, `resume.ps1`, `compare.ps1` and frame times are still not run (below).
+- `TODO.md` (untracked, the owner's): waterfalls.
+- `sim/Tests/ZzPlaces.cs` (untracked) is a temporary helper: never commit it.
+
+## Before the owner's look (2026-12-18)
 
 **Package D2 is built** (decisions 224-230), the last package of the plan: settlements show their granary, well, landing or
 harbour and walls going up, declining ones show roofless houses and rubble, and abandoned ones stay drawn as ruins. Both

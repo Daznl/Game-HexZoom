@@ -306,6 +306,8 @@ public class JobManager
     {
         public int X, Y;
         public int Distance;
+        // How long the trip is in open flat hexes (see Tracks); 0 until measured, when the distance stands for it.
+        public float Effort;
         public Town Town;
         public readonly List<TileWork> Work = new List<TileWork>();
     }
@@ -320,6 +322,27 @@ public class JobManager
     public Town TownOfTile(int x, int y) => workedTiles.TryGetValue((x, y), out WorkedTile tile) ? tile.Town : null;
     // The TileCost the jobs' yields were worked out with.
     private float tileCost = -1f;
+
+    // Every worked tile, with who walks there and what they bring in (in order of place, so that dice don't depend on it).
+    public IEnumerable<Trip> Trips() => workedTiles.Values.OrderBy(t => t.X).ThenBy(t => t.Y).Select(t =>
+    {
+        var trip = new Trip { X = t.X, Y = t.Y, Town = t.Town };
+        foreach (Job job in t.Work.SelectMany(w => w.Jobs))
+        {
+            if (job.AssignedCharacter == null) continue;
+            trip.Workers++;
+            trip.Value += job.ResourcesGathered * Tracks.Worth(job.ResourceType);
+        }
+        return trip;
+    });
+
+    // The length of the trip to a tile has been measured: its yields follow when that changes them.
+    public void SetEffort(RaceManager raceManager, (int x, int y) at, float effort)
+    {
+        if (!workedTiles.TryGetValue(at, out WorkedTile tile) || Math.Abs(tile.Effort - effort) < 0.05f) return;
+        tile.Effort = effort;
+        Refresh(raceManager, tile);
+    }
 
     public bool IsWorked(int x, int y) => workedTiles.ContainsKey((x, y));
     public int WorkedTileCount => workedTiles.Count;
@@ -524,6 +547,7 @@ public class JobManager
                 if (distance < worked.Distance)
                 {
                     worked.Distance = distance;
+                    worked.Effort = 0f;
                     worked.Town = town;
                     Refresh(raceManager, worked);
                 }
@@ -615,7 +639,9 @@ public class JobManager
     // the slots that now bring in something. Jobs are never removed, so workers keep their places.
     private void Refresh(RaceManager raceManager, WorkedTile tile)
     {
-        float gathered = Gathered(raceManager, tile.Distance);
+        // However rough the way, a tile in reach leaves a little of the day to work.
+        float walk = tile.Effort > 0f ? Math.Min(tile.Effort, Math.Max(tile.Distance, Reach(raceManager))) : tile.Distance;
+        float gathered = raceManager.raceProperties.Stamina - walk * TileCost(raceManager);
         foreach (TileWork work in tile.Work)
         {
             int slots = work.Slots?.Count ?? 1;

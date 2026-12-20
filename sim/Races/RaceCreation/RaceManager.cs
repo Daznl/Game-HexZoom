@@ -227,6 +227,7 @@ public class RaceManager
         foreach (var (town, over) in TownCrowding) town.FoodState.CrowdingFoodFactor = 1f - Settlements.FoodLoss(over);
         UpdateSettlementMarkers();
         Roads.Month(this);
+        Tracks.Month(this);
         // Scouts go out, and new settlements are founded where they found good land. Races meet
         // only when their scouts do.
         explorationManager.Month();
@@ -267,6 +268,10 @@ public class RaceManager
     // Roads being laid (see Roads).
     private List<RoadProject> roadWorks;
     public List<RoadProject> RoadWorks => roadWorks ??= new List<RoadProject>();
+
+    // How worn each way its people walk is, by link (see Tracks).
+    private Dictionary<int, int> trackWear;
+    public Dictionary<int, int> TrackWear => trackWear ??= new Dictionary<int, int>();
 
     // The capital (see Capitals): where the race began until another settlement passes it.
     private Town capital;

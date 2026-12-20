@@ -1267,3 +1267,9 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 - A step costs 1 on open level ground; swamp 3, mountain or snow 2, forest +2, existing road 0.4; a climb of c hundred metres adds c + c*c/3. A river is paid only where the road crosses it: 3, 6 or 12 by size (a stream 0.5), and a bridge takes 60, 120 or 240 wood from the store of the settlement that began the road.
 - A unit of cost is 300 builder stamina-days. A new settlement's road goes to whichever of the 6 nearest is cheapest, not nearest. All these numbers are first guesses.
 - Heights come from the planet (`GameManager.heights`) and aren't saved. Older saves keep their roads (`roadWorks` is added on load).
+
+### 241. Trips have routes, footpaths wear in, towns build roads to sites that pay
+- Each worked hex has its easiest route from its town (`sim/Races/Settlements/Tracks.cs`), measured monthly. Its length in open flat hexes sets the day's walk: a climb or drop over 200 m adds (m - 200)/800, swamp, mountain or snow 0.25, forest 0.1, crossing a river 0.25, 0.5 or 1. A road step counts 0.6, a footpath 0.8.
+- A link walked by 2 or more in a month wears by one (else loses one), and is a footpath from 3 (at most 8).
+- A town that knows trails builds a road to one of its 3 most valuable worked hexes if what the road's users gain pays for the labour within 2 years (a load of food 1, wood 1, ore 4, rare stone 12). One at a time a town. The numbers are first guesses.
+- Seed 1, 100 years: 1,339 people and no race lost (1,301 before). With heavier trip penalties it was 670 and 2 lost.

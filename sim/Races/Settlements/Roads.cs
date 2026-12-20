@@ -19,6 +19,8 @@ public class RoadProject
     public List<int> Labour, Wood; // for the step from Path[i] to Path[i + 1]
     public int Next, Progress;
     public bool BridgePaid, ForTrade, Waiting;
+    // A settlement's own road out to a site it works (see Tracks), not one to another settlement.
+    public bool ToSite;
     public List<Job> Jobs = new List<Job>();
 
     public bool Done => Next >= Labour.Count;

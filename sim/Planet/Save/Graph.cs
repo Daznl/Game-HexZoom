@@ -132,6 +132,10 @@ namespace SimPlanet.Saving
             var migrations = new SaveMigrations();
             // Saves from before roads took work to lay.
             migrations.Added[("RaceManager", "roadWorks")] = _ => new List<RoadProject>();
+            // Saves from before footpaths and roads to sites.
+            migrations.Added[("RaceManager", "trackWear")] = _ => new Dictionary<int, int>();
+            migrations.Added[("JobManager+WorkedTile", "Effort")] = _ => 0f;
+            migrations.Added[("RoadProject", "ToSite")] = _ => false;
             return migrations;
         }
     }

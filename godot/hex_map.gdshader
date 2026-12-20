@@ -58,6 +58,7 @@ uniform int layers = 31;        // what to show: 1 owners and borders, 2 settlem
 uniform sampler2D beasts : filter_nearest, repeat_disable;
 // The fish on each level 3 hex, one bit each (red, then green), and in blue whether it has a coral reef.
 uniform sampler2D sealife : filter_nearest, repeat_disable;
+uniform int track_row = 0; // the first row of the level 3 footpaths
 uniform ivec3 folk_rows = ivec3(0, 0, 0); // the first row of level 1's hexes, level 2's and level 3's
 
 const int WIDE = 2048;
@@ -991,6 +992,28 @@ vec3 draw_road(vec3 colour, ivec4 f, ivec2 h, vec2 at, int number, int on, bool 
 	return mix(colour, surface, cover * strength * seen);
 }
 
+// The footpaths worn in from a level 3 hex, as a picture for road_near: those that aren't roads already.
+ivec4 track_of(int number, ivec4 f) {
+	ivec4 t = f;
+	t.y = int(texelFetch(folk, ivec2(number % WIDE, number / WIDE + track_row), 0).g * 255.0 + 0.5) & 0x7E & ~f.y;
+	return t;
+}
+
+// A footpath: a thin line of bare earth, fainter than any road, and no bridge.
+vec3 draw_track(vec3 colour, ivec4 f, ivec2 h, vec2 at, int number, bool wet, float hex_px, float past) {
+	if (f.y == 0 || past < 0.02) return colour;
+	float along;
+	float across;
+	float nearest = road_near(f, h, at, number, 3, wet, along, across);
+	float half_wide = max(0.011, 0.45 / hex_px);
+	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
+	float cover = 1.0 - smoothstep(half_wide - fine, half_wide + fine, nearest);
+	float on_dark = 1.0 - smoothstep(0.38, 0.50, dot(colour, vec3(0.3, 0.59, 0.11)));
+	vec3 earth = mix(vec3(0.42, 0.31, 0.19), vec3(0.76, 0.63, 0.43), on_dark);
+	float broken = 0.55 + 0.35 * step(0.35, noise((centre(h) + at) * 22.0));
+	return mix(colour, earth, cover * broken * smoothstep(6.0, 14.0, hex_px));
+}
+
 // The top of a column. sun is the way to the sun across this level's grid, and shade how much of its light gets here.
 vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, float shade, float slant, float seconds) {
 	int land = min(land_of(number, on), LANDS - 1);
@@ -1183,11 +1206,14 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		ivec2 wide = hex_at(spot);
 		int road_of = number_of(wide, 3);
 		ivec4 f = folk_of(road_of, 3);
+		if (height_of(road_of, 3) >= 0.0 && land_of(road_of, 3) > 2 && land > 2)
+			colour = draw_track(colour, track_of(road_of, f), wide, spot - centre(wide), road_of, (extra_of(road_of, 3).x & 63) != 0, hex_px * ROOT7, past / ROOT7);
 		if ((f.y & 0x7E) != 0 && height_of(road_of, 3) >= 0.0 && land_of(road_of, 3) > 2)
 			colour = draw_road(colour, f, wide, spot - centre(wide), road_of, 3, (extra_of(road_of, 3).x & 63) != 0, hex_px * ROOT7, land <= 2 ? 0.0 : past / ROOT7);
 	}
 	if (history && land > 2) {
 		if ((layers & 1) != 0 && (folk_here.x & 31) != 0) colour = borders(colour, folk_here, number, on, others, lands, off, hex_px);
+		if ((layers & 4) != 0 && on == 3) colour = draw_track(colour, track_of(number, folk_here), h, on_pixels(off, hex_px), number, (river & 63) != 0, hex_px, past);
 		if ((layers & 4) != 0 && on <= 3 && (folk_here.y & 0x7E) != 0) colour = draw_road(colour, folk_here, h, on_pixels(off, hex_px), number, on, (river & 63) != 0, hex_px, past);
 		if ((layers & 2) != 0 && on >= 2 && ((folk_here.x >> 5) > 0 || ruin_size(number, on) > 0)) colour = settlement(colour, folk_here, h, off, number, on, hex_px, past);
 	}

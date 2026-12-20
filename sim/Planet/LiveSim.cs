@@ -378,6 +378,8 @@ namespace SimPlanet
             byte[] roads = ReadRoads(last?.Roads, out bool roadsChanged);
             if (roadsChanged) roadVersion++;
 
+            byte[] tracks = ReadTracks();
+
             // The shader's picture of all this, made again only when something in it changed.
             int[] classes = races.Select(RoadClass).ToArray();
             ulong folkSig = townSignature * 31 + (ulong)roadVersion;
@@ -391,6 +393,7 @@ namespace SimPlanet
                 if (s.Game <= 0) huntedOut.Add(planet.Grid.Index(s.X, s.Y));
                 else if (Land.Abundance(s) < 1f) thinned.Add(planet.Grid.Index(s.X, s.Y));
             }
+            foreach (byte b in tracks) folkSig = folkSig * 1099511628211UL + b;
             huntedOut.Sort();
             thinned.Sort();
             foreach (int n in huntedOut) folkSig = folkSig * 1099511628211UL + (ulong)n;
@@ -420,7 +423,7 @@ namespace SimPlanet
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
             {
-                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins);
+                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins, tracks);
                 folkSignature = folkSig;
                 folkVersion++;
             }
@@ -574,6 +577,24 @@ namespace SimPlanet
             foreach (byte b in links) now[i++] = b;
             changed = before == null || !now.AsSpan().SequenceEqual(before);
             return changed ? now : before;
+        }
+
+        // The footpaths worn in by every race, as road bits (only reading).
+        private byte[] ReadTracks()
+        {
+            IGrid grid = planet.Grid;
+            var bits = new byte[grid.Count];
+            foreach (RaceManager race in races)
+                foreach (var pair in race.TrackWear)
+                {
+                    if (pair.Value < Tracks.Worn) continue;
+                    int n = pair.Key / 6, side = pair.Key % 6;
+                    var (x, y) = grid.TileAt(n);
+                    bits[n] |= GameManager.RoadBit(side);
+                    foreach (var (nx, ny) in grid.Neighbours(x, y))
+                        if (grid.SideTo(x, y, nx, ny) == side) bits[grid.Index(nx, ny)] |= GameManager.RoadBit(grid.Opposite(side));
+                }
+            return bits;
         }
 
         private List<Traveller> TravellersToday()

@@ -366,7 +366,7 @@ public partial class SimHost : RefCounted
     /// <summary>Goes up when the picture for the shader (FolkPixels) changed.</summary>
     public int FolkVersion => _seen?.FolkVersion ?? 0;
     /// <summary>The first row of each level's hexes in FolkPixels' texture: {level 1, level 2, level 3}.</summary>
-    public int[] FolkRows() => _seen?.Folk is { } f ? new[] { f.RowLevel1, f.RowLevel2, f.RowLevel3 } : new[] { 0, 0, 0 };
+    public int[] FolkRows() => _seen?.Folk is { } f ? new[] { f.RowLevel1, f.RowLevel2, f.RowLevel3, f.TrackRow } : new[] { 0, 0, 0, 0 };
     public int FolkHeight => _seen?.Folk?.Rows ?? 0;
     /// <summary>The history as a 2048 wide RGBA texture (see FolkMap in sim/Planet), a copy.</summary>
     public byte[] FolkPixels() => (byte[])(_seen?.Folk?.Pixels.Clone() ?? Array.Empty<byte>());

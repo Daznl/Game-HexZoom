@@ -382,6 +382,7 @@ JobManager+TileWork.Resource : field GameResource
 JobManager+TileWork.Slots : field IReadOnlyList<ValueTuple<Single,String>>
 JobManager+TileWork.Tag : field String
 JobManager+WorkedTile.Distance : field Int32
+JobManager+WorkedTile.Effort : field Single
 JobManager+WorkedTile.Town : field Town
 JobManager+WorkedTile.Work : field List<TileWork>
 JobManager+WorkedTile.X : field Int32
@@ -762,6 +763,7 @@ RaceManager.shocks : field ShockState
 RaceManager.spawnPoint : field GenericCoordinate
 RaceManager.technology : field TechnologyManager
 RaceManager.timeCounter : field TimeCounter
+RaceManager.trackWear : field Dictionary<Int32,Int32>
 RaceManager.trades : field TradeManager
 RaceManager.travel : field Travel
 RaceManager.workBirthModifier : field Single
@@ -922,6 +924,7 @@ RoadProject.Next : field Int32
 RoadProject.Path : field List<ValueTuple<Int32,Int32>>
 RoadProject.Progress : field Int32
 RoadProject.To : field Town
+RoadProject.ToSite : field Boolean
 RoadProject.Waiting : field Boolean
 RoadProject.Wood : field List<Int32>
 RouteTraffic.Average : field Single
@@ -1027,6 +1030,7 @@ SimPlanet.FolkMap.RowLevel1 : field Int32
 SimPlanet.FolkMap.RowLevel2 : field Int32
 SimPlanet.FolkMap.RowLevel3 : field Int32
 SimPlanet.FolkMap.Rows : field Int32
+SimPlanet.FolkMap.TrackRow : field Int32
 SimPlanet.FollowView.Alive : field Boolean
 SimPlanet.FollowView.Id : field Int32
 SimPlanet.FollowView.Name : field String
@@ -1715,6 +1719,11 @@ TradeTitle.Tech : field String
 Travel.Away : field Dictionary<Character,Whereabouts>
 Travel.neighbours : field Dictionary<Town,HashSet<Town>>
 Travel.race : field RaceManager
+Trip.Town : field Town
+Trip.Value : field Single
+Trip.Workers : field Int32
+Trip.X : field Int32
+Trip.Y : field Int32
 Waterways+Index.Fresh : field Dictionary<ValueTuple<Int32,Int32>,Int32>
 Waterways+Index.Next : field Int32
 Waterways+Index.Sea : field Dictionary<ValueTuple<Int32,Int32>,Int32>

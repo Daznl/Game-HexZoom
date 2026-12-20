@@ -1244,3 +1244,8 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
     `realism-race.csv`, `realism-world.csv` and `realism-end.csv`, and adds river, coast, road and capital to
     `realism-towns.csv`; `sim/reference/realism_extra.py` tables them. It reads only, which is still to be proved: seed 1 must
     end on 6,655 people, as before the change. To change: the recorder.
+236. **A camp no longer goes neglected after one unworked month** (the owner saw camps come and go every month). Hunters left
+    ground just under the worth-hunting line and returned when it recovered, and a hunted-out camp was drawn without tents after
+    one month: from a save of seed 1, 122 camps changed 6 times or more in 5 years. A camp now shows as neglected at a count of 30
+    (6 months hunted out, 2.5 years otherwise). Only the picture changes: histories are the same. To change:
+    `Sites.CampNeglectedAfter`.

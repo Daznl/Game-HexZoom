@@ -20,9 +20,12 @@ public static class Sites
     public const int OrchardYears = 6;
     // Each shaft of a mine goes deeper: a slot costs this much more than the one before it.
     public const float DeepShaft = 0.5f;
-    // Months unworked before a slot shows as neglected (at once for a pasture without a herd or a hunted-out camp), goes to
+    // Months unworked before a slot shows as neglected (at once for a pasture without a herd or a dug-out seam), goes to
     // scrub, to young forest, and is wild again.
     public const int NeglectedAfter = 12, ScrubAfter = 5 * 12, YoungAfter = 20 * 12, WildAfter = 40 * 12;
+    // A camp's count runs further before it shows: hunters leave thinned ground and are back within months, and a camp that
+    // lost and raised its tents each time flickered. Half a year on hunted-out ground.
+    public const int CampNeglectedAfter = 30;
     // A hunted-out camp counts this many months a month up to scrub and then this many, so it is scrub in 1 year, young forest
     // in about 3 and wild in about 5 and a half.
     private const int HuntedToScrub = 5, HuntedAfter = 8;
@@ -92,8 +95,9 @@ public static class Sites
     {
         int months = slot < site.NeglectMonths.Count ? site.NeglectMonths[slot] : 0;
         if (slot >= site.Capacity) return months >= YoungAfter ? SlotState.Young : SlotState.Scrub;
-        bool atOnce = site == stock.Pasture && site.Herd.Animals == 0 || HuntedOut(stock, site) || DugOut(stock, site);
-        return months >= (atOnce ? 1 : NeglectedAfter) ? SlotState.Neglected : SlotState.Standing;
+        bool atOnce = site == stock.Pasture && site.Herd.Animals == 0 || DugOut(stock, site);
+        // One threshold a kind, whatever the game is doing this month, so that the state can't swing back and forth.
+        return months >= (atOnce ? 1 : site == stock.Camp ? CampNeglectedAfter : NeglectedAfter) ? SlotState.Neglected : SlotState.Standing;
     }
 
     // The share of a new plot's cost that raising `slots` more slots takes, in materials and in labour. Young forest has to be

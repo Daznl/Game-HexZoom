@@ -159,7 +159,7 @@ public class SoilAndDecayTests
     }
 
     [Fact]
-    public void A_pasture_without_a_herd_and_a_hunted_out_camp_go_at_once_and_fast()
+    public void A_pasture_without_a_herd_and_a_hunted_out_camp_go_fast()
     {
         var (f, stock) = Field(1);
         f.At(1, 0);
@@ -173,9 +173,11 @@ public class SoilAndDecayTests
         stock.Game = 0;
         stock.GameTaken = 1000;
         Assert.True(Sites.HuntedOut(stock, stock.Camp));
+        f.SitesMonth(5); // hunters away a few months: the tents stay
+        Assert.Equal(SlotState.Standing, Sites.StateOf(stock, stock.Camp, 0));
         f.SitesMonth(1);
         Assert.Equal(SlotState.Neglected, Sites.StateOf(stock, stock.Camp, 0));
-        f.SitesMonth(11);
+        f.SitesMonth(6);
         Assert.Equal(SlotState.Scrub, Sites.StateOf(stock, stock.Camp, 0));
         f.SitesMonth(24);
         Assert.Equal(SlotState.Young, Sites.StateOf(stock, stock.Camp, 0));

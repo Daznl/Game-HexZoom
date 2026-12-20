@@ -61,8 +61,9 @@ butchered. Herders' food, hides and wool follow the animals on their slot.
 
 **Return to the wild** (`Sites.Month`, once a month for the whole world; decisions 150-158): each slot counts the months it goes
 unworked (`Site.NeglectMonths`). After 1 year it is neglected (still standing, free to take up), after 5 scrub and after 20 young
-forest (both lost, brought back for 40% or 80% of new), and after 40 wild. A pasture without a herd is neglected at once, and a
-hunted-out camp goes through the stages in about 1, 3 and 5 and a half years. A herd without pasture dies. A tile cleared from
+forest (both lost, brought back for 40% or 80% of new), and after 40 wild. A pasture without a herd is neglected at once. A camp
+shows as neglected only after 30 counts, and a hunted-out one counts faster: neglected in half a year, and through the later
+stages in about 1, 3 and 5 and a half years. A herd without pasture dies. A tile cleared from
 woodland with nothing left built is forest again and its wood regrows.
 
 **Other land uses** (package L7, decisions 169-181): fishing camps, logging camps, mine shafts (each deeper one dearer),

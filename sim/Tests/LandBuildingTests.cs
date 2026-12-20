@@ -250,7 +250,7 @@ public class LandBuildingTests
         Assert.Equal(kind.Slots, site.Capacity);
 
         f.At(20, 1);       // past any first crop
-        f.SitesMonth(Sites.NeglectedAfter);
+        f.SitesMonth(kind.SiteKind == "camp" ? Sites.CampNeglectedAfter : Sites.NeglectedAfter);
         Assert.Equal(SlotState.Neglected, Sites.StateOf(stock, site, 0));
         f.SitesMonth(Sites.ScrubAfter);
         Assert.Equal(0, site.Capacity);

@@ -1290,3 +1290,12 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 246. Every level draws the one level 4 line; a hex with two ways is one curve from side to side.
 247. Footpaths are drawn over the small hexes by the same search (roads not counted), for the picture only; walking is unchanged.
 248. An older save's roads are traced over the small hexes when it loads, along their old tiles.
+
+## Big steps cost more (2026-12-21)
+
+249. A road's slope cost is doubled where it grows with the square (the owner: roads still climbed high where there was a way
+     about): c + 4c² a tile step, c + 12c² a small step, c in hundreds of metres. Builders' work is capped as before.
+250. Walkers choose their way round big steps: a step of c hundred metres off a road counts c²/2 flat hexes more when
+     choosing (`Tracks.Steepness`), but not in the day's walk. Footpaths were where the steep lines were (year-100 world:
+     road steps at most 97 m, footpath steps to 333 m). Roads already laid stay. Not fixed: a footpath is still drawn
+     through the middle small hex of every tile on its way, high or low.

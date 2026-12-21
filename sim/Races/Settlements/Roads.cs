@@ -321,7 +321,7 @@ public static class Roads
                     } * SmallStep;
                     if (block.isSnowCovered) ground *= ExpeditionManager.SnowCoverHardship;
                     // The same slope costs the same as over a tile's one step.
-                    float rise = Math.Abs(climb) / 100f, slope = rise + 6f * rise * rise;
+                    float rise = Math.Abs(climb) / 100f, slope = rise + 12f * rise * rise;
                     float water = 0f;
                     if (river != 0 && Crosses(river, cameBy, side))
                     {
@@ -406,7 +406,7 @@ public static class Roads
     public static float SlopeCost(int from, int to)
     {
         float climb = Math.Abs(to - from) / 100f;
-        return climb + 2f * climb * climb;
+        return climb + 4f * climb * climb;
     }
 
     // Whether a road that comes in by one side of a tile and leaves by another has the tile's river between them.

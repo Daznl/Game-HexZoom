@@ -32,6 +32,14 @@ public static class Tracks
         return i < j ? i * 6 + grid.SideTo(a.x, a.y, b.x, b.y) : j * 6 + grid.SideTo(b.x, b.y, a.x, a.y);
     }
 
+    // How much a walker shuns a step, on top of what it takes to walk: c hundred metres of climb or drop count c*c/2 flat
+    // hexes, so 100 m is worth half a hex of detour, 200 m two and 400 m eight. Only for choosing the way.
+    public static float Steepness(int from, int to)
+    {
+        float climb = Math.Abs(to - from) / 100f;
+        return 0.5f * climb * climb;
+    }
+
     // What one step adds to a trip; null where nobody can walk on.
     public static float? Step(TileLayer<Block> map, int[] heights, (int x, int y) from, (int x, int y) to, int cameBy, bool road, bool path)
     {
@@ -56,30 +64,36 @@ public static class Tracks
         return path ? cost * PathStep : cost;
     }
 
-    // The easiest way from a settlement to every tile within reach steps of it: how long it is, and the tile before.
+    // The way people take from a settlement to every tile within reach steps of it: how long it is, and the tile before.
+    // The way chosen is round big steps (Steepness), so it isn't always the shortest; a road is taken as it lies.
     public static Dictionary<(int x, int y), (float effort, (int x, int y) from)> From(RaceManager race, (int x, int y) town, int reach)
     {
         var map = race.gameManager.gameMapBlocks;
         var links = race.gameManager.roadLinks;
         var wear = race.TrackWear;
         IGrid grid = map.Grid;
+        int[] heights = race.gameManager.heights;
         var found = new Dictionary<(int x, int y), (float effort, (int x, int y) from)> { [town] = (0f, town) };
+        var chosen = new Dictionary<(int x, int y), float> { [town] = 0f };
         var open = new PriorityQueue<(int x, int y), float>();
         open.Enqueue(town, 0f);
         while (open.TryDequeue(out var here, out float spent))
         {
-            var (best, before) = found[here];
+            var (walk, before) = found[here];
+            float best = chosen[here];
             if (spent > best + 1e-4f) continue;
             int cameBy = here == town ? -1 : grid.SideTo(here.x, here.y, before.x, before.y);
             foreach (var next in grid.Neighbours(here.x, here.y))
             {
                 if (grid.Steps(town.x, town.y, next.x, next.y) > reach) continue;
                 bool road = (links[here.x, here.y] & GameManager.RoadBit(grid.SideTo(here.x, here.y, next.x, next.y))) != 0;
-                float? step = Step(map, race.gameManager.heights, here, next, cameBy, road, wear.GetValueOrDefault(Link(grid, here, next)) >= Worn);
+                float? step = Step(map, heights, here, next, cameBy, road, wear.GetValueOrDefault(Link(grid, here, next)) >= Worn);
                 if (step == null) continue;
                 float total = best + step.Value;
-                if (found.TryGetValue(next, out var known) && known.effort <= total) continue;
-                found[next] = (total, here);
+                if (!road && heights != null) total += Steepness(heights[grid.Index(here.x, here.y)], heights[grid.Index(next.x, next.y)]);
+                if (chosen.TryGetValue(next, out float known) && known <= total) continue;
+                chosen[next] = total;
+                found[next] = (walk + step.Value, here);
                 open.Enqueue(next, total);
             }
         }

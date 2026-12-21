@@ -53,7 +53,10 @@ public static class Ways
 
         foreach (var (link, a, b) in links)
         {
-            var way = Roads.Route(game, a, b, int.MaxValue / 2, null, out _, game.trailNodes[a], game.trailNodes[b]);
+            // As gentle as a road where there is such a way, else the gentlest there is, so that no place is cut off.
+            (List<int> cells, List<int> labour, List<int> wood)? way = null;
+            foreach (int step in new[] { Roads.MaxStep, 50, 100, 200, int.MaxValue })
+                if ((way = Roads.Route(game, a, b, step, null, out _, game.trailNodes[a], game.trailNodes[b])) != null) break;
             if (way == null) continue;
             game.trails[link] = new Trail { Way = way.Value.cells };
             Mark(game, way.Value.cells); // so that the next one found can follow it

@@ -537,9 +537,17 @@ public class PlanetWorldTests
         var from = good[0];
         RoadProject plan = null;
         var to = from;
-        foreach (var t in good.Where(t => Planet.Grid.Steps(from.x, from.y, t.x, t.y) == 6))
-            if ((plan = Roads.Plan(gm, from, t, out _, 100_000)) != null) { to = t; break; }
+        // Not every spot has a way out gentle enough for a road (Roads.MaxStep): try a few.
+        foreach (var start in good.Where((_, i) => i % 97 == 0).Take(40))
+        {
+            from = start;
+            foreach (var t in good.Where(t => Planet.Grid.Steps(start.x, start.y, t.x, t.y) == 6))
+                if ((plan = Roads.Plan(gm, start, t, out _, 100_000)) != null) { to = t; break; }
+            if (plan != null) break;
+        }
         Assert.NotNull(plan);
+        for (int i = 1; i < plan.Small.Count; i++)
+            Assert.True(Math.Abs(small.Heights[plan.Small[i]] - small.Heights[plan.Small[i - 1]]) <= Roads.MaxStep);
 
         Assert.Equal(Planet.Grid.Index(from.x, from.y) * 7, plan.Small[0]);
         Assert.Equal(Planet.Grid.Index(to.x, to.y) * 7, plan.Small[^1]);

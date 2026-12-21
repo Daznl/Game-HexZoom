@@ -1317,3 +1317,8 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
      after 40 years (`Ways.cs`). A year's use mends five years of neglect. Upkeep by passing feet: no labour or material.
 258. A footpath beside a new road is left to fade instead of being wiped.
 259. A road along a footpath is 0.7 of the work and cost, so new roads tend to follow the old ways.
+
+260. The owner's limit: 25 m up or down from one small hex to the next, for new roads in every era (it was 100 to 300 m,
+     more with technology) and for footpaths where such a way exists; else a footpath takes the gentlest of 50, 100, 200 m
+     or any, and a road isn't built. Measured over 300 pairs of land tiles 5 apart: a road way for 39 % at 25 m, 70 % at
+     50 m, 100 % at 100 m, and 30 % longer at 25 m.

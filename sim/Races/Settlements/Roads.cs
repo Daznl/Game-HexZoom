@@ -43,7 +43,10 @@ public static class Roads
     // The most of a slope that builders pay for in work: above this it only weighs against choosing the way.
     public const float SlopeWork = 8f;
 
-    // The most a road may climb or drop in one step, in metres: more as the race learns to cut and bank.
+    // On a planet: the most a road may climb or drop from one small hex to the next, in metres, whatever the race knows
+    // (decision 260).
+    public const int MaxStep = 25;
+    // The most a road may climb or drop in one step of a square map's tiles, in metres: more as the race learns to cut and bank.
     public static int MaxClimb(TechnologyManager tech) =>
         tech?.Knows("trade_routes") == true ? 600 : tech?.Knows("roads") == true ? 400 : tech?.Knows("masonry") == true ? 300 : 200;
 
@@ -225,7 +228,7 @@ public static class Roads
     {
         if (game.small == null) return Plan(game.gameMapBlocks, game.roadLinks, from, to, out total, game.heights, maxClimb);
         IGrid grid = game.Grid;
-        var way = Route(game, grid.Index(from.x, from.y), grid.Index(to.x, to.y), maxClimb, game.smallRoads, out total);
+        var way = Route(game, grid.Index(from.x, from.y), grid.Index(to.x, to.y), Math.Min(maxClimb, MaxStep), game.smallRoads, out total);
         return way == null ? null : new RoadProject { Small = way.Value.cells, Labour = way.Value.labour, Wood = way.Value.wood };
     }
 
@@ -241,7 +244,7 @@ public static class Roads
     // The cheapest way from the middle of one tile to the middle of another, small hex by small hex, with what each step
     // takes to build; null with no way. roads are those already laid. A* over (small hex, the side it was entered by), for
     // turns and river crossings. The search is bounded, so that a place there is no way to doesn't cost the whole continent.
-    public static (List<int> cells, List<int> labour, List<int> wood)? Route(GameManager game, int fromTile, int toTile, int maxClimb,
+    public static (List<int> cells, List<int> labour, List<int> wood)? Route(GameManager game, int fromTile, int toTile, int maxStep,
         Dictionary<int, byte> roads, out float total, int start = -1, int goal = -1)
     {
         SmallGround small = game.small;
@@ -300,8 +303,7 @@ public static class Roads
                 SmallGround.Kind kind = small.Land[next];
                 if (kind == SmallGround.Kind.Peak && next != goal && !laid) continue;
                 int climb = small.Heights[next] - small.Heights[cell];
-                // Half a tile's limit for a step a third as long: the small hexes are bumpier.
-                if (!laid && Math.Abs(climb) > maxClimb / 2) continue;
+                if (!laid && Math.Abs(climb) > maxStep) continue;
                 // Nor along a river: it is crossed, not followed down.
                 if (!laid && (river & (1 << side)) != 0 && next != goal && cell != start) continue;
 

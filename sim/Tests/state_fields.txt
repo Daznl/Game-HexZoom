@@ -357,6 +357,7 @@ Job.CachedLevelTrade : field TradeDefinition
 Job.CachedLevelVersion : field Int32
 Job.Clearing : field Boolean
 Job.Closed : field Boolean
+Job.CutOff : field Boolean
 Job.FieldYield : field Single
 Job.JobName : field String
 Job.Priority : field Int32
@@ -1423,6 +1424,7 @@ SmallGround.Land : field Kind[]
 SmallGround.Neighbours : field Int32[]
 SmallGround.RiverSize : field Byte[]
 SmallGround.Rivers : field Byte[]
+SmallGround.Walkable : field Dictionary<Int64,Boolean>
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]

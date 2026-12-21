@@ -57,6 +57,43 @@ public static class Tracks
         return path ? cost * PathStep : cost;
     }
 
+    // Whether there is a way between the middles of two neighbouring tiles, over them and the tiles beside them, with no
+    // step steeper than walkers go (Roads.MaxWalk). Always, where either is water: boats and shores.
+    public static bool CanWalk(GameManager game, (int x, int y) a, (int x, int y) b)
+    {
+        SmallGround small = game.small;
+        if (small == null) return true;
+        IGrid grid = game.Grid;
+        int from = grid.Index(a.x, a.y), to = grid.Index(b.x, b.y);
+        long key = (long)Math.Min(from, to) * grid.Count + Math.Max(from, to);
+        if (small.Walkable.TryGetValue(key, out bool known)) return known;
+
+        bool found = ExpeditionManager.IsWater(game.gameMapBlocks[a.x, a.y]) || ExpeditionManager.IsWater(game.gameMapBlocks[b.x, b.y]);
+        if (!found)
+        {
+            var tiles = new HashSet<int> { from, to };
+            foreach (var end in new[] { a, b })
+                foreach (var (x, y) in grid.Neighbours(end.x, end.y)) tiles.Add(grid.Index(x, y));
+            int goal = SmallGround.Middle(to);
+            var seen = new HashSet<int> { SmallGround.Middle(from) };
+            var open = new Queue<int>(seen);
+            while (!found && open.Count > 0)
+            {
+                int here = open.Dequeue();
+                for (int side = 0; side < 6 && !found; side++)
+                {
+                    int next = small.Neighbours[here * 6 + side];
+                    if (!tiles.Contains(SmallGround.Tile(next)) || Math.Abs(small.Heights[next] - small.Heights[here]) > Roads.MaxWalk
+                        || small.Land[next] == SmallGround.Kind.Peak && next != goal || !seen.Add(next)) continue;
+                    found = next == goal;
+                    open.Enqueue(next);
+                }
+            }
+        }
+        small.Walkable[key] = found;
+        return found;
+    }
+
     // The easiest way from a settlement to every tile within reach steps of it: how long it is, and the tile before.
     public static Dictionary<(int x, int y), (float effort, (int x, int y) from)> From(RaceManager race, (int x, int y) town, int reach)
     {
@@ -76,6 +113,7 @@ public static class Tracks
             {
                 if (grid.Steps(town.x, town.y, next.x, next.y) > reach) continue;
                 bool road = (links[here.x, here.y] & GameManager.RoadBit(grid.SideTo(here.x, here.y, next.x, next.y))) != 0;
+                if (!road && !CanWalk(race.gameManager, here, next)) continue;
                 float? step = Step(map, race.gameManager.heights, here, next, cameBy, road, wear.GetValueOrDefault(Link(grid, here, next)) >= Worn);
                 if (step == null) continue;
                 float total = best + step.Value;
@@ -108,6 +146,8 @@ public static class Tracks
             foreach (var trip in here)
             {
                 var at = (trip.X, trip.Y);
+                // Beyond a cliff, or too long a way round one: that land isn't worked from here.
+                if (race.gameManager.small != null) race.jobManager.SetCutOff(race, at, !ways.ContainsKey(at));
                 if (!ways.ContainsKey(at)) continue;
                 race.jobManager.SetEffort(race, at, ways[at].effort);
                 if (trip.Workers == 0) continue;

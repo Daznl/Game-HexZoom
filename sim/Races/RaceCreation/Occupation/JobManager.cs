@@ -36,6 +36,8 @@ public class Job
     public TileStock Stock;
     // Closed by the settlement for now (it needs no more of what the job brings in, see Forests).
     public bool Closed;
+    // No way there on foot from its settlement (see Tracks.CanWalk).
+    public bool CutOff;
     // Felling a forest being cleared for fields: planned work, ranked above everyday gathering.
     public bool Clearing;
     // The built land this job works a slot of (fields, pasture, camps; null for work that needs none), its slot and its tag.
@@ -197,7 +199,7 @@ public class JobManager
 
     // Whether the race knows what the job needs (closed or not).
     public static bool Unlocked(Job job, RaceManager raceManager) =>
-        (job.RequiresTech == null || raceManager.technology?.Knows(job.RequiresTech) == true);
+        !job.CutOff && (job.RequiresTech == null || raceManager.technology?.Knows(job.RequiresTech) == true);
 
     // ---- Forests (see Forests, docs/RESOURCES_PLAN.md phase 2) ----
 
@@ -220,6 +222,17 @@ public class JobManager
         if (job.Closed == closed) return;
         job.Closed = closed;
         if (closed && job.AssignedCharacter != null) UnassignJob(raceManager, job.AssignedCharacter, job);
+    }
+
+    public void SetCutOff(RaceManager raceManager, (int x, int y) at, bool cutOff)
+    {
+        if (!workedTiles.TryGetValue(at, out WorkedTile tile)) return;
+        foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
+        {
+            if (job.CutOff == cutOff) continue;
+            job.CutOff = cutOff;
+            if (cutOff && job.AssignedCharacter != null) UnassignJob(raceManager, job.AssignedCharacter, job);
+        }
     }
 
     // A forest tile begins being cleared: more woodcutters can work it.

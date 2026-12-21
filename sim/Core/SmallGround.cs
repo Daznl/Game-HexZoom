@@ -10,6 +10,9 @@ public sealed class SmallGround
     public byte[] Rivers;    // the sides its river runs through, a bit for each, 0 for none
     public byte[] RiverSize; // 0 a stream, 1 to 3 a river and bigger
 
+    // Which pairs of neighbouring tiles can be walked between, as found out (see Tracks.CanWalk). From the land, so not saved.
+    public readonly System.Collections.Generic.Dictionary<long, bool> Walkable = new System.Collections.Generic.Dictionary<long, bool>();
+
     public static int Tile(int small) => small / 7;
     public static int Middle(int tile) => tile * 7;
 

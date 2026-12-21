@@ -81,6 +81,7 @@ internal static class StateFingerprint
                 case Delegate: return;
                 case Json: case BlockArrayCreator: return;
                 case SimPlanet.HexGrid: return;
+                case SmallGround: return; // the planet's; its cache of what can be walked follows from the land
             }
             Type type = value.GetType();
             if (type.IsPrimitive) { Mix(unchecked((ulong)Convert.ToInt64(value))); return; }

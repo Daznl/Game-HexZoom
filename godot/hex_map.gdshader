@@ -313,8 +313,35 @@ ivec4 lines_of(int number) {
 // How far a spot in a level 4 hex is from the middle of the line through it, in level 4 hexes. It leaves by the middle of
 // each side in bits: with two, in one gentle curve from one to the other; else each to near the middle of the hex. along and
 // across place the spot on the line, for a bridge's planks.
-float line_near(int bits, int number, vec2 at, out float along, out float across) {
+// Where a line along the river leaves a level 4 hex: beside the place the river crosses that side (as in crossing), on the
+// bank left of the flow. Both hexes get the same spot.
+vec2 bank_point(int number, ivec2 h, int side, ivec4 water, float clear) {
+	int other = number_of(h + PETALS[side + 1], 4);
+	float wide = river_wide(min(water.z, extra_of(other, 4).z), 4);
+	vec2 way = side_way(side % 3);
+	vec2 cross_at = 0.5 * side_way(side) + vec2(-way.y, way.x) * 2.0 * clamp(0.27 - wide, 0.0, 0.13) * (chance(min(number, other), max(number, other)) - 0.5);
+	vec2 flow = side_way(side) * ((water.w & (1 << side)) != 0 ? 1.0 : -1.0);
+	return cross_at + vec2(-flow.y, flow.x) * clear;
+}
+
+// A line that leaves by a side the river goes through runs beside the water there, on the bank to the left of the way the
+// river flows, so that it stays on one bank from hex to hex. riverside says so.
+float line_near(int bits, int number, ivec2 h, vec2 at, out float along, out float across, out bool riverside) {
 	vec2 hub = 0.14 * (vec2(chance(number, 21), chance(number, 22)) - 0.5);
+	ivec4 water = extra_of(number, 4);
+	int rivers = water.x & 63;
+	float clear = river_wide(water.z, 4) + 0.075; // from the middle of the river to the middle of the line
+	riverside = false;
+	vec2 downstream = vec2(0.0);
+	for (int s = 0; s < 6; s++) {
+		if ((rivers & bits & (1 << s)) == 0) continue;
+		downstream += side_way(s) * ((water.w & (1 << s)) != 0 ? 1.0 : -1.0);
+		riverside = true;
+	}
+	if (riverside) {
+		vec2 flow = length(downstream) > 0.1 ? normalize(downstream) : side_way(0);
+		hub = vec2(-flow.y, flow.x) * clear;
+	}
 	int first = -1;
 	int count = 0;
 	for (int s = 0; s < 6; s++) {
@@ -328,11 +355,12 @@ float line_near(int bits, int number, vec2 at, out float along, out float across
 	for (int s = 0; s < 6; s++) {
 		if ((bits & (1 << s)) == 0 || (count == 2 && s != first)) continue;
 		vec2 a = 0.5 * side_way(s);
-		vec2 c = 0.25 * side_way(s);
+		if ((rivers & (1 << s)) != 0) a = bank_point(number, h, s, water, clear);
+		vec2 c = 0.5 * a;
 		vec2 end = hub;
 		if (count == 2) {
 			for (int o = s + 1; o < 6; o++) {
-				if ((bits & (1 << o)) != 0) end = 0.5 * side_way(o);
+				if ((bits & (1 << o)) != 0) end = (rivers & (1 << o)) != 0 ? bank_point(number, h, o, water, clear) : 0.5 * side_way(o);
 			}
 			c = hub;
 		}
@@ -420,6 +448,7 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 	// The road through here, if there is one: trees and loose rocks keep off it.
 	ivec4 road = history && (layers & 4) != 0 ? lines_of(number) : ivec4(0);
 	bool roaded = road.x != 0 && (road.w & 15) < 11; // trees come back on a road long left
+	bool by_river;
 	float clear_of = road_half(road.z, 3) * ROOT7; // in level 4 hexes
 	float along;
 	float across;
@@ -434,7 +463,7 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 			vec2 at = (0.08 + 0.22 * chance(number, 120 + i)) * vec2(cos(angle), sin(angle));
 			if ((resource > 0 || herd >= 0) && length(at) < 0.33) continue;
 			if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.09) continue;
-			if (roaded && line_near(road.x, number, at, along, across) < clear_of + 0.06) continue;
+			if (roaded && line_near(road.x, number, h, at, along, across, by_river) < clear_of + 0.06) continue;
 			float big = (land == 9 || land == 10 ? 1.25 : 0.8) * (0.55 + 0.7 * chance(number, 125 + i));
 			rocks(best, o, d, at, big, chance(number, 130 + i), stone_colour * (0.9 + 0.2 * chance(number / 7, 45)));
 		}
@@ -475,7 +504,7 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 		if ((resource > 0 || herd >= 0) && length(at) < 0.34) continue; // room round the deposit or the animals
 		if (use != 0 && !regrown && !orchard && (length(at) < 0.33 || chance(number, 140 + i) < (use == USE_LOGGING ? 0.6 : 0.35))) continue;
 		if ((extra.x & 63) != 0 && from_river(at, extra.x & 63, extra.z) < 0.1) continue;
-		if (roaded && line_near(road.x, number, at, along, across) < clear_of + 0.14) continue;
+		if (roaded && line_near(road.x, number, h, at, along, across, by_river) < clear_of + 0.14) continue;
 		float pick = chance(number, 80 + i);
 		int kind = pick < 0.5 ? kinds.x : (pick < 0.85 ? kinds.y : kinds.z);
 		tree(best, o, d, at, kind, stature * (0.82 + 0.4 * chance(number, 90 + i)), chance(number, 100 + i));
@@ -988,6 +1017,14 @@ vec3 draw_road(vec3 colour, int quality, vec2 spot, float nearest, float along, 
 	return mix(colour, surface, cover * strength * seen);
 }
 
+// The made-up bank under a way that runs beside a river: a strip of pale river stones, so that it reads as a way along the water.
+vec3 draw_bank(vec3 colour, vec2 spot, float nearest, float half_wide, float hex_px) {
+	float fine = hex_px > 90.0 ? 0.004 : 0.6 / hex_px;
+	float cover = 1.0 - smoothstep(half_wide - fine, half_wide + fine, nearest);
+	vec3 stones = mix(vec3(0.47, 0.44, 0.38), vec3(0.76, 0.73, 0.65), step(0.5, speck(floor(spot * 95.0))));
+	return mix(colour, stones, 0.8 * cover * smoothstep(8.0, 18.0, hex_px));
+}
+
 // A footpath: a thin line of bare earth, fainter than any road, and no bridge.
 vec3 draw_track(vec3 colour, vec2 spot, float nearest, int on, float hex_px, float past) {
 	if (past < 0.02) return colour;
@@ -1204,12 +1241,15 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		float past_as = on == 4 ? past / ROOT7 : past;
 		float along;
 		float across;
+		bool riverside;
 		if (lines.y != 0 && on >= 3) {
-			float nearest = line_near(lines.y, small_number, fine_spot - centre(small), along, across) / shrink;
+			float nearest = line_near(lines.y, small_number, small, fine_spot - centre(small), along, across, riverside) / shrink;
+			if (riverside) colour = draw_bank(colour, spot, nearest, 0.026, as_px);
 			colour = mix(colour, draw_track(colour, spot, nearest, as_on, as_px, past_as), 1.0 - 0.8 * float(lines.w >> 4) / 15.0);
 		}
 		if (lines.x != 0) {
-			float nearest = line_near(lines.x, small_number, fine_spot - centre(small), along, across) / shrink;
+			float nearest = line_near(lines.x, small_number, small, fine_spot - centre(small), along, across, riverside) / shrink;
+			if (riverside) colour = draw_bank(colour, spot, nearest, road_half(lines.z, as_on) + 0.022, as_px);
 			colour = mix(colour, draw_road(colour, lines.z, spot, nearest, along / shrink, across / shrink, as_on, as_px, past_as), 1.0 - 0.8 * float(lines.w & 15) / 15.0);
 		}
 	}

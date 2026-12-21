@@ -53,9 +53,9 @@ public static class Ways
 
         foreach (var (link, a, b) in links)
         {
-            // As gentle as a road where there is such a way, else the gentlest there is, so that no place is cut off.
+            // As gentle as a road where there is such a way, else as steep as walkers go.
             (List<int> cells, List<int> labour, List<int> wood)? way = null;
-            foreach (int step in new[] { Roads.MaxStep, 50, 100, 200, int.MaxValue })
+            foreach (int step in new[] { Roads.MaxStep, Roads.MaxWalk })
                 if ((way = Roads.Route(game, a, b, step, null, out _, game.trailNodes[a], game.trailNodes[b])) != null) break;
             if (way == null) continue;
             game.trails[link] = new Trail { Way = way.Value.cells };
@@ -101,7 +101,7 @@ public static class Ways
         int best = middle, least = Uneven(middle);
         for (int cell = middle + 1; cell < middle + 7; cell++)
         {
-            if (small.Land[cell] is SmallGround.Kind.Water or SmallGround.Kind.Peak || small.Rivers[cell] != 0) continue;
+            if (small.Land[cell] is SmallGround.Kind.Water or SmallGround.Kind.Peak) continue;
             int uneven = Uneven(cell);
             if (uneven < least) (best, least) = (cell, uneven);
         }

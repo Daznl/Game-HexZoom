@@ -155,6 +155,8 @@ namespace SimPlanet.Saving
             migrations.Added[("ResourceStruct", "PreciousProductionRate")] = _ => 0;
             migrations.Added[("ResourceStruct", "PreciousPriority")] = _ => 0f;
             migrations.Added[("Block", "hasPrecious")] = _ => false;
+            // Saves from before cliffs stopped walkers.
+            migrations.Added[("Job", "CutOff")] = _ => false;
             return migrations;
         }
     }

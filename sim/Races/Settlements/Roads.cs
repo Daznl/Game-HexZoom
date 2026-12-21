@@ -46,6 +46,10 @@ public static class Roads
     // On a planet: the most a road may climb or drop from one small hex to the next, in metres, whatever the race knows
     // (decision 260).
     public const int MaxStep = 25;
+    // The most anybody can walk up or down from one small hex to the next: a steeper step is a cliff (decision 266).
+    public const int MaxWalk = 60;
+    // What each step along a river adds: the bank is soft and floods, but it is the way through a gorge.
+    public const float BankCost = 0.1f;
     // The most a road may climb or drop in one step of a square map's tiles, in metres: more as the race learns to cut and bank.
     public static int MaxClimb(TechnologyManager tech) =>
         tech?.Knows("trade_routes") == true ? 600 : tech?.Knows("roads") == true ? 400 : tech?.Knows("masonry") == true ? 300 : 200;
@@ -304,8 +308,6 @@ public static class Roads
                 if (kind == SmallGround.Kind.Peak && next != goal && !laid) continue;
                 int climb = small.Heights[next] - small.Heights[cell];
                 if (!laid && Math.Abs(climb) > maxStep) continue;
-                // Nor along a river: it is crossed, not followed down.
-                if (!laid && (river & (1 << side)) != 0 && next != goal && cell != start) continue;
 
                 float ground = RoadCost * SmallStep, build = 0f, turn = 0f;
                 int timber = 0;
@@ -340,6 +342,7 @@ public static class Roads
                         }
                     }
                     if (kind != SmallGround.Kind.Water && (game.smallTrails.GetValueOrDefault(cell) & (1 << side)) != 0) ground *= TrodCost;
+                    if ((river & (1 << side)) != 0) ground += BankCost; // along the bank
                     ground += slope + water;
                     build = ground - slope + Math.Min(slope, SlopeWork * SmallStep);
                 }

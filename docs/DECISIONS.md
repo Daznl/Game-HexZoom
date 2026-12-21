@@ -1328,3 +1328,11 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 263. A town that knows mining builds a gold mine on such a tile whatever it has stored.
 264. A goldworker (from stone tools on) beats them into gold ornaments, worth more than jewellery and traded.
 265. Settlers and scouting parties are drawn to gold they have seen; no race sends a party out only because it has none.
+
+266. Nobody walks up or down more than 60 m from one small hex to the next. Footpaths try 25 m, then 60 m, and no more
+     (260's steeper steps are gone). Two tiles with no such way between them and the tiles beside them aren't walked
+     between, and land that can't be reached from its settlement isn't worked (`Job.CutOff`).
+267. Paths and roads may run along a river (they could only cross one); each step along it costs a little for the soft bank.
+268. A way along a river is drawn on the bank to the left of the flow, on a strip of river stones.
+     Measured with 266: five seeds at year 100 average 1,009 people (1,342 before) and 10 of 65 races die out (none before);
+     seed 1 at year 150 has 4,302 (7,054). 34 % of steps between small hexes of land are over 60 m.

@@ -1299,3 +1299,14 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
      12 % of the people at year 75 (525 against 594; the road change alone 614) and hardly changed the steep footpaths
      (steps over 200 m: 30 to 28). Footpaths are still where the steep lines are (year-100 world: road steps at most 97 m,
      footpath steps to 333 m), partly as each link is drawn through the middle small hex of its tile.
+
+## Closer to early life (2026-12-21)
+
+251. A footpath is drawn past whichever small hex of each tile is most level with where it goes, not always the middle one
+     (`sim/Planet/Footpaths.cs`); with a road on the tile it keeps to the middle. Picture only. Year-100 world: path steps over
+     200 m from 28 to 9; real cliffs stay.
+252. Wild animals are caught up to 6 tiles from a pasture (on ground the race works) and driven to it, so a pasture needn't
+     stand where they live. A pasture beside the settlement's fields is wanted 25 % more.
+253. A field that farmers have held stays a farm in the picture whoever claims it (`Site.Farmed`); it no longer flips to a camp.
+254. A landing takes 80 wood and a quarry 50. Huts and floors of reeds, earth and stone stay labour only. Road upkeep isn't done.
+255. Over seeds 1-5, 75 years: 624, 638, 502, 639, 563 people (before the day's work 622, 581, 586, 594, 588).

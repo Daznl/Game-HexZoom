@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// Herds are animals (package L4, docs/DECISIONS.md 139 on). A pasture holds a counted herd: tamed from the tile's wild game or
-// driven in from another pasture, never made from nothing. It breeds once a year, starves in a short winter, falls to murrain,
+// Herds are animals (package L4, docs/DECISIONS.md 139 on). A pasture holds a counted herd: caught from the wild game round
+// about and driven to it, or driven in from another pasture, never made from nothing. It breeds once a year, starves in a short winter, falls to murrain,
 // is held to what the pasture carries, and its herders live off it. Every animal in or out of the world is booked in the Ledger.
 public static class Herds
 {
@@ -18,6 +18,8 @@ public static class Herds
     public const float StrayLoss = 0.40f;
     // How far animals are driven between settlements, in tiles.
     public const float DriveRange = 30f;
+    // How far off wild animals are caught to be driven to a pasture, in tiles.
+    public const int CatchRange = 6;
     // Hides and wool a herder with a full slot brings in a day.
     public const float HidesPerHerder = 0.2f, WoolPerHerder = 1f;
 
@@ -48,11 +50,10 @@ public static class Herds
     private static bool Keeps(RaceManager race, HerdSpecies species) =>
         species != HerdSpecies.Horses || race.technology?.Knows("horseback_riding") == true;
 
-    // What can be tamed on the tile: the herd's own kind, or for an empty pasture the first of cattle, sheep, pigs and horses
+    // What can be tamed on the tile: the kind asked for, or for none the first of cattle, sheep, pigs and horses
     // living there. Where the animals aren't known at all (square maps), game is taken for sheep and goats.
-    private static HerdSpecies Wild(RaceManager race, TileStock stock)
+    private static HerdSpecies Wild(RaceManager race, TileStock stock, HerdSpecies now)
     {
-        HerdSpecies now = stock.Pasture.Herd.Animals > 0 ? stock.Pasture.Herd.Species : HerdSpecies.None;
         if (stock.Animals == 0)
         {
             if (race.technology?.AnimalsAtHand != 0) return HerdSpecies.None;
@@ -74,12 +75,33 @@ public static class Herds
         return HerdSpecies.None;
     }
 
-    private static bool CanTame(RaceManager race, TileStock stock, out HerdSpecies species)
+    // Where animals for this pasture can be caught: the nearest ground the race works, the pasture's own first, that has a
+    // kind the race can keep (the herd's own, if it has one) and more than the last few of it.
+    private static bool CanTame(RaceManager race, TileStock stock, out HerdSpecies species, out TileStock source)
     {
-        species = Wild(race, stock);
+        species = HerdSpecies.None;
+        source = null;
+        if (race.technology?.Knows("animal_taming") != true) return false;
+        HerdSpecies now = stock.Pasture.Herd.Animals > 0 ? stock.Pasture.Herd.Species : HerdSpecies.None;
+        if (Catchable(race, stock, now, out species)) { source = stock; return true; }
+        if (race.gameManager?.Land == null) return false;
+        IGrid grid = race.Grid;
+        foreach (var (x, y) in race.jobManager.WorkedTiles.Where(t => grid.Steps(stock.X, stock.Y, t.x, t.y) <= CatchRange)
+                                                         .OrderBy(t => grid.Steps(stock.X, stock.Y, t.x, t.y)).ThenBy(t => t.x).ThenBy(t => t.y))
+        {
+            if (race.gameManager.Land.At(x, y) is not TileStock wild || !Catchable(race, wild, now, out species)) continue;
+            source = wild;
+            return true;
+        }
+        return false;
+    }
+
+    // Whether the tile's game can spare one more to be caught, of the kind the herd has.
+    private static bool Catchable(RaceManager race, TileStock wild, HerdSpecies now, out HerdSpecies species)
+    {
+        species = Wild(race, wild, now);
         // The last of the wild ones are left alone.
-        return species != HerdSpecies.None && race.technology?.Knows("animal_taming") == true
-               && stock.Game - Meat(species) >= Land.GoneShare * stock.GameFull;
+        return species != HerdSpecies.None && wild.Game - Meat(species) >= Land.GoneShare * wild.GameFull;
     }
 
     // Whether a herd has animals to spare for another pasture: more than a slot's worth and over half its room.
@@ -93,7 +115,7 @@ public static class Herds
     public static bool Promise(RaceManager race, TileStock stock, bool spare)
     {
         Site site = stock.Pasture;
-        if (site.Capacity == 0) return spare || CanTame(race, stock, out _);
+        if (site.Capacity == 0) return spare || CanTame(race, stock, out _, out _);
         return site.Herd.Animals >= Room(site) - PerSlot / 2;
     }
 
@@ -251,16 +273,16 @@ public static class Herds
     // One young animal a month is caught out of the tile's game until the pasture is half full.
     private static void Tame(GameManager game, Pen pen)
     {
-        if (!CanTame(pen.Owner, pen.Stock, out HerdSpecies species)) return;
+        if (!CanTame(pen.Owner, pen.Stock, out HerdSpecies species, out TileStock source)) return;
         int units = Meat(species);
-        pen.Stock.Game -= units;
-        pen.Stock.GameTaken += units;
-        game.Land.Regrowing.Add(pen.Stock);
+        source.Game -= units;
+        source.GameTaken += units;
+        game.Land.Regrowing.Add(source);
         game.Ledger.Out(Ledger.Game, "tamed", units);
         if (pen.Herd.Animals == 0)
         {
             pen.Herd.Species = species;
-            pen.Owner.explorationManager?.Log($"{pen.Town.Name} began a herd of {Name(species)} from the wild", null, pen.Stock.X, pen.Stock.Y);
+            pen.Owner.explorationManager?.Log($"{pen.Town.Name} began a herd of {Name(species)}, {(source == pen.Stock ? "caught on the spot" : "driven in from the wild")}", null, pen.Stock.X, pen.Stock.Y);
         }
         Add(pen.Herd, 1, 0f);
         game.Ledger.In(Ledger.Livestock, "tamed", 1);

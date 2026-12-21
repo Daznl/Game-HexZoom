@@ -24,6 +24,8 @@ public class Site
 {
     // Slots (workers) the standing buildings take, and the slots under construction (not yet workable).
     public int Capacity, Raising;
+    // A field that farmers have held. It stays a farm in the picture whoever claims the tile later; nothing else reads it.
+    public bool Farmed;
     // The slots there are, kept up or let go: those from Capacity up to Peak are scrub or young forest. Peak falls back as
     // they go wild.
     public int Peak;

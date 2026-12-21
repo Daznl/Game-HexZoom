@@ -134,6 +134,8 @@ namespace SimPlanet.Saving
             migrations.Added[("RaceManager", "roadWorks")] = _ => new List<RoadProject>();
             // Saves from before footpaths and roads to sites.
             migrations.Added[("RaceManager", "trackWear")] = _ => new Dictionary<int, int>();
+            // Saves from before fields remembered being farmed: the next month marks those farmers hold.
+            migrations.Added[("Site", "Farmed")] = _ => false;
             migrations.Added[("JobManager+WorkedTile", "Effort")] = _ => 0f;
             migrations.Added[("RoadProject", "ToSite")] = _ => false;
             // Saves from before roads were laid on the small hexes: SimState.Apply traces the old ones there.

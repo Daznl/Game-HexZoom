@@ -180,6 +180,25 @@ public class HerdTests
     }
 
     [Fact]
+    public void Wild_animals_are_caught_nearby_and_driven_to_a_pasture_that_has_none()
+    {
+        var (f, stock) = Pasture(3, 0);
+        f.Learn("animal_taming", "husbandry");
+        stock.Animals = 0;
+        foreach (var (x, y) in f.Race.jobManager.WorkedTiles.ToList())
+            if (f.Game.Land.At(x, y) is TileStock other && other != stock) other.Animals = 0;
+        TileStock wild = f.FieldTiles.First(s => s != stock && f.Race.Grid.Steps(stock.X, stock.Y, s.X, s.Y) <= Herds.CatchRange);
+        wild.Animals = Animals.Bit(Animal.WildSheep);
+        wild.Game = wild.GameFull = 1000;
+        double here = stock.Game;
+        Month(f, 1, 1);
+        Assert.Equal(1, stock.Pasture.Herd.Animals);
+        Assert.Equal(HerdSpecies.Sheep, stock.Pasture.Herd.Species);
+        Assert.Equal(1000 - Herds.Meat(HerdSpecies.Sheep), wild.Game, 3);
+        Assert.Equal(here, stock.Game, 3);
+    }
+
+    [Fact]
     public void A_herd_without_pasture_dies_off_and_is_booked_out()
     {
         var (f, stock) = Pasture(1, 6);

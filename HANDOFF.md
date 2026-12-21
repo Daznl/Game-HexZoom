@@ -18,7 +18,14 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-20, late): roads on the level 4 hexes
+## START HERE (2026-12-21): steep paths and early-life realism
+
+Branch `god-gentle-paths` (from `god-roads-level4`, decisions 249-255); not pushed, `main` untouched, **not judged by the owner**.
+Heavier road slope cost, footpaths that bend to level ground, herds caught and driven in, fields stay farms, landing and
+quarry take wood. Not looked at on screen. Known failing sim tests are the same ones as before this branch (Market, Scouting,
+Technology and others). `resume.ps1`, `compare.ps1`, frame times and road upkeep are not done.
+
+## Before that (2026-12-20, late): roads on the level 4 hexes
 
 **Built** on branch `god-roads-level4` (decisions 243-248), at the owner's word, in place of the two-pass plan: roads are planned
 and laid small hex by small hex, and footpaths are drawn that way. **The owner has not judged it yet**: show them

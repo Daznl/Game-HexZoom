@@ -240,14 +240,15 @@ public static class Roads
     // takes to build; null with no way. roads are those already laid. A* over (small hex, the side it was entered by), for
     // turns and river crossings. The search is bounded, so that a place there is no way to doesn't cost the whole continent.
     public static (List<int> cells, List<int> labour, List<int> wood)? Route(GameManager game, int fromTile, int toTile, int maxClimb,
-        Dictionary<int, byte> roads, out float total)
+        Dictionary<int, byte> roads, out float total, int start = -1, int goal = -1)
     {
         SmallGround small = game.small;
         TileLayer<Block> map = game.gameMapBlocks;
         IGrid grid = game.Grid;
         var (fromX, fromY) = grid.TileAt(fromTile);
         var (toX, toY) = grid.TileAt(toTile);
-        int start = SmallGround.Middle(fromTile), goal = SmallGround.Middle(toTile);
+        if (start < 0) start = SmallGround.Middle(fromTile);
+        if (goal < 0) goal = SmallGround.Middle(toTile);
         // A state is the small hex * 7 + the side it was entered by + 1 (0 at the start).
         var best = new Dictionary<int, float> { [start * 7] = 0f };
         var cameFrom = new Dictionary<int, (int state, float build, int wood)>();

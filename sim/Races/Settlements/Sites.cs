@@ -222,7 +222,9 @@ public static class Sites
         foreach (TileStock stock in game.Land.Tiles.Values.Where(s => s.AnyBuilt)
                                                           .OrderBy(s => s.X).ThenBy(s => s.Y).ToList())
         {
-            bool owned = races.Any(r => r.jobManager.IsWorked(stock.X, stock.Y));
+            RaceManager owner = races.FirstOrDefault(r => r.jobManager.IsWorked(stock.X, stock.Y));
+            bool owned = owner != null;
+            if (stock.Field.Peak > 0 && owner?.technology?.Knows("agriculture") == true) stock.Field.Farmed = true;
             bool wild = false;
             foreach (Site site in stock.AllSites)
                 if (site.Peak > 0) wild |= Age(stock, site, worked, owned, year, month, site == stock.Racks && peopled.Contains((stock.X, stock.Y)));
@@ -274,6 +276,7 @@ public static class Sites
         site.ReadyYear = site.BuiltYear = -1;
         site.NewSlots = site.CropDays = site.CropYears = site.Resting = site.RestFrom = 0;
         site.Wear = site.RestOwed = 0;
+        site.Farmed = false;
         return true;
     }
 

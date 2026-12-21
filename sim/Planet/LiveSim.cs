@@ -501,9 +501,9 @@ namespace SimPlanet
             var found = new List<Worked>(sites.Count);
             foreach (var (tile, stock) in sites)
             {
-                // A field is a farm once its owner farms (before that, a gatherers' camp). Land nobody owns any more was farmed.
+                // A field is a farm once farmers have held it (before that, a gatherers' camp), whoever claims the tile now.
                 RaceManager race = owner[tile] > 0 ? races[owner[tile] - 1] : null;
-                bool farms = race == null || race.technology?.Knows("agriculture") == true;
+                bool farms = stock.Field.Farmed || race?.technology?.Knows("agriculture") == true;
                 bool irrigated = farms && stock.Field.Capacity > 0 && race?.technology?.Knows("irrigation") == true;
                 int band = stock.Field.Peak > 0 ? SoilBand(stock) : 0;
                 found.Add(new Worked(tile,
@@ -583,36 +583,20 @@ namespace SimPlanet
             return changed ? now : before;
         }
 
-        // Where each worn link's footpath runs over the small hexes, found once (display only: the sim walks tile by tile).
-        private readonly Dictionary<int, List<int>> pathWays = new Dictionary<int, List<int>>();
+        private readonly Footpaths footpaths = new Footpaths();
 
         // The footpaths worn in by every race where there is no road, as the sides of small hexes they leave by (only reading).
         private Dictionary<int, byte> ReadPaths()
         {
-            IGrid grid = planet.Grid;
             GameManager game = run.GameManager;
             var bits = new Dictionary<int, byte>();
-            foreach (RaceManager race in races)
-                foreach (var pair in race.TrackWear)
+            var worn = races.SelectMany(r => r.TrackWear).Where(p => p.Value >= Tracks.Worn).Select(p => p.Key);
+            foreach (List<int> way in footpaths.Lines(game, worn))
+                for (int i = 1; i < way.Count; i++)
                 {
-                    if (pair.Value < Tracks.Worn) continue;
-                    int n = pair.Key / 6, side = pair.Key % 6;
-                    var (x, y) = grid.TileAt(n);
-                    if ((game.roadLinks[x, y] & GameManager.RoadBit(side)) != 0) continue;
-                    if (!pathWays.TryGetValue(pair.Key, out List<int> way))
-                    {
-                        int other = -1;
-                        foreach (var (nx, ny) in grid.Neighbours(x, y))
-                            if (grid.SideTo(x, y, nx, ny) == side) other = grid.Index(nx, ny);
-                        // Over the land as it is, not along the roads, so that a loaded save shows what was seen before it.
-                        way = pathWays[pair.Key] = other < 0 ? null : Roads.Route(game, n, other, int.MaxValue / 2, null, out _)?.cells;
-                    }
-                    for (int i = 1; way != null && i < way.Count; i++)
-                    {
-                        int to = game.small.SideTo(way[i - 1], way[i]);
-                        bits[way[i - 1]] = (byte)(bits.GetValueOrDefault(way[i - 1]) | 1 << to);
-                        bits[way[i]] = (byte)(bits.GetValueOrDefault(way[i]) | 1 << (to + 3) % 6);
-                    }
+                    int to = game.small.SideTo(way[i - 1], way[i]);
+                    bits[way[i - 1]] = (byte)(bits.GetValueOrDefault(way[i - 1]) | 1 << to);
+                    bits[way[i]] = (byte)(bits.GetValueOrDefault(way[i]) | 1 << (to + 3) % 6);
                 }
             return bits;
         }

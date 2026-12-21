@@ -1040,6 +1040,7 @@ SimPlanet.FollowView.Name : field String
 SimPlanet.FollowView.Now : field String
 SimPlanet.FollowView.Race : field Int32
 SimPlanet.FollowView.Tile : field Int32
+SimPlanet.Footpaths.ways : field Dictionary<ValueTuple<Int32,Int32,Int32>,List<Int32>>
 SimPlanet.HexGrid.Planet : field Planet
 SimPlanet.HexGrid.Points : static readonly String[]
 SimPlanet.HexGrid.StepQ : static readonly Int32[]
@@ -1121,6 +1122,7 @@ SimPlanet.LiveSim.day : field Int32
 SimPlanet.LiveSim.error : field String
 SimPlanet.LiveSim.folkSignature : field UInt64
 SimPlanet.LiveSim.folkVersion : field Int32
+SimPlanet.LiveSim.footpaths : field Footpaths
 SimPlanet.LiveSim.historyName : field String
 SimPlanet.LiveSim.last : field SimSnapshot
 SimPlanet.LiveSim.latest : field SimSnapshot
@@ -1128,7 +1130,6 @@ SimPlanet.LiveSim.loadFile : field String
 SimPlanet.LiveSim.mailbox : field ConcurrentQueue<Action>
 SimPlanet.LiveSim.ownerVersion : field Int32
 SimPlanet.LiveSim.panels : field PanelReader
-SimPlanet.LiveSim.pathWays : field Dictionary<Int32,List<Int32>>
 SimPlanet.LiveSim.pauseAtDay : field Int32
 SimPlanet.LiveSim.pauseOn : field Int32
 SimPlanet.LiveSim.paused : field Boolean
@@ -1397,6 +1398,7 @@ Site.Capacity : field Int32
 Site.CropDays : field Int32
 Site.CropYears : field Int32
 Site.Fallow : field Boolean
+Site.Farmed : field Boolean
 Site.Herd : field Herd
 Site.NeglectMonths : field List<Int32>
 Site.NewSlots : field Int32

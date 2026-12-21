@@ -472,6 +472,15 @@ public class JobManager
         return regrowth;
     }
 
+    // How much more a pasture by the fields is wanted than one out on its own.
+    public const float PastureByFields = 1.25f;
+
+    private bool BesideFields(RaceManager raceManager, Town town, int x, int y)
+    {
+        bool Field(int tx, int ty) => TownOfTile(tx, ty) == town && raceManager.gameManager.Land.At(tx, ty) is TileStock s && s.Field.Standing;
+        return Field(x, y) || raceManager.Grid.Neighbours(x, y).Any(n => Field(n.x, n.y));
+    }
+
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
     // woodland (ranked lower by the extra labour). Only land that grows outward from what stands (LandPlanner.Joins).
     public List<LandWant> LandCandidates(RaceManager raceManager, Town town)
@@ -500,7 +509,10 @@ public class JobManager
                 // A pasture is worth a new slot only if there will be animals in it.
                 float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare) ? 1f : 0f;
                 if (share <= 0f) continue;
-                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.Amount * Land.Catch(job) * share, Again = again });
+                // Animals are driven to where they are wanted, and they are wanted beside the fields, where they graze the
+                // stubble and manure the ground, and under the settlement's eye.
+                float suits = job.SiteTag == "herd" && BesideFields(raceManager, town, tile.X, tile.Y) ? PastureByFields : 1f;
+                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.Amount * Land.Catch(job) * share * suits, Again = again });
             }
 
             Block block = null;

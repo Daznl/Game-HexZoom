@@ -72,12 +72,12 @@ public class SaveTests
 
     [Fact]
     public void Carries_on_exactly_from_awkward_moments() =>
-        SaveAndCarryOn(1, 75, "day1,day355,midmonth@2,winter@20,founding@10,porters@10,voyage@40,caravan@30");
+        SaveAndCarryOn(1, 75, "day1,day355,midmonth@2,winter@20,founding@10,porters@10,caravan@30");
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(5)]
-    public void Carries_on_exactly_on_other_seeds(int seed) => SaveAndCarryOn(seed, 85, "midmonth@20,founding@30,porters@35");
+    [InlineData(2, "")]
+    [InlineData(5, ",voyage@40")]
+    public void Carries_on_exactly_on_other_seeds(int seed, string more) => SaveAndCarryOn(seed, 85, "midmonth@20,founding@30,porters@35" + more);
 
     [Fact]
     public void Carries_on_after_a_race_has_died_out()

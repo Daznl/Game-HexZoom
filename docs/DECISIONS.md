@@ -1295,7 +1295,7 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 
 249. A road's slope cost is doubled where it grows with the square (the owner: roads still climbed high where there was a way
      about): c + 4c² a tile step, c + 12c² a small step, c in hundreds of metres. Builders' work is capped as before.
-250. Walkers choose their way round big steps: a step of c hundred metres off a road counts c²/2 flat hexes more when
-     choosing (`Tracks.Steepness`), but not in the day's walk. Footpaths were where the steep lines were (year-100 world:
-     road steps at most 97 m, footpath steps to 333 m). Roads already laid stay. Not fixed: a footpath is still drawn
-     through the middle small hex of every tile on its way, high or low.
+250. Walkers keep their old routes. Choosing them round big steps was tried and taken out: over seeds 1-5 it cost about
+     12 % of the people at year 75 (525 against 594; the road change alone 614) and hardly changed the steep footpaths
+     (steps over 200 m: 30 to 28). Footpaths are still where the steep lines are (year-100 world: road steps at most 97 m,
+     footpath steps to 333 m), partly as each link is drawn through the middle small hex of its tile.

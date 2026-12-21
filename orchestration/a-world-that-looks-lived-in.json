@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "name": "A world that looks lived in",
+  "description": "Builds the six display-only stages of docs/ALIVE_PLAN.md, each on its own branch merged into the local god-simulator branch, running straight through without stopping for the owner.",
+  "stages": [
+    {
+      "id": "alive-1",
+      "title": "1. Working regions",
+      "steps": [
+        {
+          "id": "a1-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "a1-branch",
+          "kind": "create-branch",
+          "branch": "alive-1-working-regions"
+        },
+        {
+          "id": "a1-build",
+          "kind": "instruct",
+          "title": "Read, then build the working regions",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md and docs/ALIVE_PLAN.md, then the shader code that traces trees, animals and farmhouses, and where the game gets each hex's jobs from the history. Build stage 1 of docs/ALIVE_PLAN.md only. Don't start stage 2.\n\n- First, if there's no saved year-130 history of god-world.json beside it yet, make one and keep a copy that only tests read. All checks in this plan use it, with no replay.\n- Every small hex the history puts to use shows what it's used for: farmland, hunting grounds (camp, drying racks), logging (stumps, log piles), mines and quarries, pasture (fences, tame herds), fishing grounds (boats). Go for quantity: fill the worked land densely and visibly, so it's busy where people are and quiet elsewhere. Levels above level 4 reflect it.\n- Display only. Don't change the simulation. Don't change the land, terrain or resource code (HexZoom.Core generation, the planet bridge, land and resource stocks) unless there's no other way. If you must, log why in docs/DECISIONS.md and run the fingerprint tests.\n- Trace shapes in the shader so they hide behind hills and turn with the view. Measure frame time with tests/live_frames.gd --look big. If it's too slow, switch to flat sprites and log it.\n\nCheck: build, take shot pictures from the saved history on levels 2 to 4, tilted and flat, look at them yourself and fix what's wrong, and measure frame time. Don't run the long game test or sim tests yet. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "a1-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the working regions",
+          "text": "Check that every kind of worked land shows densely, the pictures and frame times were reported, and the simulation and land code are unchanged or the change is logged."
+        },
+        {
+          "id": "a1-final",
+          "kind": "instruct",
+          "title": "Final fixes and merge checks",
+          "text": "Look over your working-region pictures once more against stage 1 of docs/ALIVE_PLAN.md, fix anything sparse or wrong, and take new pictures if you changed anything. Then run the checks before merging: dotnet test, the sim tests, the fingerprint tests and godot/tests/play150.gd. This stage is display only, so histories must be unchanged. Fix what fails, commit, and reply with the results. Don't start stage 2."
+        },
+        {
+          "id": "a1-wait-final",
+          "kind": "wait-for-worker",
+          "text": "All tests must pass and histories must be unchanged."
+        },
+        {
+          "id": "a1-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "a1-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "a1-merge",
+          "kind": "merge-branch",
+          "branch": "alive-1-working-regions",
+          "target": "god-simulator"
+        },
+        {
+          "id": "a1-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "alive-2",
+      "title": "2. Settlements",
+      "steps": [
+        {
+          "id": "a2-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "a2-branch",
+          "kind": "create-branch",
+          "branch": "alive-2-settlements"
+        },
+        {
+          "id": "a2-build",
+          "kind": "instruct",
+          "title": "Read, then build the settlements",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md and docs/ALIVE_PLAN.md, then how settlements and their buildings are drawn now and the working-region shapes from stage 1. Build stage 2 of docs/ALIVE_PLAN.md only. Don't start stage 3.\n\n- Five tiers, from a camp of tents to a walled great city spread over up to seven small hexes, with roofs in the race's colour. Show only the landmarks that matter (walls, market, temple, castle, mill), and only where the history built them. Go for quantity: cities should look full of houses.\n- Display only. Don't change the simulation, or the land, terrain or resource code unless there's no other way. If you must, log why in docs/DECISIONS.md and run the fingerprint tests.\n- Trace shapes in the shader. Keep frame time in check, and use flat sprites if needed.\n\nCheck: build, take shot pictures of every tier from the saved year-130 history beside god-world.json on levels 2 to 4, tilted and flat, look at them yourself and fix what's wrong, and measure frame time with tests/live_frames.gd --look big. Don't run the long game test or sim tests yet. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "a2-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the settlements",
+          "text": "Check that all five tiers show with their built landmarks and race-coloured roofs, and that the pictures and frame times were reported."
+        },
+        {
+          "id": "a2-final",
+          "kind": "instruct",
+          "title": "Final fixes and merge checks",
+          "text": "Look over your settlement pictures once more against stage 2 of docs/ALIVE_PLAN.md, fix anything sparse or wrong, and take new pictures if you changed anything. Then run the checks before merging: dotnet test, the sim tests, the fingerprint tests and godot/tests/play150.gd. This stage is display only, so histories must be unchanged. Fix what fails, commit, and reply with the results. Don't start stage 3."
+        },
+        {
+          "id": "a2-wait-final",
+          "kind": "wait-for-worker",
+          "text": "All tests must pass and histories must be unchanged."
+        },
+        {
+          "id": "a2-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "a2-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "a2-merge",
+          "kind": "merge-branch",
+          "branch": "alive-2-settlements",
+          "target": "god-simulator"
+        },
+        {
+          "id": "a2-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "alive-3",
+      "title": "3. Roads and bridges",
+      "steps": [
+        {
+          "id": "a3-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "a3-branch",
+          "kind": "create-branch",
+          "branch": "alive-3-roads"
+        },
+        {
+          "id": "a3-build",
+          "kind": "instruct",
+          "title": "Read, then build roads and bridges",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md and docs/ALIVE_PLAN.md, then how roads and plank bridges are drawn now, the four road grades in the history, and how rivers are drawn on level 4. Build stage 3 of docs/ALIVE_PLAN.md only. Don't start stage 4.\n\n- Trail, cart road, paved road and trade route, each looking different, running from small hex to small hex instead of flat lines, with timber and stone bridges where they cross rivers. Draw every road the history has laid.\n- Display only. Don't change the simulation, or the land, terrain, river or resource code unless there's no other way. If you must, log why in docs/DECISIONS.md and run the fingerprint tests.\n- Trace shapes in the shader. Keep frame time in check.\n\nCheck: build, take shot pictures from the saved year-130 history beside god-world.json on levels 2 to 4, tilted and flat, look at them yourself and fix what's wrong, and measure frame time with tests/live_frames.gd --look big. Don't run the long game test or sim tests yet. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "a3-wait",
+          "kind": "wait-for-worker",
+          "title": "Check roads and bridges",
+          "text": "Check that all four grades and both bridge kinds show, and that the pictures and frame times were reported."
+        },
+        {
+          "id": "a3-final",
+          "kind": "instruct",
+          "title": "Final fixes and merge checks",
+          "text": "Look over your road and bridge pictures once more against stage 3 of docs/ALIVE_PLAN.md, fix anything missing or wrong, and take new pictures if you changed anything. Then run the checks before merging: dotnet test, the sim tests, the fingerprint tests and godot/tests/play150.gd. This stage is display only, so histories must be unchanged. Fix what fails, commit, and reply with the results. Don't start stage 4."
+        },
+        {
+          "id": "a3-wait-final",
+          "kind": "wait-for-worker",
+          "text": "All tests must pass and histories must be unchanged."
+        },
+        {
+          "id": "a3-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "a3-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "a3-merge",
+          "kind": "merge-branch",
+          "branch": "alive-3-roads",
+          "target": "god-simulator"
+        },
+        {
+          "id": "a3-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "alive-4",
+      "title": "4. Docks and ships",
+      "steps": [
+        {
+          "id": "a4-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "a4-branch",
+          "kind": "create-branch",
+          "branch": "alive-4-docks-and-ships"
+        },
+        {
+          "id": "a4-build",
+          "kind": "instruct",
+          "title": "Read, then build docks and ships",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md and docs/ALIVE_PLAN.md, then the landing and harbour buildings and the voyages in the history, and how settlements and coasts are drawn. Build stage 4 of docs/ALIVE_PLAN.md only. Don't start stage 5.\n\n- Landings and harbours on the water side of settlements where the history built them, and ships on every voyage the history has, at their tracked positions, moving smoothly between days.\n- Display only. Don't change the simulation, or the land, terrain or resource code unless there's no other way. If you must, log why in docs/DECISIONS.md and run the fingerprint tests.\n- Trace shapes in the shader. Keep frame time in check.\n\nCheck: build, take shot pictures from the saved year-130 history beside god-world.json on levels 2 to 4, tilted and flat, look at them yourself and fix what's wrong, and measure frame time with tests/live_frames.gd --look big. Don't run the long game test or sim tests yet. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "a4-wait",
+          "kind": "wait-for-worker",
+          "title": "Check docks and ships",
+          "text": "Check that docks show only where built, that ships sit on water on their voyages, and that the pictures and frame times were reported."
+        },
+        {
+          "id": "a4-final",
+          "kind": "instruct",
+          "title": "Final fixes and merge checks",
+          "text": "Look over your dock and ship pictures once more against stage 4 of docs/ALIVE_PLAN.md, fix anything missing or wrong, and take new pictures if you changed anything. Then run the checks before merging: dotnet test, the sim tests, the fingerprint tests and godot/tests/play150.gd. This stage is display only, so histories must be unchanged. Fix what fails, commit, and reply with the results. Don't start stage 5."
+        },
+        {
+          "id": "a4-wait-final",
+          "kind": "wait-for-worker",
+          "text": "All tests must pass and histories must be unchanged."
+        },
+        {
+          "id": "a4-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "a4-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "a4-merge",
+          "kind": "merge-branch",
+          "branch": "alive-4-docks-and-ships",
+          "target": "god-simulator"
+        },
+        {
+          "id": "a4-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "alive-5",
+      "title": "5. Trade on the move",
+      "steps": [
+        {
+          "id": "a5-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "a5-branch",
+          "kind": "create-branch",
+          "branch": "alive-5-trade-on-the-move"
+        },
+        {
+          "id": "a5-build",
+          "kind": "instruct",
+          "title": "Read, then build caravans and settlers",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md and docs/ALIVE_PLAN.md, then how the history tracks caravans and settlers each day, and the roads from stage 3. Build stage 5 of docs/ALIVE_PLAN.md only. Don't start stage 6.\n\n- Caravans on the busy routes (carts, then wagons with better technology) and settlers setting out to found a place, following the drawn roads, moving smoothly between days at every speed. Draw every caravan and settler party the history has. Don't draw single walkers, porters or scouts.\n- Display only. Don't change the simulation, or the land, terrain or resource code unless there's no other way. If you must, log why in docs/DECISIONS.md and run the fingerprint tests.\n- Trace shapes in the shader. Keep frame time in check.\n\nCheck: build, take shot pictures from the saved year-130 history beside god-world.json on levels 2 to 4, tilted and flat, look at them yourself and fix what's wrong, and measure frame time with tests/live_frames.gd --look big. Don't run the long game test or sim tests yet. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "a5-wait",
+          "kind": "wait-for-worker",
+          "title": "Check caravans and settlers",
+          "text": "Check that caravans and settlers show on the busy routes and move along roads, and that the pictures and frame times were reported."
+        },
+        {
+          "id": "a5-final",
+          "kind": "instruct",
+          "title": "Final fixes and merge checks",
+          "text": "Look over your caravan and settler pictures once more against stage 5 of docs/ALIVE_PLAN.md, fix anything missing or wrong, and take new pictures if you changed anything. Then run the checks before merging: dotnet test, the sim tests, the fingerprint tests and godot/tests/play150.gd. This stage is display only, so histories must be unchanged. Fix what fails, commit, and reply with the results. Don't start stage 6."
+        },
+        {
+          "id": "a5-wait-final",
+          "kind": "wait-for-worker",
+          "text": "All tests must pass and histories must be unchanged."
+        },
+        {
+          "id": "a5-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "a5-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "a5-merge",
+          "kind": "merge-branch",
+          "branch": "alive-5-trade-on-the-move",
+          "target": "god-simulator"
+        },
+        {
+          "id": "a5-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "alive-6",
+      "title": "6. Wayside inns",
+      "steps": [
+        {
+          "id": "a6-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "a6-branch",
+          "kind": "create-branch",
+          "branch": "alive-6-wayside-inns"
+        },
+        {
+          "id": "a6-build",
+          "kind": "instruct",
+          "title": "Read, then build the wayside inns",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md and docs/ALIVE_PLAN.md, then the trade routes and caravans drawn in stages 3 and 5. Build stage 6 of docs/ALIVE_PLAN.md, the last stage.\n\n- Wayside inns on long trade routes, far from any settlement, placed the same way every time from the history's routes. They don't exist in the history: keep them display only and don't add them to the simulation. Note in docs/DECISIONS.md that making them matter is a separate decision.\n- Don't change the simulation, or the land, terrain or resource code unless there's no other way. If you must, log why and run the fingerprint tests.\n- Trace shapes in the shader. Keep frame time in check.\n\nCheck: build, take shot pictures from the saved year-130 history beside god-world.json on levels 2 to 4, tilted and flat, look at them yourself and fix what's wrong, and measure frame time with tests/live_frames.gd --look big across everything this plan added. Don't run the long game test or sim tests yet. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "a6-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the inns",
+          "text": "Check that inns sit only on long routes away from settlements, that the simulation is unchanged, and that the pictures and frame times with everything on were reported."
+        },
+        {
+          "id": "a6-final",
+          "kind": "instruct",
+          "title": "Final fixes and merge checks",
+          "text": "Look over your pictures once more against docs/ALIVE_PLAN.md, with everything from all six stages on, fix anything missing or wrong, and take new pictures if you changed anything. Then run the checks before merging: dotnet test, the sim tests, the fingerprint tests and godot/tests/play150.gd. Histories must be unchanged. Mark every stage's state in docs/ALIVE_PLAN.md. Fix what fails, commit, and reply with the results."
+        },
+        {
+          "id": "a6-wait-final",
+          "kind": "wait-for-worker",
+          "text": "All tests must pass, histories must be unchanged, and the plan's status must be updated."
+        },
+        {
+          "id": "a6-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "a6-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "a6-merge",
+          "kind": "merge-branch",
+          "branch": "alive-6-wayside-inns",
+          "target": "god-simulator"
+        },
+        {
+          "id": "a6-close",
+          "kind": "close-session"
+        }
+      ]
+    }
+  ]
+}

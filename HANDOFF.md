@@ -18,7 +18,33 @@ builds. Show pictures of their own world (`hexzoom render`, before and after of 
 asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
 technical fix that looks "forced" gets rejected.
 
-## START HERE (2026-12-21): steep paths and early-life realism
+## START HERE (2026-12-21, evening): moving computer; realism, gold and river paths
+
+**State.** Local `main` holds everything below (fast-forwarded for the move). Nothing has been pushed: `origin/main` is at
+`map-art`, and the repo is public, so ask first. Next decision number: **269**.
+
+**Since roads on level 4**, each on its own branch, all in `main`:
+- `god-gentle-paths` (249-255): steeper-slope cost, herds caught and driven in, farmed fields stay farms.
+- `god-lasting-ways` (256-260): footpaths stay where worn and fade (6 years); unused roads break up (40 years); 25 m a step.
+- `god-precious-metals` (261-265): gold and silver are their own deposit, job, mine, craft and ornaments.
+- `god-river-ways` (266-268): paths and roads run along rivers (drawn on a bank of stones); nobody walks a step over 60 m.
+
+**The owner has judged little of this by eye**, and the riverside paths have never been looked at.
+
+**Open, waiting for the owner's word:**
+1. **The 60 m limit is harsh** (the last thing reported): five seeds at year 100 average 1,009 people (1,342 before), 10 of 65
+   races die out (none before). Offered: walkers up to 100 m, roads kept at 25 m, footpaths drawn only up to 60 m (not measured).
+2. **Gold piles up and the mines stand idle**: at year 150 (before 266) one person was digging, with 746,000 in store.
+   Offered: small, very valuable finds, people kept on the mines, and more uses (ornaments, trade, tribute).
+3. **Copper is never learned** in 150 years, so no smiths, and ore piles up unused.
+4. Upkeep of roads costs nothing. `TODO.md` lists waterfalls (believed done) and farming (done by 251-255; not ticked).
+
+**Tests.** Old failures, the same as before this day's work: Market 3, Technology 2, Scouting 2, SettlementStore partners 2,
+Travel 1, Terrain 1, CodeReference 1, Settlement 1-2. The full suite (about 35 min) was last run on 261-265 before its fixes;
+after 266-268 only the planet, settlement store, save, state, picture and travel sets ran (save 9 of 9).
+`resume.ps1`, `compare.ps1` and frame times were not run.
+
+## Before that (2026-12-21): steep paths and early-life realism
 
 Branch `god-gentle-paths` (from `god-roads-level4`, decisions 249-255); not pushed, `main` untouched, **not judged by the owner**.
 Heavier road slope cost, footpaths that bend to level ground, herds caught and driven in, fields stay farms, landing and

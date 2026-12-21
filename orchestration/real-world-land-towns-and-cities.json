@@ -1,0 +1,814 @@
+{
+  "version": 1,
+  "name": "Real-world land, towns and cities",
+  "description": "Builds every package of docs/REAL_WORLD_PLAN.md back to back without pausing, each on its own branch merged into the local real-world branch, with quick tests after the land section and the full checks once at the end.",
+  "stages": [
+    {
+      "id": "real-0",
+      "title": "R0. The measuring stick",
+      "steps": [
+        {
+          "id": "r0-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "r0-prepare",
+          "kind": "instruct",
+          "title": "Clean up the starting point",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md and docs/REAL_WORLD_PLAN.md sections 0, 1 and 3. Get the working tree ready, and build nothing yet.\n\n- Look at git status and git diff. Section 0 says the uncommitted sketch of package L1 is to be discarded. First save its diff as a patch file in ..\\HexZoomWorld\\, then git restore only the files that belong to the sketch. If you can't tell whether a change belongs to it, leave it and say so in your reply.\n- Make sure you are on the branch alive-3-built-land. If you aren't, switch to it without force. If uncommitted changes block the switch, stash just those files under a clear name, switch, and name the stash in your reply.\n- Don't discard or commit the godot/art/*.png.import changes, .agenthub/, TODO.md or orchestration/. Don't discard any document.\n- If docs/REAL_WORLD_PLAN.md is new or changed, commit it, by file name. Don't create a branch yet.\n\nReply with what you restored, where the patch is, what you committed and what git status shows now."
+        },
+        {
+          "id": "r0-wait-prepare",
+          "kind": "wait-for-worker",
+          "title": "Check the starting point",
+          "text": "The worker is on alive-3-built-land, the sketch was saved as a patch before it was restored, and the plan is committed. Files the worker was unsure about may stay uncommitted. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "r0-integration",
+          "kind": "create-branch",
+          "title": "Create the integration branch",
+          "branch": "real-world"
+        },
+        {
+          "id": "r0-branch",
+          "kind": "create-branch",
+          "branch": "real-0-measuring-stick"
+        },
+        {
+          "id": "r0-build",
+          "kind": "instruct",
+          "title": "Read, then build the measuring stick",
+          "text": "Read docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package R0 in full, then the files under its \"Read first\". Build package R0 exactly as written. Don't start package L1.\n\n- Build sim/reference/realism.ps1, the missing timeline columns, the year and picture-set options of godot/tests/work_shots.gd, and docs/REAL_WORLD_TARGETS.md.\n- Metrics only read the simulation and never change it.\n- Run realism.ps1 for the five seeds on the base and write docs/REAL_WORLD_BASELINE.md. The final checks compare with it, so this run is part of the build. Use a copy of ..\\HexZoomWorld\\god-world.json and never change world.json.\n- Check only what R0's Acceptance asks for: the script runs end to end, a second run gives identical numbers, and compare.ps1 passes. Don't run the full dotnet test. Nothing may open a window: use tools\\hidden.ps1.\n\nWhere the plan is unclear, choose and log it in docs/DECISIONS.md, numbered from 102. Commit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with the baseline table, the figures furthest from the targets, and any figure that can't be measured yet and why."
+        },
+        {
+          "id": "r0-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the measuring stick",
+          "text": "realism.ps1 runs end to end and gives identical numbers twice, compare.ps1 passes on the base, and the baseline and targets documents exist. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "r0-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "r0-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "r0-merge",
+          "kind": "merge-branch",
+          "branch": "real-0-measuring-stick",
+          "target": "real-world"
+        },
+        {
+          "id": "r0-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l1",
+      "title": "L1. Land as buildings",
+      "steps": [
+        {
+          "id": "l1-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l1-branch",
+          "kind": "create-branch",
+          "branch": "real-1-land-buildings"
+        },
+        {
+          "id": "l1-build",
+          "kind": "instruct",
+          "title": "Read, then build land as buildings",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package L1 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under L1's \"Read first\". Check that your branch, real-1-land-buildings, comes from the latest real-world. Build package L1 exactly as written. Don't start package L2.\n\n- Fields, gardens, pasture and camps become real buildings in buildings.json, raised by the settlement's builders from its own wood through the existing building machinery, and they stay on the tile.\n- This replaces the Sites.Order shortcut from decision 101. Founders start with at most three plots, one slot each.\n- Where section 10 has an answer written in, follow it; otherwise take the plan's suggestion. Log other choices in docs/DECISIONS.md.\n- Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures and reference histories: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. In HANDOFF.md, start a list called \"Land checks to do\" with what must be tested for L1 and anything you're unsure about.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "l1-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L1 is fully built",
+          "text": "All ten design items of L1 are built, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l1-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l1-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l1-merge",
+          "kind": "merge-branch",
+          "branch": "real-1-land-buildings",
+          "target": "real-world"
+        },
+        {
+          "id": "l1-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l2",
+      "title": "L2. Pace and capital",
+      "steps": [
+        {
+          "id": "l2-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l2-branch",
+          "kind": "create-branch",
+          "branch": "real-2-pace-and-capital"
+        },
+        {
+          "id": "l2-build",
+          "kind": "instruct",
+          "title": "Read, then build pace and capital",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package L2 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under L2's \"Read first\". Check that your branch, real-2-pace-and-capital, comes from the latest real-world. Build package L2 exactly as written. Don't start package L3 or D1.\n\n- Land grows outward from what stands, capped each year by hands and tools, only after surplus years, only in autumn and winter, with the first harvest a year later. Hungry towns turn to wild food and start no land. Woodland costs more to clear and gives its wood.\n- Use the plan's starting values. Use race.Grid for neighbours, never square maths.\n- Where section 10 has an answer written in, follow it; otherwise take the plan's suggestion. Log other choices in docs/DECISIONS.md.\n- Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for L2 to \"Land checks to do\" in HANDOFF.md, including whether a founding band survives its first two years on wild food.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "l2-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L2 is fully built",
+          "text": "All eight design items of L2 are built, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l2-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l2-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l2-merge",
+          "kind": "merge-branch",
+          "branch": "real-2-pace-and-capital",
+          "target": "real-world"
+        },
+        {
+          "id": "l2-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-d1",
+      "title": "D1. Draw built land",
+      "steps": [
+        {
+          "id": "d1-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "d1-branch",
+          "kind": "create-branch",
+          "branch": "real-d1-built-land-picture"
+        },
+        {
+          "id": "d1-build",
+          "kind": "instruct",
+          "title": "Read, then draw the built land",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and package D1 in full, packages L3 and L5 for the land states that are coming, and the files under D1's \"Read first\". Check that your branch, real-d1-built-land-picture, comes from the latest real-world. Build package D1 as written. Don't start package L3.\n\n- The picture comes from the built sites only, and the same slot always takes the same small hex.\n- Widen the folk texture with a state field and a soil band, changing FolkMap and hex_map.gdshader together.\n- Draw every state now: fallow, neglected, scrub, young forest and ruin. The simulation doesn't produce them yet; packages L3 and L5 will feed them in.\n- Shapes are tables of parts in groups (decisions 98-99). Display only: change no simulation state. Keep the renderer on Vulkan.\n- Log choices in docs/DECISIONS.md.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures and frame times. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors, and that the shader compiles: start the game once through tools\\hidden.ps1 on a world copy and look for SHADER ERROR in the output. Add what must be checked for D1 to \"Land checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with what is drawn for each state, and anything left out."
+        },
+        {
+          "id": "d1-wait",
+          "kind": "wait-for-worker",
+          "title": "Check D1 is fully built",
+          "text": "The picture reads only built sites, the state field and soil band exist, every state has a drawing, the builds are clean, there is no SHADER ERROR and no simulation state changed. Pictures and frame times are not expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "d1-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "d1-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "d1-merge",
+          "kind": "merge-branch",
+          "branch": "real-d1-built-land-picture",
+          "target": "real-world"
+        },
+        {
+          "id": "d1-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l3",
+      "title": "L3. Soil and fallow",
+      "steps": [
+        {
+          "id": "l3-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l3-branch",
+          "kind": "create-branch",
+          "branch": "real-3-soil-and-fallow"
+        },
+        {
+          "id": "l3-build",
+          "kind": "instruct",
+          "title": "Read, then build soil and fallow",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package L3 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under L3's \"Read first\". Check that your branch, real-3-soil-and-fallow, comes from the latest real-world. Build package L3 exactly as written. Don't start package L4.\n\n- Cropping tires the soil, rest and dung restore it, and yields follow the soil. Without crop rotation fields lie in long fallow; with it, the plan's share of slots rests each year. Resting slots keep their capacity and are not ruins.\n- Until herds exist, take dung from the pasture's capacity, as the plan says.\n- Report fallow slots and the soil band per tile from LiveSim.ReadWorked, and feed them into the state field and soil band package D1 added, so the picture shows them.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for L3 to \"Land checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "l3-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L3 is fully built",
+          "text": "All five design items of L3 are built and reach the picture, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l3-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l3-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l3-merge",
+          "kind": "merge-branch",
+          "branch": "real-3-soil-and-fallow",
+          "target": "real-world"
+        },
+        {
+          "id": "l3-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l4",
+      "title": "L4. Herds as animals",
+      "steps": [
+        {
+          "id": "l4-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l4-branch",
+          "kind": "create-branch",
+          "branch": "real-4-herds"
+        },
+        {
+          "id": "l4-build",
+          "kind": "instruct",
+          "title": "Read, then build the herds",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package L4 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under L4's \"Read first\" (God-Simulator-Rebuilt is read-only). Check that your branch, real-4-herds, comes from the latest real-world. Build package L4 exactly as written. Don't start package L5.\n\n- A pasture holds a counted herd, tamed from the tile's wild animals or traded in, never created from nothing. It grows at the plan's rates, is limited by pasture and winter fodder, can fall sick, and gives food, hides and wool.\n- Remove the \"herds from nothing\" entry from the ledger and book every movement.\n- Dung in the soil rules now comes from the real herd count.\n- Report animals per pasture so the picture shows more animals for bigger herds.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for L4 to \"Land checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "l4-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L4 is fully built",
+          "text": "All six design items of L4 are built, no herd comes from nothing, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l4-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l4-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l4-merge",
+          "kind": "merge-branch",
+          "branch": "real-4-herds",
+          "target": "real-world"
+        },
+        {
+          "id": "l4-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l5",
+      "title": "L5. Decay and return to wild",
+      "steps": [
+        {
+          "id": "l5-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l5-branch",
+          "kind": "create-branch",
+          "branch": "real-5-decay-and-wild"
+        },
+        {
+          "id": "l5-build",
+          "kind": "instruct",
+          "title": "Read, then build decay and return to wild",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and packages L5 and D1 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files L5 lists. Check that your branch, real-5-decay-and-wild, comes from the latest real-world. Build package L5 exactly as written. Don't start package L6.\n\n- Unworked land goes from neglected to scrub, young forest and then wild, on the plan's timers, and costs less to bring back than new land. This replaces L1's minimal decay. Camps and pastures without herds follow their own rules.\n- Feed all the states into the state field package D1 added, so each is drawn on the tiles that have it.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors and, if you touched a shader, that starting the game once through tools\\hidden.ps1 on a world copy shows no SHADER ERROR. Add what must be tested for L5 to \"Land checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "l5-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L5 is fully built",
+          "text": "All five design items of L5 are built, L1's minimal decay is gone, the states reach the picture, both solutions build without errors and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l5-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l5-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l5-merge",
+          "kind": "merge-branch",
+          "branch": "real-5-decay-and-wild",
+          "target": "real-world"
+        },
+        {
+          "id": "l5-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l6",
+      "title": "L6. Shocks",
+      "steps": [
+        {
+          "id": "l6-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l6-branch",
+          "kind": "create-branch",
+          "branch": "real-6-shocks"
+        },
+        {
+          "id": "l6-build",
+          "kind": "instruct",
+          "title": "Read, then build the shocks",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package L6 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the harvest, health, ledger, chronicle and contact code L6 touches. Check that your branch, real-6-shocks, comes from the latest real-world. Build package L6 exactly as written. Don't start package L7.\n\n- Regional drought in place of the global harvest coin flip, river floods, blight, raids, plague that leaves land unworked, and families leaving a settlement after two years of famine.\n- If the simulation has no war or hostile contact state yet, build only the hook for raids and say so in your reply.\n- Every shock uses the seeded Rng, is booked in the ledger and is logged as an event for the Chronicle.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for L6 to \"Land checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each shock and whether it is built, and anything left out."
+        },
+        {
+          "id": "l6-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L6 is fully built",
+          "text": "All six items of L6 are built (raids may be only a hook if there is no war state), both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l6-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l6-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l6-merge",
+          "kind": "merge-branch",
+          "branch": "real-6-shocks",
+          "target": "real-world"
+        },
+        {
+          "id": "l6-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-l7",
+      "title": "L7. Other land uses",
+      "steps": [
+        {
+          "id": "l7-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "l7-branch",
+          "kind": "create-branch",
+          "branch": "real-7-other-land"
+        },
+        {
+          "id": "l7-build",
+          "kind": "instruct",
+          "title": "Read, then build the other land uses",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package L7 in full, package L1's design for how land buildings work, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the fishing, logging, ore and stone code. Check that your branch, real-7-other-land, comes from the latest real-world. Build package L7 exactly as written. It is the last package of the land section: don't start package S1.\n\n- Fishing camps, logging camps, mines, quarries, orchards and drying racks become land buildings with the same Site record: built, costed, staffed, neglected and ruined.\n- A mine's shafts cost more as they deepen, and ore comes only out of the seam. Orchards yield after six years.\n- The picture takes logging, mines, quarries and fishing from the built sites.\n- Make sure a young settlement can still get its first wood, so it isn't locked out of building anything.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done later. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors and, if you touched a shader, that starting the game once through tools\\hidden.ps1 on a world copy shows no SHADER ERROR. Add what must be tested for L7 to \"Land checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each land use and whether it is built, and anything left out."
+        },
+        {
+          "id": "l7-wait",
+          "kind": "wait-for-worker",
+          "title": "Check L7 is fully built",
+          "text": "Every land use in L7 is a costed land building and reaches the picture, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "l7-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "l7-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "l7-merge",
+          "kind": "merge-branch",
+          "branch": "real-7-other-land",
+          "target": "real-world"
+        },
+        {
+          "id": "l7-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-land-checks",
+      "title": "Quick tests of the land section",
+      "steps": [
+        {
+          "id": "lc-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "lc-branch",
+          "kind": "create-branch",
+          "branch": "real-land-checks"
+        },
+        {
+          "id": "lc-tests",
+          "kind": "instruct",
+          "title": "Write and run the land tests",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md (the latest part and \"Land checks to do\"), and docs/REAL_WORLD_PLAN.md sections 0-3 and packages L1 to L7 and D1 in full. Those packages are built but have never been tested. This session gives them quick tests and fixes them, so the towns can be built on top. Don't start package S1.\n\n- Write the tests listed in L1 to L5 and D1, and sensible ones for L6 and L7 (each shock does what it says and is the same per seed; the ore and stone ledger balances).\n- Rewrite sim/Tests/state_fields.txt with HEXZOOM_WRITE_STATE_FIELDS = 1, since these packages change the state.\n- Run the new tests plus StateGuardTests, LedgerTests and GridUseTests, and fix the code where it is wrong. Don't weaken a test to make it pass.\n- Then run one seed for 150 years and fix crashes and early extinctions.\n\nNothing may open a window: use tools\\hidden.ps1. Don't run the five seeds, pictures, frame times, resume.ps1, compare.ps1 or the full dotnet test: those run once, after the towns are built. If something still fails after real attempts to fix it, leave the test failing, describe it under \"Land checks to do\" and finish the rest. Clear the items you finished from that list and keep the others.\n\nLog choices in docs/DECISIONS.md. Commit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with the test results exactly as they are, the bugs you found and fixed, and how the one seed went."
+        },
+        {
+          "id": "lc-wait-tests",
+          "kind": "wait-for-worker",
+          "title": "Check the land tests",
+          "text": "L1 to L7 and D1 have tests, they were run with StateGuardTests, LedgerTests and GridUseTests, and one seed ran 150 years. Send the worker back for failures it hasn't tried to fix. Anything it can't fix is written in HANDOFF.md, and the run carries on."
+        },
+        {
+          "id": "lc-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "lc-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "lc-merge",
+          "kind": "merge-branch",
+          "branch": "real-land-checks",
+          "target": "real-world"
+        },
+        {
+          "id": "lc-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-s1",
+      "title": "S1. Size from the food hinterland",
+      "steps": [
+        {
+          "id": "s1-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s1-branch",
+          "kind": "create-branch",
+          "branch": "real-s1-hinterland"
+        },
+        {
+          "id": "s1-build",
+          "kind": "instruct",
+          "title": "Read, then build size from the hinterland",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package S1 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under S1's \"Read first\". Check that your branch, real-s1-hinterland, comes from the latest real-world. If docs/REAL_WORLD_TARGETS.md or the plan has uncommitted edits, commit them and follow them. Build package S1 exactly as written. Don't start package S2.\n\n- A settlement's capacity comes from food, water and fuel, and the smallest of the three binds. The formula line in the plan shows a sum, but its text says the smallest: build the smallest.\n- Overcrowding is people over capacity. The tier becomes a derived label that gates nothing in settlement growth, and nothing writes TownLevel any more. Founding starts from pressure. The inspector says what limits a place.\n- Where section 10 has an answer written in, follow it; otherwise take the plan's suggestion. Log other choices in docs/DECISIONS.md.\n- Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Tests and Acceptance parts, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done in one go once the whole towns section is built. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. In HANDOFF.md, start a list called \"Town checks to do\" with what must be tested for S1 and anything you're unsure about.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "s1-wait",
+          "kind": "wait-for-worker",
+          "title": "Check S1 is fully built",
+          "text": "All five design items of S1 are built, capacity is the smallest of food, water and fuel, nothing writes TownLevel, both solutions build without errors and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "s1-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s1-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s1-merge",
+          "kind": "merge-branch",
+          "branch": "real-s1-hinterland",
+          "target": "real-world"
+        },
+        {
+          "id": "s1-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-s2",
+      "title": "S2. Specialists from surplus",
+      "steps": [
+        {
+          "id": "s2-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s2-branch",
+          "kind": "create-branch",
+          "branch": "real-s2-specialists"
+        },
+        {
+          "id": "s2-build",
+          "kind": "instruct",
+          "title": "Read, then build specialists from surplus",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package S2 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the food slot, trade, profession and builder code S2 names. Check that your branch, real-s2-specialists, comes from the latest real-world. Build package S2 exactly as written. Don't start package S3.\n\n- Set food yields so a first farming slot feeds about 1.3 people, rising with technology, through the slot yields and technology modifiers only.\n- Crafts, services, builders and soldiers open only for the workers the surplus can feed. In a deficit they go back to food before anyone starves.\n- A young settlement must still be able to raise its first land and huts, so don't cap builders to nothing. Log how you handled it.\n- Where section 10 has an answer written in, follow it; otherwise take the plan's suggestion. Log other choices in docs/DECISIONS.md.\n- Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done in one go once the whole towns section is built. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for S2 to \"Town checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "s2-wait",
+          "kind": "wait-for-worker",
+          "title": "Check S2 is fully built",
+          "text": "All four design items of S2 are built, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "s2-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s2-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s2-merge",
+          "kind": "merge-branch",
+          "branch": "real-s2-specialists",
+          "target": "real-world"
+        },
+        {
+          "id": "s2-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-s3",
+      "title": "S3. Functions from need",
+      "steps": [
+        {
+          "id": "s3-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s3-branch",
+          "kind": "create-branch",
+          "branch": "real-s3-functions"
+        },
+        {
+          "id": "s3-build",
+          "kind": "instruct",
+          "title": "Read, then build functions from need",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package S3 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under S3's \"Read first\". Check that your branch, real-s3-functions, comes from the latest real-world. Build package S3 exactly as written. Don't start package S4.\n\n- Every civic building in the plan's table appears from a monthly need score, not from a tier. Each rule is one small class implementing INeed. MinTier stays only as a hint for the display.\n- Building effects stay as they are. Record when a need first arose and when the building was finished, so the lag can be reported later.\n- If raids are only a hook so far, let walls also follow from contact with a hostile race as the table says, and log what is missing.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done in one go once the whole towns section is built. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for S3 to \"Town checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each building's need rule and whether it is built, and anything left out."
+        },
+        {
+          "id": "s3-wait",
+          "kind": "wait-for-worker",
+          "title": "Check S3 is fully built",
+          "text": "Every building in S3's table has a need rule, no tier gates a civic building, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "s3-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s3-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s3-merge",
+          "kind": "merge-branch",
+          "branch": "real-s3-functions",
+          "target": "real-world"
+        },
+        {
+          "id": "s3-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-s4",
+      "title": "S4. Logistics and limits",
+      "steps": [
+        {
+          "id": "s4-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s4-branch",
+          "kind": "create-branch",
+          "branch": "real-s4-logistics"
+        },
+        {
+          "id": "s4-build",
+          "kind": "instruct",
+          "title": "Read, then build logistics and limits",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package S4 in full, package S1's capacity design, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the files under S4's \"Read first\". Check that your branch, real-s4-logistics, comes from the latest real-world. Build package S4 exactly as written. Don't start package S5.\n\n- Carrying food costs by distance and by porter, pack animal, cart, boat or ship, and a settlement's capacity counts only what is delivered. The plan's numbers are carrying power compared with a porter, so a better mode must lose less on the way.\n- Crowded towns have fewer births and more deaths until wells and sanitation, kept up by people moving in. Reuse the migration helper from the shocks package.\n- Wood within reach limits a city. Roads lower carrying cost, and a busy route creates the need for one.\n- Log choices in docs/DECISIONS.md. Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done in one go once the whole towns section is built. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for S4 to \"Town checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "s4-wait",
+          "kind": "wait-for-worker",
+          "title": "Check S4 is fully built",
+          "text": "All four design items of S4 are built, better transport loses less food on the way, both solutions build without errors, choices are logged and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "s4-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s4-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s4-merge",
+          "kind": "merge-branch",
+          "branch": "real-s4-logistics",
+          "target": "real-world"
+        },
+        {
+          "id": "s4-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-s5",
+      "title": "S5. Decline, capitals, founding by pressure",
+      "steps": [
+        {
+          "id": "s5-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s5-branch",
+          "kind": "create-branch",
+          "branch": "real-s5-life-cycle"
+        },
+        {
+          "id": "s5-build",
+          "kind": "instruct",
+          "title": "Read, then build the life cycle",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and 10 and package S5 in full, docs/REAL_WORLD_TARGETS.md, docs/REAL_WORLD_BASELINE.md, and the settlement, founding and capital code S5 names, including every reader of StartingTown. Check that your branch, real-s5-life-cycle, comes from the latest real-world. Build package S5 exactly as written. Don't start package D2.\n\n- Settlements shrink and empty for real reasons, and their buildings go to ruin by material while the land goes through its own states. The old drop timers go.\n- The capital is the settlement with the most wealth and surplus and can move. Add race.Capital and move readers over one by one, keeping StartingTown for where a race began.\n- Founding has a logged purpose, with trade and split added to the existing ones.\n- Leave out rulers and tribute unless section 10 has an answer asking for them. Log other choices in docs/DECISIONS.md.\n- Follow section 1 for saving: new statics go in SimState.cs, new subscriptions in PlanetHistory.Begin.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part, including the pictures: don't write or run tests, and don't run histories, realism.ps1, resume.ps1 or compare.ps1. That is done in one go once the whole towns section is built. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors. Add what must be tested for S5 to \"Town checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with each design item and whether it is built, and anything left out."
+        },
+        {
+          "id": "s5-wait",
+          "kind": "wait-for-worker",
+          "title": "Check S5 is fully built",
+          "text": "All three design items of S5 are built, the drop timers are gone, the StartingTown readers are sorted out, both solutions build without errors and the checks to do are listed. No test results are expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "s5-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s5-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s5-merge",
+          "kind": "merge-branch",
+          "branch": "real-s5-life-cycle",
+          "target": "real-world"
+        },
+        {
+          "id": "s5-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-d2",
+      "title": "D2. Draw settlements by what they have",
+      "steps": [
+        {
+          "id": "d2-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "d2-branch",
+          "kind": "create-branch",
+          "branch": "real-d2-settlement-picture"
+        },
+        {
+          "id": "d2-build",
+          "kind": "instruct",
+          "title": "Read, then draw the settlements",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, the latest part of HANDOFF.md, docs/REAL_WORLD_PLAN.md sections 0-3 and package D2 in full, what packages S1, S3 and S5 changed, decisions 98-99 in docs/DECISIONS.md, and godot/towns.gdshaderinc, godot/town_parts.gdshaderinc and sim/Planet/FolkMap.cs. Check that your branch, real-d2-settlement-picture, comes from the latest real-world. Build package D2 as written. It is the last package.\n\n- Draw each settlement from its derived tier and what it really has: add the granary, well, harbour, wall state and ruin state to what TownInfo.Built carries now.\n- Declining and abandoned settlements show ruins.\n- Shapes are tables of parts in groups. Display only: change no simulation state. Change FolkMap and hex_map.gdshader together. Keep the renderer on Vulkan.\n- Log choices in docs/DECISIONS.md.\n\nNo testing in this package: put all the effort into complete code. Skip its Acceptance part, including the pictures and frame times: that is done in one go in the next session. Only make sure dotnet/HexZoom.Net.sln and godot/HexZoomGame.sln build without errors, and that the shader compiles: start the game once through tools\\hidden.ps1 on a world copy and look for SHADER ERROR in the output. Add what must be checked for D2 to \"Town checks to do\" in HANDOFF.md.\n\nCommit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with what is drawn for each function and state, and anything left out."
+        },
+        {
+          "id": "d2-wait",
+          "kind": "wait-for-worker",
+          "title": "Check D2 is fully built",
+          "text": "Settlements are drawn from their derived tier and real functions, ruins included, the builds are clean, there is no SHADER ERROR and no simulation state changed. Pictures and frame times are not expected yet. Have the worker finish anything missing, then carry on."
+        },
+        {
+          "id": "d2-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "d2-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "d2-merge",
+          "kind": "merge-branch",
+          "branch": "real-d2-settlement-picture",
+          "target": "real-world"
+        },
+        {
+          "id": "d2-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "real-town-checks",
+      "title": "Test the towns and the whole build",
+      "steps": [
+        {
+          "id": "tc-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "tc-branch",
+          "kind": "create-branch",
+          "branch": "real-town-checks"
+        },
+        {
+          "id": "tc-tests",
+          "kind": "instruct",
+          "title": "Write and run the town tests",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md (the latest part, \"Town checks to do\" and what is left of \"Land checks to do\"), and docs/REAL_WORLD_PLAN.md sections 0-3 and packages S1 to S5 and D2 in full. Those packages are built but have never been tested. This session tests and fixes them, on top of the land section, which has only had quick tests.\n\nFirst the quick tests:\n- Write the tests listed in S1, and sensible ones for S2 to S5 and D2: specialists never exceed what the surplus feeds, each need rule fires on its need and not without it, better transport loses less food, capitals can move, abandoned towns go to ruin on their timers, and the same save gives the same picture.\n- Rewrite sim/Tests/state_fields.txt with HEXZOOM_WRITE_STATE_FIELDS = 1, since these packages change the state.\n- Run the new tests and the land tests plus StateGuardTests, LedgerTests and GridUseTests, and fix the code where it is wrong. Don't weaken a test to make it pass.\n- Then run one seed for 150 years and fix crashes and early extinctions.\n\nNothing may open a window: use tools\\hidden.ps1. Don't run the five seeds, resume.ps1 or the full dotnet test yet. If something still fails after real attempts to fix it, leave the test failing, describe it under \"Town checks to do\" and finish the rest. Log choices in docs/DECISIONS.md. Commit by file name, leaving the godot/art/*.png.import changes, .agenthub/, TODO.md and orchestration/ uncommitted. Reply with the test results exactly as they are, the bugs you found and fixed, and how the one seed went."
+        },
+        {
+          "id": "tc-wait-tests",
+          "kind": "wait-for-worker",
+          "title": "Check the town tests",
+          "text": "S1 to S5 and D2 have tests, they were run with the land tests, StateGuardTests, LedgerTests and GridUseTests, and one seed ran 150 years. Send the worker back for failures it hasn't tried to fix. Anything it can't fix is written in HANDOFF.md, and the run carries on."
+        },
+        {
+          "id": "tc-measure",
+          "kind": "instruct",
+          "title": "Measure the world and take pictures",
+          "text": "Now judge the whole build, land and towns together, against the Acceptance parts of packages L1 to L7, D1, S1 to S5 and D2 in docs/REAL_WORLD_PLAN.md. The land has not been measured before.\n\n- Run sim/reference/realism.ps1 for five seeds over 150 years on a copy of god-world.json. Compare it with docs/REAL_WORLD_BASELINE.md and docs/REAL_WORLD_TARGETS.md.\n- Report what the towns packages ask for: settlements per derived tier, the share of the biggest ones on rivers, coasts and roads, food workers' share, urban births against deaths, the lag from need to building, unneeded civic buildings, abandoned settlements, moved capitals, trade volume and the pace of technology.\n- Fix extinctions and clear faults by adjusting the starting values these packages name, and log each change. If a target is still missed, report it. Don't hide it by changing some other system.\n- Take land pictures as far as saved histories allow: a town at years 5, 15, 40 and 100, every land state, herds of different sizes, a mine and a fishing ground over time. Put them in ..\\HexZoomWorld\\real-land-pictures\\.\n- Take pictures of a river city against an inland town, two towns with different functions, three towns of different ages, and a ruined town over 30 years. Put them in ..\\HexZoomWorld\\real-town-pictures\\. Look at all the pictures yourself and fix what's wrong.\n- Measure frame times with tests/live_frames.gd as D1 describes, and check that the same save gives the same picture twice.\n\nUse tools\\hidden.ps1 so nothing opens a window. Commit by file name. Reply with the table beside the baseline, the other figures, the missed targets with the likely reason, the frame times and the pictures' paths."
+        },
+        {
+          "id": "tc-wait-measure",
+          "kind": "wait-for-worker",
+          "title": "Check the figures",
+          "text": "The five-seed table and the figures the packages ask for are reported, each missed target or extinction has a reason, and the pictures and frame times were taken and looked at. A missed target doesn't hold up the run: it is reported, and the run carries on."
+        },
+        {
+          "id": "tc-final",
+          "kind": "instruct",
+          "title": "Run the long final checks",
+          "text": "Run the long checks on everything this plan built: the full dotnet test (about 20 minutes; 3 Climate_zones failures are known), godot/tests/fingerprints.gd, godot/tests/drive.gd on a copy of a world with no histories folder, and sim\\reference\\resume.ps1, which must show a saved and resumed history byte for byte the same as an uninterrupted one. compare.ps1 is expected to fail against the old references, so freeze new reference histories and log it in docs/DECISIONS.md. Then run godot/tests/play150.gd against a fresh hexzoom history of the same world, to show the game plays the same 150 years. Use tools\\hidden.ps1 so nothing opens a window.\n\nFix what fails and run it again. If a fix changes the simulation, rerun realism.ps1 for five seeds before freezing the references. If something still fails after real attempts to fix it, describe it in HANDOFF.md and finish the rest. In docs/REAL_WORLD_PLAN.md, mark every package's state truthfully, including what still fails. Clear the finished items from \"Land checks to do\" and \"Town checks to do\" in HANDOFF.md. Commit by file name. Reply with every result, exactly as it is."
+        },
+        {
+          "id": "tc-wait-final",
+          "kind": "wait-for-worker",
+          "title": "Check the long final checks",
+          "text": "dotnet test, fingerprints, drive.gd, resume.ps1 and play150.gd were all run, new references are frozen and the plan's status is updated. Only the 3 known Climate_zones failures are expected. Send the worker back for failures it hasn't tried to fix. Anything it can't fix is written in HANDOFF.md, and the run carries on."
+        },
+        {
+          "id": "tc-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "tc-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "tc-merge",
+          "kind": "merge-branch",
+          "branch": "real-town-checks",
+          "target": "real-world"
+        },
+        {
+          "id": "tc-close",
+          "kind": "close-session"
+        }
+      ]
+    }
+  ]
+}

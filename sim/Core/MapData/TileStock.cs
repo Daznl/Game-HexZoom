@@ -73,20 +73,21 @@ public class Site
 public class TileStock
 {
     public int X, Y;
-    public double Wood, WoodFull, Ore, OreFull, Stone, StoneFull, Game, GameFull, Fish, FishFull;
+    public double Wood, WoodFull, Ore, OreFull, Stone, StoneFull, Game, GameFull, Fish, FishFull, Precious, PreciousFull;
     // 1 = full strength. Cropping tires it and rest restores it, up to SoilFull, the terrain's fertility (Races: Tilth).
     public double Soil = 1, SoilFull = 1;
     // What people have built here (Site).
     public Site Field = new Site(), Pasture = new Site { Herd = new Herd() }, Camp = new Site();
     // Fishing camps, logging camps, mines, quarries, orchards and drying racks (package L7).
     public Site Fishing = new Site(), Logging = new Site(), Mine = new Site(), Quarry = new Site(), Orchard = new Site(), Racks = new Site();
+    public Site GoldMine = new Site();
     // Every kind's site, in the order of Sites.Kinds.
     public IEnumerable<Site> AllSites
     {
         get
         {
             yield return Field; yield return Pasture; yield return Camp; yield return Fishing; yield return Logging;
-            yield return Mine; yield return Quarry; yield return Orchard; yield return Racks;
+            yield return Mine; yield return Quarry; yield return Orchard; yield return Racks; yield return GoldMine;
         }
     }
     public bool AnyBuilt
@@ -105,7 +106,7 @@ public class TileStock
     public Forestry Forest;
     public int ClearingYear = -1, ClearedYear = -1;
     // All the wood, ore, stone, game and fish ever taken.
-    public double WoodTaken, OreTaken, StoneTaken, GameTaken, FishTaken;
+    public double WoodTaken, OreTaken, StoneTaken, PreciousTaken, GameTaken, FishTaken;
 }
 
 // Every tile's stock, made as tiles are first worked, and the tiles below full that regrow.

@@ -343,7 +343,8 @@ namespace SimPlanet
             int richness = OreBase(kind) + Roll(Hash(OreSalt, n), 40) + 8 * same;
             bool ore = kind == Resource.Iron || kind == Resource.Copper || kind == Resource.Tin || kind == Resource.Coal;
             richness = Clamp(richness * (ore ? OreScale : StoneScale) / 100, 1, 100);
-            if (kind == Resource.Iron || kind == Resource.Copper) { block.hasMainOre = true; block.resourcesAmount[4] = Math.Max(block.resourcesAmount[4], richness); }
+            if (kind == Resource.Gold || kind == Resource.Silver) { block.hasPrecious = true; block.resourcesAmount[7] = Math.Max(block.resourcesAmount[7], richness); }
+            else if (kind == Resource.Iron || kind == Resource.Copper) { block.hasMainOre = true; block.resourcesAmount[4] = Math.Max(block.resourcesAmount[4], richness); }
             else if (ore) { block.hasBonusOre = true; block.resourcesAmount[5] = Math.Max(block.resourcesAmount[5], richness); }
             else { block.hasLuxuryResource = true; block.resourcesAmount[6] = Math.Max(block.resourcesAmount[6], richness); }
         }

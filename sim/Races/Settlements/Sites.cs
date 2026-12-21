@@ -13,7 +13,7 @@ public enum SlotState { Standing, Neglected, Scrub, Young }
 
 public static class Sites
 {
-    public static readonly string[] Kinds = { "field", "pasture", "camp", "fishing", "logging", "mine", "quarry", "orchard", "racks" };
+    public static readonly string[] Kinds = { "field", "pasture", "camp", "fishing", "logging", "mine", "quarry", "orchard", "racks", "goldmine" };
     // Land that brings food: it grows by the surplus and allowance rules, and its builders come before everything (LandPlanner).
     public static bool Feeds(string kind) => kind is "field" or "pasture" or "camp" or "fishing" or "orchard";
     // The years before a new orchard bears.
@@ -43,6 +43,7 @@ public static class Sites
         "fish" => stock.Fishing,
         "main wood" or "bonus wood" => stock.Logging,
         "main ore" or "bonus ore" => stock.Mine,
+        "gold and silver" => stock.GoldMine,
         "luxury resource" => stock.Quarry,
         "orchard" => stock.Orchard,
         _ => null,
@@ -79,12 +80,13 @@ public static class Sites
         "quarry" => stock.Quarry,
         "orchard" => stock.Orchard,
         "racks" => stock.Racks,
+        "goldmine" => stock.GoldMine,
         _ => null,
     };
 
     // A mine or quarry with nothing left to dig.
     public static bool DugOut(TileStock stock, Site site) =>
-        site == stock.Mine && stock.Ore < 1 || site == stock.Quarry && stock.Stone < 1;
+        site == stock.Mine && stock.Ore < 1 || site == stock.Quarry && stock.Stone < 1 || site == stock.GoldMine && stock.Precious < 1;
 
     // A camp whose game has been hunted thin.
     public static bool HuntedOut(TileStock stock, Site site) =>
@@ -109,7 +111,7 @@ public static class Sites
         {
             float cost = slot >= site.Peak ? 1f : StateOf(stock, site, slot) == SlotState.Young ? YoungCost : ScrubCost;
             bool clear = cost == YoungCost && (site == stock.Field || site == stock.Orchard) && stock.ClearedYear >= 0;
-            float deep = site == stock.Mine ? 1f + DeepShaft * slot : 1f;
+            float deep = site == stock.Mine || site == stock.GoldMine ? 1f + DeepShaft * slot : 1f;
             materials += cost * deep;
             labour += (clear ? cost * woodland : cost) * deep;
         }

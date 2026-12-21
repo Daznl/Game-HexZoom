@@ -51,6 +51,7 @@ public static class Land
         gm.Ledger.In(TradeMaterial.Wood, Ledger.Opening, stock.WoodFull);
         gm.Ledger.In(TradeMaterial.Ore, Ledger.Opening, stock.OreFull);
         gm.Ledger.In(TradeMaterial.Luxury, Ledger.Opening, stock.StoneFull);
+        gm.Ledger.In(TradeMaterial.Precious, Ledger.Opening, stock.PreciousFull);
         gm.Ledger.In(Ledger.Game, Ledger.Opening, stock.GameFull);
         gm.Ledger.In(Ledger.Fish, Ledger.Opening, stock.FishFull);
         return stock;
@@ -64,6 +65,7 @@ public static class Land
         stock.Wood = stock.WoodFull = ((block.hasWood ? r[2] : 0) + (block.hasBonusWood ? r[3] : 0)) * WoodPerPoint;
         stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
         stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
+        stock.Precious = stock.PreciousFull = (block.hasPrecious ? r[7] : 0) * StonePerPoint;
         stock.Animals = block.animals;
         int game = block.hasBonusFood ? r[1] : ThinGame(block) ? ThinGamePoints : 0;
         stock.Game = stock.GameFull = game * (block.animals != 0 ? WildGamePerPoint : GamePerPoint);
@@ -123,6 +125,8 @@ public static class Land
                 amount = Math.Floor(Math.Min(amount, stock.Ore)); stock.Ore -= amount; stock.OreTaken += amount; return (float)amount;
             case GameResource.LuxuryResource:
                 amount = Math.Floor(Math.Min(amount, stock.Stone)); stock.Stone -= amount; stock.StoneTaken += amount; return (float)amount;
+            case GameResource.Precious:
+                amount = Math.Floor(Math.Min(amount, stock.Precious)); stock.Precious -= amount; stock.PreciousTaken += amount; return (float)amount;
             case GameResource.BonusFood:
                 amount = Math.Floor(Math.Min(amount, stock.Game)); stock.Game -= amount; stock.GameTaken += amount;
                 if (stock.Animals != 0 && stock.Game < GoneShare * stock.GameFull)
@@ -143,7 +147,7 @@ public static class Land
     // Whether the store gets only what the land gave (a resource whose phase is built), rather than
     // the job's full yield (see the plan's phases): wood since phase 2, game where the animals are known.
     public static bool Limits(GameResource resource, TileStock stock) =>
-        resource is GameResource.MainWood or GameResource.BonusWood or GameResource.MainOre or GameResource.BonusOre or GameResource.LuxuryResource
+        resource is GameResource.MainWood or GameResource.BonusWood or GameResource.MainOre or GameResource.BonusOre or GameResource.LuxuryResource or GameResource.Precious
         || (resource == GameResource.BonusFood && stock.Animals != 0);
 
     // The share of a full load a hunter brings home from this tile (1 where animals aren't known).

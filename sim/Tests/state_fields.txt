@@ -400,6 +400,7 @@ JobManager.HerdSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.Jobs : field List<Job>
 JobManager.OrchardSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.OreSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
+JobManager.PreciousSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.RoughLandHerdSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.ShoreFishSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
 JobManager.StoneSlots : static readonly IReadOnlyList<ValueTuple<Single,String>>
@@ -483,6 +484,7 @@ MapData+Block.hasBonusWood : field Boolean
 MapData+Block.hasFood : field Boolean
 MapData+Block.hasLuxuryResource : field Boolean
 MapData+Block.hasMainOre : field Boolean
+MapData+Block.hasPrecious : field Boolean
 MapData+Block.hasWood : field Boolean
 MapData+Block.isCoast : field Boolean
 MapData+Block.isLake : field Boolean
@@ -896,6 +898,9 @@ ResourceStruct.Ore : field Int32
 ResourceStruct.OreConsumptionRate : field Int32
 ResourceStruct.OrePriority : field Single
 ResourceStruct.OreProductionRate : field Int32
+ResourceStruct.Precious : field Int32
+ResourceStruct.PreciousPriority : field Single
+ResourceStruct.PreciousProductionRate : field Int32
 ResourceStruct.Wood : field Int32
 ResourceStruct.WoodConsumptionRate : field Int32
 ResourceStruct.WoodPriority : field Single
@@ -1510,6 +1515,7 @@ TileStock.Game : field Double
 TileStock.GameCarry : field Double
 TileStock.GameFull : field Double
 TileStock.GameTaken : field Double
+TileStock.GoldMine : field Site
 TileStock.Logging : field Site
 TileStock.Mine : field Site
 TileStock.Orchard : field Site
@@ -1517,6 +1523,9 @@ TileStock.Ore : field Double
 TileStock.OreFull : field Double
 TileStock.OreTaken : field Double
 TileStock.Pasture : field Site
+TileStock.Precious : field Double
+TileStock.PreciousFull : field Double
+TileStock.PreciousTaken : field Double
 TileStock.Quarry : field Site
 TileStock.Racks : field Site
 TileStock.Soil : field Double

@@ -1322,3 +1322,9 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
      more with technology) and for footpaths where such a way exists; else a footpath takes the gentlest of 50, 100, 200 m
      or any, and a road isn't built. Measured over 300 pairs of land tiles 5 apart: a road way for 39 % at 25 m, 70 % at
      50 m, 100 % at 100 m, and 30 % longer at 25 m.
+
+261. Gold and silver are precious metals of their own (`Block.hasPrecious`, `GameResource.Precious`), no longer rare stone.
+262. They are panned and picked by hand from the start (two places a tile); mining opens two more.
+263. A town that knows mining builds a gold mine on such a tile whatever it has stored.
+264. A goldworker (from stone tools on) beats them into gold ornaments, worth more than jewellery and traded.
+265. Settlers and scouting parties are drawn to gold they have seen; no race sends a party out only because it has none.

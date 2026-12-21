@@ -22,6 +22,7 @@ public static class Tracks
         GameResource.MainOre => 4f,
         GameResource.BonusOre => 6f,
         GameResource.LuxuryResource => 12f,
+        GameResource.Precious => 20f,
         GameResource.BonusFood or GameResource.BonusWood => 1.5f,
         _ => 1f,
     };

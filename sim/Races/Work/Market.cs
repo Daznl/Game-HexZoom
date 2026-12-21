@@ -91,6 +91,7 @@ public static class Market
                 TradeMaterial.Wood => BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood),
                 TradeMaterial.Ore => BuildingMaterial.Stock(town.Store, BuildingMaterial.Ore),
                 TradeMaterial.Luxury => town.Store.LuxuryResource,
+                TradeMaterial.Precious => town.Store.Precious,
                 _ => trades?.MaterialStock(town, item.Material) ?? 0f,
             };
             s.Income = trades?.Income(town, item.Material) ?? 0f;
@@ -370,6 +371,7 @@ public static class Market
                 if (whole < 0) BuildingMaterial.Take(ref town.Store, BuildingMaterial.Ore, -whole); else town.Store.Ore += whole;
                 break;
             case TradeMaterial.Luxury: town.Store.LuxuryResource += whole; break;
+            case TradeMaterial.Precious: town.Store.Precious += whole; break;
             case null: race.trades.AddGood(town, item.Id, amount); break;
             default: race.trades.AddMaterial(town, item.Material, amount); break;
         }
@@ -394,6 +396,7 @@ public static class Market
         TradeMaterial.Wood => BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood),
         TradeMaterial.Ore => BuildingMaterial.Stock(town.Store, BuildingMaterial.Ore),
         TradeMaterial.Luxury => town.Store.LuxuryResource,
+        TradeMaterial.Precious => town.Store.Precious,
         null => race.trades.GoodStock(town, item.Id),
         _ => race.trades.MaterialStock(town, item.Material),
     };

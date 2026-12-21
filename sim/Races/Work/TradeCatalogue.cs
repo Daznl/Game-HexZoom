@@ -106,8 +106,9 @@ public static class TradeMaterial
     public const string Luxury = "luxury";
     public const string Hides = "hides";
     public const string Wool = "wool";
+    public const string Precious = "precious";
 
-    public static readonly string[] All = { Food, Wood, Ore, Luxury, Hides, Wool };
+    public static readonly string[] All = { Food, Wood, Ore, Luxury, Hides, Wool, Precious };
 }
 
 // Every good and trade, loaded once from the trades.json embedded in this assembly.

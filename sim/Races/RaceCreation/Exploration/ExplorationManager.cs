@@ -328,6 +328,8 @@ public class ExplorationManager
             if (block == null || !ExpeditionManager.Passable(block, raceManager.technology)) continue;
 
             float score = Rng.Range(0f, 2f) - distance * (need ? NeedDistanceWeight : 0.05f);
+            // Gold draws people whatever they set out for.
+            if (block.hasPrecious) score += 4f;
             switch (reason)
             {
                 case ExploreReason.Ore:
@@ -336,6 +338,7 @@ public class ExplorationManager
                     break;
                 case ExploreReason.Luxury:
                     if (block.hasLuxuryResource) score += 5f;
+                    if (block.hasPrecious) score += 8f;
                     if (ExpeditionManager.IsHigh(block)) score += 2f;
                     break;
                 case ExploreReason.Wood:

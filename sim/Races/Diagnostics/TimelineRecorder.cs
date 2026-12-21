@@ -31,7 +31,7 @@ public class TimelineRecorder
         new Metric("fishers",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Fish)),
         new Metric("herders",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.Herd)),
         new Metric("hunters",   MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType == GameResource.BonusFood)),
-        new Metric("gatherers", MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType is GameResource.MainWood or GameResource.BonusWood or GameResource.MainOre or GameResource.BonusOre or GameResource.LuxuryResource)),
+        new Metric("gatherers", MetricKind.Level,      r => r.jobManager.activeJobs.Count(j => j.ResourceType is GameResource.MainWood or GameResource.BonusWood or GameResource.MainOre or GameResource.BonusOre or GameResource.LuxuryResource or GameResource.Precious)),
         new Metric("crafts",    MetricKind.Level,      r => r.trades?.CraftWorkers ?? 0),
         new Metric("services",  MetricKind.Level,      r => r.trades?.ServiceWorkers ?? 0),
         new Metric("smiths",    MetricKind.MonthlyMax, r => r.trades?.Workers("smith") ?? 0),

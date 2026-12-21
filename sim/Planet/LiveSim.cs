@@ -512,7 +512,7 @@ namespace SimPlanet
                     new BuiltLand(Use.Pasture, SlotStates(stock, stock.Pasture, clock)),
                     new BuiltLand(Use.Camp, SlotStates(stock, stock.Camp, clock)),
                     new BuiltLand(Use.Logging, SlotStates(stock, stock.Logging, clock)),
-                    new BuiltLand(Use.Mine, SlotStates(stock, stock.Mine, clock)),
+                    new BuiltLand(Use.Mine, SlotStates(stock, stock.Mine.Peak > 0 ? stock.Mine : stock.GoldMine, clock)),
                     new BuiltLand(Use.Quarry, SlotStates(stock, stock.Quarry, clock)),
                     new BuiltLand(Use.Fishing, SlotStates(stock, stock.Fishing, clock)),
                     new BuiltLand(Use.Orchard, SlotStates(stock, stock.Orchard, clock)),

@@ -154,6 +154,7 @@ public class Travel
         GameResource.MainWood or GameResource.BonusWood => "Cutting wood",
         GameResource.MainOre or GameResource.BonusOre => "Mining",
         GameResource.LuxuryResource => "Quarrying rare stones",
+        GameResource.Precious => "Digging gold and silver",
         _ => "Working",
     };
 

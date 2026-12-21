@@ -536,7 +536,7 @@ public class ExpeditionManager
             .Where(c => !known.SeenBlocks.Contains(c) && BlockAt(c.x, c.y) is Block b && ResourceNeeds.Has(ExploreReason.Wood, b)).ToList();
         var newlyExplored = e.Explored.Where(c => !known.ExploredBlocks.Contains(c)).ToList();
         var newOre = newlyExplored.Where(c => BlockAt(c.x, c.y)?.hasMainOre == true).ToList();
-        var newGems = newlyExplored.Where(c => BlockAt(c.x, c.y)?.hasLuxuryResource == true).ToList();
+        var newGems = newlyExplored.Where(c => BlockAt(c.x, c.y) is { } seen && (seen.hasLuxuryResource || seen.hasPrecious)).ToList();
         var newFarmland = newlyExplored.Where(c => BlockAt(c.x, c.y) is Block b && !IsWater(b)
                                                    && Terrain.Fertility(race, b) >= ScoutReports.GoodFarmland).ToList();
         // Land across the sea first sighted on this trip, and land across the sea set foot on.

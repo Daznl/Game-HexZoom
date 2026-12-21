@@ -129,6 +129,11 @@ public class JobManager
         (0.5f, null), (1f, "mining"), (1f, "mining"), (1f, "mining"), (1f, "mining"),
     };
     public static readonly IReadOnlyList<(float yield, string tech)> StoneSlots = new List<(float, string)> { (0.5f, null), (1f, "mining"), (1f, "mining") };
+    // Gold and silver are washed out of the gravel and picked from the surface from the start; a mine reaches more.
+    public static readonly IReadOnlyList<(float yield, string tech)> PreciousSlots = new List<(float, string)>
+    {
+        (0.6f, null), (0.6f, null), (1f, "mining"), (1f, "mining"),
+    };
     // Fruit and nuts from planted trees: less than a first field, and nothing for six years.
     public static readonly IReadOnlyList<(float yield, string tech)> OrchardSlots = new List<(float, string)>
     {
@@ -183,7 +188,8 @@ public class JobManager
     public static bool WorkedOut(Job job) =>
         job.Stock != null
         && (job.ResourceType is GameResource.MainOre or GameResource.BonusOre && job.Stock.Ore < 1
-            || job.ResourceType == GameResource.LuxuryResource && job.Stock.Stone < 1);
+            || job.ResourceType == GameResource.LuxuryResource && job.Stock.Stone < 1
+            || job.ResourceType == GameResource.Precious && job.Stock.Precious < 1);
 
     // Game so scarce that nobody would set out after it (see Land.WorthHunting). The ground is left to recover.
     private static bool HuntedThin(Job job) =>
@@ -630,6 +636,7 @@ public class JobManager
         Add(block != null ? block.hasMainOre : On(territory.mainOre), GameResource.MainOre, "main ore", OreSlots, free: 1);
         Add(block != null ? block.hasBonusOre : On(territory.bonusOre), GameResource.BonusOre, "bonus ore", OreSlots, free: 1);
         Add(block != null ? block.hasLuxuryResource : On(territory.luxuryResource), GameResource.LuxuryResource, "luxury resource", StoneSlots, free: 1);
+        Add(block?.hasPrecious == true, GameResource.Precious, "gold and silver", PreciousSlots, free: 2);
         Add(TakesOrchard(block), GameResource.MainFood, OrchardTag, OrchardSlots, Terrain.Fertility(raceManager, block));
     }
 
@@ -857,6 +864,9 @@ public class JobManager
                     break;
                 case GameResource.LuxuryResource:
                     job.Priority = (int)(job.ResourcesGathered * store.LuxuryResourcePriority);
+                    break;
+                case GameResource.Precious:
+                    job.Priority = (int)(job.ResourcesGathered * store.PreciousPriority);
                     break;
             }
         }

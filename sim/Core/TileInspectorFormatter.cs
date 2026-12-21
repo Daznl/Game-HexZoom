@@ -212,7 +212,7 @@ public static class TileInspectorFormatter
         }
         if (block.hasLuxuryResource && block.resourcesAmount[6] > 0)
         {
-            resItems.Add($"• [color=#f43f5e]Luxury Resource (Gems / Gold):[/color] {block.resourcesAmount[6]}");
+            resItems.Add($"• [color=#f43f5e]Luxury Resource (gems, marble, salt):[/color] {block.resourcesAmount[6]}");
             totalYield += block.resourcesAmount[6];
         }
 

@@ -160,6 +160,9 @@ public static class LandPlanner
         float Use(string material) => 12f * (race.trades?.MaterialWanted(town, material) ?? 0f);
         int people = Settlements.People(town, race);
 
+        // Gold and silver are dug for whatever is already in store (decision 263).
+        if (Dig(race, town, jobs, "goldmine", j => j.ResourceType == GameResource.Precious, always: true)) return;
+
         bool shortWood = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood)
                          < Owed(BuildingMaterial.Wood) + Use(TradeMaterial.Wood) + Math.Max(Forests.MinReserve, Forests.ReservePerPerson * people);
         if (shortWood && Dig(race, town, jobs, "logging", j => j.ResourceType is GameResource.MainWood or GameResource.BonusWood)) return;
@@ -178,7 +181,7 @@ public static class LandPlanner
             race.explorationManager?.Log($"{town.Name} set up drying racks, after a surplus year", null, at.X, at.Y);
     }
 
-    private static bool Dig(RaceManager race, Town town, List<Job> jobs, string kind, Func<Job, bool> gives)
+    private static bool Dig(RaceManager race, Town town, List<Job> jobs, string kind, Func<Job, bool> gives, bool always = false)
     {
         // Places that can be worked today (closed for want of need or not).
         bool Ready(Job j) => JobManager.Unlocked(j, race) && !JobManager.WorkedOut(j) && (j.Site == null || j.SiteSlot < j.Site.Capacity);
@@ -188,7 +191,7 @@ public static class LandPlanner
                                             && (kind != "logging" || j.Stock.Forest is Forestry.Kept or Forestry.WorkedHard))
                                 .OrderByDescending(j => j.ResourcesGathered).ThenBy(j => j.TileX).ThenBy(j => j.TileY))
         {
-            if (job.ResourcesGathered < JobManager.BuildMargin * vacant) return false;
+            if (!always && job.ResourcesGathered < JobManager.BuildMargin * vacant) return false;
             if (Start(race, town, job.Stock, kind, float.MaxValue) is not BuildingDefinition started) continue;
             race.explorationManager?.Log($"{town.Name} started a {started.Name.ToLowerInvariant()}", null, job.TileX, job.TileY);
             return true;

@@ -25,6 +25,7 @@ public static class Ledger
         GameResource.MainWood or GameResource.BonusWood => TradeMaterial.Wood,
         GameResource.MainOre or GameResource.BonusOre => TradeMaterial.Ore,
         GameResource.LuxuryResource => TradeMaterial.Luxury,
+        GameResource.Precious => TradeMaterial.Precious,
         GameResource.BonusFood => Game,
         GameResource.Fish => Fish,
         _ => TradeMaterial.Food,
@@ -45,6 +46,7 @@ public static class Ledger
             Add(TradeMaterial.Wood, s.Wood);
             Add(TradeMaterial.Ore, s.Ore);
             Add(TradeMaterial.Luxury, s.Stone);
+            Add(TradeMaterial.Precious, s.Precious);
             Add(Game, s.Game);
             Add(Fish, s.Fish);
             Add(Livestock, s.Pasture.Herd.Animals);
@@ -60,6 +62,7 @@ public static class Ledger
                 Add(TradeMaterial.Wood, store.Wood + store.BonusWood);
                 Add(TradeMaterial.Ore, store.Ore + store.BonusOre);
                 Add(TradeMaterial.Luxury, store.LuxuryResource);
+                Add(TradeMaterial.Precious, store.Precious);
                 if (race.trades != null) foreach (var (id, amount) in race.trades.Holdings(town)) Add(id, amount);
             }
             // What has reached a ruin and not yet been taken on (LifeCycle).
@@ -69,6 +72,7 @@ public static class Ledger
                 Add(TradeMaterial.Wood, ruin.Store.Wood + ruin.Store.BonusWood);
                 Add(TradeMaterial.Ore, ruin.Store.Ore + ruin.Store.BonusOre);
                 Add(TradeMaterial.Luxury, ruin.Store.LuxuryResource);
+                Add(TradeMaterial.Precious, ruin.Store.Precious);
             }
             foreach (TownConstruction site in race.buildingManager.Foundings)
             {

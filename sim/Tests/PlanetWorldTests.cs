@@ -254,7 +254,7 @@ public class PlanetWorldTests
     // ---- Ore and stones ----
 
     [Fact]
-    public void Iron_copper_tin_and_coal_are_ore_and_gold_silver_gems_marble_and_salt_are_rare_stones_and_oil_waits()
+    public void Iron_copper_tin_and_coal_are_ore_gold_and_silver_precious_gems_marble_and_salt_rare_stones_and_oil_waits()
     {
         var found = new Dictionary<Resource, int>();
         foreach (int n in Tiles(Planet))
@@ -268,7 +268,9 @@ public class PlanetWorldTests
             bool Has(params Resource[] any) => any.Any(ground.Has);
             Assert.Equal(onLand && Has(Resource.Iron, Resource.Copper), b.hasMainOre);
             Assert.Equal(onLand && Has(Resource.Tin, Resource.Coal), b.hasBonusOre);
-            Assert.Equal(onLand && Has(Resource.Gold, Resource.Silver, Resource.Gems, Resource.Marble, Resource.Salt), b.hasLuxuryResource);
+            Assert.Equal(onLand && Has(Resource.Gems, Resource.Marble, Resource.Salt), b.hasLuxuryResource);
+            Assert.Equal(onLand && Has(Resource.Gold, Resource.Silver), b.hasPrecious);
+            Assert.InRange(b.resourcesAmount[7], b.hasPrecious ? 1 : 0, b.hasPrecious ? 100 : 0);
             Assert.Equal(Has(Resource.Oil), Planet.Oil[n] > 0); // oil waits: it is nothing to the sim yet
             // a richness from 1 to 100 for each, 0 where there is none
             Assert.InRange(b.resourcesAmount[4], b.hasMainOre ? 1 : 0, b.hasMainOre ? 100 : 0);

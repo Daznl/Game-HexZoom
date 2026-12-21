@@ -18,6 +18,7 @@ public enum GameResource
     Herd,       // food from grazing herds, plus wool and hides
     Craft,      // a trade that makes goods (see TradeManager)
     Service,    // a trade that serves the people: healers, guards...
+    Precious,   // gold and silver
 }
 
 public struct ResourceStruct
@@ -26,6 +27,9 @@ public struct ResourceStruct
     public int FoodProductionRate, WoodProductionRate, OreProductionRate, BonusFoodProductionRate, BonusWoodProductionRate, BonusOreProductionRate, LuxuryResourceProductionRate;
     public int FoodConsumptionRate, WoodConsumptionRate, OreConsumptionRate, BonusFoodConsumptionRate, BonusWoodConsumptionRate, BonusOreConsumptionRate, LuxuryResourceConsumptionRate;
     public float FoodPriority, WoodPriority, OrePriority, BonusFoodPriority, BonusWoodPriority, BonusOrePriority, LuxuryResourcePriority;
+
+    public int Precious, PreciousProductionRate;
+    public float PreciousPriority;
 
     public ResourceStruct(
         int foodTotal, int woodTotal, int oreTotal, int bonusFoodTotal, int bonusWoodTotal, int bonusOreTotal, int luxuryResourceTotal)
@@ -37,6 +41,9 @@ public struct ResourceStruct
         BonusWood = bonusWoodTotal;
         BonusOre = bonusOreTotal;
         LuxuryResource = luxuryResourceTotal;
+        Precious = 0;
+        PreciousProductionRate = 0;
+        PreciousPriority = 0;
 
         FoodProductionRate = 0;
         WoodProductionRate = 0;
@@ -106,6 +113,9 @@ public struct ResourceStruct
             case GameResource.LuxuryResource:
                 LuxuryResourcePriority = newPriority;
                 break;
+            case GameResource.Precious:
+                PreciousPriority = newPriority;
+                break;
                 // Add cases for other resources as necessary
         }
     }
@@ -135,6 +145,8 @@ public struct ResourceStruct
         sum.Food += other.Food; sum.Wood += other.Wood; sum.Ore += other.Ore;
         sum.BonusFood += other.BonusFood; sum.BonusWood += other.BonusWood; sum.BonusOre += other.BonusOre;
         sum.LuxuryResource += other.LuxuryResource;
+        sum.Precious += other.Precious;
+        sum.PreciousProductionRate += other.PreciousProductionRate;
         sum.FoodProductionRate += other.FoodProductionRate; sum.WoodProductionRate += other.WoodProductionRate;
         sum.OreProductionRate += other.OreProductionRate; sum.BonusFoodProductionRate += other.BonusFoodProductionRate;
         sum.BonusWoodProductionRate += other.BonusWoodProductionRate; sum.BonusOreProductionRate += other.BonusOreProductionRate;
@@ -152,6 +164,7 @@ public struct ResourceStruct
         this.BonusWood += this.BonusWoodProductionRate;
         this.BonusOre += this.BonusOreProductionRate;
         this.LuxuryResource += this.LuxuryResourceProductionRate;
+        this.Precious += this.PreciousProductionRate;
     }
     public void ConsumeResource()
     {

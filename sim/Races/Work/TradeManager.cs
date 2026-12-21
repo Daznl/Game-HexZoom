@@ -171,6 +171,7 @@ public class TradeManager
             AddIncome(t, TradeMaterial.Wood, store.WoodProductionRate + store.BonusWoodProductionRate);
             AddIncome(t, TradeMaterial.Ore, store.OreProductionRate + store.BonusOreProductionRate);
             AddIncome(t, TradeMaterial.Luxury, store.LuxuryResourceProductionRate);
+            AddIncome(t, TradeMaterial.Precious, store.PreciousProductionRate);
             int hunting = hunters.GetValueOrDefault(t.Town);
             var (hidden, shorn) = herded.GetValueOrDefault(t.Town);
             AddMaterial(t, TradeMaterial.Hides, hunting * HidesPerHunter + hidden);
@@ -224,6 +225,7 @@ public class TradeManager
             TradeMaterial.Wood => BuildingMaterial.Stock(store, BuildingMaterial.Wood),
             TradeMaterial.Ore => BuildingMaterial.Stock(store, BuildingMaterial.Ore),
             TradeMaterial.Luxury => store.LuxuryResource,
+            TradeMaterial.Precious => store.Precious,
             _ => t.Materials.GetValueOrDefault(material),
         };
     }
@@ -239,6 +241,7 @@ public class TradeManager
             case TradeMaterial.Wood: BuildingMaterial.Take(ref store, BuildingMaterial.Wood, whole); return whole;
             case TradeMaterial.Ore: BuildingMaterial.Take(ref store, BuildingMaterial.Ore, whole); return whole;
             case TradeMaterial.Luxury: store.LuxuryResource -= whole; return whole;
+            case TradeMaterial.Precious: store.Precious -= whole; return whole;
             default:
                 float had = t.Materials.GetValueOrDefault(material);
                 t.Materials[material] = Math.Max(0f, had - amount);
@@ -504,7 +507,7 @@ public class TradeManager
             foreach (var (material, amount) in trade.Inputs)
             {
                 t.Wanted[material] = t.Wanted.GetValueOrDefault(material) + desired * amount * days;
-                if (material is not (TradeMaterial.Wood or TradeMaterial.Ore or TradeMaterial.Luxury)) continue;
+                if (material is not (TradeMaterial.Wood or TradeMaterial.Ore or TradeMaterial.Luxury or TradeMaterial.Precious)) continue;
                 float need = desired * amount * days;
                 float have = pool.GetValueOrDefault(material);
                 if (need > have) t.Shortfall[material] = t.Shortfall.GetValueOrDefault(material) + need - have;
@@ -604,9 +607,10 @@ public class TradeManager
                 TradeMaterial.Wood => Math.Max(0f, BuildingMaterial.Stock(store, BuildingMaterial.Wood) - BuildingReserve(t.Town, BuildingMaterial.Wood)),
                 TradeMaterial.Ore => Math.Max(0f, BuildingMaterial.Stock(store, BuildingMaterial.Ore) - BuildingReserve(t.Town, BuildingMaterial.Ore)),
                 TradeMaterial.Luxury => store.LuxuryResource,
+                TradeMaterial.Precious => store.Precious,
                 _ => t.Materials.GetValueOrDefault(material),
             };
-            bool shared = material == TradeMaterial.Wood || material == TradeMaterial.Ore || material == TradeMaterial.Luxury;
+            bool shared = material == TradeMaterial.Wood || material == TradeMaterial.Ore || material == TradeMaterial.Luxury || material == TradeMaterial.Precious;
             pool[material] = MonthlySupply(shared ? income * IncomeShare : material == TradeMaterial.Food ? 0f : income, stock);
         }
         return pool;

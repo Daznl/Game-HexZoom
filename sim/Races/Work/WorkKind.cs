@@ -18,7 +18,7 @@ public static class WorkKind
             case GameResource.BonusWood: return "woodcutting";
             case GameResource.MainOre:
             case GameResource.BonusOre: return "mining";
-            case GameResource.LuxuryResource: return "rare stones";
+            case GameResource.LuxuryResource: case GameResource.Precious: return "rare stones";
             case GameResource.Builder: return "building";
             case GameResource.Explorer: return "scouting";
             case GameResource.Craft:

@@ -66,11 +66,13 @@ public static class MapData
         public bool hasMainOre { get; set; }
         public bool hasBonusOre { get; set; }
         public bool hasLuxuryResource { get; set; }
+        // Gold and silver: precious metals, apart from stone (decisions 261-265).
+        public bool hasPrecious { get; set; }
         public int[] resourcesAmount;
 
         public Block()
         {
-            resourcesAmount = new int[7]; // Assuming 7 different resources
+            resourcesAmount = new int[8]; // the last is gold and silver
 
             // Default values for boolean properties
             isOcean = false;
@@ -86,6 +88,7 @@ public static class MapData
             hasMainOre = false;
             hasBonusOre = false;
             hasLuxuryResource = false;
+            hasPrecious = false;
 
             // Default values for integer properties
             ocean = -1; // Assuming -1 indicates no ocean

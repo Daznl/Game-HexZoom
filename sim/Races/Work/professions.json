@@ -35,6 +35,7 @@
     { "id": "carpenter",     "masterYears": 10, "related": { "building": 0.4, "woodcutting": 0.2 } },
     { "id": "brewer",        "masterYears": 8 },
     { "id": "jeweller",      "masterYears": 15, "related": { "smith": 0.3, "runecarver": 0.2 } },
+    { "id": "goldworker",    "masterYears": 12, "related": { "jeweller": 0.6, "toolmaker": 0.2 } },
     { "id": "alchemist",     "masterYears": 15, "related": { "healer": 0.3, "enchanter": 0.3 } },
     { "id": "enchanter",     "masterYears": 18, "related": { "alchemist": 0.3, "wizard": 0.4, "runecarver": 0.3 } },
     { "id": "healer",        "masterYears": 12, "related": { "alchemist": 0.3, "shaman": 0.3 } },

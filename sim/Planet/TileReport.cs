@@ -70,6 +70,7 @@ namespace SimPlanet
             if (stock.Forest != Forestry.Cleared) One("Wood", stock.Wood, stock.WoodFull, true);
             One("Ore", stock.Ore, stock.OreFull, false);
             One("Stone", stock.Stone, stock.StoneFull, false);
+            One("Gold and silver", stock.Precious, stock.PreciousFull, false);
             One("Game", stock.Game, stock.GameFull, true);
             One("Fish", stock.Fish, stock.FishFull, true);
             if (left.Count == 0) lines.Add("Left on the land: no wood, ore, stone, game or fish");
@@ -94,6 +95,7 @@ namespace SimPlanet
             GameResource.MainWood or GameResource.BonusWood => "cutting wood",
             GameResource.MainOre or GameResource.BonusOre => "mining",
             GameResource.LuxuryResource => "quarrying rare stone",
+            GameResource.Precious => "digging gold and silver",
             GameResource.BonusFood => "hunting",
             GameResource.Fish => "fishing",
             GameResource.Herd => "herding",
@@ -160,6 +162,7 @@ namespace SimPlanet
                 $"wood {N(town.Store.Wood + town.Store.BonusWood)}",
                 $"ore {N(town.Store.Ore + town.Store.BonusOre)}",
                 $"rare stone {N(town.Store.LuxuryResource)}",
+                $"gold and silver {N(town.Store.Precious)}",
             };
             if (race.trades != null)
                 foreach (var (id, amount) in race.trades.HoldingsSoFar(town))

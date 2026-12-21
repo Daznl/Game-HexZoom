@@ -52,7 +52,7 @@ public class ResourceNeeds
     {
         ExploreReason.Ore => resource is GameResource.MainOre or GameResource.BonusOre,
         ExploreReason.Wood => resource is GameResource.MainWood or GameResource.BonusWood,
-        ExploreReason.Luxury => resource == GameResource.LuxuryResource,
+        ExploreReason.Luxury => resource is GameResource.LuxuryResource or GameResource.Precious,
         _ => false,
     };
 
@@ -61,7 +61,7 @@ public class ResourceNeeds
     {
         ExploreReason.Ore => block.hasMainOre,
         ExploreReason.Wood => block.hasWood || block.hasBonusWood,
-        ExploreReason.Luxury => block.hasLuxuryResource,
+        ExploreReason.Luxury => block.hasLuxuryResource || block.hasPrecious,
         _ => false,
     };
 

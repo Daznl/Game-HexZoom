@@ -146,6 +146,15 @@ namespace SimPlanet.Saving
             migrations.Added[("GameManager", "smallTrails")] = _ => new Dictionary<int, byte>();
             migrations.Added[("GameManager", "trailNodes")] = _ => new Dictionary<int, int>();
             migrations.Added[("GameManager", "roadIdle")] = _ => new Dictionary<int, int>();
+            // Saves from before gold and silver were their own.
+            migrations.Added[("TileStock", "Precious")] = _ => 0.0;
+            migrations.Added[("TileStock", "PreciousFull")] = _ => 0.0;
+            migrations.Added[("TileStock", "PreciousTaken")] = _ => 0.0;
+            migrations.Added[("TileStock", "GoldMine")] = _ => new Site();
+            migrations.Added[("ResourceStruct", "Precious")] = _ => 0;
+            migrations.Added[("ResourceStruct", "PreciousProductionRate")] = _ => 0;
+            migrations.Added[("ResourceStruct", "PreciousPriority")] = _ => 0f;
+            migrations.Added[("Block", "hasPrecious")] = _ => false;
             return migrations;
         }
     }

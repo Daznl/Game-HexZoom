@@ -254,6 +254,7 @@ public class TechnologyManager
         GameResource.MainOre => TechActivity.Ore,
         GameResource.BonusOre => TechActivity.RareOre,
         GameResource.LuxuryResource => TechActivity.Luxury,
+        GameResource.Precious => TechActivity.Luxury,
         GameResource.Builder => TechActivity.Build,
         GameResource.Explorer => TechActivity.Explore,
         _ => null,

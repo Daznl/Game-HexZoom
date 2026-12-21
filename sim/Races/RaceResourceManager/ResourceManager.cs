@@ -263,6 +263,7 @@ public class ResourceManager
             }
             store = store.SetAllResourceProductionRates(grown, work[(int)GameResource.MainWood], work[(int)GameResource.MainOre], 0,
                 work[(int)GameResource.BonusWood], work[(int)GameResource.BonusOre], work[(int)GameResource.LuxuryResource]);
+            store.PreciousProductionRate = work[(int)GameResource.Precious];
             store.AddResource();
 
             // Rationing (ConsumptionModifier below 1) stretches the store, but people on short
@@ -286,6 +287,7 @@ public class ResourceManager
                 Ledger.FromNothing(raceManager, TradeMaterial.Wood, "store below zero", store.Wood + store.BonusWood - before.Wood - before.BonusWood);
                 Ledger.FromNothing(raceManager, TradeMaterial.Ore, "store below zero", store.Ore + store.BonusOre - before.Ore - before.BonusOre);
                 Ledger.FromNothing(raceManager, TradeMaterial.Luxury, "store below zero", store.LuxuryResource - before.LuxuryResource);
+                Ledger.FromNothing(raceManager, TradeMaterial.Precious, "store below zero", store.Precious - before.Precious);
             }
 
             people += food.People;
@@ -420,24 +422,28 @@ public class ResourceManager
             food.DeathModifier = veryHigh;
             food.ConsumptionModifier = half;
             store = store.SetAllResourcePriorities(2, 0.5f, 0.5f, 2, 0.5f, 0.5f, 0.5f);
+            store.PreciousPriority = 0.75f;
         }
         else if (daysOfFood < 180)
         {
             food.DeathModifier = standard;
             food.ConsumptionModifier = standard;
             store = store.SetAllResourcePriorities(1, 1, 1, 1, 1, 1, 1);
+            store.PreciousPriority = 1.75f;
         }
         else if (daysOfFood < 720)
         {
             food.DeathModifier = low;
             food.ConsumptionModifier = standard; // well-fed villages save the surplus for winter
             store = store.SetAllResourcePriorities(0.75f, 1, 1, 0.75f, 1, 1, 1);
+            store.PreciousPriority = 2;
         }
         else
         {
             food.DeathModifier = half;
             food.ConsumptionModifier = 1.1f;
             store = store.SetAllResourcePriorities(0.5f, 1.25f, 1.25f, 0.5f, 1.25f, 1.25f, 1.25f);
+            store.PreciousPriority = 2.25f;
         }
     }
 }

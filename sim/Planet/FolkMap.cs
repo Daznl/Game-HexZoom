@@ -88,7 +88,7 @@ namespace SimPlanet
 
         public static FolkMap Build(PlanetWorld planet, IReadOnlyList<TownInfo> towns, byte[] owner, byte[] roads, int[] roadClassByRace, IReadOnlyCollection<int> huntedOut, IReadOnlyCollection<int> thinned,
             IReadOnlyList<Worked> worked, IReadOnlyList<TownInfo> ruins = null, IReadOnlyDictionary<int, byte> smallRoads = null,
-            IReadOnlyDictionary<int, byte> paths = null)
+            IReadOnlyDictionary<int, byte> paths = null, IReadOnlyDictionary<int, byte> faded = null)
         {
             WorldMap map = planet.Source.Map;
             int[] nb3 = map.Neighbours[3], nb2 = map.Neighbours[2], nb1 = map.Neighbours[1];
@@ -229,6 +229,8 @@ namespace SimPlanet
                 }
             if (paths != null)
                 foreach (var pair in paths) px[(folk.SmallRow * Wide + pair.Key) * 4 + 1] = pair.Value;
+            if (faded != null)
+                foreach (var pair in faded) px[(folk.SmallRow * Wide + pair.Key) * 4 + 3] = pair.Value;
             return folk;
         }
 

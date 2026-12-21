@@ -235,6 +235,8 @@ public static class Roads
     public const float Turn = 0.03f, SharpTurn = 0.4f;
     // A small lake's hex inside a tile of land is crossed by a causeway.
     private const float SmallWaterCost = 6f;
+    // Where a footpath already runs the ground is trodden and cleared: a road along it is this much of the work.
+    public const float TrodCost = 0.7f;
 
     // The cheapest way from the middle of one tile to the middle of another, small hex by small hex, with what each step
     // takes to build; null with no way. roads are those already laid. A* over (small hex, the side it was entered by), for
@@ -335,6 +337,7 @@ public static class Roads
                             timber = (int)(BridgeWood * factor);
                         }
                     }
+                    if (kind != SmallGround.Kind.Water && (game.smallTrails.GetValueOrDefault(cell) & (1 << side)) != 0) ground *= TrodCost;
                     ground += slope + water;
                     build = ground - slope + Math.Min(slope, SlopeWork * SmallStep);
                 }

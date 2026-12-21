@@ -288,9 +288,13 @@ GameManager.numberOfMountainRanges : field Int32
 GameManager.numberOfRivers : field Int32
 GameManager.numberOfTerritories : field Int32
 GameManager.percentageOfLand : field Single
+GameManager.roadIdle : field Dictionary<Int32,Int32>
 GameManager.roadLinks : field TileLayer<Byte>
 GameManager.small : field SmallGround
 GameManager.smallRoads : field Dictionary<Int32,Byte>
+GameManager.smallTrails : field Dictionary<Int32,Byte>
+GameManager.trailNodes : field Dictionary<Int32,Int32>
+GameManager.trails : field Dictionary<Int32,Trail>
 GoodDefinition.Bulk : field Single
 GoodDefinition.Description : field String
 GoodDefinition.Effects : field Dictionary<String,Single>
@@ -1040,7 +1044,6 @@ SimPlanet.FollowView.Name : field String
 SimPlanet.FollowView.Now : field String
 SimPlanet.FollowView.Race : field Int32
 SimPlanet.FollowView.Tile : field Int32
-SimPlanet.Footpaths.ways : field Dictionary<ValueTuple<Int32,Int32,Int32>,List<Int32>>
 SimPlanet.HexGrid.Planet : field Planet
 SimPlanet.HexGrid.Points : static readonly String[]
 SimPlanet.HexGrid.StepQ : static readonly Int32[]
@@ -1122,7 +1125,6 @@ SimPlanet.LiveSim.day : field Int32
 SimPlanet.LiveSim.error : field String
 SimPlanet.LiveSim.folkSignature : field UInt64
 SimPlanet.LiveSim.folkVersion : field Int32
-SimPlanet.LiveSim.footpaths : field Footpaths
 SimPlanet.LiveSim.historyName : field String
 SimPlanet.LiveSim.last : field SimSnapshot
 SimPlanet.LiveSim.latest : field SimSnapshot
@@ -1728,6 +1730,8 @@ TradeManager.settlements : field Dictionary<Town,TownTrades>
 TradeMaterial.All : static readonly String[]
 TradeTitle.Name : field String
 TradeTitle.Tech : field String
+Trail.Idle : field Int32
+Trail.Way : field List<Int32>
 Travel.Away : field Dictionary<Character,Whereabouts>
 Travel.neighbours : field Dictionary<Town,HashSet<Town>>
 Travel.race : field RaceManager

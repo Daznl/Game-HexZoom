@@ -1310,3 +1310,10 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 253. A field that farmers have held stays a farm in the picture whoever claims it (`Site.Farmed`); it no longer flips to a camp.
 254. A landing takes 80 wood and a quarry 50. Huts and floors of reeds, earth and stone stay labour only. Road upkeep isn't done.
 255. Over seeds 1-5, 75 years: 624, 638, 502, 639, 563 people (before the day's work 622, 581, 586, 594, 588).
+
+256. A footpath is laid over the small hexes when a link first wears in and stays on that line (it used to be worked out
+     afresh, so it jumped whenever a path beside it came or went). Unwalked, it fades and is gone after 72 months.
+257. A road is kept while it joins lived-in settlements or runs between tiles walked to work, else it breaks up and is gone
+     after 40 years (`Ways.cs`). A year's use mends five years of neglect. Upkeep by passing feet: no labour or material.
+258. A footpath beside a new road is left to fade instead of being wiped.
+259. A road along a footpath is 0.7 of the work and cost, so new roads tend to follow the old ways.

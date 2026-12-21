@@ -45,6 +45,13 @@ public class GameManager
     public SmallGround small;
     public System.Collections.Generic.Dictionary<int, byte> smallRoads = new System.Collections.Generic.Dictionary<int, byte>();
 
+    // Footpaths as they lie in the land, by the link walked (see Ways); smallTrails is the same as sides of small hexes.
+    public System.Collections.Generic.Dictionary<int, Trail> trails = new System.Collections.Generic.Dictionary<int, Trail>();
+    public System.Collections.Generic.Dictionary<int, byte> smallTrails = new System.Collections.Generic.Dictionary<int, byte>();
+    public System.Collections.Generic.Dictionary<int, int> trailNodes = new System.Collections.Generic.Dictionary<int, int>();
+    // Years of neglect of each step of road that has any.
+    public System.Collections.Generic.Dictionary<int, int> roadIdle = new System.Collections.Generic.Dictionary<int, int>();
+
     public static byte RoadBit(MapData.Direction direction) => (byte)(1 << (int)direction);
     // The bit for a grid side: side s is Direction s + 1, so the bits are as they were on the square map.
     public static byte RoadBit(int side) => (byte)(1 << (side + 1));
@@ -107,6 +114,10 @@ public class GameManager
         mapBuildings = new TileLayer<BuildingInfo>(Grid);
         roadLinks = new TileLayer<byte>(Grid);
         smallRoads = new System.Collections.Generic.Dictionary<int, byte>();
+        trails = new System.Collections.Generic.Dictionary<int, Trail>();
+        smallTrails = new System.Collections.Generic.Dictionary<int, byte>();
+        trailNodes = new System.Collections.Generic.Dictionary<int, int>();
+        roadIdle = new System.Collections.Generic.Dictionary<int, int>();
     }
 
     // Raised when the land itself changes (a forest cleared): the map redraws its resources.

@@ -378,7 +378,7 @@ namespace SimPlanet
             byte[] roads = ReadRoads(last?.Roads, out bool roadsChanged);
             if (roadsChanged) roadVersion++;
 
-            Dictionary<int, byte> paths = ReadPaths();
+            Dictionary<int, byte> paths = ReadPaths(out Dictionary<int, byte> faded);
 
             // The shader's picture of all this, made again only when something in it changed.
             int[] classes = races.Select(RoadClass).ToArray();
@@ -397,6 +397,7 @@ namespace SimPlanet
             ulong lines = 0;
             foreach (var pair in run.GameManager.smallRoads) lines += Names.Mix((ulong)pair.Key * 128 + pair.Value);
             foreach (var pair in paths) lines += Names.Mix((ulong)pair.Key * 128 + pair.Value + 64);
+            foreach (var pair in faded) lines += Names.Mix((ulong)pair.Key * 256 + pair.Value + (1UL << 40));
             folkSig = folkSig * 1099511628211UL + lines;
             huntedOut.Sort();
             thinned.Sort();
@@ -427,7 +428,7 @@ namespace SimPlanet
             FolkMap folk = last?.Folk;
             if (folk == null || folkSig != folkSignature)
             {
-                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins, run.GameManager.smallRoads, paths);
+                folk = FolkMap.Build(planet, towns, owner, roads, classes, huntedOut, thinned, worked, ruins, run.GameManager.smallRoads, paths, faded);
                 folkSignature = folkSig;
                 folkVersion++;
             }
@@ -583,22 +584,30 @@ namespace SimPlanet
             return changed ? now : before;
         }
 
-        private readonly Footpaths footpaths = new Footpaths();
-
-        // The footpaths worn in by every race where there is no road, as the sides of small hexes they leave by (only reading).
-        private Dictionary<int, byte> ReadPaths()
+        // The footpaths in the land, as the sides of small hexes they leave by; and in faded how overgrown the footpaths (high
+        // four bits) and the roads (low four) of a small hex are, 0 for as good as new (only reading).
+        private Dictionary<int, byte> ReadPaths(out Dictionary<int, byte> faded)
         {
             GameManager game = run.GameManager;
-            var bits = new Dictionary<int, byte>();
-            var worn = races.SelectMany(r => r.TrackWear).Where(p => p.Value >= Tracks.Worn).Select(p => p.Key);
-            foreach (List<int> way in footpaths.Lines(game, worn))
-                for (int i = 1; i < way.Count; i++)
+            var path = new Dictionary<int, int>(); // the freshest of a hex's footpaths, in months idle
+            foreach (Trail trail in game.trails.Values)
+                foreach (int cell in trail.Way)
+                    if (!path.TryGetValue(cell, out int idle) || trail.Idle < idle) path[cell] = trail.Idle;
+            var road = new Dictionary<int, int>(); // and of its road steps, in years idle
+            foreach (var pair in game.smallRoads)
+                for (int side = 0; side < 6; side++)
                 {
-                    int to = game.small.SideTo(way[i - 1], way[i]);
-                    bits[way[i - 1]] = (byte)(bits.GetValueOrDefault(way[i - 1]) | 1 << to);
-                    bits[way[i]] = (byte)(bits.GetValueOrDefault(way[i]) | 1 << (to + 3) % 6);
+                    if ((pair.Value & 1 << side) == 0) continue;
+                    int edge = Ways.Edge(game.small, pair.Key, game.small.Neighbours[pair.Key * 6 + side]);
+                    int idle = game.roadIdle.GetValueOrDefault(edge);
+                    if (!road.TryGetValue(pair.Key, out int best) || idle < best) road[pair.Key] = idle;
                 }
-            return bits;
+            faded = new Dictionary<int, byte>();
+            foreach (var pair in path)
+                if (pair.Value > 0) faded[pair.Key] = (byte)(Math.Min(15, pair.Value * 16 / Ways.TrailMonths) << 4);
+            foreach (var pair in road)
+                if (pair.Value > 0) faded[pair.Key] = (byte)(faded.GetValueOrDefault(pair.Key) | Math.Min(15, pair.Value * 16 / Ways.RoadYears));
+            return new Dictionary<int, byte>(game.smallTrails);
         }
 
         private List<Traveller> TravellersToday()

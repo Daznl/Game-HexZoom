@@ -141,6 +141,11 @@ namespace SimPlanet.Saving
             // Saves from before roads were laid on the small hexes: SimState.Apply traces the old ones there.
             migrations.Added[("GameManager", "smallRoads")] = _ => new Dictionary<int, byte>();
             migrations.Added[("RoadProject", "Small")] = _ => null;
+            // Saves from before footpaths stayed in the land and roads wore out.
+            migrations.Added[("GameManager", "trails")] = _ => new Dictionary<int, Trail>();
+            migrations.Added[("GameManager", "smallTrails")] = _ => new Dictionary<int, byte>();
+            migrations.Added[("GameManager", "trailNodes")] = _ => new Dictionary<int, int>();
+            migrations.Added[("GameManager", "roadIdle")] = _ => new Dictionary<int, int>();
             return migrations;
         }
     }

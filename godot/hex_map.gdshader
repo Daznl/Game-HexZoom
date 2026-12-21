@@ -304,9 +304,10 @@ vec2 settlement_at(ivec4 f) {
 
 float road_half(int quality, int on) { return (0.020 + 0.010 * float(quality)) * (on == 2 ? 0.8 : 1.0); }
 
-// The roads and footpaths of a level 4 hex: the sides a road leaves by (x), a footpath's (y), and the road's quality (z).
-ivec3 lines_of(int number) {
-	return ivec3(texelFetch(folk, ivec2(number % WIDE, number / WIDE + small_row), 0).rgb * 255.0 + 0.5);
+// The roads and footpaths of a level 4 hex: the sides a road leaves by (x), a footpath's (y), the road's quality (z), and
+// how overgrown they are (w: footpaths in the high four bits, roads in the low).
+ivec4 lines_of(int number) {
+	return ivec4(texelFetch(folk, ivec2(number % WIDE, number / WIDE + small_row), 0) * 255.0 + 0.5);
 }
 
 // How far a spot in a level 4 hex is from the middle of the line through it, in level 4 hexes. It leaves by the middle of
@@ -417,8 +418,8 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 	if (herd >= 0) animals(best, o, d, number, number / 7, herd, extra.x & 63, extra.z, clock, thinned);
 
 	// The road through here, if there is one: trees and loose rocks keep off it.
-	ivec3 road = history && (layers & 4) != 0 ? lines_of(number) : ivec3(0);
-	bool roaded = road.x != 0;
+	ivec4 road = history && (layers & 4) != 0 ? lines_of(number) : ivec4(0);
+	bool roaded = road.x != 0 && (road.w & 15) < 11; // trees come back on a road long left
 	float clear_of = road_half(road.z, 3) * ROOT7; // in level 4 hexes
 	float along;
 	float across;
@@ -1195,7 +1196,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		}
 		ivec2 small = hex_at(fine_spot);
 		int small_number = on == 4 ? number : number_of(small, 4);
-		ivec3 lines = lines_of(small_number);
+		ivec4 lines = lines_of(small_number);
 		// On level 4 the widths are still the level 3 hex's.
 		int as_on = min(on, 3);
 		float as_px = on == 4 ? hex_px * ROOT7 : hex_px;
@@ -1205,11 +1206,11 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		float across;
 		if (lines.y != 0 && on >= 3) {
 			float nearest = line_near(lines.y, small_number, fine_spot - centre(small), along, across) / shrink;
-			colour = draw_track(colour, spot, nearest, as_on, as_px, past_as);
+			colour = mix(colour, draw_track(colour, spot, nearest, as_on, as_px, past_as), 1.0 - 0.8 * float(lines.w >> 4) / 15.0);
 		}
 		if (lines.x != 0) {
 			float nearest = line_near(lines.x, small_number, fine_spot - centre(small), along, across) / shrink;
-			colour = draw_road(colour, lines.z, spot, nearest, along / shrink, across / shrink, as_on, as_px, past_as);
+			colour = mix(colour, draw_road(colour, lines.z, spot, nearest, along / shrink, across / shrink, as_on, as_px, past_as), 1.0 - 0.8 * float(lines.w & 15) / 15.0);
 		}
 	}
 	if (history && land > 2) {

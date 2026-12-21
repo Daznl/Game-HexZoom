@@ -556,6 +556,20 @@ public class PlanetWorldTests
         Roads.Retrace(gm);
         Assert.True(gm.smallRoads.ContainsKey(Planet.Grid.Index(from.x, from.y) * 7));
         Assert.True(gm.smallRoads.ContainsKey(Planet.Grid.Index(nx, ny) * 7));
+
+        // A road nobody goes over breaks up and is gone, tile links and all; an old footpath grows over sooner.
+        var none = new List<RaceManager>();
+        gm.trails[1] = new Trail { Way = new List<int>(plan.Small) };
+        for (int month = 1; month < Ways.TrailMonths; month++) Ways.Month(gm, none, 1);
+        Assert.NotEmpty(gm.smallTrails);
+        Ways.Month(gm, none, 1);
+        Assert.Empty(gm.trails);
+        Assert.Empty(gm.smallTrails);
+        for (int year = 1; year < Ways.RoadYears; year++) Ways.Month(gm, none, 0);
+        Assert.NotEmpty(gm.smallRoads);
+        Ways.Month(gm, none, 0);
+        Assert.Empty(gm.smallRoads);
+        Assert.Equal(0, gm.roadLinks[from.x, from.y]);
     }
 
     [Fact]

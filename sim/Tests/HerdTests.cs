@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
+using static MapData;
 
 // Herds are animals (L4).
 public class HerdTests
@@ -206,5 +207,97 @@ public class HerdTests
         Month(f, 1, 1);
         Assert.Equal(0, stock.Pasture.Herd.Animals);
         Balanced(f);
+    }
+
+    // The bundled map's settlement lies in the mountains: its open land made into lowland, and its work described again.
+    private static LandFixture Meadows()
+    {
+        var f = new LandFixture();
+        f.Clear();
+        f.Learn("animal_taming", "agriculture", "husbandry");
+        f.At(3, Site.Autumn);
+        f.Town.Store.Food = 100_000_000;
+        foreach (TileStock stock in f.FieldTiles.ToList())
+        {
+            f.BlockOf(stock).blockType = Blocktype.Lowland;
+            f.Race.jobManager.Rewild(f.Race, stock.X, stock.Y);
+        }
+        return f;
+    }
+
+    [Fact]
+    public void One_herder_tends_a_whole_pasture()
+    {
+        var (_, stock) = Pasture(3, Herds.PerHerder);
+        Assert.Equal(1f, Herds.Share(stock.Pasture, 0));
+        Assert.Equal(0f, Herds.Share(stock.Pasture, 1));
+        stock.Pasture.Herd.Animals = Herds.PerHerder / 3;
+        Assert.Equal(1f / 3f, Herds.Share(stock.Pasture, 0), 4);
+        stock.Pasture.Herd.Animals = 1;
+        Assert.Equal(0f, Herds.Share(stock.Pasture, 0));
+    }
+
+    [Fact]
+    public void Good_ground_feeds_far_more_people_under_crops_than_under_grass()
+    {
+        // Three slots of each, at the same distance: all their workers against the pasture's one herder.
+        float crops = JobManager.FoodSlots.Take(3).Sum(s => s.yield);
+        Assert.True(crops >= 3f * JobManager.HerdSlots[0].yield, $"crops {crops}, grass {JobManager.HerdSlots[0].yield}");
+    }
+
+    [Fact]
+    public void Poor_ground_loses_less_as_grazing_than_as_fields()
+    {
+        var f = new LandFixture();
+        Block block = f.BlockOf(f.FieldTile);
+        block.blockType = Blocktype.Lowland;
+        block.isRiver = block.isSnowCovered = false;
+        float crops = Terrain.Fertility(f.Race, block), grass = Terrain.Grazing(f.Race, block);
+        block.isSnowCovered = true;
+        Assert.Equal(0.5f, Terrain.Fertility(f.Race, block) / crops, 3);
+        Assert.Equal(0.75f, Terrain.Grazing(f.Race, block) / grass, 3);
+        block.isSnowCovered = false;
+        block.hasWood = true;
+        Assert.Equal(Terrain.WoodlandGrazing, Terrain.Grazing(f.Race, block) / grass, 3);
+        block.hasWood = false;
+        // A river's rich soil is for crops: grass is no better for it.
+        block.isSnowCovered = false;
+        block.isRiver = true;
+        Assert.True(Terrain.Fertility(f.Race, block) > crops);
+        Assert.Equal(grass, Terrain.Grazing(f.Race, block), 4);
+    }
+
+    [Fact]
+    public void New_pasture_is_reckoned_by_its_animals_and_never_put_before_a_better_field()
+    {
+        LandFixture f = Meadows();
+        TileStock stock = f.FieldTile;
+        Sites.Found(stock.Pasture, 3, 0);
+        Put(f, stock, Herds.PerHerder, HerdSpecies.Cattle);
+        Assert.Equal(1f / 3f, Herds.Promise(f.Race, stock, true), 4);
+        TileStock empty = f.FieldTiles.First(s => s != stock);
+        Assert.Equal(Herds.NewShare, Herds.Promise(f.Race, empty, true));
+        var wants = f.Race.jobManager.LandCandidates(f.Race, f.Town);
+        Assert.Contains(wants, w => w.Kind == "pasture");
+        // Where a tile could be either, the field comes first.
+        foreach (LandWant grass in wants.Where(w => w.Kind == "pasture" && w.Slot == 0))
+            if (wants.FindIndex(w => w.Kind == "field" && w.Slot == 0 && !w.Woodland && w.X == grass.X && w.Y == grass.Y) is int field and >= 0
+                && wants[field].Worth > grass.Worth)
+                Assert.True(field < wants.FindIndex(w => w.Kind == "pasture" && w.Worth <= grass.Worth), $"pasture before the field at {grass.X},{grass.Y}");
+    }
+
+    [Fact]
+    public void Of_two_pastures_the_one_beside_the_fields_comes_first()
+    {
+        LandFixture f = Meadows();
+        TileStock herd = f.FieldTile;
+        Sites.Found(herd.Pasture, 3, 0);
+        Put(f, herd, Herds.PerHerder, HerdSpecies.Cattle);
+        var before = f.Race.jobManager.LandCandidates(f.Race, f.Town).Where(w => w.Kind == "pasture").ToList();
+        LandWant last = before.Last(w => w.Worth == before[0].Worth);
+        Assert.NotSame(before[0], last);
+        Sites.Found(f.Game.Land.At(last.X, last.Y).Field, 1, 0);
+        LandWant first = f.Race.jobManager.LandCandidates(f.Race, f.Town).First(w => w.Kind == "pasture");
+        Assert.True(f.Race.Grid.Steps(first.X, first.Y, last.X, last.Y) <= 1, $"first {first.X},{first.Y}, field at {last.X},{last.Y}");
     }
 }

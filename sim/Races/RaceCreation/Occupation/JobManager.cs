@@ -13,7 +13,7 @@ public class Job
     public string JobName;
     public GameResource ResourceType;
     public int ResourcesGathered;
-    // A field's (or orchard's) exact food a day; ResourcesGathered is it rounded. A first field gives about 1.3, which whole
+    // A field's, orchard's or herd's exact food a day; ResourcesGathered is it rounded. A first field gives about 1.3, which whole
     // numbers can't hold. 0 for every other job.
     public float FieldYield;
     public float Amount => FieldYield > 0f ? FieldYield : ResourcesGathered;
@@ -113,12 +113,14 @@ public class JobManager
     {
         (0.4f, "fishing"), (0.25f, "rafts"),
     };
-    // Herds graze the land around the fields; rough land (hills, dry land) carries more of them. The figure is what a herder
-    // brings in with a full slot of animals; how many are there is the herd's business (Herds.Share).
+    // Herds graze the land around the fields. One herder tends a whole pasture (Herds.PerHerder), so a pasture feeds far fewer
+    // people for its ground than a field, and only its first place is work; the others are room for animals. The figure is what
+    // the herder brings in with all of them there (Herds.Share), on the best grazing (Terrain.Grazing).
     public static readonly IReadOnlyList<(float yield, string tech)> HerdSlots = new List<(float, string)>
     {
         (0.3f, "husbandry"), (0.3f, "husbandry"), (0.3f, "husbandry"),
     };
+    // Rough land's own table until decision 269. Nothing new uses it, but saves from before then point to it by name.
     public static readonly IReadOnlyList<(float yield, string tech)> RoughLandHerdSlots = new List<(float, string)>
     {
         (0.35f, "husbandry"), (0.35f, "husbandry"), (0.35f, "husbandry"),
@@ -160,9 +162,6 @@ public class JobManager
     private static bool IsWater(Block block) =>
         block != null && (block.isOcean || block.isLake || block.blockType == Blocktype.Water
                           || block.blockType == Blocktype.Shallowwater || block.blockType == Blocktype.Deepwater);
-
-    private static bool IsRoughLand(Block block) =>
-        block != null && (block.blockType == Blocktype.Hill || block.blockType == Blocktype.Highland || block.blockType == Blocktype.DryLand);
 
     private static bool IsPasture(Block block) =>
         block != null && !IsWater(block) && block.blockType != Blocktype.Mountain && block.blockType != Blocktype.Peak && block.blockType != Blocktype.Snow
@@ -255,6 +254,8 @@ public class JobManager
         Block block = null;
         raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
         if (block != null) block.hasWood = block.hasBonusWood = false;
+        // Grass comes up where the trees stood.
+        foreach (TileWork herd in tile.Work.Where(w => w.Resource == GameResource.Herd)) herd.Fertility = Terrain.Grazing(raceManager, block);
         // With the trees go the logging camps, and the open ground can take an orchard.
         if (raceManager.gameManager?.Land?.At(x, y) is TileStock bare) Sites.Remove(bare.Logging);
         if (TakesOrchard(block) && !tile.Work.Any(w => w.Tag == OrchardTag))
@@ -449,7 +450,7 @@ public class JobManager
             foreach (Job job in tile.Work.SelectMany(w => w.Jobs))
                 // A pasture is a founding plot only where there are animals to put in it.
                 if (job.Site != null && job.SiteSlot == 0 && job.SiteTag != OrchardTag && IsFood(job.ResourceType) && Unlocked(job, raceManager)
-                    && (job.SiteTag != "herd" || Herds.Promise(raceManager, job.Stock, spare)))
+                    && (job.SiteTag != "herd" || Herds.Promise(raceManager, job.Stock, spare) > 0f))
                     plots.Add((job.Amount * Tilth.Yield(job), tile.X, tile.Y, job.Site));
         }
         // OrderBy is stable, so a tile's uses of equal yield keep the order its work was described in.
@@ -491,7 +492,14 @@ public class JobManager
         return regrowth;
     }
 
-    // How much more a pasture by the fields is wanted than one out on its own.
+    // What one worker brings in a day here, with what the race knows: what the food work and land of a settlement are ranked by.
+    private static float Worth(RaceManager raceManager, Job job, float share)
+    {
+        float bonus = raceManager.technology == null ? 0f : ResourceManager.YieldBonus(job.ResourceType, raceManager.technology);
+        return job.Amount * Land.Catch(job) * share * Math.Max(0f, 1f + bonus);
+    }
+
+    // How much more a pasture by the fields is wanted than another pasture out on its own (never than a field).
     public const float PastureByFields = 1.25f;
 
     private bool BesideFields(RaceManager raceManager, Town town, int x, int y)
@@ -505,6 +513,7 @@ public class JobManager
     public List<LandWant> LandCandidates(RaceManager raceManager, Town town)
     {
         var wants = new List<LandWant>();
+        var beside = new HashSet<LandWant>();
         float woodland = BuildingCatalogue.Standard.LandOf("field").Max(b => b.Woodland);
         // What the settlement's forests regrow between them, and what it needs of that.
         double regrowth = Regrowth(raceManager, town);
@@ -525,13 +534,12 @@ public class JobManager
                 bool again = job.SiteSlot < job.Site.Peak;
                 // A fishing camp goes where the water is.
                 if (!again && kind != "fishing" && !LandPlanner.Joins(raceManager, town, tile.X, tile.Y, kind)) continue;
-                // A pasture is worth a new slot only if there will be animals in it.
-                float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare) ? 1f : 0f;
+                // A pasture is worth what the animals that will come to it are.
+                float share = job.SiteTag != "herd" ? Sites.Ripeness(job, raceManager) : Herds.Promise(raceManager, job.Stock, spare);
                 if (share <= 0f) continue;
-                // Animals are driven to where they are wanted, and they are wanted beside the fields, where they graze the
-                // stubble and manure the ground, and under the settlement's eye.
-                float suits = job.SiteTag == "herd" && BesideFields(raceManager, town, tile.X, tile.Y) ? PastureByFields : 1f;
-                wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = job.Amount * Land.Catch(job) * share * suits, Again = again });
+                var want = new LandWant { X = tile.X, Y = tile.Y, Kind = kind, Slot = job.SiteSlot, Worth = Worth(raceManager, job, share), Again = again };
+                wants.Add(want);
+                if (job.SiteTag == "herd" && BesideFields(raceManager, town, tile.X, tile.Y)) beside.Add(want);
             }
 
             Block block = null;
@@ -541,10 +549,19 @@ public class JobManager
             if (stock == null || stock.Field.Capacity > 0 || stock.Field.Raising > 0 || stock.Forest is Forestry.Clearing or Forestry.Cleared) continue;
             if (!LandPlanner.Joins(raceManager, town, tile.X, tile.Y, "field")) continue;
             if (stock.WoodFull > 0 && regrowth - Forests.Regrowth(stock) < use) continue;
-            float yield = Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block) * Tilth.Yield(stock.Soil);
+            float yield = Gathered(raceManager, tile.Distance) * FoodSlots[0].yield * Terrain.Fertility(raceManager, block) * Tilth.Yield(stock.Soil)
+                          * (raceManager.technology == null ? 1f : Math.Max(0f, 1f + ResourceManager.YieldBonus(GameResource.MainFood, raceManager.technology)));
             if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
         }
-        return wants.OrderByDescending(w => w.Worth).ThenByDescending(w => w.Again).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
+        List<LandWant> Ranked(IEnumerable<LandWant> some, Func<LandWant, float> by) =>
+            some.OrderByDescending(by).ThenByDescending(w => w.Again).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
+        List<LandWant> ranked = Ranked(wants, w => w.Worth);
+        // Animals are driven to where they are wanted, and they are wanted beside the fields, where they graze the stubble and
+        // manure the ground, and under the settlement's eye: among the pastures those come sooner, in the pastures' own places.
+        var pastures = new Queue<LandWant>(Ranked(wants.Where(w => w.Kind == "pasture"), w => beside.Contains(w) ? w.Worth * PastureByFields : w.Worth));
+        for (int i = 0; i < ranked.Count; i++)
+            if (ranked[i].Kind == "pasture") ranked[i] = pastures.Dequeue();
+        return ranked;
     }
 
     // Called when the race learns a technology that changes walking: every worked tile's jobs get
@@ -640,7 +657,7 @@ public class JobManager
         Add(!water && Wooded(block), GameResource.MainFood, ForageTag, ForageSlots, Terrain.Fertility(raceManager, block));
         Add(water, GameResource.Fish, "fish", WaterFishSlots, free: 1);
         Add(!water && block != null && (block.isRiver || block.isCoast), GameResource.Fish, "fish", ShoreFishSlots);
-        if (IsPasture(block)) Add(true, GameResource.Herd, "herd", IsRoughLand(block) ? RoughLandHerdSlots : HerdSlots);
+        if (IsPasture(block)) Add(true, GameResource.Herd, "herd", HerdSlots, Terrain.Grazing(raceManager, block));
 
         // Game animals live on the bonus food tiles and, where the animals are known, thinly on all the land they range over.
         Add(block != null ? Land.Huntable(block) : On(territory.bonusFood), GameResource.BonusFood, "game");
@@ -684,8 +701,8 @@ public class JobManager
                 float exact = gathered * (work.Slots?[slot].yield ?? 1f) * work.Fertility;
                 int amount = (int)Math.Round(exact);
                 if (slot == 0 && (work.Slots == null || work.Resource == GameResource.MainFood || work.Free > 0)) amount = Math.Max(1, amount);
-                // Fields and orchards keep the fraction; wild food stays in whole loads.
-                float field = work.Resource == GameResource.MainFood && work.Tag != ForageTag ? exact : 0f;
+                // Fields, orchards and herds keep the fraction; wild food stays in whole loads.
+                float field = work.Resource == GameResource.MainFood && work.Tag != ForageTag || work.Resource == GameResource.Herd ? exact : 0f;
                 string tag = slot == 0 ? work.Tag : $"{work.Tag} (worker {slot + 1})";
                 if (slot < work.Jobs.Count)
                 {
@@ -952,6 +969,7 @@ public class JobManager
     }
 
     private void BalanceFoodWorkers(RaceManager raceManager, Town town, List<Character> idle)
+
     {
         // Hunters whose ground has given out, and miners whose seam has, come home and look for other work, the fields first.
         foreach (Job spent in HeldIn(raceManager, town, j => HuntedThin(j) || WorkedOut(j)).ToList())
@@ -994,7 +1012,7 @@ public class JobManager
 
         // Fields, fishing, herds and hunting, best first. A hungry settlement turns to everything but its crops first.
         bool hungry = Hungry(town);
-        float Worth(Job j) => j.Amount * Land.Catch(j) * Sites.Ripeness(j, raceManager);
+        float Worth(Job j) => JobManager.Worth(raceManager, j, Sites.Ripeness(j, raceManager));
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && Workable(j, raceManager))
                                                  .OrderByDescending(j => hungry && j.SiteTag != "food")

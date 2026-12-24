@@ -117,7 +117,8 @@ public static class LandPlanner
                 construction.totalToConstruct = Math.Max(1, (int)Math.Round(kind.Labour * (want.Woodland ? kind.Woodland : share.labour)));
                 site.Raising += kind.Slots;
                 town.LandAllowance -= kind.Slots * share.materials;
-                covered += want.Worth * kind.Slots;
+                // A pasture is one herder's work, whatever its room.
+                covered += want.Worth * (want.Kind == "pasture" ? 1 : kind.Slots);
                 underWay++;
                 string where = want.Woodland ? "clearing woodland" : want.Again ? "on land let go" : "on open ground";
                 race.explorationManager?.Log($"{town.Name} started a {kind.Name.ToLowerInvariant()}, {where}, after a surplus year", null, want.X, want.Y);

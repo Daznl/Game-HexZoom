@@ -7,8 +7,10 @@ using System.Linq;
 // is held to what the pasture carries, and its herders live off it. Every animal in or out of the world is booked in the Ledger.
 public static class Herds
 {
-    // Animals one pasture slot carries, and one herder tends.
-    public const int PerSlot = 8;
+    // Animals one pasture slot carries, and one herder tends: a whole pasture's.
+    public const int PerSlot = 8, PerHerder = 3 * PerSlot;
+    // How full a new pasture is reckoned to be, over its first ten years: it is stocked to half its room, and breeds from there.
+    public const float NewShare = 0.75f;
     // Selective breeding adds this share to the yearly growth.
     public const float BreedingBonus = 1.2f;
     // Winter: a settlement with less food than this many days at the start of it has no fodder to spare.
@@ -20,8 +22,8 @@ public static class Herds
     public const float DriveRange = 30f;
     // How far off wild animals are caught to be driven to a pasture, in tiles.
     public const int CatchRange = 6;
-    // Hides and wool a herder with a full slot brings in a day.
-    public const float HidesPerHerder = 0.2f, WoolPerHerder = 1f;
+    // Hides and wool a herder with a full pasture brings in a day.
+    public const float HidesPerHerder = 0.6f, WoolPerHerder = 3f;
 
     public const string FromHerd = "from the herd";
 
@@ -35,14 +37,14 @@ public static class Herds
 
     public static int Room(Site site) => site.Capacity * PerSlot;
 
-    // The share of a full load the herder on this slot brings in: how many of its animals are there, and how grown they are.
+    // The share of a full load the herder of this pasture brings in: how many of the animals one can tend are there, and how
+    // grown they are. The first place tends them all; the others are no work.
     public static float Share(Site site, int slot)
     {
         Herd herd = site?.Herd;
-        if (herd == null) return 0f;
         // One beast is nobody's work.
-        int there = Math.Clamp(herd.Animals - slot * PerSlot, 0, PerSlot);
-        return there < 2 ? 0f : there / (float)PerSlot * (0.5f + 0.5f * herd.Age);
+        if (herd == null || slot > 0 || herd.Animals < 2) return 0f;
+        return Math.Min(herd.Animals, PerHerder) / (float)PerHerder * (0.5f + 0.5f * herd.Age);
     }
 
     // ---- Where animals can come from ----
@@ -111,12 +113,13 @@ public static class Herds
     public static bool HasSpare(RaceManager race) =>
         race.gameManager?.Land != null && race.jobManager.WorkedTiles.Any(t => race.gameManager.Land.At(t.x, t.y) is TileStock s && Spare(s.Pasture) > 0);
 
-    // Whether a further pasture slot here would have animals in it: a new pasture can be stocked, or the herd has filled the old.
-    public static bool Promise(RaceManager race, TileStock stock, bool spare)
+    // What further room here would add, as a share of a full herder's load, going by the animals that will be there: a new
+    // pasture that can be stocked, or one more slot where the herd has filled the old. 0 if it would stand empty.
+    public static float Promise(RaceManager race, TileStock stock, bool spare)
     {
         Site site = stock.Pasture;
-        if (site.Capacity == 0) return spare || CanTame(race, stock, out _, out _);
-        return site.Herd.Animals >= Room(site) - PerSlot / 2;
+        if (site.Capacity == 0) return spare || CanTame(race, stock, out _, out _) ? NewShare : 0f;
+        return site.Herd.Animals >= Room(site) - PerSlot / 2 ? PerSlot / (float)PerHerder : 0f;
     }
 
     // ---- The month ----

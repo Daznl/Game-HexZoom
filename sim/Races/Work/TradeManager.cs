@@ -150,7 +150,7 @@ public class TradeManager
         var all = All;
         Town capital = race.Capital;
         var hunters = new Dictionary<Town, int>();
-        // Herders' hides and wool come off the animals on their slot (Herds).
+        // Herders' hides and wool come off the animals they tend (Herds).
         var herded = new Dictionary<Town, (float hides, float wool)>();
         foreach (Job job in race.jobManager.activeJobs)
         {

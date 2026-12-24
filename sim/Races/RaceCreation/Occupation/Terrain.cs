@@ -54,6 +54,13 @@ public static class Terrain
     public static float Fertility(RaceManager race, Block block) =>
         block == null ? 1f : Fertility(race.raceProperties.LandPreference, block) * (race.gameManager?.FertilityScale ?? 1f);
 
+    // Share of the best pasture's yield this tile gives: grass bears poor ground better than crops do, so it falls half as fast,
+    // and rich ground grazes no better than good. Under trees there is only browse and acorns.
+    public const float WoodlandGrazing = 0.5f;
+    public static float Grazing(RaceManager race, Block block) =>
+        block == null ? 1f : (0.5f + 0.5f * Math.Min(1f, Fertility(race.raceProperties.LandPreference, block)))
+                             * (block.hasWood || block.hasBonusWood ? WoodlandGrazing : 1f) * (race.gameManager?.FertilityScale ?? 1f);
+
     public static float Fertility(RacePreference.RaceLandPreference preference, Block block)
     {
         float fertility = BaseFertility.GetValueOrDefault(block.blockType, 1f);

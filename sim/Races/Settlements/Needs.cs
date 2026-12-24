@@ -114,7 +114,7 @@ public class DefenceNeed : INeed
         if (contacts == null) return 0f;
         foreach (RaceManager other in contacts)
         {
-            if (!Shocks.Hostile(other, race)) continue;
+            if (!Raids.Hostile(other, race)) continue;
             if (other.buildingManager.AllTowns.Any(t => race.Grid.Steps(town.Location.x, town.Location.y, t.Location.x, t.Location.y) <= ReachSteps)) return 1f;
         }
         return 0f;
@@ -252,7 +252,7 @@ public static class Needs
             record.Finished = race.timeCounter.totalDays;
     }
 
-    // For whatever makes raids (Shocks.Raid, a hook so far): the settlement lost something to raiders today.
+    // Raiders came to the settlement today (Raids).
     public static void Raided(RaceManager race, Town town) => town.Needs.LastRaidDay = race.timeCounter.totalDays;
 
     // A river or lake on the settlement's tile or beside it (the sea is no drink).
@@ -315,7 +315,7 @@ public static class Needs
 
             if (autumn && people > 0)
             {
-                float cover = town.Store.Food / (float)(people * Math.Max(1, race.raceProperties.FoodConsumption));
+                float cover = town.Store.Food / (town.FoodState.Rations(people) * Math.Max(1, race.raceProperties.FoodConsumption));
                 needs.AutumnCover = needs.AutumnCover < 0f ? cover : Math.Min(needs.AutumnCover, cover);
             }
             else if (needs.AutumnCover >= 0f)

@@ -5,8 +5,8 @@ using System.Linq;
 using static MapData;
 
 // Real causes of loss, local and not world-wide (package L6, docs/DECISIONS.md 159 on): drought and blight over a region,
-// river floods, the land a plague leaves unworked, and families leaving a settlement starved two years running. Raids are
-// only a hook until the sim has war. Checked once a month for the whole world, with the seeded dice.
+// river floods, the land a plague leaves unworked, families leaving a settlement starved two years running, and raids
+// (see Raids). Checked once a month for the whole world, with the seeded dice.
 public enum ShockKind { Drought, Flood, Blight, Raid, Plague, Exodus }
 
 // A drought or a blight over the land within Radius steps of its centre.
@@ -24,6 +24,7 @@ public class Shock
     public int Seq, Day, Year, X, Y;
     public ShockKind Kind;
     public RaceManager Race;
+    public RaceManager By;      // who raided them (null: nobody)
     public string Text;
     public bool Important;
 }
@@ -156,7 +157,12 @@ public static class Shocks
         }
         if (month < Spring) Floods(game, state, races, clock);
         PlagueLand(game, state, races, clock);
-        Raids(races);
+        if (month == Raids.Month)
+            Raids.Year(game, races, (raided, by, town, text, important) =>
+            {
+                Add(game, state, clock, ShockKind.Raid, raided, town.Location.x, town.Location.y, text, important);
+                state.Log[^1].By = by;
+            });
     }
 
     private static void Add(GameManager game, ShockState state, TimeCounter clock, ShockKind kind, RaceManager race, int x, int y,
@@ -375,21 +381,4 @@ public static class Shocks
         }
     }
 
-    // ---- Raids: only the hook ----
-
-    // The sim has contact between races but no war or hostility, so nobody is hostile yet. The war stage answers this.
-    public static bool Hostile(RaceManager attacker, RaceManager other) => false;
-
-    private static void Raids(List<RaceManager> races)
-    {
-        foreach (RaceManager attacker in races)
-            foreach (RaceManager other in races)
-                if (attacker != other && attacker.technology?.Contacts.Contains(other) == true && Hostile(attacker, other))
-                    Raid(attacker, other);
-    }
-
-    // For the war stage (REAL_WORLD_PLAN.md, L6): burn up to a third of a border settlement's fields (Sites.Spoil), kill part
-    // of its herds (booked out of the ledger), cut both by its walls (palisade, stone walls), and log it (ShockKind.Raid).
-    // It must also call Needs.Raided for the settlement, so that it raises walls (package S3, DefenceNeed).
-    private static void Raid(RaceManager attacker, RaceManager other) { }
 }

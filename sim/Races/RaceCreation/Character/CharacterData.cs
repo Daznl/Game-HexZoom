@@ -29,4 +29,4 @@ public class CharacterData
     }
 }
 
-public enum DeathCause { None, Accident, OldAge, Hunger, Disease, Expedition, Hunting }
+public enum DeathCause { None, Accident, OldAge, Hunger, Disease, Expedition, Hunting, Raid }

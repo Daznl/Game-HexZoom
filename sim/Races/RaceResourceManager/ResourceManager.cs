@@ -150,6 +150,14 @@ public class ResourceManager
         // Each settlement feeds the people there today (people away eat what they carry, or where they are).
         var census = Settlements.Census(raceManager);
         if (raceManager.travel != null) census = raceManager.travel.Eaters(census);
+        // The children at home in each, who eat a smaller ration.
+        var children = new Dictionary<Town, int>();
+        foreach (Character child in raceManager.aliveCharacters.Children)
+        {
+            if (raceManager.aliveCharacters.OnExpedition.Contains(child)) continue;
+            Town home = Settlements.HomeOf(child, raceManager);
+            children[home] = children.GetValueOrDefault(home) + 1;
+        }
         todaysWork.Clear();
         foreach (Town town in towns) todaysWork[town] = new float[ResourceKinds];
 
@@ -159,11 +167,20 @@ public class ResourceManager
         var bonuses = new float?[ResourceKinds];
         // Each settlement's field food that blight took today (see Shocks).
         var blighted = new Dictionary<Town, float>();
+        // Settlements with all the ore they have a use for: their miners look for seams and learn, but haul none home (decision 281).
+        var oreFull = new Dictionary<Town, bool>();
+        bool OreFull(Town at)
+        {
+            if (!oreFull.TryGetValue(at, out bool full))
+                oreFull[at] = full = BuildingMaterial.Stock(at.Store, BuildingMaterial.Ore) >= LandPlanner.OreKept(raceManager, at);
+            return full;
+        }
         foreach (Job job in raceManager.jobManager.activeJobs)
         {
             int kind = (int)job.ResourceType;
             int gathered = job.ResourcesGathered;
             if (gathered == 0) continue;
+            if (job.ResourceType is GameResource.MainOre or GameResource.BonusOre && OreFull(job.Town != null && todaysWork.ContainsKey(job.Town) ? job.Town : capital)) continue;
             // A field or orchard gives a fraction (Job.FieldYield), which the town's day adds up before it is rounded.
             float field = job.FieldYield;
             if (tech != null)
@@ -226,6 +243,8 @@ public class ResourceManager
             int[] work = Array.ConvertAll(todaysWork[town], amount => (int)Math.Round(amount));
             TownFood food = town.FoodState;
             food.People = census.GetValueOrDefault(town);
+            food.Ration = food.People <= 0 ? 1f
+                : 1f - (1f - TownFood.ChildRation) * Math.Min(1f, children.GetValueOrDefault(town) / (float)food.People);
             food.CropFood = work[(int)GameResource.MainFood];
             food.HerdFood = work[(int)GameResource.Herd];
             food.FishFood = work[(int)GameResource.Fish];
@@ -269,7 +288,7 @@ public class ResourceManager
             // Rationing (ConsumptionModifier below 1) stretches the store, but people on short
             // rations are still going hungry: the shortfall is measured against a full day's food.
             // Building sites pay for their wood (and ore) as they progress (BuildingManager.PayForWork).
-            int fullNeed = food.People * foodPerPerson;
+            int fullNeed = (int)Math.Round(food.Rations(food.People) * foodPerPerson);
             store.FoodConsumptionRate = (int)(fullNeed * food.ConsumptionModifier);
             store.WoodConsumptionRate = 0;
             food.MonthProduced += grown;
@@ -356,7 +375,7 @@ public class ResourceManager
             TownFood food = town.FoodState;
             int here = census.GetValueOrDefault(town);
             float kept = storageYears + RackStorage * Math.Min(MostRacks, racks.GetValueOrDefault(town));
-            food.StorageCapacity = StorageCapacityFor(here, raceManager.raceProperties.FoodConsumption, kept, raceManager.timeCounter.daysInYear);
+            food.StorageCapacity = StorageCapacityFor((int)Math.Ceiling(food.Rations(here)), raceManager.raceProperties.FoodConsumption, kept, raceManager.timeCounter.daysInYear);
             int unspoiled = town.Store.Food;
             ApplySpoilage(ref town.Store, spoilage, food.StorageCapacity);
             Ledger.Out(raceManager, TradeMaterial.Food, Ledger.Rotted, unspoiled - town.Store.Food);
@@ -414,7 +433,7 @@ public class ResourceManager
         // Food state is judged per person: how many days the stock would feed everyone at the
         // normal rate. (Fixed thresholds meant a big settlement counted as well fed on the same
         // stock that fed a small one.)
-        float dailyNeed = Math.Max(1, people * raceManager.raceProperties.FoodConsumption);
+        float dailyNeed = Math.Max(1f, food.Rations(people) * raceManager.raceProperties.FoodConsumption);
         float daysOfFood = store.Food / dailyNeed;
 
         if (daysOfFood < 30)

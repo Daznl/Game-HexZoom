@@ -7,6 +7,11 @@ public class TownFood
 {
     // People it fed today (the homeless count where they last lived).
     public int People;
+    // What its average person eats of a grown-up's ration: children eat less (decision 282). Worked out daily.
+    public const float ChildRation = 0.6f;
+    public float Ration = 1f;
+    // The grown-ups' rations this many of its people eat in a day.
+    public float Rations(int people) => people * (Ration > 0f ? Ration : 1f);
     // Share of today's food need that couldn't be met (0 = everyone fed, 1 = nobody fed).
     public float UnfedFraction;
     // Food from its fields today, before season and harvest scaling.

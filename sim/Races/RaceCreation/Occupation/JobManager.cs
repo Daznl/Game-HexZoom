@@ -85,7 +85,7 @@ public class JobManager
         CreateJobsAroundSpawn(raceManager);
     }
 
-    // What the first farmer brings in, in people fed, before any farming technology: on flat ground two steps from the
+    // What the first farmer brings in, in grown-ups fed (rations, decision 282), before any farming technology: on flat ground two steps from the
     // settlement, where a worker has ReferenceGathered stamina left (7, less 2 a step). Nearer land gives more, further less.
     // technologies.json raises it through foodYield: agriculture 1.5, plough 1.8, iron working 1.9, crop rotation 2.2.
     public const float FirstFieldFeeds = 1.8f;
@@ -493,6 +493,34 @@ public class JobManager
             if (tile.Town == town && raceManager.gameManager.Land.At(tile.X, tile.Y) is TileStock forest)
                 regrowth += Forests.Regrowth(forest) / (1f + tile.Distance / power * Transport.LossPerTile);
         return regrowth;
+    }
+
+    // What a settlement's land gives its fires in a year besides forest wood: brush, straw and dung (see Forests).
+    public double OtherFuel(RaceManager raceManager, Town town)
+    {
+        double fuel = 0;
+        foreach (WorkedTile tile in workedTiles.Values)
+        {
+            if (tile.Town != town || raceManager.gameManager?.Land?.At(tile.X, tile.Y) is not TileStock land) continue;
+            if (Forests.Regrowth(land) <= 0 && !ExpeditionManager.IsWater(raceManager.gameManager.BlockAt(tile.X, tile.Y))) fuel += Forests.BrushPerTile;
+            fuel += land.Field.Capacity * Forests.StrawPerSlot + land.Pasture.Herd.Animals * Forests.DungPerAnimal;
+        }
+        return fuel;
+    }
+
+    // Households fetch firewood out of the settlement's forests, the nearest first, down to where each is let be. Returns what they got.
+    public float GatherFirewood(RaceManager raceManager, Town town, float wanted)
+    {
+        LandStocks land = raceManager.gameManager?.Land;
+        if (land == null || wanted < 1f) return 0f;
+        float got = 0f;
+        foreach (WorkedTile tile in workedTiles.Values.Where(t => t.Town == town).OrderBy(t => t.Distance).ThenBy(t => t.X).ThenBy(t => t.Y))
+        {
+            if (land.At(tile.X, tile.Y) is not TileStock forest || forest.WoodFull <= 0 || forest.Forest is not (Forestry.Kept or Forestry.WorkedHard)) continue;
+            got += Land.Take(land, forest, GameResource.MainWood, wanted - got, raceManager.gameManager.Ledger);
+            if (wanted - got < 1f) break;
+        }
+        return got;
     }
 
     // What one worker brings in a day here, with what the race knows: what the food work and land of a settlement are ranked by.
@@ -1061,7 +1089,7 @@ public class JobManager
             }
 
         TownFood food = town.FoodState;
-        int dailyNeed = Settlements.People(town, raceManager) * raceManager.raceProperties.FoodConsumption;
+        float dailyNeed = food.Rations(Settlements.People(town, raceManager)) * raceManager.raceProperties.FoodConsumption;
         // Low: under half of what the settlement can store (food beyond storage only rots).
         bool storeLow = town.Store.Food < 0.5f * food.StorageCapacity;
         // A full store doesn't lower the target: farmers sow a margin against a bad year, and it is from that margin that new

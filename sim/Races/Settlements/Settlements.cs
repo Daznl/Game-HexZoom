@@ -83,13 +83,14 @@ public static class Settlements
 
         // Food a day: what its workers bring in, and what caravans bring.
         float daily = food.Yields.Average() + food.Imports.Average() / Math.Max(1, race.timeCounter.daysInMonth);
-        town.FoodSupport = daily / Math.Max(1, race.raceProperties.FoodConsumption);
+        town.FoodSupport = daily / Math.Max(1, race.raceProperties.FoodConsumption) / food.Rations(1);
         town.WaterSupport = BaseWater + WaterPerWell * Wells(town) + (IsWaterside(town, race) ? WatersideWater : 0f);
         MeasureFuel(town, race);
     }
 
-    // Fuel: what the forests within reach regrow, less what is lost hauling it in, and the wood bought and brought in over the
-    // last year. What its own forests don't give it wants from market (Market.StandingOf), and burns from its store.
+    // Fuel: what the forests within reach regrow, less what is lost hauling it in, the brush, straw and dung of its other land, and the
+    // wood bought and brought in over the last year. Its households gather their firewood themselves, out of the nearest forests that
+    // have any to give (decision 283); what those don't give is burnt from its store, and wanted from market (Market.StandingOf).
     private static void MeasureFuel(Town town, RaceManager race)
     {
         town.WoodImports.Enqueue(town.WoodImportedThisMonth);
@@ -102,15 +103,19 @@ public static class Settlements
             town.FuelShortfall = 0f;
             return;
         }
-        float local = (float)race.jobManager.HauledRegrowth(race, town);
+        float each = Forests.FuelPerPerson(race, town), other = (float)race.jobManager.OtherFuel(race, town);
+        float local = (float)race.jobManager.HauledRegrowth(race, town) + other;
         float bought = town.WoodImports.Average() * 12f;
-        town.FuelSupport = (local + bought) / Forests.WoodPerPersonYear;
-        town.FuelShortfall = Math.Max(0f, town.Headcount * Forests.WoodPerPersonYear - local);
+        town.FuelSupport = (local + bought) / each;
+        town.FuelShortfall = Math.Max(0f, town.Headcount * each - local);
+        float wanted = (float)Math.Ceiling(Math.Max(0f, town.Headcount * each - other) / 12f);
+        float gathered = race.jobManager.GatherFirewood(race, town, wanted);
+        Ledger.Out(race, TradeMaterial.Wood, "burnt for fuel", gathered);
 
-        // The month's share of the shortfall goes on the fire, but not the wood its building sites still owe.
+        // What the forests didn't give this month goes on the fire from the store, but not the wood its building sites still owe.
         float owed = town.constructionsInProgress.Sum(c => Math.Max(0, c.CostOf(BuildingMaterial.Wood) - c.paid.GetValueOrDefault(BuildingMaterial.Wood)));
         float spare = BuildingMaterial.Stock(town.Store, BuildingMaterial.Wood) - owed;
-        int burnt = (int)Math.Max(0f, Math.Min((float)Math.Ceiling(town.FuelShortfall / 12f), spare));
+        int burnt = (int)Math.Max(0f, Math.Min(wanted - gathered, spare));
         if (burnt <= 0) return;
         BuildingMaterial.Take(ref town.Store, BuildingMaterial.Wood, burnt);
         Ledger.Out(race, TradeMaterial.Wood, "burnt for fuel", burnt);

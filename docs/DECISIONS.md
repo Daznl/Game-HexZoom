@@ -1396,3 +1396,27 @@ The features and the verdicts are in `CIVILISATION_FEATURES.md`; the targets in 
      `MinTownSpacing` of it. A founding only looked at whose land it was on the day it was chosen, and the building takes months or years, so another race could
      begin working the ground meanwhile, and the settlement was finished on its fields (2 of 10 seeds in 140 years). If another people has the ground after all
      (it woke there), the builders turn back and the founding is given up. `SettlementTests.Over_a_century` passes again.
+281. **Ore is left in the ground until it is wanted** (`LandPlanner.OreKept`): a settlement's miners bring ore home only while its store is under what its
+     building sites owe, five years of its trades' use and 10 a person (500 at least). They still look for seams and learn, so the pace of metalworking doesn't change.
+     Every settlement with ore had kept a miner digging for nobody. Seeds 1-10 at year 150, before and after: ore 958 and 24 a person; people 3,520 and 3,631;
+     peoples that learn copper 2 and 3 (`HANDOFF.md` said none ever did). Dials: `OreYears`, `OrePerPerson`. Gold and silver are still always dug (263).
+282. **Children eat 0.6 of a grown-up's ration** (`TownFood.ChildRation`, `Ration`, `Rations`), wherever food need is counted: eating, stores, food support, markets,
+     granaries, winter fodder, the panels. Four in ten people are children and all had eaten alike. Seeds 1-10 at year 150, before and after: people 3,631 and 5,045;
+     food work 85 and 79 % of jobs (target 60-80, reached for the first time); herds 4.2 and 6.3 % of food (target 5-15, reached); fields to a pasture 8.0 and 5.3;
+     peoples with copper 3 and 20. **Missed:** urban share 13 and 26 % (target under 15 % before `trade_routes`, which no people has by then; it was 18 % before 281, so
+     it swings), as more places pass 120 people. Tried with it, with 283 and 284 in: `FirstFieldFeeds` 1.5 in place of 1.8, to fit the 1.2-1.5 that real farmers fed: 4.6 fields to a
+     pasture (under the owner's 5) and the urban share no lower, so it stays 1.8. `TownFood.Ration` is saved; older saves count everyone as grown until the first day is played.
+283. **Firewood comes out of the forests** (`Forests.FuelPerPerson`, `JobManager.GatherFirewood`): a person burns 12 wood a year where the year averages 10 degrees, 7 in hot
+     lands and up to 24 in cold ones, where it had been 1 everywhere, most of it never taken from any forest. Households gather it themselves, out of the nearest forests
+     that are kept, never below what those are kept at; then the store burns, then they buy. Brush on open land, straw and dung burn first (`OtherFuel`). The settlement keeps wood
+     for it. The amounts are orders of magnitude, about a tonne a head.
+284. **Raids** (`Raids.cs`; the hook of 163 is gone): once a year, at the harvest, a settlement of 30 or more that went hungry (30 %), was raided within ten years
+     (30 %) or is pressed for room (10 %) may send up to 40 against the nearest settlement of another people it knows, within 15 tiles; half as often between peoples who trade.
+     Numbers, weapons, a watch and walls decide it. Won: at most 30 % of the food (what they can carry) and of the herds, and up to a third of the fields burnt for half a year, all less behind walls. A few
+     die on both sides (`DeathCause.Raid`). The raided put up defences (`DefenceNeed`, 204). No conquest: that is the war stage of the plan.
+     283 and 284 together, seeds 1-10 at year 150, against 282: people 5,045 and 4,665; peoples alive 107 and 108 of 129; wood in store 59 and 64 a person; 113 raids, in few of the
+     worlds as few peoples meet; 0.2 % of deaths. Still no city: the biggest place has about 300 people.
+285. **A clan that splits off really goes** (`ExplorationManager.MoveClan`): a village of 150 or more, 20 years after it was founded or last split (40 before), founds a new home,
+     and when that stands a quarter of its households move there with their share of the food. It had been the last reason of all to found, so it never happened, and
+     nobody moved. Villages living by kinship broke up at about this size. Seeds 1-10 at year 150: 232 settlements founded so; people 4,665 and 4,729, settlements 59.6 and 60.3 a seed, fields to a
+     pasture 6.1 and 6.4, herds 5.4 and 5.0 % of food. It was tried to bring the urban share down and **did not** (24 and 26 %): people went on filling other places.

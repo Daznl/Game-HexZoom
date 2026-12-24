@@ -221,7 +221,7 @@ public class TradeManager
         ResourceStruct store = t.Town.Store;
         return material switch
         {
-            TradeMaterial.Food => Math.Max(0f, store.Food - FoodReserve(t.Town.FoodState.People)),
+            TradeMaterial.Food => Math.Max(0f, store.Food - FoodReserve(t.Town.FoodState.Rations(t.Town.FoodState.People))),
             TradeMaterial.Wood => BuildingMaterial.Stock(store, BuildingMaterial.Wood),
             TradeMaterial.Ore => BuildingMaterial.Stock(store, BuildingMaterial.Ore),
             TradeMaterial.Luxury => store.LuxuryResource,
@@ -250,7 +250,7 @@ public class TradeManager
     }
 
     // Food crafts (brewing) may only use what is stored beyond a year's need.
-    private float FoodReserve(int people) => people * race.raceProperties.FoodConsumption * (float)race.timeCounter.daysInYear;
+    private float FoodReserve(float rations) => rations * race.raceProperties.FoodConsumption * (float)race.timeCounter.daysInYear;
 
     // ---- Monthly ----
 

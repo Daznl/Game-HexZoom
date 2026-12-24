@@ -276,7 +276,7 @@ public static class Herds
     private static void Winter(GameManager game, Pen pen)
     {
         if (pen.Herd.Animals == 0) return;
-        long need = (long)Settlements.People(pen.Town, pen.Owner) * pen.Owner.raceProperties.FoodConsumption * FodderDays;
+        float need = pen.Town.FoodState.Rations(Settlements.People(pen.Town, pen.Owner)) * pen.Owner.raceProperties.FoodConsumption * FodderDays;
         if (pen.Town.Store.Food >= need) return;
         bool hard = pen.Owner.resourceManager.HarvestFactor * Shocks.DroughtFactor(pen.Owner, pen.Town) < Shocks.PoorHarvestBelow;
         Lose(game, pen, hard ? HardWinterLoss : WinterLoss, "starved in winter");
@@ -306,19 +306,51 @@ public static class Herds
         from.Herd.Animals -= count;
     }
 
+    // Raiders drive off a share of a settlement's animals: to their own settlement's pastures where there is room among their kind, and the
+    // rest are butchered there. Returns how many went.
+    public static int DriveOff(GameManager game, RaceManager owner, Town from, RaceManager raider, Town to, float share)
+    {
+        List<Pen> Pens(RaceManager race, Town town) => race.jobManager.WorkedTiles
+            .Where(t => race.jobManager.TownOfTile(t.x, t.y) == town).OrderBy(t => t.x).ThenBy(t => t.y)
+            .Select(t => game.Land.At(t.x, t.y)).Where(s => s != null && s.Pasture.Standing)
+            .Select(s => new Pen { Stock = s, Owner = race, Town = town }).ToList();
+        List<Pen> theirs = Pens(raider, to);
+        int taken = 0;
+        foreach (Pen pen in Pens(owner, from))
+        {
+            int left = (int)(pen.Herd.Animals * share);
+            if (left <= 0) continue;
+            taken += left;
+            foreach (Pen pasture in theirs)
+            {
+                if (left <= 0) break;
+                if (!Keeps(raider, pen.Herd.Species) || pasture.Herd.Animals > 0 && pasture.Herd.Species != pen.Herd.Species) continue;
+                int k = Math.Min(left, Room(pasture.Site) - pasture.Herd.Animals);
+                if (k <= 0) continue;
+                Move(pen, pasture, k);
+                left -= k;
+            }
+            // Eaten: the meat and hides go to the raiders.
+            if (left > 0) Cull(game, pen, left, raider, to);
+        }
+        return taken;
+    }
+
     // Butchered: the meat goes to the settlement's store and the hides to its workshops.
-    private static void Cull(GameManager game, Pen pen, int count)
+    private static void Cull(GameManager game, Pen pen, int count) => Cull(game, pen, count, pen.Owner, pen.Town);
+
+    private static void Cull(GameManager game, Pen pen, int count, RaceManager owner, Town town)
     {
         count = Math.Min(count, pen.Herd.Animals);
         if (count <= 0) return;
         HerdSpecies species = pen.Herd.Species;
         Remove(game, pen, count, "culled");
         int food = count * Meat(species);
-        pen.Town.Store.Food += food;
+        town.Store.Food += food;
         game.Ledger.In(TradeMaterial.Food, FromHerd, food);
-        if (pen.Owner.trades == null) return;
+        if (owner.trades == null) return;
         float hides = count * Hides(species);
-        pen.Owner.trades.AddMaterial(pen.Town, TradeMaterial.Hides, hides);
+        owner.trades.AddMaterial(town, TradeMaterial.Hides, hides);
         game.Ledger.In(TradeMaterial.Hides, FromHerd, hides);
     }
 

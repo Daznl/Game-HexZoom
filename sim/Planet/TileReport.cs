@@ -155,7 +155,7 @@ namespace SimPlanet
             int eat = Math.Max(1, race.raceProperties.FoodConsumption);
             int food = town.Store.Food + town.Store.BonusFood;
             int fed = town.FoodState.People;
-            lines.Add($"Food: {N(food)}" + (fed > 0 ? $", {N(food / (double)(fed * eat))} days' worth" : ""));
+            lines.Add($"Food: {N(food)}" + (fed > 0 ? $", {N(food / (double)(town.FoodState.Rations(fed) * eat))} days' worth" : ""));
             if (fed > 0) lines.Add($"Diet: {Diet.Name(town.FoodState.Variety)}");
 
             var stores = new List<string>

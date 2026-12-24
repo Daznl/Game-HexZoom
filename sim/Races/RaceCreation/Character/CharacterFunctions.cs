@@ -345,7 +345,7 @@ public class CharacterFunctions
         Town capital = race.Capital;
         var hungry = towns.Where(t => t.FoodState.UnfedFraction > 0).ToList();
         // Days the settlement's store would feed its people (settlements with people only).
-        float DaysOfFood(Town t) => t.Store.Food / (float)System.Math.Max(1, t.FoodState.People * race.raceProperties.FoodConsumption);
+        float DaysOfFood(Town t) => t.Store.Food / System.Math.Max(1f, t.FoodState.Rations(t.FoodState.People) * race.raceProperties.FoodConsumption);
         Town leanest = towns.Where(t => t.FoodState.People > 0).DefaultIfEmpty(capital).OrderBy(DaysOfFood).First();
         Town newest = towns.OrderByDescending(t => t.FoundedYear).First();
         ExplorationManager exploration = race.explorationManager;
@@ -870,6 +870,7 @@ public class CharacterFunctions
             new CounterStat("Causes of Death", "Disease", V(Deaths(DeathCause.Disease), orange)),
             new CounterStat("Causes of Death", "Accident", V(Deaths(DeathCause.Accident) + Deaths(DeathCause.Hunting), yellow)),
             new CounterStat("Causes of Death", "Expedition", V(Deaths(DeathCause.Expedition), yellow)),
+            new CounterStat("Causes of Death", "Raids", V(Deaths(DeathCause.Raid), yellow)),
 
             new CounterStat("Health", "Child Deaths", V($"{health?.ChildMortality() ?? 0:P0} of children", (health?.ChildMortality() ?? 0) > 0.3f ? red : orange)),
             new CounterStat("Health", "Disease Risk", V($"×{health?.DiseaseMultiplier() ?? 1:0.00}", white)),

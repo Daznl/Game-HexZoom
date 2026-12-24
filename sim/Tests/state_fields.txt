@@ -986,6 +986,7 @@ Settlements.Ends : static readonly String[]
 Settlements.Middles : static readonly String[]
 Settlements.Starts : static readonly String[]
 Settlements.Tiers : static readonly IReadOnlyList<SettlementTier>
+Shock.By : field RaceManager
 Shock.Day : field Int32
 Shock.Important : field Boolean
 Shock.Kind : field ShockKind
@@ -1669,6 +1670,7 @@ TownFood.MonthNeeded : field Int64
 TownFood.MonthProduced : field Int64
 TownFood.Months : field Queue<ValueTuple<Int64,Int64>>
 TownFood.People : field Int32
+TownFood.Ration : field Single
 TownFood.StorageCapacity : field Single
 TownFood.UnfedFraction : field Single
 TownFood.Variety : field Single

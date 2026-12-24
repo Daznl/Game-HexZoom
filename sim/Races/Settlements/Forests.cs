@@ -26,8 +26,28 @@ public class Forests
     public const float BareShare = 0.05f;
     // A forest is cleared only with at least this share of its wood standing (below what cutting ever leaves a kept one).
     public const float RegrownShare = 0.2f;
-    // Wood each person uses a year (houses, tools, fires) when weighing which forests it can spare.
-    public const float WoodPerPersonYear = 1f;
+    // Firewood each person burns a year where winters are mild, about a tonne (a timber house for a family takes some 5): cooking, warmth,
+    // kilns. Less in hot lands, up to twice as much in cold ones (decision 283).
+    public const float WoodPerPersonYear = 12f;
+    public const float LeastWarmth = 0.6f, MostWarmth = 2f;
+    // Where the average year is this warm (tenths of a degree) a person burns WoodPerPersonYear; each 20 degrees colder adds as much again.
+    public const int MildYear = 100, YearRange = 200;
+    // What burns besides forest wood, in the same units a year: brush, reeds and hedges on a tile of open land, straw and stalks off
+    // a plot of field, dung of a grazing animal.
+    public const float BrushPerTile = 25f, StrawPerSlot = 5f, DungPerAnimal = 3f;
+
+    // Firewood a person of the settlement burns a year.
+    public static float FuelPerPerson(RaceManager race, Town town)
+    {
+        MapData.Block block = null;
+        race.gameManager?.globalMap?.TryGetValue(new MapData.GenericCoordinate(town.Location.x, town.Location.y), out block);
+        if (block == null || block.rain < 0) return WoodPerPersonYear;    // a map without a climate
+        return WoodPerPersonYear * Math.Clamp(1f + (MildYear - block.temperature) / (float)YearRange, LeastWarmth, MostWarmth);
+    }
+
+    // Wood its people need from forests in a year, once brush, straw and dung are burnt.
+    public static float FirewoodNeed(RaceManager race, Town town, int people) =>
+        Math.Max(0f, FuelPerPerson(race, town) * people - (float)race.jobManager.OtherFuel(race, town));
 
     private readonly RaceManager race;
 
@@ -161,13 +181,13 @@ public class Forests
         stock.Forest is Forestry.Kept or Forestry.WorkedHard && stock.Field.Raising == 0 ? Land.WoodGrowth / 4f * stock.WoodFull : 0;
 
     public float YearlyUse(Town town) =>
-        Math.Max(12f * (race.trades?.MaterialWanted(town, TradeMaterial.Wood) ?? 0f), WoodPerPersonYear * Settlements.People(town, race));
+        Math.Max(12f * (race.trades?.MaterialWanted(town, TradeMaterial.Wood) ?? 0f), FirewoodNeed(race, town, Settlements.People(town, race)));
 
     // The forest tile best cleared for crops (the most fertile, then the nearest), as long as the
     // forests left regrow at least the wood its people use in a year; null if it can spare none.
     private TileStock Spare(Town town, List<TileStock> forests, int people, float monthlyUse)
     {
-        float yearly = Math.Max(12f * monthlyUse, WoodPerPersonYear * people);
+        float yearly = Math.Max(12f * monthlyUse, FirewoodNeed(race, town, people));
         var map = race.gameManager.globalMap;
         TileStock best = null;
         float bestFertility = -1f;

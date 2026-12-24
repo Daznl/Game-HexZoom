@@ -71,7 +71,7 @@ public partial class PeoplePanel : VBoxContainer
         _calling = Ui.Options(i => Apply(f => f.Calling = i <= 0 ? null : i == 1 ? "" : _kinds[i - 2].id), "Any skill");
         _level = Ui.Options(i => Apply(f => f.Level = i - 1), "Any level");
         _family = Ui.Options(i => Apply(f => f.Family = i), "Any family", "Partnered", "Never partnered", "Widowed", "Parents", "No children");
-        _cause = Ui.Options(i => Apply(f => f.Cause = i), "Any death", "Accident", "Old age", "Hunger", "Illness", "On an expedition");
+        _cause = Ui.Options(i => Apply(f => f.Cause = i), "Any death", "Accident", "Old age", "Hunger", "Illness", "On an expedition", "Hunting", "In a raid");
         _sort = Ui.Options(i => Apply(f => f.Sort = i), "By name", "Oldest first", "Youngest first", "Newest born", "Highest level", "Most children", "Longest story");
         foreach (OptionButton button in new[] { _status, _age, _gender, _town, _work, _calling, _level, _family, _cause, _sort }) filters.AddChild(button);
 

@@ -58,6 +58,22 @@ public class PlanetHistoryTests
         Assert.True(wrong.Count == 0, string.Join("; ", wrong));
     }
 
+    // Late enough for firewood and mines that stand full, and then raids between its peoples; the run above stops at its other questions first.
+    [Fact]
+    public void The_books_still_balance_after_110_years_and_raids()
+    {
+        var r = Run(1, 110);
+        var races = r.Races_.RaceDataHolder.raceManagersList.Where(x => x.aliveCharacters != null).ToList();
+        var peoples = races.Where(x => x.aliveCharacters.Characters.Count >= 60).ToList();
+        int won = 0;
+        foreach (RaceManager from in peoples)
+            foreach (RaceManager to in peoples.Where(x => x != from))
+                if (Raids.Raid(r.GameManager, from, from.Capital, to, to.Capital)) won++;
+        Assert.True(won > 3, $"{won} raids got through");
+        var wrong = Ledger.Mismatches(r.GameManager, races);
+        Assert.True(wrong.Count == 0, string.Join("; ", wrong));
+    }
+
     [Fact]
     public void Every_race_on_six_planets_starts_with_trees_and_farmland_in_reach_and_food_is_scaled_for_the_hex_reach()
     {

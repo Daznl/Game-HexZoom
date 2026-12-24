@@ -230,6 +230,7 @@ public class BuildingManager
         }
 
         Foundings.Remove(townConstruction);
+        if (townConstruction.town.FoundedFor == ExplorationManager.Reason(ExploreReason.Split)) raceManager.explorationManager.MoveClan(townConstruction.town);
 
         raceManager.explorationManager.constructingNewTown = false;
     }

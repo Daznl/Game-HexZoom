@@ -182,6 +182,7 @@ namespace SimPlanet.Saving
                 if (year <= session.Run.Clock.currentYear) pending.Remove(year);
 
             Roads.Retrace(session.Run.GameManager); // saves from before roads were laid on the small hexes
+            session.Run.Recorder.Upgrade();         // and from before the newest yearly figures
 
             // Saves from before crops came before herds and people wanted variety (decisions 269-276).
             foreach (RaceManager race in session.Races)

@@ -97,7 +97,7 @@ namespace SimPlanet
                 years[i] = sampled.Select(y => y.Key).ToArray();
                 foreach (string name in SeriesNames)
                     series[name][i] = sampled.Select(y => name == "deaths"
-                        ? y.Value[index["d.old"]] + y.Value[index["d.accid"]] + y.Value[index["d.hunger"]] + y.Value[index["d.disease"]] + y.Value[index["d.exped"]]
+                        ? y.Value[index["d.old"]] + y.Value[index["d.accid"]] + y.Value[index["d.hunger"]] + y.Value[index["d.disease"]] + y.Value[index["d.exped"]] + y.Value[index["d.raid"]]
                         : y.Value[index[name]]).ToArray();
             }
             return new RacesView { Day = day, Rows = rows, Series = series, Years = years };
@@ -112,13 +112,14 @@ namespace SimPlanet
             var p = r.raceProperties;
             var last = track != null && track.Years.Count > 0 ? track.Years.Values.Last() : null;
             double Last(string name) => last == null ? 0 : last[index[name]];
-            double born = Last("births"), died = Last("d.old") + Last("d.accid") + Last("d.hunger") + Last("d.disease") + Last("d.exped");
+            double born = Last("births"), died = Last("d.old") + Last("d.accid") + Last("d.hunger") + Last("d.disease") + Last("d.exped") + Last("d.raid");
             int people = r.aliveCharacters.Characters.Count;
             int Deaths(DeathCause c) => r.DeathsByCause.GetValueOrDefault(c);
             int Active(GameResource g) => r.jobManager.activeJobs.Count(j => j.ResourceType == g);
             var scouting = r.explorationManager;
             int met = r.technology.Contacts.Count, idle = r.aliveCharacters.UnEmployed.Count;
-            double eat = Math.Max(1, people * p.FoodConsumption);
+            // Children eat less than grown-ups (TownFood.Ration).
+            double eat = Math.Max(1, (people - (1 - TownFood.ChildRation) * r.aliveCharacters.Children.Count) * p.FoodConsumption);
             double wealth = Wealth.Total(r), market = r.market.Current(r.timeCounter.currentYear).OwnPaid;
             bool extinct = track?.ExtinctYear != null;
 
@@ -126,7 +127,7 @@ namespace SimPlanet
             {
                 new[] { Num(people), Num(born), Num(died), Num(r.resourceManager.UnfedFraction * 100, "0'%'"), Num(towns.Count), Num(census.GetValueOrDefault(capital)) },
                 new[] { Num(r.CharactersEverBorn), Num(r.deadCharacters.Characters.Count), Num(Deaths(DeathCause.OldAge)), Num(Deaths(DeathCause.Hunger)),
-                        Num(Deaths(DeathCause.Disease)), Num(Deaths(DeathCause.Accident) + Deaths(DeathCause.Hunting)), Num(Deaths(DeathCause.Expedition)) },
+                        Num(Deaths(DeathCause.Disease)), Num(Deaths(DeathCause.Accident) + Deaths(DeathCause.Hunting) + Deaths(DeathCause.Raid)), Num(Deaths(DeathCause.Expedition)) },
                 new[] { Words(capital.Name), Num(towns.Count(t => t.TownLevel == 1)), Num(towns.Count(t => t.TownLevel == 2)), Num(towns.Count(t => t.TownLevel == 3)),
                         Num(towns.Count(t => t.TownLevel >= 4)), Num(towns.Sum(t => t.Beds)), Num(r.housing?.HomelessPeople ?? 0) },
                 new[] { Num(store.Food + store.BonusFood), Num(people == 0 ? 0 : (store.Food + store.BonusFood) / eat), Num(store.Wood + store.BonusWood),
@@ -377,6 +378,7 @@ namespace SimPlanet
             DeathCause.Disease => "illness",
             DeathCause.Expedition => "lost on an expedition",
             DeathCause.Hunting => "killed hunting",
+            DeathCause.Raid => "killed in a raid",
             _ => "unknown",
         };
 

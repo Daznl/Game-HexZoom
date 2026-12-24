@@ -133,6 +133,18 @@ public static class LandPlanner
     public const int PeoplePerOrchard = 40, PeoplePerRacks = 50;
     // Ore and rare stone a settlement likes to have by, beyond what it owes and uses.
     public const int OreReserve = 100, StoneReserve = 20;
+    // Once this many years of its use are in store as well, what its miners find is left in the ground (decision 281).
+    public const float OreYears = 5f;
+
+    // The ore a settlement brings home to: what its building sites owe, some years of its trades' use, and a little for everyone.
+    public static float OreKept(RaceManager race, Town town)
+    {
+        float owed = town.constructionsInProgress.Sum(c => Math.Max(0, c.CostOf(BuildingMaterial.Ore) - c.paid.GetValueOrDefault(BuildingMaterial.Ore)));
+        float use = 12f * (race.trades?.MaterialWanted(town, TradeMaterial.Ore) ?? 0f);
+        return owed + OreYears * use + Math.Max(5 * OreReserve, OrePerPerson * town.Headcount);
+    }
+    // Stone for querns, hearths, axes and ochre: about what one stone house takes, for each person.
+    public const float OrePerPerson = 10f;
 
     // From a surplus: trees for the years to come, within the year's clearing allowance.
     private static void Plant(RaceManager race, Town town, List<Job> jobs)

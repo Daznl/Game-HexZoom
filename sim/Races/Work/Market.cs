@@ -81,7 +81,7 @@ public static class Market
             s.Stock = town.Store.Food;
             s.Income = history.Count > 0 ? (float)history.Average(m => m.produced) : 0f;
             s.Use = history.Count > 0 ? (float)history.Average(m => m.needed)
-                                      : Settlements.People(town, race) * race.raceProperties.FoodConsumption * monthDays;
+                                      : town.FoodState.Rations(Settlements.People(town, race)) * race.raceProperties.FoodConsumption * monthDays;
             s.Demand = months * s.Use;
         }
         else if (item.Material != null)

@@ -637,7 +637,32 @@ public class ExplorationManager
     public const int MinPeopleToFound = 40;
     // A settlement this big can lose a clan, and not again for this many years.
     public const int SplitPeople = 150;
-    public const int YearsBetweenSplits = 40;
+    public const int YearsBetweenSplits = 20;
+    // The share of its households that go, with their share of its food (decision 285).
+    public const float ClanShare = 0.25f;
+
+    // The clan moves to the settlement that was founded for it: households of the place that split, whole, until its share has gone.
+    public void MoveClan(Town to)
+    {
+        Town from = raceManager.buildingManager.AllTowns.Where(t => t != to && t.SplitYear > 0).OrderByDescending(t => t.SplitYear)
+                                                        .ThenByDescending(t => t.Headcount).FirstOrDefault();
+        if (from == null) return;
+        var away = raceManager.aliveCharacters.OnExpedition;
+        var homes = raceManager.livingTogetherManager.LivingGroups.Where(g => g.Members.Count > 0 && Migration.Of(g, raceManager) == from).ToList();
+        int people = homes.Sum(g => g.Members.Count), wanted = (int)(people * ClanShare), moved = 0;
+        foreach (LivingGroup home in homes)
+        {
+            if (moved >= wanted) break;
+            if (home.Members.Any(away.Contains)) continue;
+            Migration.Move(home, from, to);
+            moved += home.Members.Count;
+        }
+        if (moved == 0) return;
+        int food = (int)((long)from.Store.Food * moved / people);
+        from.Store.Food -= food;
+        to.Store.Food += food;
+        Log($"{moved} people of {from.Name} went to live at {to.Name}", null, to.Location.x, to.Location.y);
+    }
     // Trade between settlements a month before a post is founded for it, and years between posts.
     public const float TradeForPost = 2f * MarketNeed.Threshold;
     public const int YearsBetweenPosts = 30;
@@ -698,6 +723,8 @@ public class ExplorationManager
                        || raceManager.timeCounter.currentYear - newest.FoundedYear >= YearsBetweenFoundings;
         if (!settled) return null;
 
+        // A village too big to live by kinship breaks up before it is short of room.
+        if (SplittingTown() != null && PickExpansionLocation() != null) return ExploreReason.Split;
         if (PressedTown() != null) return ExploreReason.Crowding;
 
         // Short of something, with its own sources all worked: the shortest first.
@@ -713,7 +740,6 @@ public class ExplorationManager
             return ExploreReason.Land;
         }
         if (WantsTradePost() && PickTradeSite() != null) return ExploreReason.Trade;
-        if (SplittingTown() != null && PickExpansionLocation() != null) return ExploreReason.Split;
         return null;
     }
 

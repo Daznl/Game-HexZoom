@@ -97,11 +97,25 @@ public class TimelineRecorder
         new Metric("wealth",    MetricKind.Level,      r => Wealth.Total(r)),
         // Wealth paid between its own settlements so far this year.
         new Metric("market",    MetricKind.Level,      r => r.market.Current(r.timeCounter.currentYear).OwnPaid),
+        // Last, as the years of older saves have no value for it (see Upgrade): put new figures after it.
+        new Metric("d.raid",    MetricKind.Flow,       r => Deaths(r, DeathCause.Raid)),
     };
 
     private static float Deaths(RaceManager r, DeathCause cause) => r.DeathsByCause.GetValueOrDefault(cause);
 
     public static int MetricIndex(string name) => Metrics.ToList().FindIndex(m => m.Name == name);
+
+    // The years of an older save have fewer figures: those added at the end of the list since are nothing in them.
+    public void Upgrade()
+    {
+        static float[] Full(float[] had, float[] fresh) => had == null || had.Length >= fresh.Length ? had : had.Concat(fresh.Skip(had.Length)).ToArray();
+        foreach (RaceTrack track in Tracks)
+        {
+            foreach (int year in track.Years.Keys.ToList()) track.Years[year] = Full(track.Years[year], new float[Metrics.Count]);
+            track.LastTotals = Full(track.LastTotals, new float[Metrics.Count]);
+            track.MonthExtremes = Full(track.MonthExtremes, NewExtremes());
+        }
+    }
 
     public class Event
     {

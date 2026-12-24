@@ -20,19 +20,20 @@ technical fix that looks "forced" gets rejected.
 
 ## Latest (2026-12-24): crops before herds, variety, Godot 4.8
 
-Branch `feat/crops-before-herds` (local, from `god-river-ways`), decisions 269-279. The game now runs on Godot 4.8 and .NET 10; `tools\play.ps1`
+Branch `feat/crops-before-herds` (local, from `god-river-ways`), decisions 269-285. The game now runs on Godot 4.8 and .NET 10; `tools\play.ps1`
 finds the winget install. Land is ranked so that crops take the good ground, and people want four kinds of food. Not judged by the owner yet.
 Decisions 277-279 (herds on the fallow, good ground for crops) came after the owner still saw too many pastures.
+Decisions 280-285 hold every feature of the civilisations against real life: `docs/CIVILISATION_FEATURES.md` has the list, the verdicts and the figures. Next decision number: **286**.
+Missed target: urban share 26 % (under 15 %). Not looked at on screen: raids, clans, the new firewood. Saves made before them load (`herds-on-fallow-year150` played on ten years from a copy: people 2,914 to 3,940, as children now eat less).
 New world grown with these rules: `..\HexZoomWorld\herds-on-fallow-year150`, and the one before them `crops-variety-year150` (outside the repository).
 
 Known failing sim tests, all failing on `god-river-ways` too: `CodeReferenceTests` (1), `MarketTests` (3), `PlanetHistoryTests.A_50_year_run`, `ScoutingTests` (2),
-`SettlementTests.A_race_short_of_ore`, `TechnologyTests` (2), `TerrainTests.Mountain_fields`. `SettlementTests.Over_a_century` now fails too, by a fault that is
-older than this branch: a settlement can be founded on a tile another race has begun to work (2 of 10 seeds within 140 years, before and after). To fix.
+`SettlementTests.A_race_short_of_ore`, `TechnologyTests` (2), `TerrainTests.Mountain_fields`. `SettlementTests.Over_a_century` passes again (280).
 
 ## START HERE (2026-12-21, evening): moving computer; realism, gold and river paths
 
 **State.** Local `main` holds everything below (fast-forwarded for the move). Nothing has been pushed: `origin/main` is at
-`map-art`, and the repo is public, so ask first. Next decision number: **280**.
+`map-art`, and the repo is public, so ask first. Next decision number: see "Latest".
 
 **Since roads on level 4**, each on its own branch, all in `main`:
 - `god-gentle-paths` (249-255): steeper-slope cost, herds caught and driven in, farmed fields stay farms.
@@ -47,7 +48,7 @@ older than this branch: a settlement can be founded on a tile another race has b
    races die out (none before). Offered: walkers up to 100 m, roads kept at 25 m, footpaths drawn only up to 60 m (not measured).
 2. **Gold piles up and the mines stand idle**: at year 150 (before 266) one person was digging, with 746,000 in store.
    Offered: small, very valuable finds, people kept on the mines, and more uses (ornaments, trade, tribute).
-3. **Copper is never learned** in 150 years, so no smiths, and ore piles up unused.
+3. (Settled by 281-282: a few peoples learn copper by year 150, and ore is left in the ground until wanted.)
 4. Upkeep of roads costs nothing. `TODO.md` lists waterfalls (believed done) and farming (done by 251-255; not ticked).
 
 **Tests.** Old failures, the same as before this day's work: Market 3, Technology 2, Scouting 2, SettlementStore partners 2,

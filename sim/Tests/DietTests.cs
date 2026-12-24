@@ -51,6 +51,19 @@ public class DietTests
         Assert.True(f.Town.FoodState.Variety > 0f);
     }
 
+    // The store is what makes people choosy, not the day's surplus: hardly any settlement has both (decision 274).
+    [Fact]
+    public void A_good_store_is_enough_to_want_land_for_a_food_that_is_missed()
+    {
+        var (f, other) = FieldsOnly(true);
+        JobManager jobs = f.Race.jobManager;
+        other.Site.Capacity = 0;
+        foreach (Job held in jobs.activeJobs.Where(j => j.AssignedCharacter != null && j.SiteTag == "food").Skip(1).ToList()) jobs.UnassignJob(f.Race, held.AssignedCharacter, held);
+        jobs.BalanceFoodWorkers(f.Race);
+        Assert.NotNull(f.Town.WantsLand);
+        Assert.NotEqual(FoodGroup.Crops, Diet.Of(f.Town.WantsLand[0]));
+    }
+
     [Fact]
     public void Short_of_food_only_the_amount_counts()
     {

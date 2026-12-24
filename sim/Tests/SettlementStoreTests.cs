@@ -71,7 +71,7 @@ public class SettlementStoreTests
     }
 
     // Seed 8 after 60 years, and then until some race has people in a second settlement (at most 60 more): the races with more than one settlement (run once for the tests below).
-    // The tests need single people at home and nobody of the two settlements already on the road, which not every seed gives.
+    // The tests need single people at home, which not every seed gives.
     private static readonly Lazy<List<RaceManager>> Grown = new Lazy<List<RaceManager>>(() => Quietly(() =>
     {
         Rng.InitState(8);
@@ -88,12 +88,15 @@ public class SettlementStoreTests
         return races.RaceDataHolder.raceManagersList.Where(r => r.hasSpawnedInitialCharacters && r.buildingManager.AllTowns.Count > 1).ToList();
     }));
 
-    // The race whose second-largest settlement has the most people.
+    // The race whose second-largest settlement has the most people, with nobody but its expeditions away from home.
     private static (RaceManager race, Town big, Town small) TwoSettlements()
     {
         var races = Grown.Value;
         Assert.NotEmpty(races);
         RaceManager race = races.OrderByDescending(r => r.buildingManager.AllTowns.Select(t => Settlements.People(t, r)).OrderByDescending(p => p).ElementAt(1)).First();
+        // Whoever happens to be visiting or on the road would be counted along with those the test sends.
+        foreach (Character c in race.travel.Away.Keys.ToList()) race.aliveCharacters.OnExpedition.Remove(c);
+        race.travel.Away.Clear();
         var towns = race.buildingManager.AllTowns.OrderByDescending(t => Settlements.People(t, race)).ToList();
         return (race, towns[0], towns[1]);
     }

@@ -1025,16 +1025,18 @@ public class JobManager
 
         // Hunters feed the village too, and technologies raise what each worker brings in.
         float farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
-        if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
         float[] shares = Diet.Shares(HeldIn(raceManager, town, j => IsFood(j.ResourceType)), j => ResourceManager.JobYield(j, raceManager.technology));
         if (shares != null) food.Variety = Diet.Variety(shares);
         // People with enough in store miss the foods they seldom get; short of it, only the amount counts.
         float[] tastes = storeLow ? null : shares;
-        if (farmed >= target)
+        if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin, tastes);
+        List<LandWant> missed = tastes == null || Hungry(town) ? null : Vary(raceManager, town, tastes);
+        if (missed != null)
         {
-            if (tastes != null) Vary(raceManager, town, tastes, farmed, dailyNeed);
-            return;
+            town.WantsLand = missed;
+            town.LandShortfall = missed[0].Worth;
         }
+        if (farmed >= target) return;
 
         // Fields, fishing, herds and hunting, best first. A hungry settlement turns to everything but its crops first.
         bool hungry = Hungry(town);
@@ -1051,8 +1053,9 @@ public class JobManager
         void Want(List<LandWant> wanted)
         {
             if (wanted.Count == 0) return;
-            town.WantsLand = wanted;
-            town.LandShortfall = target - farmed;
+            // Land for a food that is missed is started before the rest.
+            town.WantsLand = missed == null ? wanted : missed.Take(1).Concat(wanted).ToList();
+            town.LandShortfall = target - farmed + (missed == null ? 0f : missed[0].Worth);
         }
         while (farmed < target)
         {
@@ -1079,12 +1082,14 @@ public class JobManager
         }
     }
 
-    // One worker a month turns, in a settlement with enough, from the food there is most of to the kind it misses most; where no
-    // place for that stands, its land is wanted. Whatever else changes, everyone is still fed.
-    private void Vary(RaceManager raceManager, Town town, float[] shares, float farmed, int dailyNeed)
+    // In a settlement with a good store, one worker a month turns from the food there is most of to the kind it misses most, if
+    // that is worth it to people who miss it (Diet.Worth). Returns the land for a kind that has no free place, or null.
+    private List<LandWant> Vary(RaceManager raceManager, Town town, float[] shares)
     {
         float Gives(Job j) => ResourceManager.JobYield(j, raceManager.technology);
         int most = Array.IndexOf(shares, shares.Max());
+        bool swapped = false;
+        List<LandWant> candidates = null;
         foreach (int missed in Enumerable.Range(0, Diet.Groups).Where(g => shares[g] < Diet.Enough).OrderBy(g => shares[g]).ThenBy(g => g))
         {
             Job open = availableJobs.Where(j => IsFood(j.ResourceType) && (int)Diet.Of(j) == missed && Fits(j, town) && Workable(j, raceManager)
@@ -1092,19 +1097,31 @@ public class JobManager
                                     .OrderByDescending(Gives).FirstOrDefault();
             if (open != null)
             {
-                Job left = HeldIn(raceManager, town, j => IsFood(j.ResourceType) && (int)Diet.Of(j) == most).OrderBy(Gives).FirstOrDefault();
-                if (left == null || farmed - Gives(left) + Gives(open) < FoodSurplusTarget * dailyNeed) return;
+                Job left = swapped ? null : HeldIn(raceManager, town, j => IsFood(j.ResourceType) && (int)Diet.Of(j) == most).OrderBy(Gives).FirstOrDefault();
+                if (left == null || Gives(open) * Diet.Worth(shares[missed]) <= Gives(left) * Diet.Worth(shares[most])) continue;
                 Character worker = left.AssignedCharacter;
                 UnassignJob(raceManager, worker, left);
                 AssignJob(raceManager, worker, open);
-                return;
+                swapped = true;
+                continue;
             }
-            var land = LandCandidates(raceManager, town, shares).Where(w => (int)Diet.Of(w) == missed).ToList();
-            if (land.Count == 0) continue;
-            town.WantsLand = land;
-            town.LandShortfall = land[0].Worth;
-            return;
+            candidates ??= LandCandidates(raceManager, town, shares);
+            var land = candidates.Where(w => (int)Diet.Of(w) == missed).ToList();
+            if (missed == (int)FoodGroup.Fruit && land.Count == 0) land = OrchardsToPlant(raceManager, town);
+            if (land.Count > 0) return land;
         }
+        return null;
+    }
+
+    // Where a settlement that misses fruit could plant, best first; none while trees it has are still growing.
+    private List<LandWant> OrchardsToPlant(RaceManager raceManager, Town town)
+    {
+        var trees = workedTiles.Values.Where(t => t.Town == town).SelectMany(t => t.Work).SelectMany(w => w.Jobs).Where(j => j.SiteTag == OrchardTag).ToList();
+        if (trees.Any(j => j.Site.Raising > 0 || Sites.Ripening(j.Site, raceManager))) return new List<LandWant>();
+        return trees.Where(j => j.SiteSlot == j.Site.Capacity && IsOpen(j, raceManager) && LandPlanner.Joins(raceManager, town, j.TileX, j.TileY, OrchardTag))
+                    .Select(j => new LandWant { X = j.TileX, Y = j.TileY, Kind = OrchardTag, Slot = j.SiteSlot, Worth = Worth(raceManager, j, 1f), Again = j.SiteSlot < j.Site.Peak })
+                    .Where(w => w.Worth > 0f)
+                    .OrderByDescending(w => w.Worth).ThenBy(w => w.X).ThenBy(w => w.Y).ToList();
     }
 
     // The first of a settlement's idle people still without work.
@@ -1153,11 +1170,12 @@ public class JobManager
     // otherwise people would never leave the fields once there.
     public const float FoodReleaseMargin = 1.15f;
 
-    private void ReleaseSurplusFarmers(RaceManager raceManager, Town town, float surplus)
+    private void ReleaseSurplusFarmers(RaceManager raceManager, Town town, float surplus, float[] tastes = null)
     {
         var openWork = new Queue<Job>(availableJobs.Where(j => !IsFood(j.ResourceType) && j.ResourceType != GameResource.Explorer && Fits(j, town) && Workable(j, raceManager))
                                                    .OrderByDescending(j => j.Priority));
-        foreach (Job food in HeldIn(raceManager, town, j => IsFood(j.ResourceType)).OrderBy(j => j.Amount).ToList())
+        foreach (Job food in HeldIn(raceManager, town, j => IsFood(j.ResourceType))
+                                 .OrderBy(j => tastes != null && tastes[(int)Diet.Of(j)] < Diet.Enough).ThenBy(j => j.Amount).ToList())
         {
             if (openWork.Count == 0) return;
             float yield = ResourceManager.JobYield(food, raceManager.technology);

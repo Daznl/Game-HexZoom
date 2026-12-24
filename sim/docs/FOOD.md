@@ -86,5 +86,5 @@ Feudal 90-165 years after spawning (still fast for the big races; `TechnologyTre
 store. The ledger no longer books herd food from nothing.
 
 **Variety** (`Diet`, decisions 274-275): with the store at least half full, people want crops, fruit, fish and meat, each at least 15 % of
-what they eat. A missed kind is worth up to half as much again when work and land are chosen, and a varied table is a little healthier.
+what they eat. A missed kind is worth up to twice its amount when work and land are chosen, its land (orchards too) comes first, and a varied table is a little healthier.
 Short of food, only the amount counts.

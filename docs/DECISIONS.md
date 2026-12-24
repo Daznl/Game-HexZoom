@@ -1354,9 +1354,13 @@ A hex of pasture gave nearly three times a hex of field, as S2 cut the fields (1
      3,540, 3,861 and 4,259 (4,345 before). It is over the 1.2-1.5 in `REAL_WORLD_TARGETS.md`, which the owner may want to look at.
 273. **Tried and dropped:** letting food workers change to better food work each month. It made no difference to who farmed.
 274. **People want variety** (the owner: a demand of its own, not only hunger). Four kinds of food (`Diet`): crops, fruit and
-     gathered food, fish, meat. With the store at least half full, a kind under 15 % of a settlement's food is worth up to half as much again when
-     work and land are chosen, and one worker a month turns to the kind most missed, or its land is wanted, as long as the
-     settlement still brings in 1.25 of its need. With less in store only the amount counts.
+     gathered food, fish, meat. With the store at least half full, a kind under 15 % of a settlement's food is worth up to twice its amount when
+     work and land are chosen; one worker a month turns to a kind that is missed, if that is worth it at that rate; and where
+     no place for it is free, its land is wanted before any other, orchards too (one lot at a time, as they take six years to bear).
+     With less in store only the amount counts. Tried 0.5 and 1 (`Diet.Craving`) against none, seeds 1-5 at year 150:
+     variety 0.47, 0.52, 0.54; field slots 1,180, 1,591, 1,737; pasture 862, 633, 675; people 4,055, 3,654, 3,816; races alive 55, 55, 53 of 65.
+     The people figures swing by a thousand between seeds, so a small loss is likely but not certain. **First try, dropped:** only settlements that also brought in 1.25 of their need
+     varied. That was 2 % of them, and the diet came out the same with the rule off (0.47 and 0.47 at year 150).
 275. **A dull diet is a little less healthy**: everyday illness from 1.1 (one kind) to 0.95 (enough of all four). `TownFood.Variety`
      is saved; the inspector says "Diet: plain". Not done: buying food for the sake of variety, as stores hold one kind of food.
 276. **Older saves** load, and their land is brought to the new yields (`JobManager.NewYields`, called by `SimState.Apply`).

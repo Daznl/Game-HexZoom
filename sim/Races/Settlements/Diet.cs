@@ -13,7 +13,7 @@ public static class Diet
     // The share of a settlement's food from which a kind is no longer missed.
     public const float Enough = 0.15f;
     // How much more a food nobody there gets is worth than its amount.
-    public const float Craving = 0.5f;
+    public const float Craving = 1f;
     // Everyday illness where all the food is of one kind, and where there is enough of every kind.
     public const float DullIllness = 1.1f, VariedIllness = 0.95f;
 

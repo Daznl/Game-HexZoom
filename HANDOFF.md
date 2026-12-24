@@ -22,6 +22,11 @@ technical fix that looks "forced" gets rejected.
 
 Branch `feat/crops-before-herds` (local, from `god-river-ways`), decisions 269-276. The game now runs on Godot 4.8 and .NET 10; `tools\play.ps1`
 finds the winget install. Land is ranked so that crops take the good ground, and people want four kinds of food. Not judged by the owner yet.
+New world grown with these rules: `..\HexZoomWorld\crops-variety-year150` (outside the repository).
+
+Known failing sim tests, all failing on `god-river-ways` too: `CodeReferenceTests` (1), `MarketTests` (3), `PlanetHistoryTests.A_50_year_run`, `ScoutingTests` (2),
+`SettlementTests.A_race_short_of_ore`, `TechnologyTests` (2), `TerrainTests.Mountain_fields`. `SettlementTests.Over_a_century` now fails too, by a fault that is
+older than this branch: a settlement can be founded on a tile another race has begun to work (2 of 10 seeds within 140 years, before and after). To fix.
 
 ## START HERE (2026-12-21, evening): moving computer; realism, gold and river paths
 

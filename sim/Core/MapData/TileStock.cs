@@ -15,6 +15,8 @@ public class Herd
     public float Age;
     // The part of a young one owed, carried to the next year.
     public double Carry;
+    // The animals the fields round the pasture feed, on their fallow and stubble, over what the pasture itself carries (Races: Herds).
+    public int Stubble;
 }
 
 // A built use of a tile: fields, pasture or a camp. A settlement's builders raise it as a building (Races: LandPlanner), it

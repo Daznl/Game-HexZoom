@@ -159,6 +159,8 @@ namespace SimPlanet.Saving
             migrations.Added[("Job", "CutOff")] = _ => false;
             // Saves from before crops came before herds and people wanted variety: SimState.Apply brings their land to today's yields.
             migrations.Added[("TownFood", "Variety")] = _ => TownFood.Unknown;
+            // Saves from before herds grazed the fields: the next month works it out.
+            migrations.Added[("Herd", "Stubble")] = _ => 0;
             return migrations;
         }
     }

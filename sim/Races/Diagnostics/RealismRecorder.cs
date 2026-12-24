@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using RaceProgression.Compat;
+using static MapData;
 
 // The figures of docs/REAL_WORLD_PLAN.md section 2 that the timeline doesn't have: farmers' share of workers, land worked and
 // standing, and each settlement's people, tier, births and deaths, year by year (docs/DECISIONS.md 102-104). It only reads the
@@ -87,6 +89,36 @@ public class RealismRecorder
                     rows.AppendLine($"{s.Name},built,road,{town.Name},{road.Finished - road.Arose}");
             }
             foreach (Shock shock in r.shocks?.Log ?? new List<Shock>()) rows.AppendLine($"{s.Name},shock,{shock.Kind},,{shock.Year}");
+        }
+        return rows.ToString();
+    }
+
+    // Every field and pasture at the end: whose it is, how good its ground is for crops and for grazing, how far it lies from its
+    // settlement, and whether it is used. For judging which land herds take (docs/REAL_WORLD_TARGETS.md).
+    public string LandCsv()
+    {
+        var rows = new StringBuilder("race,town,x,y,kind,capacity,peak,neglected,resting,workers,animals,crops,grazing,wooded,steps,terrain,field_here,soil\n");
+        string F(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+        foreach (TileStock stock in game.Land.Tiles.Values.OrderBy(t => t.X).ThenBy(t => t.Y))
+        {
+            RaceState owner = races.FirstOrDefault(s => s.Race.jobManager?.IsWorked(stock.X, stock.Y) == true);
+            RaceManager r = owner?.Race;
+            Town town = r?.jobManager.TownOfTile(stock.X, stock.Y);
+            Block block = null;
+            game.globalMap?.TryGetValue(new GenericCoordinate(stock.X, stock.Y), out block);
+            foreach (string kind in new[] { "field", "pasture" })
+            {
+                Site site = global::Sites.OfKind(stock, kind);
+                if (site.Peak == 0 && site.Capacity == 0) continue;
+                int neglected = Enumerable.Range(0, site.Capacity).Count(i => global::Sites.StateOf(stock, site, i) == SlotState.Neglected);
+                int resting = Enumerable.Range(0, site.Capacity).Count(i => site.Rests(i));
+                int workers = r == null ? 0 : r.jobManager.activeJobs.Count(j => j.Site == site);
+                int steps = town == null ? -1 : r.Grid.Steps(town.Location.x, town.Location.y, stock.X, stock.Y);
+                bool wooded = block != null && (block.hasWood || block.hasBonusWood);
+                rows.Append(string.Join(",", owner?.Name, town?.Name, stock.X, stock.Y, kind, site.Capacity, site.Peak, neglected, resting, workers,
+                    kind == "pasture" ? site.Herd.Animals : 0, r == null ? "" : F(Terrain.Fertility(r, block)), r == null ? "" : F(Terrain.Grazing(r, block)),
+                    wooded ? 1 : 0, steps, block?.blockType, stock.Field.Capacity, F((float)(stock.SoilFull > 0 ? stock.Soil / stock.SoilFull : 0)))).Append('\n');
+            }
         }
         return rows.ToString();
     }

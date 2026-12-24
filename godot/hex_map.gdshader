@@ -410,6 +410,7 @@ Thing stands_on(int number, ivec2 h, vec3 o, vec3 d, float far, float clock) {
 	int thing = town.tier > 0 ? USE_TOWN : (state == LAND_NEGLECTED ? (use == USE_PASTURE ? USE_NEGLECTED : 0) : (state == LAND_RUIN ? USE_RUIN : (regrown || state == LAND_FALLOW || use == USE_ORCHARD ? 0 : use)));
 	if (town.tier == 0 && state >= LAND_NEGLECTED && use == USE_LOGGING) thing = USE_LOGGING_LEFT;
 	if (town.tier == 0 && state >= LAND_NEGLECTED && use == USE_FISHING) thing = USE_FISHING_LEFT;
+	if (town.tier == 0 && use == USE_FARM && state == LAND_FALLOW && beasts_on(number) > 0) thing = USE_GRAZED;
 	if (thing != 0 && thing != USE_FARM) works_things(best, o, d, number, thing, land <= 2, extra.x & 63, extra.z, clock, town);
 	if (land <= 2 || town.tier > 0) return best; // only boats and nets stand on water; a settlement has its hex to itself
 	ivec4 folk_here = history ? folk_of(number, 4) : ivec4(0);

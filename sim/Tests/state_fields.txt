@@ -339,6 +339,7 @@ Herd.Age : field Single
 Herd.Animals : field Int32
 Herd.Carry : field Double
 Herd.Species : field HerdSpecies
+Herd.Stubble : field Int32
 Herds+Pen.Owner : field RaceManager
 Herds+Pen.Stock : field TileStock
 Herds+Pen.Town : field Town

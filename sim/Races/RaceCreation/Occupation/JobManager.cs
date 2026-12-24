@@ -114,7 +114,7 @@ public class JobManager
         (0.4f, "fishing"), (0.25f, "rafts"),
     };
     // Herds graze the land around the fields. One herder tends a whole pasture (Herds.PerHerder), so a pasture feeds far fewer
-    // people for its ground than a field, and only its first place is work; the others are room for animals. The figure is what
+    // people for its ground than a field, and its other places are work only where the fields round it feed more animals. The figure is what
     // the herder brings in with all of them there (Herds.Share), on the best grazing (Terrain.Grazing).
     public static readonly IReadOnlyList<(float yield, string tech)> HerdSlots = new List<(float, string)>
     {
@@ -502,10 +502,52 @@ public class JobManager
     // How much more a pasture by the fields is wanted than another pasture out on its own (never than a field).
     public const float PastureByFields = 1.25f;
 
+    // Pasture on ground fit for the plough: at most this many slots to each slot of field the settlement keeps.
+    public const float ArablePasture = 0.35f;
+    // Poorer ground does instead when its grass is at least this share as good.
+    public const float PoorerGrass = 0.5f;
+
     private bool BesideFields(RaceManager raceManager, Town town, int x, int y)
     {
         bool Field(int tx, int ty) => TownOfTile(tx, ty) == town && raceManager.gameManager.Land.At(tx, ty) is TileStock s && s.Field.Standing;
         return Field(x, y) || raceManager.Grid.Neighbours(x, y).Any(n => Field(n.x, n.y));
+    }
+
+    // Good ground is for crops (docs/DECISIONS.md 277): a settlement makes pasture of it only among its fields, where their fallow and
+    // stubble would feed as many animals again as the pasture does and so spare the ground, and only so much of it. Where poorer ground in reach would do, that is made pasture in its place. Poorer
+    // ground is free to herds, so a people whose land bears few crops lives off them.
+    private void KeepForThePlough(RaceManager raceManager, Town town, List<LandWant> wants)
+    {
+        bool Good(int x, int y, bool open)
+        {
+            Block block = null;
+            raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(x, y), out block);
+            return Terrain.Ploughable(raceManager, block) && !(open && Wooded(block));
+        }
+        var good = wants.Where(w => w.Kind == "pasture" && Good(w.X, w.Y, true)).ToList();
+        if (good.Count == 0) return;
+        int fields = 0, grass = 0;
+        foreach (WorkedTile tile in workedTiles.Values)
+        {
+            if (tile.Town != town || raceManager.gameManager.Land.At(tile.X, tile.Y) is not TileStock stock) continue;
+            fields += stock.Field.Capacity;
+            grass += stock.Pasture.Capacity + stock.Pasture.Raising;
+        }
+        int plot = BuildingCatalogue.Standard.LandOf("pasture").Min(b => b.Slots);
+        foreach (LandWant want in good.Where(w => Herds.StubbleFor(raceManager, town, w.X, w.Y) < Herds.PerHerder).ToList())
+        {
+            good.Remove(want);
+            wants.Remove(want);
+        }
+        if (good.Count == 0) return;
+        // To the nearest whole plot, so that a small village can have one.
+        float best = good.Max(w => w.Worth);
+        LandWant poorer = wants.Where(w => w.Kind == "pasture" && !Good(w.X, w.Y, false) && w.Worth >= PoorerGrass * best)
+                               .OrderByDescending(w => w.Worth).ThenBy(w => w.X).ThenBy(w => w.Y).FirstOrDefault();
+        bool room = grass + 0.5f * plot <= ArablePasture * fields;
+        // Wanted as much as the good ground it spares.
+        if (room && poorer != null) poorer.Worth = Math.Max(poorer.Worth, best);
+        if (!room || poorer != null) wants.RemoveAll(good.Contains);
     }
 
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
@@ -554,6 +596,7 @@ public class JobManager
                           * (raceManager.technology == null ? 1f : Math.Max(0f, 1f + ResourceManager.YieldBonus(GameResource.MainFood, raceManager.technology)));
             if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
         }
+        KeepForThePlough(raceManager, town, wants);
         if (tastes != null) foreach (LandWant want in wants) want.Worth *= Diet.Worth(tastes[(int)Diet.Of(want)]);
         List<LandWant> Ranked(IEnumerable<LandWant> some, Func<LandWant, float> by) =>
             some.OrderByDescending(by).ThenByDescending(w => w.Again).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();

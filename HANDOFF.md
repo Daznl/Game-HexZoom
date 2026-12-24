@@ -20,9 +20,10 @@ technical fix that looks "forced" gets rejected.
 
 ## Latest (2026-12-24): crops before herds, variety, Godot 4.8
 
-Branch `feat/crops-before-herds` (local, from `god-river-ways`), decisions 269-276. The game now runs on Godot 4.8 and .NET 10; `tools\play.ps1`
+Branch `feat/crops-before-herds` (local, from `god-river-ways`), decisions 269-279. The game now runs on Godot 4.8 and .NET 10; `tools\play.ps1`
 finds the winget install. Land is ranked so that crops take the good ground, and people want four kinds of food. Not judged by the owner yet.
-New world grown with these rules: `..\HexZoomWorld\crops-variety-year150` (outside the repository).
+Decisions 277-279 (herds on the fallow, good ground for crops) came after the owner still saw too many pastures.
+New world grown with these rules: `..\HexZoomWorld\herds-on-fallow-year150`, and the one before them `crops-variety-year150` (outside the repository).
 
 Known failing sim tests, all failing on `god-river-ways` too: `CodeReferenceTests` (1), `MarketTests` (3), `PlanetHistoryTests.A_50_year_run`, `ScoutingTests` (2),
 `SettlementTests.A_race_short_of_ore`, `TechnologyTests` (2), `TerrainTests.Mountain_fields`. `SettlementTests.Over_a_century` now fails too, by a fault that is
@@ -31,7 +32,7 @@ older than this branch: a settlement can be founded on a tile another race has b
 ## START HERE (2026-12-21, evening): moving computer; realism, gold and river paths
 
 **State.** Local `main` holds everything below (fast-forwarded for the move). Nothing has been pushed: `origin/main` is at
-`map-art`, and the repo is public, so ask first. Next decision number: **277**.
+`map-art`, and the repo is public, so ask first. Next decision number: **280**.
 
 **Since roads on level 4**, each on its own branch, all in `main`:
 - `god-gentle-paths` (249-255): steeper-slope cost, herds caught and driven in, farmed fields stay farms.

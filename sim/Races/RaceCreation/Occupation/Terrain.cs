@@ -61,6 +61,12 @@ public static class Terrain
         block == null ? 1f : (0.5f + 0.5f * Math.Min(1f, Fertility(race.raceProperties.LandPreference, block)))
                              * (block.hasWood || block.hasBonusWood ? WoodlandGrazing : 1f) * (race.gameManager?.FertilityScale ?? 1f);
 
+    // Ground at least this good for a race's crops is for the plough: herds take it only as far as a farming village needs them
+    // (JobManager.LandCandidates). Hills, dry land, highland and swamp are under it, unless the race is at home there.
+    public const float Arable = 0.75f;
+    public static bool Ploughable(RaceManager race, Block block) =>
+        block == null || Fertility(race.raceProperties.LandPreference, block) >= Arable;
+
     public static float Fertility(RacePreference.RaceLandPreference preference, Block block)
     {
         float fertility = BaseFertility.GetValueOrDefault(block.blockType, 1f);

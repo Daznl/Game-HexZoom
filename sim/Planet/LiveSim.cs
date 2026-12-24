@@ -524,17 +524,26 @@ namespace SimPlanet
 
 
         // What the picture is told of a pasture's herd: the wild animal it looks like in bits 0-4 and, in bits 5-7, how many to
-        // draw on each of its small hexes (0 to 5, by how full its slots are). 0 where there is no pasture.
-        private static byte HerdByte(TileStock stock)
+        // draw on each of its small hexes (0 to 5, by how full its slots are). 0 where no herd grazes.
+        private byte HerdByte(TileStock stock)
         {
             Site site = stock.Pasture;
-            if (site.Peak == 0) return 0;
+            // Fields with no pasture of their own: the herd next door is out on the fallow, one or two to a small hex.
+            bool visiting = site.Peak == 0;
+            if (visiting)
+            {
+                if (!stock.Field.Standing) return 0;
+                site = planet.Grid.Neighbours(stock.X, stock.Y).Select(t => run.GameManager.Land.At(t.x, t.y)?.Pasture)
+                    .Where(p => p != null && p.Standing && p.Herd.Stubble > 0 && p.Herd.Animals > 1).OrderByDescending(p => p.Herd.Animals).FirstOrDefault();
+                if (site == null) return 0;
+            }
             Animal looks = site.Herd.Species switch
             {
                 HerdSpecies.Sheep => Animal.WildSheep, HerdSpecies.Pigs => Animal.WildBoar, HerdSpecies.Horses => Animal.WildHorse, _ => Animal.WildCattle,
             };
             int beasts = site.Herd.Animals == 0 || site.Capacity == 0 ? 0
                 : Math.Clamp((int)Math.Ceiling(site.Herd.Animals * 5.0 / Herds.Room(site)), 1, 5);
+            if (visiting) beasts = beasts > 2 ? 2 : 1;
             return (byte)((int)looks | beasts << 5);
         }
 

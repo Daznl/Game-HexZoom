@@ -1364,3 +1364,25 @@ A hex of pasture gave nearly three times a hex of field, as S2 cut the fields (1
 275. **A dull diet is a little less healthy**: everyday illness from 1.1 (one kind) to 0.95 (enough of all four). `TownFood.Variety`
      is saved; the inspector says "Diet: plain". Not done: buying food for the sake of variety, as stores hold one kind of food.
 276. **Older saves** load, and their land is brought to the new yields (`JobManager.NewYields`, called by `SimState.Apply`).
+
+## Herds on the fallow, crops on the good ground (2026-12-24)
+
+The owner still saw too many pastures and asked for a balance like real life. By amount herds were right already (5.8 % of food at year 150); the
+land was not: in seed 1 every pasture stood on good or best cropland, and 4 of 53 settlements had more pasture than fields. What the balance is judged by is
+in `REAL_WORLD_TARGETS.md` (herds 5-15 % of food, at least 5 slots of field to one of pasture), agreed with the owner.
+
+277. **Good ground is for the plough** (`JobManager.KeepForThePlough`): on ground of `Terrain.Arable` (0.75 of the best for the race) or more, a settlement
+     makes pasture only among its fields, where they would feed a herder's worth of animals (24) of the new herd (`Herds.StubbleFor`), and has at
+     most `ArablePasture` (0.35) slots of pasture to one of field, to the nearest plot. Where poorer ground in reach has grass at least half as good
+     (`PoorerGrass`), that is made pasture in its place. Poorer ground has no limit, so a people whose land bears few crops can live off herds.
+278. **Herds graze the fields** (`Herds.Graze`, `Herd.Stubble`): each slot of field kept up feeds 4 animals (`PerFieldSlot`: a resting slot as many as grass) of the pastures on its tile and
+     beside it, shared between them. It counts every field, not only this year's resting ones, so that a herd doesn't swing with the rotation. A pasture so
+     holds more than its own 24, and its second and third places are work for a herder once there are 8 animals or more for them.
+279. **The picture** shows a beast or two on resting fields that a herd uses (`USE_GRAZED`, `LiveSim.HerdByte`). `realism-land.csv` lists every field and
+     pasture at the end of a run with its ground and herders. `work_shots.gd` looked for its places in the wrong part of the folk texture; mended.
+     Measured, seeds 1-5 at year 150, before and after: field to pasture 2.6 and 7.7; herds' share of food 5.8 and 4.1 %; people 3,816 and 3,591 (it swings by a
+     thousand between seeds); races alive 53 and 52 of 65. Tried: an allowance of 0.5 gave 6.6 and 4.4 % and bigger clusters; pasture anywhere in reach (0.4, 3 animals) gave 5.3 and
+     4.9 %, but 22 pastures together on good ground at Vorilstead in seed 1, half of them with no grazing from any field. **First try, dropped:** no good ground at all while
+     any poorer was in reach; the poorer was then too poor to be built, and seed 2 got 1.3 % of its food from herds.
+     Not reached: herds are under 5 % of food in seeds 1, 2, 3 and 5 (2.5-3.9 %), and seed 4 has 4.8 fields to a pasture. Only a few percent of pasture is on poorer ground, as settlements
+     have little of it in reach. Pastures in older saves stay as they are; the rules hold for new ones.

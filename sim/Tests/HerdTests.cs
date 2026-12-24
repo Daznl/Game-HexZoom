@@ -210,7 +210,7 @@ public class HerdTests
     }
 
     // The bundled map's settlement lies in the mountains: its open land made into lowland, and its work described again.
-    private static LandFixture Meadows()
+    private static LandFixture Meadows(Blocktype ground = Blocktype.Lowland)
     {
         var f = new LandFixture();
         f.Clear();
@@ -219,7 +219,12 @@ public class HerdTests
         f.Town.Store.Food = 100_000_000;
         foreach (TileStock stock in f.FieldTiles.ToList())
         {
-            f.BlockOf(stock).blockType = Blocktype.Lowland;
+            f.BlockOf(stock).blockType = ground;
+            if (ground != Blocktype.Lowland)
+            {
+                f.BlockOf(stock).isRiver = false;
+                Assert.False(Terrain.Ploughable(f.Race, f.BlockOf(stock)), $"{ground} is ploughland to this race");
+            }
             f.Race.jobManager.Rewild(f.Race, stock.X, stock.Y);
         }
         return f;
@@ -235,6 +240,58 @@ public class HerdTests
         Assert.Equal(1f / 3f, Herds.Share(stock.Pasture, 0), 4);
         stock.Pasture.Herd.Animals = 1;
         Assert.Equal(0f, Herds.Share(stock.Pasture, 0));
+    }
+
+    [Fact]
+    public void The_fields_round_a_pasture_feed_more_animals_and_make_work_for_more_herders()
+    {
+        var (f, stock) = Pasture(3, Herds.PerHerder);
+        Sites.Found(stock.Field, 6, 0);
+        Month(f, 1, 1);
+        Assert.Equal(6 * Herds.PerFieldSlot, stock.Pasture.Herd.Stubble);
+        Assert.Equal(2 * Herds.PerHerder, Herds.Room(stock.Pasture));
+        Put(f, stock, 2 * Herds.PerHerder, HerdSpecies.Cattle);
+        Assert.Equal(1f, Herds.Share(stock.Pasture, 1));
+        Assert.Equal(0f, Herds.Share(stock.Pasture, 2));
+        // Without the fields it carries only its own.
+        stock.Field.Capacity = 0;
+        Month(f, 1, 2);
+        Assert.Equal(Herds.PerHerder, Herds.Room(stock.Pasture));
+        Assert.True(stock.Pasture.Herd.Animals <= Herds.PerHerder);
+    }
+
+    [Fact]
+    public void Two_pastures_share_the_grazing_of_a_field()
+    {
+        var (f, stock) = Pasture(1, 0);
+        TileStock other = f.FieldTiles.First(s => s != stock && f.Race.jobManager.TownOfTile(s.X, s.Y) == f.Town && f.Race.Grid.Neighbours(stock.X, stock.Y).Any(n => n.x == s.X && n.y == s.Y));
+        Sites.Found(other.Pasture, 1, 0);
+        Sites.Found(stock.Field, 5, 0);
+        Month(f, 1, 1);
+        Assert.Equal(5 * Herds.PerFieldSlot, stock.Pasture.Herd.Stubble + other.Pasture.Herd.Stubble);
+    }
+
+    [Fact]
+    public void Good_ground_is_kept_for_the_plough()
+    {
+        LandFixture f = Meadows();
+        List<LandWant> Pastures() => f.Race.jobManager.LandCandidates(f.Race, f.Town).Where(w => w.Kind == "pasture").ToList();
+        Sites.Found(f.FieldTile.Pasture, 1, 0);
+        Put(f, f.FieldTile, Herds.PerHerder, HerdSpecies.Cattle);
+        // No fields to speak of: no good ground for grass.
+        Assert.Empty(Pastures());
+        Sites.Found(f.FieldTile.Field, 30, 0);
+        Assert.NotEmpty(Pastures());
+        // And only among them, where the herd has their fallow.
+        Assert.All(Pastures(), w => Assert.True(f.Race.Grid.Steps(w.X, w.Y, f.FieldTile.X, f.FieldTile.Y) <= 1, $"pasture away from the fields at {w.X},{w.Y}"));
+        // With hills in reach, the herds go there.
+        LandWant some = Pastures().First(w => w.X != f.FieldTile.X || w.Y != f.FieldTile.Y);
+        TileStock hill = f.Game.Land.At(some.X, some.Y);
+        f.BlockOf(hill).blockType = Blocktype.DryLand;
+        f.BlockOf(hill).isRiver = false;
+        Assert.False(Terrain.Ploughable(f.Race, f.BlockOf(hill)));
+        f.Race.jobManager.Rewild(f.Race, hill.X, hill.Y);
+        Assert.All(Pastures(), w => Assert.True(w.X == hill.X && w.Y == hill.Y));
     }
 
     [Fact]
@@ -270,7 +327,7 @@ public class HerdTests
     [Fact]
     public void New_pasture_is_reckoned_by_its_animals_and_never_put_before_a_better_field()
     {
-        LandFixture f = Meadows();
+        LandFixture f = Meadows(Blocktype.DryLand);
         TileStock stock = f.FieldTile;
         Sites.Found(stock.Pasture, 3, 0);
         Put(f, stock, Herds.PerHerder, HerdSpecies.Cattle);
@@ -289,7 +346,7 @@ public class HerdTests
     [Fact]
     public void Of_two_pastures_the_one_beside_the_fields_comes_first()
     {
-        LandFixture f = Meadows();
+        LandFixture f = Meadows(Blocktype.DryLand);
         TileStock herd = f.FieldTile;
         Sites.Found(herd.Pasture, 3, 0);
         Put(f, herd, Herds.PerHerder, HerdSpecies.Cattle);

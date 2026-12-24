@@ -9,6 +9,9 @@ public static class Herds
 {
     // Animals one pasture slot carries, and one herder tends: a whole pasture's.
     public const int PerSlot = 8, PerHerder = 3 * PerSlot;
+    // Animals one slot of field feeds the year round, on its fallow and the stubble. Half the fields rest in a year, so a resting
+    // slot carries twice this, as much as the same ground under grass does.
+    public const int PerFieldSlot = 4;
     // How full a new pasture is reckoned to be, over its first ten years: it is stocked to half its room, and breeds from there.
     public const float NewShare = 0.75f;
     // Selective breeding adds this share to the yearly growth.
@@ -35,16 +38,19 @@ public static class Herds
     private static float Price(HerdSpecies s) => s switch { HerdSpecies.Sheep => 2f, HerdSpecies.Pigs => 2f, HerdSpecies.Horses => 10f, _ => 6f };
     public static string Name(HerdSpecies s) => s switch { HerdSpecies.Sheep => "sheep and goats", HerdSpecies.Pigs => "pigs", HerdSpecies.Horses => "horses", _ => "cattle" };
 
-    public static int Room(Site site) => site.Capacity * PerSlot;
+    public static int Room(Site site) => site.Capacity == 0 ? 0 : site.Capacity * PerSlot + site.Herd.Stubble;
 
-    // The share of a full load the herder of this pasture brings in: how many of the animals one can tend are there, and how
-    // grown they are. The first place tends them all; the others are no work.
+    // The share of a full load the herder in this place brings in: how many of the animals one can tend are left for them, and how
+    // grown they are. The first place tends a pasture's own; the next are work only where the fields feed more.
     public static float Share(Site site, int slot)
     {
         Herd herd = site?.Herd;
         // One beast is nobody's work.
-        if (herd == null || slot > 0 || herd.Animals < 2) return 0f;
-        return Math.Min(herd.Animals, PerHerder) / (float)PerHerder * (0.5f + 0.5f * herd.Age);
+        if (herd == null || herd.Animals < 2) return 0f;
+        int left = herd.Animals - slot * PerHerder;
+        // A few over are no work for another.
+        if (slot > 0 && left < PerSlot) return 0f;
+        return Math.Min(left, PerHerder) / (float)PerHerder * (0.5f + 0.5f * herd.Age);
     }
 
     // ---- Where animals can come from ----
@@ -149,6 +155,7 @@ public static class Herds
             pens.Add(pen);
         }
 
+        Graze(game, pens);
         foreach (Pen pen in pens)
         {
             // A herd without pasture dies off.
@@ -176,6 +183,48 @@ public static class Herds
             if (pen.Town == null || !pen.Site.Standing || pen.Owner.technology?.Knows("husbandry") != true) continue;
             if (pen.Herd.Animals < Room(pen.Site) / 2) Tame(game, pen);
             if (pen.Herd.Animals < Room(pen.Site) / 4) Restock(pen, pens);
+        }
+    }
+
+    // What the settlement's fields on this tile and beside it would feed of a new pasture's herd here, going shares with the pastures
+    // that use them already.
+    public static float StubbleFor(RaceManager race, Town town, int x, int y)
+    {
+        TileStock Ours(int tx, int ty) => race.jobManager.TownOfTile(tx, ty) == town ? race.gameManager.Land.At(tx, ty) : null;
+        float feeds = 0f;
+        foreach (var (fx, fy) in race.Grid.Neighbours(x, y).Append((x, y)))
+        {
+            if (Ours(fx, fy) is not TileStock field || !field.Field.Standing) continue;
+            int users = race.Grid.Neighbours(fx, fy).Append((fx, fy))
+                            .Count(t => Ours(t.Item1, t.Item2)?.Pasture is Site p && (p.Standing || p.Raising > 0));
+            feeds += field.Field.Capacity * PerFieldSlot / (1f + users);
+        }
+        return feeds;
+    }
+
+    // The fields a settlement keeps up feed the herds of the pastures on their tile and beside it, shared between them.
+    private static void Graze(GameManager game, List<Pen> pens)
+    {
+        var at = new Dictionary<(int, int), Pen>();
+        foreach (Pen pen in pens)
+        {
+            pen.Herd.Stubble = 0;
+            if (pen.Town != null && pen.Site.Standing) at[(pen.Stock.X, pen.Stock.Y)] = pen;
+        }
+        var fields = new HashSet<(int x, int y)>();
+        foreach (Pen pen in at.Values)
+        {
+            fields.Add((pen.Stock.X, pen.Stock.Y));
+            foreach (var (x, y) in game.Grid.Neighbours(pen.Stock.X, pen.Stock.Y)) fields.Add((x, y));
+        }
+        foreach (var (x, y) in fields)
+        {
+            if (game.Land.At(x, y) is not TileStock stock || !stock.Field.Standing) continue;
+            int kept = Enumerable.Range(0, stock.Field.Capacity).Count(slot => Sites.StateOf(stock, stock.Field, slot) == SlotState.Standing);
+            // Its own pasture first, for the odd one over.
+            var by = game.Grid.Neighbours(x, y).Prepend((x, y)).Select(t => at.GetValueOrDefault((t.Item1, t.Item2)))
+                         .Where(p => p != null && p.Owner.jobManager.TownOfTile(x, y) == p.Town).ToList();
+            for (int i = 0; i < by.Count; i++) by[i].Herd.Stubble += (kept * PerFieldSlot + by.Count - 1 - i) / by.Count;
         }
     }
 
@@ -216,7 +265,7 @@ public static class Herds
     private static void Murrain(Pen pen)
     {
         if (pen.Herd.Animals == 0 || pen.Owner.health == null) return;
-        float share = pen.Owner.health.Murrain(pen.Herd.Animals, pen.Site.Capacity);
+        float share = pen.Owner.health.Murrain(pen.Herd.Animals, Room(pen.Site) / PerSlot);
         if (share <= 0f) return;
         int before = pen.Herd.Animals;
         Lose(pen.Owner.gameManager, pen, share, "murrain");

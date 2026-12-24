@@ -168,7 +168,7 @@ func _shoot_towns(sim: RefCounted, out: String, prefix: String) -> void:
 ## Small hexes to look at: for each use one among many of the same, one by the biggest settlement, and one with the most kinds round it.
 func _places(sim: RefCounted) -> Dictionary:
 	var pixels: PackedByteArray = sim.FolkPixels()
-	var row: int = sim.FolkRows()[2] + sim.FolkHeight / 3
+	var row: int = sim.FolkRows()[2] + sim.FolkRows()[3] / 4 # four equal parts, then the footpaths
 	var planet: Planet = main.world.planet
 	var tiles := {}
 	var hexes := [0, 0, 0, 0, 0, 0, 0, 0]

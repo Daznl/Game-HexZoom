@@ -8,6 +8,7 @@ const int USE_LOGGING = 3;
 const int USE_MINE = 4;
 const int USE_QUARRY = 5;
 const int USE_PASTURE = 6;
+const int USE_GRAZED = 40; // a resting field with a beast or two of a herd out on it: only for works_things, no use of its own
 const int USE_FISHING = 7;
 const int USE_ORCHARD = 8;
 const int USE_RACKS = 9;
@@ -454,6 +455,9 @@ void group_of(inout Group g, int i, int use, int number, bool water, int river, 
 			if (n < beasts_on(number))
 				stands(g, 1, n, 7, around(turned + float(n) * 1.7, 0.10 + 0.055 * float(n)), heading(6.2831853 * chance(number, 460 + n)), 0.19);
 		}
+	} else if (use == USE_GRAZED) { // loose on the fallow, no fence
+		if (i < min(2, beasts_on(number)))
+			stands(g, 1, i, 7, around(turned + float(i) * 2.6, 0.14 + 0.08 * float(i)), heading(6.2831853 * chance(number, 460 + i)), 0.19);
 	} else if (use == USE_FISHING) { // 2 boats, a net's floats at sea, a rack of nets ashore
 		if (i < 2) {
 			if (water || i == 0 || river != 0) stands(g, 0, i, 5, boat_spot(number, i, water, river), heading(turned + float(i) * 1.4), 0.15);
@@ -615,7 +619,7 @@ void works_things(inout Thing best, vec3 o, vec3 d, int number, int use, bool wa
 			else if (use == USE_LOGGING || use == USE_LOGGING_LEFT) logging_part(p, g, k, number);
 			else if (use == USE_MINE) mine_part(p, g, k);
 			else if (use == USE_QUARRY) quarry_part(p, g, k, number);
-			else if (use == USE_PASTURE) pasture_part(p, g, k, number, clock);
+			else if (use == USE_PASTURE || use == USE_GRAZED) pasture_part(p, g, k, number, clock);
 			else fishing_part(p, g, k, number, water || river != 0, clock);
 			if (p.solid == 0) continue;
 			if (use == USE_LOGGING_LEFT || use == USE_FISHING_LEFT) { // weathered grey, and the boat half under

@@ -13,6 +13,8 @@ The target column of the script's table is written in `sim/reference/realism.ps1
 | Sustained population growth, after year 30, per settlement | at most about 1.5-2% a year, with short bursts after good harvests | Pre-industrial growth over long spans was far lower than the sim's early 5%+ |
 | Fallow share of cropland | 0% for hoe gardens with long forest fallow; a half (two-field) or a third (three-field) with `crop_rotation` | |
 | Herd growth | 10% a year cattle, 20% a year sheep and goats, minus losses | |
+| Herds' share of food | 5-15% at year 150 | England 1270-1310: meat and dairy 5-6% of calories, crops about 75% (Broadberry and others 2010, table 23) |
+| Field to pasture | at least 5 slots of field to one of fenced pasture | Most grazing was rough, unfenced land: 519 of 664 million ha in 1700, against 145 of managed pasture and 293 of crops (HYDE 3.2). Five to one is a choice, stricter than the 2 to 1 of those figures, as rough grazing isn't drawn |
 | Urban share (people in tier 3+ settlements) | under 15% before `trade_routes`; up to 25% after | Cities need a large surplus |
 | Urban births against deaths | below replacement before `sanitation` and `wells`; kept up by arrivals | Real cities were population sinks |
 | Time from founding to first harvest | one growing season at least; first-year yield about half | |

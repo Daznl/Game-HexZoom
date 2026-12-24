@@ -82,5 +82,9 @@ in five years (Y250-255, 6,690), with smaller famines after. Populations still r
 and no disease, growth is only checked by food and work. That is the next stage (disease). Eras:
 Feudal 90-165 years after spawning (still fast for the big races; `TechnologyTree.EraCost`).
 
-**Herds** are animals (`BUILDINGS.md`, "Land"): a herder brings in by the beasts on their slot, and butchered surplus goes to the
+**Herds** are animals (`BUILDINGS.md`, "Land"): a herder brings in by the beasts on their pasture, and butchered surplus goes to the
 store. The ledger no longer books herd food from nothing.
+
+**Variety** (`Diet`, decisions 274-275): with the store at least half full, people want crops, fruit, fish and meat, each at least 15 % of
+what they eat. A missed kind is worth up to half as much again when work and land are chosen, and a varied table is a little healthier.
+Short of food, only the amount counts.

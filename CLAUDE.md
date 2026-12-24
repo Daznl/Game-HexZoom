@@ -34,7 +34,7 @@ with a first harvest the next autumn (`Site.ReadyYear`); hungry settlements fora
 were loosened by decision 184; felled wood a settlement can't use is burnt, 185). Since D1 (decisions 124-129) each slot is one small hex with a fixed place (`FolkMap.Deal`), and the folk texture has a state for it
 (`LandState`: change `FolkMap`, `farms.gdshaderinc` and `works.gdshaderinc` together). Since L3 (decisions 130-138) cropping tires a tile's soil and fields
 rest (`sim/Races/Settlements/Tilth.cs`; a resting slot's job is `Closed`). Since L4 (decisions 139-149) a pasture holds a counted
-herd (`sim/Races/Settlements/Herds.cs`; every animal is booked as `livestock` in the ledger), and herders' yields follow it. Since L5 (decisions 150-158) unworked land is neglected, then scrub, young forest and wild
+herd (`sim/Races/Settlements/Herds.cs`; every animal is booked as `livestock` in the ledger), and herders' yields follow it. One herder tends a whole pasture and grazing follows the land (269-271); people also want variety, four kinds of food (`sim/Races/Settlements/Diet.cs`, 274-275). Since L5 (decisions 150-158) unworked land is neglected, then scrub, young forest and wild
 (`Sites.Month`, once for the whole world), costs less to bring back, and a cleared tile gone wild is woodland again. Since L6 (decisions 159-168) bad harvests are regional
 droughts and blights, rivers flood fields and famine drives families on (`sim/Races/Settlements/Shocks.cs`; raids are a hook). The land packages have quick tests
 (`LandBuildingTests`, `SoilAndDecayTests`, `HerdTests`, `ShockTests`, `LandPictureTests`); the long checks are still under "Land checks to do" in `HANDOFF.md`.
@@ -51,7 +51,7 @@ Square-map tests still use the tile-by-tile `Roads.Plan`.
 overcrowding is people over it, and Camp to Great City is only a name read off people and buildings (`Town.TownLevel` is computed). S1-S5 and D2
 have quick tests only (decisions 231-234): "Town checks to do" in `HANDOFF.md`.
 
-**Specialists** (package S2, decisions 193-198, untested): a first field two steps out feeds 1.3 (`JobManager.FirstFieldFeeds`; fields carry
+**Specialists** (package S2, decisions 193-198, untested): a first field two steps out feeds 1.8 (`JobManager.FirstFieldFeeds`; fields carry
 fractions, `Job.FieldYield`), and crafts, services and builders beyond the first 3 exist only as far as surplus food feeds them
 (`sim/Races/Settlements/Specialists.cs`).
 

@@ -70,16 +70,21 @@ public class SettlementStoreTests
         Assert.Same(capital, Field(-3 * side).Town);
     }
 
-    // Seed 1 after 60 years: the races with more than one settlement (run once for the tests below).
+    // Seed 8 after 60 years, and then until some race has people in a second settlement (at most 60 more): the races with more than one settlement (run once for the tests below).
+    // The tests need single people at home and nobody of the two settlements already on the road, which not every seed gives.
     private static readonly Lazy<List<RaceManager>> Grown = new Lazy<List<RaceManager>>(() => Quietly(() =>
     {
-        Rng.InitState(1);
+        Rng.InitState(8);
         var gameManager = TestWorld.LoadedGameManager();
         var clock = new TimeCounter();
         var races = new RaceSystem(gameManager, clock);
         races.CreateRaces.CreateRacesStart();
         clock.Update(true, 1.0 / 60);
+        bool Spread() => races.RaceDataHolder.raceManagersList.Any(r => r.hasSpawnedInitialCharacters
+            && r.buildingManager.AllTowns.Count(t => Settlements.People(t, r) >= 5) > 1);
         while (clock.totalDays < 60 * clock.daysInYear) clock.Update(false, 1.0 / 60);
+        for (int year = 0; year < 60 && !Spread(); year++)
+            for (int until = clock.totalDays + clock.daysInYear; clock.totalDays < until;) clock.Update(false, 1.0 / 60);
         return races.RaceDataHolder.raceManagersList.Where(r => r.hasSpawnedInitialCharacters && r.buildingManager.AllTowns.Count > 1).ToList();
     }));
 

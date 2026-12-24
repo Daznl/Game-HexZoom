@@ -157,6 +157,8 @@ namespace SimPlanet.Saving
             migrations.Added[("Block", "hasPrecious")] = _ => false;
             // Saves from before cliffs stopped walkers.
             migrations.Added[("Job", "CutOff")] = _ => false;
+            // Saves from before crops came before herds and people wanted variety: SimState.Apply brings their land to today's yields.
+            migrations.Added[("TownFood", "Variety")] = _ => TownFood.Unknown;
             return migrations;
         }
     }

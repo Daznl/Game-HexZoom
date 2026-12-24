@@ -43,7 +43,7 @@ When metal runs out, metal tools wear out, stone tools are wanted again and the 
 back. Higher-priority trades get first call on shared materials.
 
 Daily, each worker in a trade works if their materials are in store (`TradeManager.Day`).
-Hunters bring in a hide a day; herders a fleece and a fifth of a hide (still from nothing in the
+Hunters bring in a hide a day; a herder with a full pasture three fleeces and 0.6 of a hide (still from nothing in the
 world ledger: phase 4 of `RESOURCES_PLAN.md` takes them from the animals).
 
 ## What goods and services do

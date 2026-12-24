@@ -26,6 +26,10 @@ public class TownFood
     public float DeathModifier = 1f;
     public float ConsumptionModifier = 1f;
     public float WorkBirthModifier = 1f;
+    // How varied it is: 1 for enough of every kind of food, 0 for only one (see Diet). Halfway until it is known.
+    public float Variety = 0.5f;
+    // What a save from before variety counted gives.
+    public const float Unknown = -1f;
     // Food lost to overcrowding (1 = none).
     public float CrowdingFoodFactor = 1f;
 

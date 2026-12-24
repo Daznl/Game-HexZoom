@@ -67,18 +67,18 @@ public class TownTests
     // ---- S2 ----
 
     [Fact]
-    public void A_first_field_two_steps_out_feeds_1_3_and_technology_raises_it_in_steps()
+    public void A_first_field_two_steps_out_feeds_what_it_should_and_technology_raises_it_in_steps()
     {
         var f = new LandFixture();
         float first = JobManager.Gathered(f.Race, 2) * JobManager.FoodSlots[0].yield;
-        Assert.Equal(1.3f, first, 2);
+        Assert.Equal(JobManager.FirstFieldFeeds, first, 2);
         float Fed() => first * (1f + ResourceManager.YieldBonus(GameResource.MainFood, f.Race.technology));
-        // The plan's ladder, within a twentieth (decision 194). Other techs the race starts with may only add.
+        // The plan's ladder, within a twentieth (decision 194), from the first field it was drawn for (1.3). Other techs the race starts with may only add.
         foreach (var (tech, people) in new[] { ("foraging_lore", 1.365f), ("seed_gathering", 1.4f), ("agriculture", 1.5f), ("plough", 1.8f),
                                                ("iron_working", 1.9f), ("crop_rotation", 2.2f), ("mills", 2.23f) })
         {
             f.Learn(tech);
-            Assert.InRange(Fed(), people - 0.06f, people + 0.06f);
+            Assert.InRange(Fed() / first * 1.3f, people - 0.06f, people + 0.06f);
         }
     }
 

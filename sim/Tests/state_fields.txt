@@ -1670,6 +1670,7 @@ TownFood.Months : field Queue<ValueTuple<Int64,Int64>>
 TownFood.People : field Int32
 TownFood.StorageCapacity : field Single
 TownFood.UnfedFraction : field Single
+TownFood.Variety : field Single
 TownFood.WorkBirthModifier : field Single
 TownFood.Yields : field Queue<Single>
 TownPlanner.ReplacedBy : static readonly ILookup<String,String>

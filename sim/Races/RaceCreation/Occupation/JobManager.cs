@@ -13,7 +13,7 @@ public class Job
     public string JobName;
     public GameResource ResourceType;
     public int ResourcesGathered;
-    // A field's, orchard's or herd's exact food a day; ResourcesGathered is it rounded. A first field gives about 1.3, which whole
+    // A field's, orchard's or herd's exact food a day; ResourcesGathered is it rounded. A first field gives about 1.8, which whole
     // numbers can't hold. 0 for every other job.
     public float FieldYield;
     public float Amount => FieldYield > 0f ? FieldYield : ResourcesGathered;
@@ -88,7 +88,7 @@ public class JobManager
     // What the first farmer brings in, in people fed, before any farming technology: on flat ground two steps from the
     // settlement, where a worker has ReferenceGathered stamina left (7, less 2 a step). Nearer land gives more, further less.
     // technologies.json raises it through foodYield: agriculture 1.5, plough 1.8, iron working 1.9, crop rotation 2.2.
-    public const float FirstFieldFeeds = 1.3f;
+    public const float FirstFieldFeeds = 1.8f;
     private const float ReferenceGathered = 3f;
     private const float FieldScale = FirstFieldFeeds / ReferenceGathered;
 
@@ -509,8 +509,9 @@ public class JobManager
     }
 
     // The land a settlement could start now, best first: the next slot of a site it has tiles for, or a new field cleared out of
-    // woodland (ranked lower by the extra labour). Only land that grows outward from what stands (LandPlanner.Joins).
-    public List<LandWant> LandCandidates(RaceManager raceManager, Town town)
+    // woodland (ranked lower by the extra labour), with the foods the settlement misses put higher (tastes: its shares, see Diet).
+    // Only land that grows outward from what stands (LandPlanner.Joins).
+    public List<LandWant> LandCandidates(RaceManager raceManager, Town town, float[] tastes = null)
     {
         var wants = new List<LandWant>();
         var beside = new HashSet<LandWant>();
@@ -553,6 +554,7 @@ public class JobManager
                           * (raceManager.technology == null ? 1f : Math.Max(0f, 1f + ResourceManager.YieldBonus(GameResource.MainFood, raceManager.technology)));
             if (yield > 0) wants.Add(new LandWant { X = tile.X, Y = tile.Y, Kind = "field", Slot = 0, Worth = yield / woodland, Woodland = true });
         }
+        if (tastes != null) foreach (LandWant want in wants) want.Worth *= Diet.Worth(tastes[(int)Diet.Of(want)]);
         List<LandWant> Ranked(IEnumerable<LandWant> some, Func<LandWant, float> by) =>
             some.OrderByDescending(by).ThenByDescending(w => w.Again).ThenBy(w => w.X).ThenBy(w => w.Y).ThenBy(w => w.Kind, StringComparer.Ordinal).ToList();
         List<LandWant> ranked = Ranked(wants, w => w.Worth);
@@ -682,6 +684,22 @@ public class JobManager
         foreach (var (x, y) in workedTiles.Keys)
             if (map.TryGetValue(new GenericCoordinate(x, y), out Block block)) animals |= block.animals;
         return animals;
+    }
+
+    // A history saved before decision 269 has its land's yields as they were then: they are worked out afresh.
+    public void NewYields(RaceManager raceManager)
+    {
+        foreach (WorkedTile tile in workedTiles.Values)
+        {
+            Block block = null;
+            raceManager.gameManager?.globalMap?.TryGetValue(new GenericCoordinate(tile.X, tile.Y), out block);
+            foreach (TileWork herd in tile.Work.Where(w => w.Resource == GameResource.Herd))
+            {
+                herd.Slots = HerdSlots;
+                herd.Fertility = Terrain.Grazing(raceManager, block);
+            }
+            Refresh(raceManager, tile);
+        }
     }
 
     // Sets the yield of every job on the tile from its distance and today's walking cost, and adds
@@ -1008,18 +1026,26 @@ public class JobManager
         // Hunters feed the village too, and technologies raise what each worker brings in.
         float farmed = HeldIn(raceManager, town, j => IsFood(j.ResourceType)).Sum(j => ResourceManager.JobYield(j, raceManager.technology));
         if (farmed > target * FoodReleaseMargin) ReleaseSurplusFarmers(raceManager, town, farmed - target * FoodReleaseMargin);
-        if (farmed >= target) return;
+        float[] shares = Diet.Shares(HeldIn(raceManager, town, j => IsFood(j.ResourceType)), j => ResourceManager.JobYield(j, raceManager.technology));
+        if (shares != null) food.Variety = Diet.Variety(shares);
+        // People with enough in store miss the foods they seldom get; short of it, only the amount counts.
+        float[] tastes = storeLow ? null : shares;
+        if (farmed >= target)
+        {
+            if (tastes != null) Vary(raceManager, town, tastes, farmed, dailyNeed);
+            return;
+        }
 
         // Fields, fishing, herds and hunting, best first. A hungry settlement turns to everything but its crops first.
         bool hungry = Hungry(town);
-        float Worth(Job j) => JobManager.Worth(raceManager, j, Sites.Ripeness(j, raceManager));
+        float Worth(Job j) => JobManager.Worth(raceManager, j, Sites.Ripeness(j, raceManager)) * (tastes == null ? 1f : Diet.Worth(tastes[(int)Diet.Of(j)]));
         var fields = new Queue<Job>(availableJobs.Where(j => IsFood(j.ResourceType)
                                                              && Fits(j, town) && Workable(j, raceManager))
                                                  .OrderByDescending(j => hungry && j.SiteTag != "food")
                                                  .ThenByDescending(Worth));
         // Land not yet built, which the settlement wants when it beats the best standing free slot by BuildMargin, or when no
         // standing slot is free (see LandPlanner). A hungry settlement wants none: it can't wait a year for a harvest.
-        List<LandWant> unbuilt = hungry ? new List<LandWant>() : LandCandidates(raceManager, town);
+        List<LandWant> unbuilt = hungry ? new List<LandWant>() : LandCandidates(raceManager, town, tastes);
         float best = fields.Count == 0 ? 0f : Worth(fields.Peek());
         Want(unbuilt.Where(w => w.Worth >= BuildMargin * best).ToList());
         void Want(List<LandWant> wanted)
@@ -1050,6 +1076,34 @@ public class JobManager
 
             AssignJob(raceManager, worker, field);
             farmed += ResourceManager.JobYield(field, raceManager.technology);
+        }
+    }
+
+    // One worker a month turns, in a settlement with enough, from the food there is most of to the kind it misses most; where no
+    // place for that stands, its land is wanted. Whatever else changes, everyone is still fed.
+    private void Vary(RaceManager raceManager, Town town, float[] shares, float farmed, int dailyNeed)
+    {
+        float Gives(Job j) => ResourceManager.JobYield(j, raceManager.technology);
+        int most = Array.IndexOf(shares, shares.Max());
+        foreach (int missed in Enumerable.Range(0, Diet.Groups).Where(g => shares[g] < Diet.Enough).OrderBy(g => shares[g]).ThenBy(g => g))
+        {
+            Job open = availableJobs.Where(j => IsFood(j.ResourceType) && (int)Diet.Of(j) == missed && Fits(j, town) && Workable(j, raceManager)
+                                                && !(IsWild(j) && j.SiteSlot >= j.Site.Capacity))
+                                    .OrderByDescending(Gives).FirstOrDefault();
+            if (open != null)
+            {
+                Job left = HeldIn(raceManager, town, j => IsFood(j.ResourceType) && (int)Diet.Of(j) == most).OrderBy(Gives).FirstOrDefault();
+                if (left == null || farmed - Gives(left) + Gives(open) < FoodSurplusTarget * dailyNeed) return;
+                Character worker = left.AssignedCharacter;
+                UnassignJob(raceManager, worker, left);
+                AssignJob(raceManager, worker, open);
+                return;
+            }
+            var land = LandCandidates(raceManager, town, shares).Where(w => (int)Diet.Of(w) == missed).ToList();
+            if (land.Count == 0) continue;
+            town.WantsLand = land;
+            town.LandShortfall = land[0].Worth;
+            return;
         }
     }
 

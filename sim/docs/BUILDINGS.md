@@ -57,7 +57,8 @@ place and are not lost to neglect. Animals on the tile or beside it dung the res
 
 **Herds** (`Herds.cs`, decisions 139-147): a pasture holds a counted herd, 8 animals a slot, tamed from the tile's game or brought
 from another pasture. It breeds in spring, can fall to murrain, starves in a short winter, and what the pasture can't carry is
-butchered. Herders' food, hides and wool follow the animals on their slot.
+butchered. One herder tends a whole pasture (24 animals); food, hides and wool follow the animals there and the grazing, which is
+best on open flat land and half as good under trees (decisions 269-271).
 
 **Return to the wild** (`Sites.Month`, once a month for the whole world; decisions 150-158): each slot counts the months it goes
 unworked (`Site.NeglectMonths`). After 1 year it is neglected (still standing, free to take up), after 5 scrub and after 20 young

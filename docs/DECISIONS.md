@@ -1336,3 +1336,27 @@ The rules are in `sim/Races/Settlements/Tilth.cs`.
 268. A way along a river is drawn on the bank to the left of the flow, on a strip of river stones.
      Measured with 266: five seeds at year 100 average 1,009 people (1,342 before) and 10 of 65 races die out (none before);
      seed 1 at year 150 has 4,302 (7,054). 34 % of steps between small hexes of land are over 60 m.
+
+## Crops before herds, and a varied table (2026-12-24)
+
+The owner saw pasture overtake farming (year 150, seeds 1-5: 578 field slots, 1,382 of pasture; herds 44 % of food, fields 4 %).
+A hex of pasture gave nearly three times a hex of field, as S2 cut the fields (193) and left the herds (198).
+
+269. **One herder tends a whole pasture**: 24 animals (`Herds.PerHerder`), 0.3 of a day's load in all, where three herders brought in
+     0.3 each. Hides and wool per animal are as they were. Slots 2 and 3 of a pasture are room for animals, not work.
+     `JobManager.RoughLandHerdSlots` is unused but stays: older saves name it.
+270. **Grazing follows the land** (`Terrain.Grazing`): it falls half as fast as crops on poor ground, gains nothing from a river, and
+     is half under trees (`WoodlandGrazing`), as pasture stood on uncleared forest at full worth while a field paid for the clearing.
+271. **Land and food work are ranked by what the race's technology makes of them** (fields take it in full, the rest damped). A new
+     pasture counts as three quarters full (`Herds.NewShare`, its first ten years), an added slot as a third of a load; both counted as
+     full. The 25 % for a pasture beside the fields (252) now only decides between pastures, never against a field.
+272. **A first field feeds 1.8** (`FirstFieldFeeds`, was 1.3), to make up for the herds. Tried 1.3, 1.5 and 1.8: people at year 150
+     3,540, 3,861 and 4,259 (4,345 before). It is over the 1.2-1.5 in `REAL_WORLD_TARGETS.md`, which the owner may want to look at.
+273. **Tried and dropped:** letting food workers change to better food work each month. It made no difference to who farmed.
+274. **People want variety** (the owner: a demand of its own, not only hunger). Four kinds of food (`Diet`): crops, fruit and
+     gathered food, fish, meat. With the store at least half full, a kind under 15 % of a settlement's food is worth up to half as much again when
+     work and land are chosen, and one worker a month turns to the kind most missed, or its land is wanted, as long as the
+     settlement still brings in 1.25 of its need. With less in store only the amount counts.
+275. **A dull diet is a little less healthy**: everyday illness from 1.1 (one kind) to 0.95 (enough of all four). `TownFood.Variety`
+     is saved; the inspector says "Diet: plain". Not done: buying food for the sake of variety, as stores hold one kind of food.
+276. **Older saves** load, and their land is brought to the new yields (`JobManager.NewYields`, called by `SimState.Apply`).

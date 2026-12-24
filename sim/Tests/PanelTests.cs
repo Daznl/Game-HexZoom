@@ -88,7 +88,7 @@ public class PanelTests
             Assert.Equal(now.Technology.KnownCount, now.Technology.Discoveries.Count);
 
             // Someone with family: their page, their links, and following them.
-            var parents = new PeopleFilter { Race = 0, Family = 4, Sort = 5 };
+            var parents = new PeopleFilter { Race = -1, Family = 4, Sort = 5 };
             PersonLine mother = Ask(sim, new PanelQuery { People = parents }, d => d.People?.Filter == parents).People.Rows.First();
             var key = new PersonKey(mother.Race, mother.Id);
             PanelData page = Ask(sim, new PanelQuery { Person = key, Follow = key }, d => d.Person?.Id == mother.Id);

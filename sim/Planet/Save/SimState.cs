@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using RaceProgression.Compat;
@@ -181,6 +182,16 @@ namespace SimPlanet.Saving
                 if (year <= session.Run.Clock.currentYear) pending.Remove(year);
 
             Roads.Retrace(session.Run.GameManager); // saves from before roads were laid on the small hexes
+
+            // Saves from before crops came before herds and people wanted variety (decisions 269-276).
+            foreach (RaceManager race in session.Races)
+            {
+                if (race.jobManager == null || race.buildingManager == null) continue;
+                var old = race.buildingManager.AllTowns.Concat(race.buildingManager.Ruins).Where(t => t.FoodState.Variety == TownFood.Unknown).ToList();
+                if (old.Count == 0) continue;
+                foreach (Town town in old) town.FoodState.Variety = new TownFood().Variety;
+                race.jobManager.NewYields(race);
+            }
 
             Rng.RestoreState(root.Dice);
         }

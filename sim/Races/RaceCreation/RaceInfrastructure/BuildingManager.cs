@@ -129,13 +129,15 @@ public class BuildingManager
         foreach (TownConstruction construction in Foundings.ToList())
         {
             Founding.Day(raceManager, construction);
-            if (construction.progress >= construction.totalToConstruct) CompleteTownConstruction(raceManager, construction);
+            // Another race has the ground (two chose it in the same month, or a race woke there): its builders turn back.
+            if (JobManager.ClaimedByOther(raceManager, construction.location.x, construction.location.y)) AbandonTownConstruction(raceManager, construction, "another people has the land");
+            else if (construction.progress >= construction.totalToConstruct) CompleteTownConstruction(raceManager, construction);
             else if (Founding.GivenUp(raceManager, construction)) AbandonTownConstruction(raceManager, construction);
         }
     }
 
     // A founding nobody could work on for years is given up, so the race can choose another site.
-    public void AbandonTownConstruction(RaceManager raceManager, TownConstruction townConstruction)
+    public void AbandonTownConstruction(RaceManager raceManager, TownConstruction townConstruction, string why = null)
     {
         townConstruction.Abandoned = true;
         // What was carried there stays there, out of anyone's reach.
@@ -146,7 +148,7 @@ public class BuildingManager
         foreach (Job job in townConstruction.jobs) raceManager.jobManager.RemoveJob(raceManager, job);
         Foundings.Remove(townConstruction);
         raceManager.explorationManager.constructingNewTown = false;
-        raceManager.explorationManager.Log($"Gave up founding {townConstruction.town.Name}: no work done on it for {Founding.AbandonDays / 360} years", "gaveup", townConstruction.town.Location.x, townConstruction.town.Location.y);
+        raceManager.explorationManager.Log($"Gave up founding {townConstruction.town.Name}: {why ?? $"no work done on it for {Founding.AbandonDays / 360} years"}", "gaveup", townConstruction.town.Location.x, townConstruction.town.Location.y);
     }
 
     // Materials are paid in step with the work: reaching progress p of a building costing C over

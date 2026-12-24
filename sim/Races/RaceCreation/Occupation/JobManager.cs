@@ -373,7 +373,10 @@ public class JobManager
     {
         foreach (RaceManager other in raceManager.AllRaces)
         {
-            if (other == raceManager || other.jobManager == null) continue;
+            if (other == raceManager) continue;
+            // Ground another race is building a settlement on is theirs from the day they chose it (decision 280).
+            if (other.buildingManager?.StartingTown?.townConstructionInProgress.Exists(s => s.location.x == x && s.location.y == y) == true) return true;
+            if (other.jobManager == null) continue;
             if (other.jobManager.workedTiles.ContainsKey((x, y)) || other.jobManager.centres.Contains((x, y))) return true;
         }
         return false;

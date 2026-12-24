@@ -1386,3 +1386,13 @@ in `REAL_WORLD_TARGETS.md` (herds 5-15 % of food, at least 5 slots of field to o
      any poorer was in reach; the poorer was then too poor to be built, and seed 2 got 1.3 % of its food from herds.
      Not reached: herds are under 5 % of food in seeds 1, 2, 3 and 5 (2.5-3.9 %), and seed 4 has 4.8 fields to a pasture. Only a few percent of pasture is on poorer ground, as settlements
      have little of it in reach. Pastures in older saves stay as they are; the rules hold for new ones.
+
+## Civilisation features held against real life (2026-12-24)
+
+The owner asked for every feature of the civilisations to be written down, judged against real societies and mended where it wasn't realistic.
+The features and the verdicts are in `CIVILISATION_FEATURES.md`; the targets in `REAL_WORLD_TARGETS.md` were not changed.
+
+280. **Ground chosen for a settlement is the founders'** from that day (`JobManager.ClaimedByOther`): no other race works it or founds within
+     `MinTownSpacing` of it. A founding only looked at whose land it was on the day it was chosen, and the building takes months or years, so another race could
+     begin working the ground meanwhile, and the settlement was finished on its fields (2 of 10 seeds in 140 years). If another people has the ground after all
+     (it woke there), the builders turn back and the founding is given up. `SettlementTests.Over_a_century` passes again.

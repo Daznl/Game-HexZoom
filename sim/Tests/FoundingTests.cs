@@ -186,4 +186,33 @@ public class FoundingTests
         }
         finally { Debug.Sink = previous; }
     }
+
+
+    // Decision 280: ground chosen for a settlement is the founders' from that day.
+    [Fact]
+    public void No_other_race_works_or_settles_the_ground_a_race_is_founding_on()
+    {
+        var previous = Debug.Sink;
+        try
+        {
+            var (clock, race) = Race();
+            RaceManager other = race.AllRaces.First(r => r != race && r.jobManager?.Jobs != null);
+            Block at = Site(race, 8, forest: true);
+            int x = at.Coordinate.x, y = at.Coordinate.y;
+            Assert.False(JobManager.ClaimedByOther(other, x, y));
+            TownConstruction site = Start(race, at);
+            Assert.True(JobManager.ClaimedByOther(other, x, y));
+            Assert.False(JobManager.ClaimedByOther(race, x, y));
+
+            // A people that wakes on the very ground has it: the builders turn back and nothing is founded there.
+            other.jobManager.CreateJobsAround(other, x, y, other.buildingManager.StartingTown);
+            site.progress = site.totalToConstruct;
+            race.buildingManager.ProgressFoundings(race);
+            Assert.True(site.Abandoned);
+            Assert.DoesNotContain(site.town, race.buildingManager.AllTowns);
+            Assert.Empty(race.buildingManager.Foundings);
+            Assert.False(race.explorationManager.constructingNewTown);
+        }
+        finally { Debug.Sink = previous; }
+    }
 }

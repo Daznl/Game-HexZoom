@@ -847,7 +847,7 @@ public class ExplorationManager
     }
 
     // Whether a tile is a legal place for a settlement: explored land, not too close to any
-    // settlement (ours or another race's), within MaxSettleDistance of one of ours (across water
+    // settlement (ours or another race's, standing or being built), within MaxSettleDistance of one of ours (across water
     // only once the race has boats), or of where the race's scouts landed on a landmass across
     // the sea. On a landmass where the race has no settlement yet, the first one is a landing
     // place on the shore: settlers come by boat and don't carry their goods far inland.
@@ -880,7 +880,8 @@ public class ExplorationManager
     }
 
     private List<Town> OtherRacesTowns() =>
-        raceManager.AllRaces.Where(r => r != raceManager && r.buildingManager != null).SelectMany(r => r.buildingManager.AllTowns).ToList();
+        raceManager.AllRaces.Where(r => r != raceManager && r.buildingManager?.StartingTown != null)
+            .SelectMany(r => r.buildingManager.AllTowns.Concat(r.buildingManager.Foundings.Select(s => s.town))).ToList();
 
     public const float OverseasBonus = 10f;
 

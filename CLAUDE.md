@@ -4,7 +4,7 @@ A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` 
 
 - `Assets/` - the original Unity 2022.3 proof of concept. Still a flat map.
 - `dotnet/` - the .NET version. Use this one to explore or edit a world from the command line.
-- `godot/` - the playable game (Godot 4.6 .NET: GDScript, with the planet from `HexZoom.Core` through `WorldBridge.cs`). Shares world files with `hexzoom`, and shows edits made
+- `godot/` - the playable game (Godot 4.8 .NET: GDScript, with the planet from `HexZoom.Core` through `WorldBridge.cs`). Shares world files with `hexzoom`, and shows edits made
   with `hexzoom set` within a second while it's running.
 - `sim/` - the god simulator's race simulation (from God Simulator Rebuilt, with its history; stage 2 of
   `docs/GOD_SIMULATOR_PLAN.md`). Its projects are in `dotnet/HexZoom.Net.sln`; `sim/reference/compare.ps1` proves a change left it alone (it has failed since decision 101, as its references predate built land:
@@ -138,11 +138,11 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 
 ## Running the game
 
-The game needs the .NET Godot, `C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64` (the standard one in
-`C:\Tools\Godot` can't run it). `tools\play.ps1` builds the C# and opens the game on the visible desktop:
+The game needs the .NET (C#) build of Godot 4.8 (`winget install GodotEngine.GodotEngine.Mono`; the standard one can't run it).
+`tools\play.ps1` finds it, builds the C# and opens the game on the visible desktop:
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\play.ps1 -World FILE [-Wait] [-Script tests/drive.gd -Extra '--shots DIR']
 dotnet build godot/HexZoomGame.sln                                   # by hand: build, then
-Godot_v4.6.3-stable_mono_win64_console.exe --path godot -- --world FILE
+Godot_v4.8-stable_mono_win64_console.exe --path godot -- --world FILE
 ```

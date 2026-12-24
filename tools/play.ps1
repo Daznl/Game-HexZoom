@@ -10,9 +10,14 @@ param(
     [string]$Script = "",
     [string]$Extra = "",
     [switch]$Wait,
-    [string]$Godot = "C:\Tools\Godot-dotnet\Godot_v4.6.3-stable_mono_win64\Godot_v4.6.3-stable_mono_win64.exe"
+    [string]$Godot = "" # the C# build of Godot 4.8; found where winget puts it if not given
 )
 $ErrorActionPreference = "Stop"
+if ($Godot -eq "") {
+    $Godot = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine.Mono*\*\Godot_v4.8*_mono_win64.exe" -ErrorAction SilentlyContinue |
+        Sort-Object Name | Select-Object -Last 1 -ExpandProperty FullName
+    if (-not $Godot) { Write-Host "Godot 4.8 (C# build) isn't installed: winget install GodotEngine.GodotEngine.Mono"; exit 1 }
+}
 $repo = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repo "godot"
 if ($Script -ne "") { $Godot = $Godot -replace "\.exe$", "_console.exe" } # so a test's output can be read

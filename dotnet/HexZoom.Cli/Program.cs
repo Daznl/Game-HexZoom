@@ -15,13 +15,13 @@ public static class Program
           Petal 0 is the middle one.
 
         COMMANDS
-          new   [--radius 30] [--levels 4] [--seed N] [--force]   make a planet
+          new   [--radius 30] [--levels 4] [--seed N] [--plates N] [--continents N] [--force]   make a planet
           info                                  its size, and every edit made to it
           look  <address>                       terrain, neighbours, parent and what's inside
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
           map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
-          list  [--level 1]                     every hex: how far east and north, land, height, river sides, flow, shore, resource
+          list  [--level 1]                     every hex: how far east and north, land, height, river sides, flow, sides it leaves by, shore, resource
           compare                               count the land and climate beside the real Earth's figures
           find  <land|biome|resource|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
@@ -29,6 +29,16 @@ public static class Program
           clear <address>                       remove every edit on that hex
           render --out map.png [--level N] [--size 1200] [--show land|height|warmth|rain|waves]    the whole planet, laid out flat
           render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
+          fish                                          where the fish and coral reefs are, in figures
+          animals [--out FOLDER] [--scale 2]            where each wild species lives, in figures and with --out in pictures
+          history [--years 150] [--seed 1] [--out FOLDER] [--every N] [--scale 3] [--pictures no]
+                                                the race simulation on the planet: races, settlements, contacts, plagues, famines; writes
+                                                history.txt, the timeline files and history.png (a picture every N years with --every).
+                                                --seeds 1,2,3 runs several seeds side by side, one folder each.
+                                                --realism yes writes realism.csv and realism-towns.csv (sim/reference/realism.ps1).
+                                                --save FILE saves the history at the end, or at --save-at 1,50,day400,voyage@60
+                                                (also winter@, midmonth@, founding@, porters@, caravan@, outbreak@; several make
+                                                FILE-1, FILE-50, ...). --load FILE carries a saved history on to --years.
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
         The planet is --world FILE, or $HEXZOOM_WORLD, or world.json in this folder.
@@ -39,7 +49,7 @@ public static class Program
 
     private static readonly Dictionary<string, (string[] Options, int Min, int Max)> Commands = new()
     {
-        ["new"] = (["radius", "levels", "seed", "force"], 0, 0),
+        ["new"] = (["radius", "levels", "seed", "plates", "continents", "force"], 0, 0),
         ["info"] = ([], 0, 0),
         ["look"] = ([], 1, 1),
         ["at"] = (["level"], 2, 2),
@@ -51,6 +61,9 @@ public static class Program
         ["clear"] = ([], 1, 1),
         ["compare"] = (["earth"], 0, 0),
         ["render"] = (["out", "level", "radius", "size", "show"], 0, 1),
+        ["animals"] = (["out", "scale"], 0, 0),
+        ["fish"] = ([], 0, 0),
+        ["history"] = (["years", "seed", "seeds", "out", "every", "scale", "pictures", "brief", "load", "save", "save-at", "realism"], 0, 0),
     };
 
     public static int Main(string[] args)
@@ -90,10 +103,13 @@ public static class Program
         if (args[0] == "new") return New(file, options);
         if (args[0] == "compare" && options.TryGetValue("earth", out string? earth)) return CountEarth(earth);
 
+        if (args[0] == "history") return History.Run(file, options);
+        if (args[0] == "animals") return AnimalRanges.Run(file, options);
         HexWorld world = WorldFile.Load(file);
         return args[0] switch
         {
             "info" => Info(world),
+            "fish" => FishRanges.Run(world),
             "look" => Look(world, Address(world, given[0])),
             "at" => Look(world, At(world, given[0], given[1], options)),
             "map" => given.Count == 1 ? MapAround(world, Address(world, given[0]), options) : MapPlanet(world, options),
@@ -117,6 +133,9 @@ public static class Program
             Levels = Number(options, "levels", 4, 1, HexWorld.MaxLevels),
             Seed = Number(options, "seed", Random.Shared.Next(1_000_000), 0, int.MaxValue),
         };
+        if (options.ContainsKey("plates")) world.Plates = Number(options, "plates", 15, HexWorld.MinPlates, HexWorld.MaxPlates);
+        if (options.ContainsKey("continents"))
+            world.Continents = Number(options, "continents", 7, HexWorld.MinContinents, HexWorld.MaxContinents);
         WorldFile.Save(world, file);
         return $"Created {Path.GetFullPath(file)}\n{Info(world)}";
     }
@@ -140,7 +159,7 @@ public static class Program
         int rivers = Enumerable.Range(0, count).Count(c => map.Rivers[sim][c] != 0 && map.Waters[sim][c] != WaterKind.Ocean);
         text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins ({map.Waters[sim].Count(w => w == WaterKind.Lake):N0} level {sim} hexes of lake), {rivers:N0} with a river");
         text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
-        text.AppendLine($"  Resources: {string.Join(", ", map.Resources[sim].Where(r => r != Resource.None).GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
+        text.AppendLine($"  Resources: {string.Join(", ", Enum.GetValues<Resource>().Where(r => r != Resource.None).Select(r => (r, n: map.Holds[sim].Count(h => (h & 1 << ((int)r - 1)) != 0))).OrderByDescending(x => x.n).Select(x => $"{x.r} {x.n}"))}");
         PlanetCell MiddleOf(Zone zone) => world.Planet.Find(new HexAddress(zone.Middle))!.Value;
         text.AppendLine($"  Climate zones, each 7 level 1 hexes at the middle of a landmass: {string.Join(", ", map.Zones.Select(z => $"{z.Climate} {z.Middle}"))}");
         if (map.Zones.Count > 1)
@@ -180,7 +199,7 @@ public static class Program
         if (terrain.HighLow != null) text.Append($", {terrain.HighLow} ground");
         text.AppendLine(")");
         Ground ground = world.GroundAt(at);
-        text.AppendLine(Describe(ground, at.Level, cell, planet));
+        text.AppendLine(Describe(ground, world.Map.OutletsAt(at.Level, planet.NumberOf(cell)), at.Level, cell, planet));
         if (world.EditAt(at) is { } edit) text.AppendLine($"Edit: {Describe(edit)}");
 
         for (HexAddress? up = at.Parent; up != null; up = up.Parent)
@@ -280,7 +299,7 @@ public static class Program
             Complex spot = world.Planet.Position(cell);
             Ground ground = world.GroundAt(level, world.Planet.NumberOf(cell), lands[world.Planet.NumberOf(cell)]);
             int river = ground.RiverSides == 0 ? 0 : ground.RiverSides | ground.RiverSize << 6;
-            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{(river == 0 ? 0 : world.Map.FlowAt(level, world.Planet.NumberOf(cell)))}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{(river == 0 ? 0 : world.Map.FlowAt(level, world.Planet.NumberOf(cell)))}\t{world.Map.OutletsAt(level, world.Planet.NumberOf(cell))}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
         }
         return text.ToString();
     }
@@ -311,7 +330,7 @@ public static class Program
         Land LandOf(PlanetCell cell) => lands[world.Planet.NumberOf(cell)];
         var found = world.Planet.AllAt(level)
             .Where(h => isLand ? LandOf(h.Cell) == land
-                : isResource ? world.Map.GroundAt(level, world.Planet.NumberOf(h.Cell)).Resource == resource
+                : isResource ? world.Map.GroundAt(level, world.Planet.NumberOf(h.Cell)).Has(resource)
                 : world.BiomeAt(h.Address) == biome)
             .OrderBy(h => world.Planet.Distance(from, h.Cell)).ToList();
         if (found.Count == 0) return $"No {what} on level {level}.";
@@ -415,7 +434,7 @@ public static class Program
         : Word<T>(text, out var value) ? value
         : throw new UsageException($"'{text}' isn't one of: {string.Join(", ", Enum.GetNames<T>())}");
 
-    private static string Describe(Ground ground, int level, PlanetCell cell, Planet planet)
+    private static string Describe(Ground ground, int outlets, int level, PlanetCell cell, Planet planet)
     {
         var text = new StringBuilder();
         text.Append(ground.Water switch
@@ -429,9 +448,10 @@ public static class Program
         if (ground.RiverSides != 0)
         {
             string[] sizes = ["A stream", "A river", "A big river", "A great river"];
-            var sides = Enumerable.Range(0, 6).Where(d => (ground.RiverSides & 1 << d) != 0)
-                .Select(d => Compass(planet, cell, new PlanetCell(level, cell.Hex.Neighbor((HexDirection)d))));
-            text.Append($" {sizes[ground.RiverSize]} runs through it, out of its {string.Join(" and ", sides)} side{(ground.RiverSides is 1 or 2 or 4 or 8 or 16 or 32 ? "" : "s")}.");
+            string Sides(int sides) => string.Join(" and ", Enumerable.Range(0, 6).Where(d => (sides & 1 << d) != 0)
+                .Select(d => Compass(planet, cell, new PlanetCell(level, cell.Hex.Neighbor((HexDirection)d)))));
+            int inlets = ground.RiverSides & ~outlets;
+            text.Append($" {sizes[ground.RiverSize]} {(inlets == 0 ? "starts here" : $"comes in from the {Sides(inlets)}")} and {(outlets == 0 ? "ends here" : $"flows out to the {Sides(outlets)}")}.");
         }
         if (ground.Shore != 0)
         {
@@ -439,7 +459,8 @@ public static class Program
             string sand = new[] { "", ", a sandy beach", ", sand piled up along the shore" }[ground.Sand];
             text.Append($" {waves}{(ground.Cliff ? ", a cliff" : "")}{sand}.");
         }
-        if (ground.Resource != Resource.None) text.Append(level < WorldMap.SimLevel ? $" Best resource inside: {ground.Resource}." : level == WorldMap.SimLevel ? $" Resource somewhere inside: {ground.Resource}." : $" Resource: {ground.Resource}.");
+        string held = string.Join(", ", Enum.GetValues<Resource>().Reverse().Where(ground.Has));
+        if (held.Length > 0) text.Append(level <= WorldMap.SimLevel ? $" Resources inside: {held}." : $" Resource: {held}.");
         return text.ToString();
     }
 

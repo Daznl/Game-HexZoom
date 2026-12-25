@@ -4,6 +4,8 @@ extends SceneTree
 ## HEX is an address to put in the middle, HEX_PX how big that level's hexes should be (0 for the whole planet), and TILT and
 ## TURN are in radians. For example: peaks:206-030:3:40:1.1:0.9
 ## --hover puts the mouse in the middle, so the families of the hex there light up.
+## --at SECONDS takes the first picture that long after the engine started, and each next one 2 s later, so water, falls and
+## waves are at the same moment of their movement in every run: for comparing pictures from two runs.
 
 func _initialize() -> void:
 	var arguments := OS.get_cmdline_user_args()
@@ -15,7 +17,9 @@ func _initialize() -> void:
 		DisplayServer.window_set_size(Vector2i(int(wanted[0]), int(wanted[1])))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for i in 8: await process_frame
+	while not main.loaded: await process_frame
 	main._spinning = false
+	var at := float(arguments[arguments.find("--at") + 1]) * 1000.0 if "--at" in arguments else -1.0
 	for argument in arguments:
 		var parts := argument.split(":")
 		if parts.size() != 6: continue
@@ -36,6 +40,9 @@ func _initialize() -> void:
 		var started := Time.get_ticks_usec()
 		for i in 30: await process_frame
 		print("%s: %.1f ms a frame" % [parts[0], (Time.get_ticks_usec() - started) / 30000.0])
+		if at >= 0.0:
+			while Time.get_ticks_msec() < at: await process_frame
+			at += 2000.0
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [out, parts[0]])
 	quit()

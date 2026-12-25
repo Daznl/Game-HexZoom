@@ -52,11 +52,11 @@ namespace HexZoom
     /// rain or snow, most of all where air climbs mountains. Then the rivers: every hex drains downhill, the water adds up,
     /// and rivers cut valleys into the land. Waves cut cliffs and bays into the coasts and spread the sand along them. Hollows fill into lakes, and lakes in dry places never fill enough to overflow.
     /// Land types come last, from the height, the ruggedness, the warmth and the rain. Level 4 adds detail to level 3, and
-    /// levels 1 and 2 sum it up. Every number is whole, so the Godot game gets exactly the same world.
+    /// levels 1 and 2 sum it up. Every number is whole, so every machine makes exactly the same world from a seed.
     ///
-    /// The Godot game has a line-for-line copy in world_map.gd. Both must use the dice in exactly the same order.
+    /// The Godot game uses this too (godot/WorldBridge.cs). FingerprintTests notices any change to the worlds it makes.
     /// </summary>
-    public sealed class WorldMap
+    public sealed partial class WorldMap
     {
         /// <summary>The level the world is worked out on.</summary>
         public const int SimLevel = 3;
@@ -71,6 +71,15 @@ namespace HexZoom
         private const long SourceFlow = 600; // a river is followed up to where it has this much left
 
         public int Seed { get; }
+        private int[]? _animals;
+        /// <summary>The wild species living on each level 3 hex, as bits (see Wildlife). Worked out when first asked for.</summary>
+        public int[] Animals => _animals ??= Wildlife.Live(this, Seed);
+        private (int[] Fish, bool[] Reefs)? _sealife;
+        private (int[] Fish, bool[] Reefs) Sealife => _sealife ??= HexZoom.Sealife.Live(this, Seed);
+        /// <summary>The fish living on each level 3 hex, as bits (see Sealife). Worked out when first asked for.</summary>
+        public int[] Fish => Sealife.Fish;
+        /// <summary>The level 3 hexes with a coral reef.</summary>
+        public bool[] Reefs => Sealife.Reefs;
         public int Radius { get; }
 
         /// <summary>On level L, hex n's neighbour in direction d is Neighbours[L][6n + d].</summary>
@@ -87,7 +96,14 @@ namespace HexZoom
         public byte[][] Rivers { get; } = new byte[Deepest + 1][];
         /// <summary>How much water that river carries, for drawing it as wide as it should be: see FlowCode. 0 if there's none.</summary>
         public byte[][] Flows { get; } = new byte[Deepest + 1][];
+        /// <summary>
+        /// Bits 0-5: which of its river's sides the water leaves through. It comes in over the others. Heights can't tell that on flat ground.
+        /// On levels 3 and 4 there's at most one. Above those, separate rivers can leave through different sides.
+        /// </summary>
+        public byte[][] Outlets { get; } = new byte[Deepest + 1][];
         public Resource[][] Resources { get; } = new Resource[Deepest + 1][];
+        /// <summary>Everything under each hex, a bit for each resource (bit r - 1). Resources holds the best of them.</summary>
+        public ushort[][] Holds { get; } = new ushort[Deepest + 1][];
         /// <summary>
         /// What the waves do, for the sea and, on levels 3 and 4, the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
         /// a beach, 2 plenty). Bits 2-3: how strong the waves are. Bit 4: a cliff. Elsewhere it's 0.
@@ -95,6 +111,59 @@ namespace HexZoom
         public byte[][] Shores { get; } = new byte[Deepest + 1][];
         /// <summary>For each level 3 sea hex, how strong the waves are, from 0 to 1000. 0 on land.</summary>
         public int[] Waves => _waves;
+
+        /// <summary>
+        /// Which way the waves travel over each level 3 hex and how big they are, for drawing them: four bytes a hex, the
+        /// direction's east and north (128 is none, 255 and 1 are all one way) and the size, 0 to 255. Display only.
+        /// Each hex's way is eased into its neighbours', as real swell bends gradually where the wind shifts.
+        /// </summary>
+        public byte[] SwellPicture()
+        {
+            int count = _waves.Length;
+            int[] east = { 1000, 500, -500, -1000, -500, 500 }, north = { 0, 866, 866, 0, -866, -866 };
+            var x = new long[count];
+            var y = new long[count];
+            for (int c = 0; c < count; c++)
+                if (_waves[c] > 0)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        x[c] += (long)_swell[c * 6 + d] * east[d] / 16;
+                        y[c] += (long)_swell[c * 6 + d] * north[d] / 16;
+                    }
+            for (int pass = 0; pass < 24; pass++)
+            {
+                var easedX = new long[count];
+                var easedY = new long[count];
+                for (int c = 0; c < count; c++)
+                {
+                    if (_waves[c] == 0) continue;
+                    long sumX = 2 * x[c], sumY = 2 * y[c];
+                    int of = 2;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[c * 6 + d];
+                        if (_waves[next] == 0) continue;
+                        sumX += x[next];
+                        sumY += y[next];
+                        of++;
+                    }
+                    easedX[c] = sumX / of;
+                    easedY[c] = sumY / of;
+                }
+                x = easedX;
+                y = easedY;
+            }
+            var picture = new byte[count * 4];
+            for (int c = 0; c < count; c++)
+            {
+                double length = Math.Sqrt((double)x[c] * x[c] + (double)y[c] * y[c]);
+                picture[4 * c] = (byte)(128 + (length > 0 ? Math.Round(127 * x[c] / length) : 0));
+                picture[4 * c + 1] = (byte)(128 + (length > 0 ? Math.Round(127 * y[c] / length) : 0));
+                picture[4 * c + 2] = (byte)Math.Min(255, _waves[c] * 255 / 1000);
+                picture[4 * c + 3] = 255;
+            }
+            return picture;
+        }
 
         /// <summary>For each level 3 hex, the level 3 hex its river runs into, or -1 if it has no river leaving it.</summary>
         public int[] Downstream => _down;
@@ -110,11 +179,17 @@ namespace HexZoom
         public int SaltLakes { get; private set; }
 
         private readonly int _n; // level 3 hexes
+        // How many hexes go to the distance one did on a radius 20 world, per thousand: the widths below are given for that
+        // size, and a bigger world's smaller hexes need more of them to come to the same width.
+        private readonly int _wide;
+        private const int ReferenceHexes = 61789;
         private readonly int[] _nb; // level 3 neighbours
         private readonly ulong _seedMix;
         private readonly Dice _dice;
 
         // The rock
+        private readonly int[] _thick, _age; // continent's thickness, and how long ago ocean floor formed
+        private readonly int[] _struck; // how long ago a collision last thickened the crust, or HistoryRounds if never
         private readonly int[] _plate, _crust;
         private readonly bool[] _continental;
         private readonly int[] _fromSea; // steps from ocean floor, on a continent
@@ -123,6 +198,7 @@ namespace HexZoom
         private readonly bool[] _sinking; // a rift valley's floor, which sinks as fast as mud fills it
         private readonly int[] _squeeze; // how hard two plates crumple the crust here, per thousand, or 0
         private readonly bool[] _volcanic; // under a volcano: hard rock the waves wear slowly
+        private readonly bool[] _core; // the old, strong heart of a continent
         // The weather and the water
         private readonly int[] _warmth; // tenths of a degree at sea level
         private readonly int[] _rain;
@@ -139,6 +215,9 @@ namespace HexZoom
         private readonly int[] _worn; // how many metres of rock the waves have cut from the foot of each land hex
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
+        private const int ShelfFoot = -350, InlandHeight = 300; // metres
+        private const int SlumpEvery = 100; // on a big world, one evening out of the raised rock for every so much of _wide
+        private const int PressPasses = 6; // how far along an edge the push evens out
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
         private const int SpreadReach = 12; // how far in the crust that a collision thickens can spread
         // A hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last.
@@ -176,32 +255,41 @@ namespace HexZoom
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
             DrySalt = 17, DetailSalt = 18, DepositSalt = 19, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
-            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40;
+            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40,
+            CourseSalt = 43, RangeSalt = 60, FlatSalt = 46, FineSalt = 48, WarpSalt = 50, SlopeSalt = 56;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
-        private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
+        private static readonly int[] ZoneWarmth = { -242, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
         private const int ZoneCore = 16; // the 7 level 1 hexes of a zone, where it's at full strength
-        private const int ZoneReach = 330; // where a zone's air stops pushing the winds about: 7 level 1 hexes out
+        private const int ZoneReach = 420; // where a zone's air stops pushing the winds about: 7 level 1 hexes out
         private const int ZoneBlurs = 8; // how widely land counts towards a zone's middle: mostly within 3 or 4 level 1 hexes
         private const int ZonesApart = 350; // middles closer than this share one zone
         private const int OpenWarmth = 160, OpenDistance = 2500; // far from every zone it's mild, as if one were always this far off
         private const int RainScale = 160; // millimetres a year for every 100 of water fallen
         private const int Push = 170; // how hard a zone's air blows out or in, when the prevailing wind is 100
-        private const int SinkingRain = 200; // how much of the usual rain falls where air sinks, per thousand
+        private const int SinkingRain = 130; // how much of the usual rain falls where air sinks, per thousand
         private const int Fronts = 90; // water that storm fronts bring each round where it's mild, whichever way the wind blows
         private const int RisingRain = 200; // how much more of the air's water falls where it rises, per thousand
         private const int Breathed = 750, RisingBreathed = 100; // how much of the rain plants and lakes give back to the air, per thousand
 
-        public WorldMap(int seed, Planet planet)
+        public WorldMap(int seed, Planet planet, int? plates = null, int? continents = null, Action<MakingFrame>? watch = null)
         {
+            PlatesAsked = plates;
+            ContinentsAsked = continents;
+            _watch = watch;
             Seed = seed;
             Radius = planet.Radius;
             Neighbours = planet.NeighbourTables(Deepest);
             _n = (int)planet.CountAt(SimLevel);
             _nb = Neighbours[SimLevel];
+            _wide = Math.Max(1000, (int)Isqrt(_n * 1000000L / ReferenceHexes));
+            if (_wide > 1000) MapReference(planet);
             _seedMix = HexWorld.Mix(HexWorld.Mix((ulong)(uint)seed) ^ 0x6E0106);
             _dice = new Dice(HexWorld.Mix(_seedMix ^ 0xD1CE));
             _plate = new int[_n];
+            _thick = new int[_n];
+            _age = new int[_n];
+            _struck = new int[_n];
             _crust = new int[_n];
             _continental = new bool[_n];
             _fromSea = new int[_n];
@@ -209,6 +297,7 @@ namespace HexZoom
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
             _volcanic = new bool[_n];
+            _core = new bool[_n];
             _squeeze = new int[_n];
             _sinking = new bool[_n];
             _warmth = new int[_n];
@@ -218,6 +307,9 @@ namespace HexZoom
             _down = new int[_n];
             _downSide = new int[_n];
             _group = new int[_n];
+            Array.Fill(_crust, -1);
+            Array.Fill(_group, -1);
+            Array.Fill(_down, -1);
             _waves = new int[_n];
             _sand = new int[_n];
             _worn = new int[_n];
@@ -232,28 +324,42 @@ namespace HexZoom
                 Rains[level] = new int[size];
                 Rivers[level] = new byte[size];
                 Flows[level] = new byte[size];
+                Outlets[level] = new byte[size];
                 Resources[level] = new Resource[size];
+                Holds[level] = new ushort[size];
                 Shores[level] = new byte[size];
             }
 
             // The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, the plains and
             // plateaus, and what lies in the rock.
-            GrowPlates();
-            GrowContinents();
+            RunHistory(planet);
             int[] height = Raise();
+            Show(MakingStep.Mountains, height: height);
             FillWithWater(height);
+            Show(MakingStep.Sea, height: height);
             LevelLand(height);
+            RaiseRanges(height);
+            Show(MakingStep.Plains, height: height);
             PlaceResources(height);
             // The water, working on that land: weather, rivers wearing it down, waves cutting cliffs and spreading the sand,
             // lakes, then land types from it all.
             MakeWeather(height);
+            Show(MakingStep.Weather, height: height);
             FindOcean(height);
-            for (int pass = 0; pass < ErosionPasses; pass++) Erode(height, pass == ErosionPasses - 1);
+            for (int pass = 0; pass < ErosionPasses; pass++)
+            {
+                Erode(height, pass == ErosionPasses - 1);
+                Show(MakingStep.Rivers, height: height);
+            }
             WearCoasts(height);
+            Show(MakingStep.Coasts, height: height);
             SettleWater(height);
+            Show(MakingStep.Lakes, height: height);
             FinishLevel3(height);
+            Show(MakingStep.Land, height: height);
             AddDetail();
             for (int level = SimLevel - 1; level >= 1; level--) SumUp(level);
+            _watch = null;
         }
 
         /// <summary>A hex's land on any level. Deeper than level 4, it's its level 4 hex's.</summary>
@@ -262,10 +368,13 @@ namespace HexZoom
         /// <summary>How much water a hex's river carries: see Flows.</summary>
         public int FlowAt(int level, long number) => Flows[Math.Min(level, Deepest)][Deep(level, number)];
 
+        /// <summary>Which sides a hex's river leaves through: see Outlets.</summary>
+        public int OutletsAt(int level, long number) => Outlets[Math.Min(level, Deepest)][Deep(level, number)];
+
         public Ground GroundAt(int level, long number)
         {
             int l = Math.Min(level, Deepest), n = Deep(level, number);
-            return new Ground(Heights[l][n], Surfaces[l][n], Waters[l][n], Temperatures[l][n], Rains[l][n], Rivers[l][n], Resources[l][n], Shores[l][n]);
+            return new Ground(Heights[l][n], Surfaces[l][n], Waters[l][n], Temperatures[l][n], Rains[l][n], Rivers[l][n], Resources[l][n], Shores[l][n], Holds[l][n]);
         }
 
         private static int Deep(int level, long number)
@@ -276,107 +385,134 @@ namespace HexZoom
 
         // ---- The rock ----
 
-        /// <summary>Plates grow from scattered seeds, breadth first through one shared queue, each at its own pace.</summary>
-        private void GrowPlates()
-        {
-            int plates = Math.Clamp(Isqrt(_n) / 16, 4, 24);
-            Array.Fill(_plate, -1);
-            var queue = new Queue<int>();
-            for (int p = 0; p < plates; p++)
-            {
-                int cell;
-                do cell = _dice.Below(_n); while (_plate[cell] >= 0);
-                _plate[cell] = p;
-                queue.Enqueue(cell);
-                int grow = 25 + _dice.Below(60);
-                int heading = _dice.Below(12);
-                Plates.Add(new Plate(p, heading, 1 + _dice.Below(5), grow));
-            }
-            while (queue.Count > 0)
-            {
-                int cell = queue.Dequeue();
-                Plate plate = Plates[_plate[cell]];
-                bool open = false;
-                for (int d = 0; d < 6; d++)
-                {
-                    int next = _nb[cell * 6 + d];
-                    if (_plate[next] >= 0) continue;
-                    if (_dice.Below(100) < plate.Grow)
-                    {
-                        _plate[next] = plate.Id;
-                        queue.Enqueue(next);
-                    }
-                    else open = true;
-                }
-                if (open) queue.Enqueue(cell);
-            }
-            for (int c = 0; c < _n; c++) Plates[_plate[c]].Size++;
-        }
+        private const int HistoryRounds = 60, StartLand = 45, CoreLand = 26, DefaultPlates = 12;
 
         /// <summary>
-        /// Continents are thick, light crust, grown from spread-out middles along streaks of smooth noise (as the old 2D
-        /// generator grew land). They take no notice of the plates, so some sit across a plate edge and get crumpled or torn.
+        /// The plates and continents come out of the crust's history (see Tectonics), starting from scattered scraps of
+        /// continent. On a world bigger than the reference size the history runs at that size and is laid over the hexes,
+        /// pushed about a little.
         /// </summary>
-        private void GrowContinents()
+        private void RunHistory(Planet planet)
         {
-            int[] fertile = Noise(FertileSalt, 1000, 600, 300);
-            for (int c = 0; c < _n; c++) fertile[c] = Math.Clamp(50 + fertile[c] / 3, 5, 95);
-            int continents = Math.Clamp(Plates.Count / 3 + _dice.Below(2), 2, 8);
-            int target = _n * (40 + _dice.Below(8)) / 100;
+            bool wide = _wide > 1000;
+            Planet grid = wide ? _reference! : planet;
+            int[][] tables = wide ? _refNeighbours! : Neighbours;
+            int n = tables[SimLevel].Length / 6;
+            var cells = new Hex[n];
+            for (int i = 0; i < n; i++) cells[i] = Hex.FromSpiralIndex(i / 49).Child(i / 7 % 7).Child(i % 7);
 
-            var middles = new List<int> { _dice.Below(_n) };
-            var isMiddle = new bool[_n];
-            isMiddle[middles[0]] = true;
-            while (middles.Count < continents)
-            {
-                int[] apart = Distances(isMiddle, null, int.MaxValue);
-                int furthest = Max(apart);
-                var far = new List<int>();
-                for (int c = 0; c < _n; c++) if (apart[c] * 4 >= furthest * 3) far.Add(c);
-                int middle = far[_dice.Below(far.Count)];
-                middles.Add(middle);
-                isMiddle[middle] = true;
-            }
-            var weights = new int[continents];
-            int total = 0;
-            for (int i = 0; i < continents; i++) total += weights[i] = 1 + _dice.Below(4);
+            int[] fertile = NoiseOn(tables, FertileSalt, 1000, 400, 120); // broad pieces, not scraps
+            var sorted = (int[])fertile.Clone();
+            Array.Sort(sorted);
+            int cut = sorted[n - 1 - n * StartLand / 100];
+            int heart = sorted[n - 1 - n * CoreLand / 100];
+            var start = new bool[n];
+            var cores = new bool[n];
+            for (int c = 0; c < n; c++) (start[c], cores[c]) = (fertile[c] > cut, fertile[c] > heart);
 
-            Array.Fill(_crust, -1);
-            var budgets = new int[continents];
-            var sizes = new int[continents];
-            var queue = new Queue<int>();
-            for (int i = 0; i < continents; i++)
+            int plates = Math.Clamp(PlatesAsked ?? DefaultPlates, HexWorld.MinPlates, HexWorld.MaxPlates);
+            var history = new Tectonics(tables[SimLevel], cells, h => (int)grid.NumberOf(grid.Wrap(SimLevel, h)), start, cores, plates,
+                HexWorld.Mix(_seedMix ^ 0x7EC7)) { Wanted = plates };
+            int[]? over = wide ? Warped() : null;
+
+            void Lay()
             {
-                budgets[i] = Math.Max(1, target * weights[i] / total);
-                _crust[middles[i]] = i;
-                sizes[i] = 1;
-                queue.Enqueue(middles[i]);
-            }
-            while (queue.Count > 0)
-            {
-                int cell = queue.Dequeue();
-                int i = _crust[cell];
-                if (sizes[i] >= budgets[i]) continue;
-                bool open = false;
-                for (int d = 0; d < 6; d++)
+                for (int c = 0; c < _n; c++)
                 {
-                    int next = _nb[cell * 6 + d];
-                    if (_crust[next] >= 0) continue;
-                    if (sizes[i] < budgets[i] && _dice.Below(100) < fertile[next])
-                    {
-                        _crust[next] = i;
-                        sizes[i]++;
-                        queue.Enqueue(next);
-                    }
-                    else open = true;
+                    int from = over == null ? c : over[c];
+                    Tectonics.Crust crust = history.Ground[from];
+                    _plate[c] = history.PlateOf[from];
+                    _continental[c] = crust.Land;
+                    _core[c] = crust.Land && crust.Core;
+                    _crust[c] = crust.Land ? 0 : -1;
+                    _thick[c] = crust.Thick;
+                    _age[c] = history.Round - crust.Born;
+                    _struck[c] = crust.Struck > 0 ? history.Round - crust.Struck : HistoryRounds;
                 }
-                if (open && sizes[i] < budgets[i]) queue.Enqueue(cell);
+            }
+
+            while (history.Round < HistoryRounds)
+            {
+                history.Step();
+                if (_watch == null || history.Round % 4 != 0) continue;
+                Lay();
+                Describe(history, over);
+                Show(history.Round <= HistoryRounds / 2 ? MakingStep.Plates : MakingStep.Continents);
+            }
+            history.Silt();
+            Lay();
+            Describe(history, over);
+            Number();
+        }
+
+        /// <summary>Numbers the continents as they ended up: each stretch of continental crust big enough to count, biggest first.</summary>
+        private void Number()
+        {
+            var seen = new bool[_n];
+            var masses = new List<List<int>>();
+            for (int start = 0; start < _n; start++)
+            {
+                if (seen[start] || !_continental[start]) continue;
+                seen[start] = true;
+                var mass = new List<int> { start };
+                for (int i = 0; i < mass.Count; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[mass[i] * 6 + d];
+                        // only thick crust joins two continents: across a thin neck of shelf they're two
+                        if (seen[next] || !_continental[next] || _thick[next] < Tectonics.Normal * 9 / 10) continue;
+                        seen[next] = true;
+                        mass.Add(next);
+                    }
+                masses.Add(mass);
+            }
+            masses.Sort((a, b) => a.Count != b.Count ? b.Count.CompareTo(a.Count) : a[0].CompareTo(b[0]));
+            for (int i = 0; i < masses.Count && masses[i].Count > _n / 100; i++)
+                foreach (int c in masses[i]) _crust[c] = i;
+        }
+
+        /// <summary>The list of plates, with which way each is heading, as the history left them.</summary>
+        private void Describe(Tectonics history, int[]? over)
+        {
+            Plates.Clear();
+            var at = new int[history.PlateCount];
+            for (int c = 0; c < history.PlateOf.Length; c++) at[history.PlateOf[c]] = c;
+            for (int p = 0; p < history.PlateCount; p++)
+            {
+                history.Velocity(at[p], out int x, out int y);
+                int heading = 0;
+                for (int h = 1; h < 12; h++) if (x * HeadX[h] + y * HeadY[h] > x * HeadX[heading] + y * HeadY[heading]) heading = h;
+                Plates.Add(new Plate(p, heading, Math.Clamp((int)Isqrt((long)x * x + (long)y * y) / 1000, 1, 5), 0));
             }
             for (int c = 0; c < _n; c++)
             {
-                _continental[c] = _crust[c] >= 0;
+                Plates[_plate[c]].Size++;
                 if (_continental[c]) Plates[_plate[c]].Continental++;
             }
+        }
+
+        /// <summary>Steps from the nearest source to every hex of a grid.</summary>
+        private static int[] Steps(int[] nb, bool[] sources)
+        {
+            var steps = new int[sources.Length];
+            var queue = new Queue<int>();
+            for (int c = 0; c < steps.Length; c++)
+            {
+                steps[c] = sources[c] ? 0 : -1;
+                if (sources[c]) queue.Enqueue(c);
+            }
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue();
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = nb[cell * 6 + d];
+                    if (steps[next] >= 0) continue;
+                    steps[next] = steps[cell] + 1;
+                    queue.Enqueue(next);
+                }
+            }
+            return steps;
         }
 
         /// <summary>
@@ -391,8 +527,13 @@ namespace HexZoom
             int[] fromSea = Distances(oceanFloor, null, int.MaxValue);
             int[] fromLand = Distances(_continental, null, int.MaxValue);
             for (int c = 0; c < _n; c++) _fromSea[c] = fromSea[c] < 0 ? 99 : fromSea[c];
-            int[] noise = Noise(HeightSalt, 1800, 1100, 500);
-            int[] rugged = Noise(RuggedSalt, 0, 1400, 1600);
+            int[] noise = Broad(HeightSalt, 1800, 1100, 500);
+            if (_wide > 1000)
+            {
+                int[] fine = Noise(FineSalt, 0, 0, 260); // the broad shapes are smooth at this size: this is the ground's own grain
+                for (int c = 0; c < _n; c++) noise[c] += fine[c];
+            }
+            int[] rugged = Broad(RuggedSalt, 0, 1400, 1600);
             int[] stray = Noise(RiftSalt, 0, 9000, 3000);
             int[] magma = Noise(MagmaSalt, 1000, 2000, 0);
 
@@ -424,11 +565,31 @@ namespace HexZoom
                 _fromEdge[c] = 0;
                 queue.Enqueue(c);
             }
+            // A plate is stiff: it pushes with much the same force all along a stretch of edge, however jagged the edge is.
+            for (int pass = 0; pass < PressPasses * _wide / 1000; pass++)
+            {
+                var even = (int[])press.Clone();
+                for (int c = 0; c < _n; c++)
+                {
+                    if (source[c] < 0) continue;
+                    int total = press[c] * 2, shares = 2;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[c * 6 + d];
+                        if (source[next] < 0 || _plate[next] != _plate[c] || _plate[across[next]] != _plate[across[c]]) continue;
+                        total += press[next];
+                        shares++;
+                    }
+                    even[c] = total / shares;
+                }
+                press = even;
+            }
+
             // Each hex feels the nearest edge of its own plate.
             while (queue.Count > 0)
             {
                 int cell = queue.Dequeue();
-                if (_fromEdge[cell] + 1 >= SpreadReach) continue;
+                if (_fromEdge[cell] + 1 >= SpreadReach * _wide / 1000) continue;
                 for (int d = 0; d < 6; d++)
                 {
                     int next = _nb[cell * 6 + d];
@@ -440,38 +601,74 @@ namespace HexZoom
             }
 
             var height = new int[_n];
+            var raised = new int[_n]; // what the plates have pushed up or pulled down
+            var thick = (int[])_thick.Clone();
+            for (int pass = 0; pass < 6 + (_wide - 1000) / SlumpEvery; pass++) thick = Blur(thick, _nb);
             for (int c = 0; c < _n; c++)
             {
-                int ground = _continental[c]
-                    ? -150 + 100 * Math.Min(_fromSea[c], 5)
-                    : fromLand[c] == 1 ? -2000 : fromLand[c] == 2 ? -3300 : -4200;
+                // Thick crust rides high: stretched crust lies under shallow sea, crumpled crust stands as high country.
+                // Ocean floor is high where it's new and hot, and sinks as it cools.
+                int depth = noise[c], ground;
+                if (_continental[c])
+                {
+                    int sound = Math.Clamp((thick[c] - 50) * 1000 / 50, 0, 1000);
+                    ground = ShelfFoot + (InlandHeight - ShelfFoot) * sound / 1000 + Math.Max(thick[c] - Tectonics.Normal, 0) * 6;
+                    if (depth < 0) depth = depth * (1000 - sound * 2 / 3) / 1000;
+                    else depth = depth * (400 + sound * 6 / 10) / 1000; // stretched crust lies flat: no scatter of islets on it
+                }
+                else ground = -3100 - Math.Min(_age[c], 40) * 50;
                 int lift = 0;
                 _tectonic[c] = NoEdge;
                 int s = source[c];
                 int kind = s < 0 ? NoEdge : EdgeKind(press[s], _continental[s], _continental[across[s]], _plate[s] < _plate[across[s]]);
                 if (kind == Collision || kind == Andes) _squeeze[c] = Math.Min(Math.Abs(press[s]), 500) * 1000 / 450;
-                if (s >= 0 && _fromEdge[c] < Reach)
+                int away = s < 0 ? 0 : FromEdge(c);
+                if (s >= 0 && away < Reach * 1000)
                 {
                     _tectonic[c] = kind;
                     int[] profile = Profiles[kind];
-                    int k = _fromEdge[c];
+                    int k = away / 1000;
                     if (kind == Rift)
                     {
                         // Where the valley runs: along the plate edge, but wandering to one side or the other of it.
                         int side = _plate[s] < _plate[across[s]] ? 1 : -1;
-                        int wander = Math.Clamp(stray[c], -RiftWander, RiftWander) * (Reach - k) / Reach;
-                        int far = Math.Abs(side * (k * 1000 + 500) - wander);
+                        int wander = Math.Clamp(stray[c], -RiftWander, RiftWander) * (Reach * 1000 - away) / (Reach * 1000);
+                        int far = Math.Abs(side * (away + 500) - wander);
                         lift = RiftLift(far, rugged[c]) * Math.Min(Math.Abs(press[s]), 500) / 450;
                         _sinking[c] = far < RiftWidth;
                     }
-                    else if (k < profile.Length)
+                    else if (kind != Ridge && k < profile.Length)
                     {
-                        lift = profile[k] * Math.Min(Math.Abs(press[s]), 500) / 450;
-                        // A mid-ocean ridge is a smooth swell, not a rugged range.
-                        if (lift > 0 && kind != Ridge) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
+                        int beyond = k + 1 < profile.Length ? profile[k + 1] : 0;
+                        lift = (profile[k] + (beyond - profile[k]) * (away % 1000) / 1000) * Math.Min(Math.Abs(press[s]), 500) / 450;
+                        if (kind == Collision) lift = lift * 2 / 3;
+                        if (lift > 0) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
                     }
                 }
-                height[c] = ground + noise[c] + lift;
+                height[c] = ground + depth;
+                raised[c] = lift;
+            }
+            // Each strip running in from an edge was measured from one hex of it, and those disagree: the edge is jagged, and
+            // across it may be sea floor or continent. Rock is too weak to stand in such slats, so it evens out sideways.
+            for (int pass = 0; pass < (_wide - 1000) / SlumpEvery; pass++) raised = Blur(raised, _nb);
+            for (int c = 0; c < _n; c++) height[c] += raised[c];
+            for (int pass = 0; pass < (_wide - 1000) / SlumpEvery; pass++)
+            {
+                // The crumpling too, among the crumpled hexes only: LevelLand raises tablelands by it.
+                var even = (int[])_squeeze.Clone();
+                for (int c = 0; c < _n; c++)
+                {
+                    if (_squeeze[c] == 0) continue;
+                    int total = _squeeze[c] * 2, shares = 2;
+                    for (int d = 0; d < 6; d++)
+                        if (_squeeze[_nb[c * 6 + d]] > 0)
+                        {
+                            total += _squeeze[_nb[c * 6 + d]];
+                            shares++;
+                        }
+                    even[c] = total / shares;
+                }
+                Array.Copy(even, _squeeze, _n);
             }
 
             // Volcanoes. A hotspot under the crust builds one, then another as the plate drifts over it, so it leaves a chain
@@ -503,10 +700,10 @@ namespace HexZoom
             ulong arcSalt = Salt(ArcSalt);
             for (int c = 0; c < _n; c++)
             {
-                if (_tectonic[c] != Arc || _fromEdge[c] != 1 || magma[c] <= ArcQuiet) continue;
+                if (_tectonic[c] != Arc || FromEdge(c) / 1000 != 1 || magma[c] <= ArcQuiet) continue;
                 int flow = Math.Min(magma[c] - ArcQuiet, ArcFull) * 1000 / ArcFull;
                 ulong key = Hash(arcSalt, c), more = HexWorld.Mix(key);
-                if (Roll(key, 1000) < ArcVents * flow / 1000)
+                if (Roll(key, 1000) < ArcVents * flow / _wide) // the crest is more hexes across on a big world
                     Dome(volcano, c, 3 + Roll(more, 2), 3400 + 800 * flow / 1000 + Roll(HexWorld.Mix(more), 1501), false);
             }
             for (int c = 0; c < _n; c++)
@@ -582,13 +779,17 @@ namespace HexZoom
             return mine ? NoEdge : Passive;
         }
 
+        /// <summary>How far a hex is from its plate's edge, in thousandths of a hex of the reference size. Negative if out of reach.</summary>
+        private int FromEdge(int c) => _fromEdge[c] < 0 ? -1000 : (int)(_fromEdge[c] * 1000000L / _wide);
+
         /// <summary>Pours in water until it covers the chosen share of the planet. That level becomes height 0.</summary>
         private void FillWithWater(int[] height)
         {
             WaterShare = 66 + _dice.Below(7);
             var sorted = (int[])height.Clone();
             Array.Sort(sorted);
-            int sea = sorted[(int)((long)_n * WaterShare / 100)];
+            // The sea never drains off the continents' shelves onto the ocean floor: with little continent there's just less land.
+            int sea = Math.Max(sorted[(int)((long)_n * WaterShare / 100)], ShelfFoot / 3);
             for (int c = 0; c < _n; c++) height[c] -= sea;
         }
 
@@ -615,16 +816,16 @@ namespace HexZoom
             var broad = new int[_n];
             for (int c = 0; c < _n; c++) broad[c] = _ocean[c] ? 0 : Math.Max(height[c], 0);
             for (int i = 0; i < 4; i++) broad = Blur(broad, _nb);
-            int[] worn = Noise(WornSalt, 2000, 600), spread = Noise(SpreadSalt, 10000, 5000, 3000);
-            int[] swell = Noise(SwellSalt, 1600, 350), table = Noise(TableSalt, 1500);
+            int[] worn = Broad(WornSalt, 2000, 600), spread = Broad(SpreadSalt, 10000, 5000, 3000);
+            int[] swell = Broad(SwellSalt, 1600, 350), table = Broad(TableSalt, 1500);
             for (int c = 0; c < _n; c++)
             {
                 if (height[c] <= 0) continue; // sea, or a hollow that mud will fill
                 int near = fromSea[c] < 0 ? 3 : fromSea[c]; // steps from the sea, up to 3
-                int k = _fromEdge[c], bumps = height[c] - broad[c];
+                int away = FromEdge(c), k = away < 0 ? -1 : away / 1000, bumps = height[c] - broad[c];
 
                 // How rough the land is, and how much of its height it has kept, both per thousand.
-                int rough = Math.Clamp(700 + worn[c / 7] * 3, 100, 1900);
+                int rough = Math.Clamp(700 + worn[c] * 3, 100, 1900);
                 int kept = 1000;
                 if (_volcanic[c]) rough = 1000;
                 else if (_squeeze[c] > 0 && k < 5) (rough, kept) = (700, 900); // worn down as it rises
@@ -636,34 +837,64 @@ namespace HexZoom
                 }
                 int top = (broad[c] + bumps * rough / 1000) * kept / 1000;
 
-                int lift = SwellTop + SwellVaries * Math.Clamp(table[c / 49], -400, 400) / 400;
-                top += lift * Math.Clamp((swell[c / 7] - SwellFrom) * 1000 / SwellOver, 0, 1000) / 1000 * near / 3;
+                int lift = SwellTop + SwellVaries * Math.Clamp(table[c], -400, 400) / 400;
+                top += lift * Math.Clamp((swell[c] - SwellFrom) * 1000 / SwellOver, 0, 1000) / 1000 * near / 3;
 
                 if (_squeeze[c] > 0)
                 {
                     int wide = SpreadWide + spread[c];
                     int plateau = Math.Clamp(SpreadLow + (wide - 4000) * (SpreadTop - SpreadLow) / 5000, SpreadLow, SpreadTop);
-                    plateau = plateau * Math.Min(_squeeze[c] + 250, 1000) / 1000 * Math.Clamp((wide - k * 1000) * 1000 / RimWidth, 0, 1000) / 1000;
+                    plateau = plateau * Math.Min(_squeeze[c] + 250, 1000) / 1000 * Math.Clamp((wide - Math.Max(away, -1000)) * 1000 / RimWidth, 0, 1000) / 1000;
                     top = Math.Max(top, plateau * near / 3 + bumps * 300 / 1000);
                 }
                 height[c] = Math.Max(top, 1);
             }
         }
 
+        private const int RangeTop = 2000, FrontTop = 1300, RangeLasts = 36; // metres, metres, rounds
+
+        /// <summary>
+        /// Folds the ranges: where continents have collided, the crust stands in long crests with valleys between them, high
+        /// where it was struck lately and worn low where it was long ago, and highest along edges still pushing. It only lifts
+        /// land, so no coast moves.
+        /// </summary>
+        private void RaiseRanges(int[] height)
+        {
+            var struck = new int[_n];
+            for (int c = 0; c < _n; c++) struck[c] = Math.Max(RangeLasts - _struck[c], 0) * 1000 / RangeLasts;
+            for (int pass = 0; pass < 2; pass++) struck = Blur(struck, _nb);
+            FindOcean(height);
+            int[] fromSea = Distances(_ocean, null, 3);
+            int[] folds = Noise(RangeSalt, 0, 1400, 1400), peaks = Noise(RangeSalt + 3, 0, 900, 900);
+            for (int c = 0; c < _n; c++)
+            {
+                if (height[c] <= 0 || _ocean[c]) continue;
+                int crest = Math.Max(1000 - Math.Abs(folds[c]) * 3, 0); // long winding lines, where the noise crosses nought
+                long lift = (long)RangeTop * struck[c] / 1000;
+                int away = FromEdge(c);
+                if (_squeeze[c] > 0 && away >= 0 && away < 4000)
+                    lift = Math.Max(lift, (long)FrontTop * Math.Min(_squeeze[c], 1000) / 1000 * (4000 - away) / 4000);
+                lift = lift * crest / 1000 * Math.Clamp(1000 + peaks[c], 500, 1600) / 1000;
+                int near = fromSea[c] < 0 ? 4 : fromSea[c];
+                height[c] += (int)(lift * Math.Min(near, 3) / 3);
+            }
+        }
+
         /// <summary>
         /// Ores and fuels where those rocks form: copper, gold and silver in volcanoes, iron, tin, gems and marble where
         /// continents crumple, salt and copper in rifts, coal and oil in low basins and under shallow seas, and iron, gold and
-        /// diamonds in the old hearts of continents.
+        /// diamonds in the old hearts of continents. First how much of each and in which rocks, hex by hex; then Gather
+        /// draws them together into veins, beds and pipes.
         /// </summary>
         private void PlaceResources(int[] height)
         {
-            var resources = Resources[SimLevel];
+            var scattered = new Resource[_n]; // how much of each there is, and in which rocks
             ulong salt = Salt(ResourceSalt);
             for (int c = 0; c < _n; c++)
             {
                 ulong hash = Hash(salt, c);
                 int roll = Roll(hash, 1000), pick = Roll(HexWorld.Mix(hash), 100);
-                int kind = _tectonic[c], k = _fromEdge[c];
+                int kind = _tectonic[c], k = _fromEdge[c] < 0 ? -1 : FromEdge(c) / 1000;
                 Resource found = Resource.None;
                 if (_hotspot[c] || (kind == Andes && k <= 2) || (kind == Arc && k <= 1))
                 {
@@ -686,8 +917,281 @@ namespace HexZoom
                     if (roll < 30) found = pick < 50 ? Resource.Iron : pick < 75 ? Resource.Gold : Resource.Gems;
                 }
                 else if (height[c] > 0 && roll < 5) found = pick < 50 ? Resource.Iron : pick < 80 ? Resource.Copper : Resource.Marble;
-                resources[c] = found;
+                scattered[c] = found;
             }
+            Gather(height, scattered, salt);
+        }
+
+        /// <summary>Gold, silver, tin and marble run in veins; iron, coal, oil and salt lie in beds; copper in round masses; gems in pipes.</summary>
+        private static bool Veined(Resource r) => r == Resource.Marble || r == Resource.Tin || r == Resource.Silver || r == Resource.Gold;
+
+        private static int Bit(Resource r) => r == Resource.None ? 0 : 1 << ((int)r - 1);
+
+        private bool Has(int c, Resource r) => (Holds[SimLevel][c] & Bit(r)) != 0;
+
+        /// <summary>The best of what a hex holds: the later in the list.</summary>
+        private static Resource Best(int holds)
+        {
+            int best = 0;
+            for (; holds != 0; holds >>= 1) best++;
+            return (Resource)best;
+        }
+
+        /// <summary>The kind of ground a hex is, as far as what lies under it goes.</summary>
+        private int Province(int c)
+        {
+            int kind = _tectonic[c], k = _fromEdge[c] < 0 ? -1 : FromEdge(c) / 1000;
+            if (_hotspot[c] || (kind == Andes && k <= 2) || (kind == Arc && k <= 1)) return 1; // volcanoes
+            if (kind == Collision && k <= 4) return 2;                                          // a range being raised
+            if (kind == Rift && k <= 2) return 3;
+            if (!_continental[c] || kind != NoEdge) return 0;
+            if (_core[c]) return 4;                                                             // an old heart
+            return _struck[c] < HistoryRounds ? 5 : 6;                                          // an old worn range, or quiet ground
+        }
+
+        // Iron's great beds lie in any old, still ground.
+        private static bool OldGround(int province) => province >= 4;
+
+        private int _placerGold; // how much of the gold is left to wash down the rivers
+        private bool[] _washedHex = Array.Empty<bool>(); // level 3 hexes whose gold was washed there
+
+        /// <summary>Which level 4 hexes hold loose gold in a river's gravel and not the rock it came from.</summary>
+        public bool[] Washed { get; private set; } = Array.Empty<bool>();
+
+        // One land hex in so many holds each resource, about as easy to come by as it was for early people: iron and salt
+        // nearly everywhere, copper in places, tin in few. 0 keeps what the rocks scattered (gems are a fifth of it).
+        private static int OneIn(Resource r)
+        {
+            switch (r)
+            {
+                case Resource.Iron: return 10;
+                case Resource.Salt: return 30;
+                case Resource.Copper: return 40;
+                case Resource.Gold: return 80;
+                case Resource.Coal: return 100;
+                case Resource.Silver: return 250;
+                case Resource.Marble: return 250;
+                case Resource.Tin: return 400;
+                default: return 0;
+            }
+        }
+
+        // The ground each is looked for in, once the places the rocks first gave are used up.
+        private bool Likely(Resource r, int c)
+        {
+            int province = Province(c);
+            switch (r)
+            {
+                case Resource.Iron: return province >= 4;
+                case Resource.Salt: return province == 3 || (province == 6 && _fromSea[c] >= 0 && _fromSea[c] < 4);
+                case Resource.Copper: return province >= 1 && province <= 3;
+                case Resource.Gold: return province == 1 || province == 4 || province == 5;
+                case Resource.Silver: return province == 1 || province == 2 || province == 5;
+                case Resource.Marble: return province == 2 || province == 4 || province == 5;
+                case Resource.Tin: return province == 2 || province == 5;
+                case Resource.Coal: return province == 6;
+                default: return false;
+            }
+        }
+
+        /// <summary>
+        /// Draws the scattered finds together. Some of them, taken by lot, each start a vein, bed, mass or pipe, which grows
+        /// through ground of the same kind until there is as much of that resource as there should be. A hex may end up with
+        /// several: they are placed one resource at a time and don't keep each other out, and some keep company (gold and silver
+        /// with copper, silver with gold, oil under salt). How much there is on land is set by OneIn; what's under the sea
+        /// stays as scattered.
+        /// </summary>
+        private void Gather(int[] height, Resource[] scattered, ulong salt)
+        {
+            int kinds = Enum.GetValues(typeof(Resource)).Length;
+            var wanted = new int[kinds * 2]; // on land and under the sea apart
+            int Kind(Resource r, int c) => (int)r * 2 + (height[c] > 0 ? 1 : 0);
+            var lot = new ulong[_n];
+            for (int c = 0; c < _n; c++)
+            {
+                lot[c] = HexWorld.Mix(Hash(salt, c) ^ 0x5EA1);
+                if (scattered[c] != Resource.None) wanted[Kind(scattered[c], c)]++;
+            }
+            int land = 0;
+            for (int c = 0; c < _n; c++)
+                if (height[c] > 0) land++;
+            for (int dry = 0; dry < 2; dry++) wanted[(int)Resource.Gems * 2 + dry] = (wanted[(int)Resource.Gems * 2 + dry] + 4) / 5;
+            for (var r = Resource.Marble; r <= Resource.Gems; r++)
+                if (OneIn(r) > 0) wanted[(int)r * 2 + 1] = land / OneIn(r);
+            _placerGold = wanted[(int)Resource.Gold * 2 + 1] / 5;
+            wanted[(int)Resource.Gold * 2 + 1] -= _placerGold;
+
+            void Put(int c, Resource r)
+            {
+                Holds[SimLevel][c] |= (ushort)Bit(r);
+                wanted[Kind(r, c)]--;
+            }
+            // What keeps it company here, if there's still some of that to be had.
+            void Company(int c, Resource with, int percent)
+            {
+                if (!Has(c, with) && wanted[Kind(with, c)] > 0 && Roll(HexWorld.Mix(lot[c] ^ (ulong)with), 100) < percent) Put(c, with);
+            }
+
+            // Copper first, then iron, gold, silver and salt, so that their company is counted before the rest are placed.
+            var turns = new[]
+            {
+                Resource.Copper, Resource.Iron, Resource.Gold, Resource.Silver, Resource.Salt, Resource.Marble, Resource.Coal,
+                Resource.Tin, Resource.Oil, Resource.Gems,
+            };
+            var seeds = new List<int>();
+            foreach (Resource r in turns)
+            {
+                seeds.Clear();
+                // First where the rocks gave it, then in likely ground, then (for what's found nearly everywhere) anywhere dry.
+                var rank = new Dictionary<int, int>();
+                for (int c = 0; c < _n; c++)
+                {
+                    int when = scattered[c] == r ? 0 : height[c] <= 0 || OneIn(r) == 0 ? -1 : Likely(r, c) ? 1 : 2;
+                    if (r == Resource.Iron && height[c] > 0 && _continental[c] && OldGround(Province(c))) when = 0; // its great beds
+                    if (when < 0) continue;
+                    seeds.Add(c);
+                    rank[c] = when;
+                }
+                // Only a third of the iron goes into the great beds: the rest is small showings, spread wide.
+                int great = r == Resource.Iron ? wanted[(int)r * 2 + 1] * 2 / 3 : 0; // what's left when the great beds stop
+                seeds.Sort((x, y) =>
+                {
+                    if (rank[x] != rank[y]) return rank[x].CompareTo(rank[y]);
+                    ulong a = HexWorld.Mix(lot[x] ^ (ulong)r), b = HexWorld.Mix(lot[y] ^ (ulong)r);
+                    return a != b ? a.CompareTo(b) : x.CompareTo(y);
+                });
+                int oldGround = 0; // how many of iron's seeds, at the front, are for its great beds
+                if (r == Resource.Iron)
+                {
+                    // Old ground is at the front. After it, everything again in an order that takes no notice of the ground.
+                    var anywhere = new List<int>(seeds);
+                    anywhere.Sort((x, y) =>
+                    {
+                        ulong a = HexWorld.Mix(lot[x] ^ 0x1B06), b = HexWorld.Mix(lot[y] ^ 0x1B06);
+                        return a != b ? a.CompareTo(b) : x.CompareTo(y);
+                    });
+                    seeds.RemoveAll(c => rank[c] != 0);
+                    oldGround = seeds.Count;
+                    seeds.AddRange(anywhere);
+                }
+
+                for (int s = 0; s < seeds.Count; s++)
+                {
+                    int seed = seeds[s], kind = Kind(r, seed);
+                    // Once the great beds have their share, the rest goes anywhere and not just on old ground.
+                    if (s < oldGround && height[seed] > 0 && wanted[kind] <= great) continue;
+                    if (wanted[kind] <= 0 || Has(seed, r)) continue;
+                    ulong hash = HexWorld.Mix(lot[seed] ^ (ulong)r ^ 0x99);
+                    int province = Province(seed);
+                    bool dry = height[seed] > 0;
+                    // Iron: the great beds take a third, on old ground; after that only little ones, anywhere.
+                    bool little = r == Resource.Iron && dry && (wanted[kind] <= great || !OldGround(province));
+                    bool Open(int c) => !Has(c, r) && height[c] > 0 == dry && (r == Resource.Iron && !little ? OldGround(Province(c)) : Province(c) == province);
+                    void Lay(int c)
+                    {
+                        Put(c, r);
+                        if (r == Resource.Copper) { Company(c, Resource.Gold, 20); Company(c, Resource.Silver, 10); }
+                        else if (r == Resource.Gold) Company(c, Resource.Silver, 25);
+                        else if (r == Resource.Salt) Company(c, Resource.Oil, 15);
+                    }
+                    Lay(seed);
+
+                    if (!Veined(r))
+                    {
+                        int size = r == Resource.Gems ? 1 + Roll(hash, 2) : r == Resource.Salt || r == Resource.Copper ? 3 + Roll(hash, 5)
+                            : r == Resource.Iron ? (little ? 1 + Roll(hash, 3) : 6 + Roll(hash, 9)) : 5 + Roll(hash, 10);
+                        var body = new List<int> { seed };
+                        while (body.Count < size && wanted[kind] > 0)
+                        {
+                            // The next hex beside it: for a round mass of copper, the one most closed in by it already.
+                            int found = -1;
+                            ulong best = 0;
+                            foreach (int from in body)
+                                for (int d = 0; d < 6; d++)
+                                {
+                                    int next = _nb[from * 6 + d];
+                                    if (!Open(next)) continue;
+                                    int round = 0;
+                                    if (r == Resource.Copper)
+                                        for (int t = 0; t < 6; t++)
+                                            if (Has(_nb[next * 6 + t], r)) round++;
+                                    ulong score = ((ulong)round << 32) + (HexWorld.Mix(hash ^ (ulong)next) >> 32);
+                                    if (found < 0 || score > best) (found, best) = (next, score);
+                                }
+                            if (found < 0) break;
+                            Lay(found);
+                            body.Add(found);
+                        }
+                        continue;
+                    }
+
+                    // How far a hex is across the structure from the seed: a vein keeps this small, so it runs along it.
+                    int Across(int c) => province <= 3 && _fromEdge[seed] >= 0 && _fromEdge[c] >= 0 ? Math.Abs(FromEdge(c) - FromEdge(seed)) : 0;
+                    int strike = Roll(Hash(salt ^ 0x57, _plate[seed]), 6);
+                    if (province <= 3)
+                    {
+                        int least = int.MaxValue;
+                        for (int t = 0; t < 6; t++)
+                        {
+                            int d = (strike + t) % 6, next = _nb[seed * 6 + d];
+                            if (Open(next) && Across(next) < least) (least, strike) = (Across(next), d);
+                        }
+                    }
+                    int length = r == Resource.Marble ? 2 + Roll(hash, 2) : 2 + Roll(hash, 3);
+                    int forth = seed, back = seed, ahead = strike, behind = (strike + 3) % 6;
+                    for (int i = 1; i < length && wanted[kind] > 0; i++)
+                    {
+                        // Turn about between its two ends.
+                        bool other = i % 2 == 0;
+                        int tip = other ? back : forth, way = other ? behind : ahead;
+                        int best = int.MaxValue, step = -1, to = -1;
+                        hash = HexWorld.Mix(hash);
+                        for (int turn = -1; turn <= 1; turn++)
+                        {
+                            int d = (way + turn + 6) % 6, next = _nb[tip * 6 + d];
+                            if (!Open(next)) continue;
+                            // Mostly straight on, now and then a kink.
+                            int cost = Across(next) + (turn == 0 ? 0 : 600) + Roll(HexWorld.Mix(hash ^ (ulong)(turn + 2)), 900);
+                            if (cost < best) (best, step, to) = (cost, d, next);
+                        }
+                        if (to < 0) continue;
+                        Lay(to);
+                        if (other) (back, behind) = (to, step);
+                        else (forth, ahead) = (to, step);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Some of the gold is washed out of its veins and settles in the gravel of the rivers below. Then every hex's best
+        /// resource is set from all that it holds.
+        /// </summary>
+        private void SettleResources(int[] height)
+        {
+            ulong salt = Salt(ResourceSalt) ^ 0x61AC;
+            _washedHex = new bool[_n];
+            var sources = new List<int>();
+            for (int c = 0; c < _n; c++)
+                if (Has(c, Resource.Gold) && height[c] > 0) sources.Add(c);
+            sources.Sort((x, y) =>
+            {
+                ulong a = Hash(salt, x), b = Hash(salt, y);
+                return a != b ? a.CompareTo(b) : x.CompareTo(y);
+            });
+            foreach (int source in sources)
+            {
+                int c = _down[source];
+                for (int far = 0; far < 6 && c >= 0 && _placerGold > 0 && height[c] > 0 && !_ocean[c]; far++, c = _down[c])
+                {
+                    if (Has(c, Resource.Gold) || _down[c] < 0 || Roll(Hash(salt, c), 100) >= 45) continue;
+                    Holds[SimLevel][c] |= (ushort)Bit(Resource.Gold);
+                    _washedHex[c] = true;
+                    _placerGold--;
+                }
+                if (_placerGold <= 0) break;
+            }
+            for (int c = 0; c < _n; c++) Resources[SimLevel][c] = Best(Holds[SimLevel][c]);
         }
 
         // ---- The weather ----
@@ -826,6 +1330,7 @@ namespace HexZoom
             int continents = 0;
             for (int c = 0; c < _n; c++) continents = Math.Max(continents, _crust[c] + 1);
             var aways = new List<int[]>();
+            var sizes = new Dictionary<int, long>(); // how much land lies round each middle
             for (int i = 0; i < continents; i++)
             {
                 var land = new int[_n / 49];
@@ -838,6 +1343,7 @@ namespace HexZoom
                 foreach (int[] other in aways) if (other[middle * 7] < ZonesApart) room = false;
                 if (!room) continue;
                 Zones.Add(new Zone(middle));
+                sizes[middle] = land[middle];
                 aways.Add(Away(middle * 7).Squared);
             }
             if (Zones.Count == 0) return;
@@ -846,10 +1352,11 @@ namespace HexZoom
             Zones.Sort((a, b) => fromCold[a.Middle * 7] != fromCold[b.Middle * 7]
                 ? fromCold[a.Middle * 7].CompareTo(fromCold[b.Middle * 7]) : a.Middle.CompareTo(b.Middle));
             // One cold, one dry and one wet zone, or as many of those as there's room for. A lone zone is mild.
-            int last = Zones.Count - 1, dry = last - 1 + _dice.Below(2);
+            // Of the two furthest from the cold one, the broader land is the dry one: it takes a lot of land to hold a great desert.
+            int last = Zones.Count - 1, dry = last < 1 || sizes[Zones[last].Middle] >= sizes[Zones[last - 1].Middle] ? last : last - 1;
             for (int i = 0; i <= last; i++)
                 Zones[i].Climate = last == 0 ? Climate.Mild : i == 0 ? Climate.Cold : i == dry ? Climate.Dry
-                    : i >= last - 1 ? Climate.Wet : Climate.Mild;
+                    : i >= last - 1 && i != dry ? Climate.Wet : Climate.Mild;
         }
 
         /// <summary>
@@ -928,46 +1435,68 @@ namespace HexZoom
         {
             int top = 0;
             for (int c = 0; c < _n; c++) top = Math.Max(top, height[c]);
-            var first = new int[top + 1];
-            var last = new int[top + 1];
-            Array.Fill(first, -1);
-            var next = new int[_n];
+            var waiting = new List<int>[top + 1]; // the hexes reached and not yet worked from, by how high the water stands
             var reached = new bool[_n];
+            void Wait(int level, int cell) => (waiting[level] ??= new List<int>()).Add(cell);
             for (int c = 0; c < _n; c++)
             {
                 if (!_ocean[c]) continue;
                 reached[c] = true;
                 filled[c] = 0;
                 down[c] = -1;
-                Queue(first, last, next, 0, c);
+                Wait(0, c);
             }
+            // Among hexes at the same height, whichever comes next is picked by lot. On flat ground every way is as good as
+            // any other: taken in turn, they'd all run the same way, side by side and never meeting.
+            ulong lot = Salt(FlatSalt);
             int at = 0;
             for (int i = 0; i < _n; i++)
             {
-                while (first[at] < 0) at++;
-                int cell = first[at];
-                first[at] = next[cell];
+                while (waiting[at] == null || waiting[at].Count == 0) at++;
+                List<int> level = waiting[at];
+                int pick = (int)(Hash(lot, i) % (ulong)level.Count);
+                int cell = level[pick];
+                level[pick] = level[level.Count - 1];
+                level.RemoveAt(level.Count - 1);
                 order[i] = cell;
                 for (int d = 0; d < 6; d++)
                 {
                     int other = _nb[cell * 6 + d];
                     if (reached[other]) continue;
                     reached[other] = true;
-                    int level = Math.Max(height[other], filled[cell]);
-                    filled[other] = level;
+                    filled[other] = Math.Max(height[other], filled[cell]);
                     down[other] = cell;
-                    Queue(first, last, next, level, other);
+                    Wait(filled[other], other);
                 }
             }
-        }
-
-        /// <summary>Puts a hex at the back of the queue for its height, so hexes at the same height come out first in, first out.</summary>
-        private static void Queue(int[] first, int[] last, int[] next, int level, int cell)
-        {
-            next[cell] = -1;
-            if (first[level] < 0) first[level] = cell;
-            else next[last[level]] = cell;
-            last[level] = cell;
+            // Downhill, water may go to any lower hex, and likelier the steeper the way. Always the same one, every hex of an
+            // even slope would choose alike, and the gullies would run down it side by side. Each still runs into a hex
+            // worked from before it, as the order needs.
+            ulong way = Salt(SlopeSalt);
+            var turn = new int[_n];
+            for (int i = 0; i < _n; i++) turn[order[i]] = i;
+            var drop = new long[6];
+            for (int c = 0; c < _n; c++)
+            {
+                if (_ocean[c] || down[c] < 0) continue;
+                long total = 0;
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = _nb[c * 6 + d];
+                    long fall = turn[next] < turn[c] ? filled[c] - filled[next] : 0;
+                    drop[d] = fall > 0 ? fall * fall : 0;
+                    total += drop[d];
+                }
+                if (total == 0) continue; // flat: the lot has been cast already
+                long lands = (long)(Hash(way, c) % (ulong)total);
+                for (int d = 0; d < 6; d++)
+                {
+                    lands -= drop[d];
+                    if (lands >= 0) continue;
+                    down[c] = _nb[c * 6 + d];
+                    break;
+                }
+            }
         }
 
         /// <summary>Adds up the rain that falls upstream of each hex.</summary>
@@ -1379,7 +1908,6 @@ namespace HexZoom
 
             var waters = Waters[SimLevel];
             var surfaces = Surfaces[SimLevel];
-            var resources = Resources[SimLevel];
             ulong drySalt = Salt(DrySalt);
             for (int c = 0; c < _n; c++)
             {
@@ -1389,7 +1917,7 @@ namespace HexZoom
                 else if (g >= 0)
                 {
                     (waters[c], surfaces[c]) = (WaterKind.DryLake, height[c]);
-                    if (resources[c] == Resource.None && Roll(Hash(drySalt, c), 100) < 15) resources[c] = Resource.Salt;
+                    if (Holds[SimLevel][c] == 0 && Roll(Hash(drySalt, c), 100) < 15) Holds[SimLevel][c] = (ushort)Bit(Resource.Salt);
                 }
                 else (waters[c], surfaces[c]) = (WaterKind.None, height[c]);
             }
@@ -1399,6 +1927,218 @@ namespace HexZoom
             for (int c = 0; c < _n; c++)
                 if (_group[c] >= 0) through[c] = surface[_group[c]] < rims[_group[c]] ? DeadEnd : isOutlet[c] ? Open : Hidden;
             RunRivers(height, down, order, through);
+            WanderRivers(height, order);
+            SettleResources(height);
+        }
+
+        // Bends. On gentle ground a river wears its outer bank and swings from side to side, over several level 3 hexes.
+        private const int BendEvery = 3;   // hexes along the valley from one bank of the bends to the other
+        private const int GentleDrop = 90; // a river dropping more metres than this to the next hex is too busy cutting down to wander
+        private const int ValleySide = 60; // how far above the stretch's start the ground it wanders over may stand, in metres
+
+        /// <summary>
+        /// Lets the rivers on gentle ground wander, the biggest course first and then what joins it. Sources, lakes, mouths and
+        /// steep drops stay where they are. Between them a river is led to one side and then the other, where the ground is free:
+        /// no sea, lake or other river, and nothing much higher than where the stretch starts. A tributary left short follows the
+        /// old channel until it meets the river again.
+        /// </summary>
+        private void WanderRivers(int[] height, int[] order)
+        {
+            var river = new bool[_n];
+            for (int c = 0; c < _n; c++)
+                if (_down[c] >= 0) river[c] = river[_down[c]] = true;
+            bool Gentle(int c) => _group[c] < 0 && !_ocean[c] && height[c] - Math.Max(height[_down[c]], 0) <= GentleDrop;
+            // The biggest river running into a hex, or -1.
+            int Main(int c)
+            {
+                int best = -1;
+                for (int d = 0; d < 6; d++)
+                {
+                    int u = _nb[c * 6 + d];
+                    if (_down[u] == c && (best < 0 || _flow[u] > _flow[best])) best = u;
+                }
+                return best;
+            }
+
+            var done = new bool[_n];
+            ulong salt = Salt(CourseSalt);
+            for (int i = 0; i < _n; i++) // from the sea upstream, so both versions agree
+            {
+                int lowest = order[i];
+                if (_down[lowest] < 0 || done[lowest]) continue;
+                int end = _down[lowest];
+                var old = new List<int> { lowest };
+                for (int cur = lowest; Gentle(cur);)
+                {
+                    int u = Main(cur);
+                    if (u < 0 || done[u]) break;
+                    old.Add(u);
+                    cur = u;
+                }
+                old.Reverse();
+                foreach (int c in old) done[c] = true;
+                old.Add(end);
+                if (old.Count <= BendEvery + 1) continue;
+                List<int> course = Course(old, Hash(salt, lowest));
+                Reroute(old, course);
+                foreach (int c in course) done[c] = true;
+            }
+
+            // No river runs uphill: from the water upstream, silt raises any hex left lower than the one it runs into.
+            var settled = new bool[_n];
+            var path = new Stack<int>();
+            for (int start = 0; start < _n; start++)
+            {
+                for (int c = start; _down[c] >= 0 && !settled[c]; c = _down[c])
+                {
+                    settled[c] = true;
+                    path.Push(c);
+                }
+                while (path.Count > 0)
+                {
+                    int c = path.Pop(), to = _down[c];
+                    if (Waters[SimLevel][c] is WaterKind.Ocean or WaterKind.Lake) continue;
+                    if (Surfaces[SimLevel][to] > Surfaces[SimLevel][c]) height[c] = Surfaces[SimLevel][c] = Surfaces[SimLevel][to];
+                }
+            }
+
+            // Moves the river from its old way to its new one.
+            void Reroute(List<int> old, List<int> course)
+            {
+                var onCourse = new HashSet<int>(course);
+                var joining = new List<(int From, int At)>(); // tributaries, and where on the old way they came in
+                for (int i = 1; i < old.Count - 1; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int u = _nb[old[i] * 6 + d];
+                        if (_down[u] == old[i] && u != old[i - 1]) joining.Add((u, i));
+                    }
+                int end = old[old.Count - 1];
+                long first = _flow[old[0]], last = _flow[old[old.Count - 2]];
+                int level = Math.Max(Surfaces[SimLevel][old[0]], 1);
+                for (int i = 1; i < old.Count - 1; i++)
+                {
+                    _down[old[i]] = -1;
+                    river[old[i]] = false;
+                }
+                for (int i = 0; i < course.Count - 1; i++)
+                {
+                    int c = course[i];
+                    Point(c, course[i + 1]);
+                    if (i == 0) continue;
+                    _flow[c] = first + (last - first) * i / (course.Count - 1);
+                    // It cuts only as much as it takes to keep running downhill: no trench.
+                    if (height[c] > level) height[c] = Surfaces[SimLevel][c] = level;
+                    level = height[c];
+                }
+                foreach (var (from, at) in joining)
+                {
+                    int cur = from, j = at;
+                    while (true)
+                    {
+                        // Alongside the river, it breaks through to it.
+                        int beside = -1;
+                        for (int d = 0; d < 6 && beside < 0; d++)
+                            {
+                                int n = _nb[cur * 6 + d];
+                                bool above = Waters[SimLevel][n] == WaterKind.Lake && Surfaces[SimLevel][n] > Surfaces[SimLevel][cur];
+                                if (onCourse.Contains(n) && !above) beside = n;
+                            }
+                        if (beside >= 0)
+                        {
+                            Point(cur, beside);
+                            break;
+                        }
+                        int next = old[j++];
+                        Point(cur, next);
+                        if (onCourse.Contains(next) || _down[next] >= 0) break;
+                        _flow[next] = _flow[cur];
+                        cur = next;
+                    }
+                }
+            }
+
+            void Point(int c, int to)
+            {
+                _down[c] = to;
+                river[c] = river[to] = true;
+                for (int d = 0; d < 6; d++) if (_nb[c * 6 + d] == to) _downSide[c] = d;
+            }
+
+            // The wandering way from the first hex of a stretch to its last. A bend the ground has no room for is left out.
+            List<int> Course(List<int> old, ulong hash)
+            {
+                int from = old[0], end = old[old.Count - 1];
+                var own = new HashSet<int>(old);
+                int most = Math.Max(height[from], 1) + ValleySide;
+                int least = Math.Max(Surfaces[SimLevel][end], 0); // ground any lower would leave the river running uphill out of it
+                bool Open(int c) => c == end || (!_ocean[c] && _group[c] < 0 && height[c] >= least && height[c] <= most && (own.Contains(c) || !river[c]));
+
+                var course = new List<int> { from };
+                var taken = new HashSet<int> { from };
+                int side = (int)(hash & 1) == 0 ? 1 : -1;
+                for (int i = BendEvery - 1; i < old.Count - 2; i += BendEvery, side = -side)
+                {
+                    // Sideways from the old course: two steps 60 degrees apart go straight across it.
+                    int way = 0;
+                    for (int d = 0; d < 6; d++) if (_nb[old[i] * 6 + d] == old[i + 1]) way = d;
+                    for (int swing = 2; swing >= 1; swing--)
+                    {
+                        int goal = old[i];
+                        for (int s = 0; s < swing; s++) goal = _nb[goal * 6 + (way + 6 + side * (1 + s % 2)) % 6];
+                        if (goal != end && !taken.Contains(goal) && Open(goal) && Walk(course, taken, goal, end, Open)) break;
+                    }
+                }
+                // Back to where the stretch ends. If the bends have shut the way, it keeps to fewer of them.
+                while (!Walk(course, taken, end, -1, Open))
+                {
+                    if (course.Count == 1) return old;
+                    int back = Math.Max(course.Count - BendEvery, 1);
+                    for (int i = back; i < course.Count; i++) taken.Remove(course[i]);
+                    course.RemoveRange(back, course.Count - back);
+                }
+                return course;
+            }
+
+            // Carries the course on to the goal by the shortest way that doesn't touch itself, keeping off avoid.
+            bool Walk(List<int> course, HashSet<int> taken, int goal, int avoid, Func<int, bool> open)
+            {
+                int from = course[course.Count - 1];
+                var back = new Dictionary<int, int> { { from, -1 } };
+                var steps = new Dictionary<int, int> { { from, 0 } };
+                var queue = new Queue<int>();
+                queue.Enqueue(from);
+                while (queue.Count > 0 && !back.ContainsKey(goal))
+                {
+                    int c = queue.Dequeue();
+                    if (steps[c] >= 3 * BendEvery) continue;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[c * 6 + d];
+                        if (next == avoid || back.ContainsKey(next) || taken.Contains(next) || !open(next)) continue;
+                        bool touches = false;
+                        for (int e = 0; e < 6; e++)
+                        {
+                            int beside = _nb[next * 6 + e];
+                            if (beside != from && taken.Contains(beside)) touches = true;
+                        }
+                        if (touches) continue;
+                        back[next] = c;
+                        steps[next] = steps[c] + 1;
+                        queue.Enqueue(next);
+                    }
+                }
+                if (!back.ContainsKey(goal)) return false;
+                var leg = new List<int>();
+                for (int c = goal; c != from; c = back[c]) leg.Add(c);
+                leg.Reverse();
+                foreach (int c in leg)
+                {
+                    course.Add(c);
+                    taken.Add(c);
+                }
+                return true;
+            }
         }
 
         private const byte Open = 0, Hidden = 1, DeadEnd = 2; // whether a river shows in a hex, crosses it unseen or ends there
@@ -1463,6 +2203,7 @@ namespace HexZoom
             byte code = FlowCode(flow);
             flows[from] = Math.Max(flows[from], code);
             flows[to] = Math.Max(flows[to], code);
+            Outlets[level][from] |= (byte)(1 << d);
             rivers[from] = (byte)(Math.Max(rivers[from] >> 6, size) << 6 | (rivers[from] & 63) | 1 << d);
             rivers[to] = (byte)(Math.Max(rivers[to] >> 6, size) << 6 | (rivers[to] & 63) | 1 << (d + 3) % 6);
         }
@@ -1745,9 +2486,53 @@ namespace HexZoom
                 Join(inner, b * 7, _flow[a]);
             }
 
+            // A vein is one unbroken line on level 4, from middle to middle like a river. Whatever else a hex holds shows in a few
+            // of its places each, in empty ones while there are any.
             ulong deposit = Salt(DepositSalt);
+            for (var r = Resource.Marble; r <= Resource.Gems; r++)
+            {
+                if (!Veined(r)) continue;
+                for (int a = 0; a < _n; a++)
+                {
+                    if (!Has(a, r)) continue;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int b = _nb[a * 6 + d];
+                        if (!Has(b, r) || (r == Resource.Gold && (_washedHex[a] || _washedHex[b]))) continue; // loose gold is no vein
+                        Resources[L][a * 7] = Resources[L][a * 7 + d + 1] = r;
+                        Resources[L][b * 7] = Resources[L][b * 7 + (d + 3) % 6 + 1] = r;
+                    }
+                }
+            }
+            Washed = new bool[_n * 7];
             for (int a = 0; a < _n; a++)
-                if (Resources[SimLevel][a] != Resource.None) Resources[L][a * 7 + Roll(Hash(deposit, a), 7)] = Resources[SimLevel][a];
+            {
+                if (Holds[SimLevel][a] == 0) continue;
+                for (var r = Resource.Gems; r > Resource.None; r--)
+                {
+                    if (!Has(a, r)) continue;
+                    bool shown = false;
+                    for (int k = 0; k < 7; k++) shown |= Resources[L][a * 7 + k] == r;
+                    if (shown) continue;
+                    int beside = 0;
+                    for (int d = 0; d < 6; d++)
+                        if (Has(_nb[a * 6 + d], r)) beside++;
+                    int places = Veined(r) || r == Resource.Gems || beside < 3 ? 1 : r == Resource.Oil ? 2 : 3;
+                    ulong hash = Hash(deposit ^ (ulong)r, a);
+                    bool loose = r == Resource.Gold && _washedHex[a];
+                    if (loose) places = 2;
+                    int start = Roll(hash, 7), step = 1 + Roll(HexWorld.Mix(hash), 6);
+                    for (int i = 0, put = 0; i < 7 && put < places; i++)
+                    {
+                        int at = a * 7 + (start + i * step) % 7;
+                        if (Resources[L][at] != Resource.None || (loose && Rivers[L][at] == 0)) continue; // it lies in the water
+                        Resources[L][at] = r;
+                        Washed[at] = loose;
+                        put++;
+                    }
+                }
+            }
+            for (int c = 0; c < _n * 7; c++) Holds[L][c] = (ushort)Bit(Resources[L][c]);
 
             var waves = new int[_n * 7];
             var sand = new int[_n * 7];
@@ -1784,7 +2569,7 @@ namespace HexZoom
                 Array.Clear(counts, 0, counts.Length);
                 long height = 0, wetHeight = 0, surface = 0, warmth = 0, rain = 0;
                 int lake = 0, ocean = 0, sandy = 0, buried = 0, waves = 0;
-                Resource best = Resource.None;
+                int held = 0;
                 for (int c = x * span; c < (x + 1) * span; c++)
                 {
                     counts[(int)Lands[SimLevel][c]]++;
@@ -1801,7 +2586,7 @@ namespace HexZoom
                         if (_sand[c] >= PlentyOfSand) buried++;
                     }
                     if (Waters[SimLevel][c] is WaterKind.Lake or WaterKind.Ocean) wetHeight += Heights[SimLevel][c];
-                    if (Resources[SimLevel][c] > best) best = Resources[SimLevel][c];
+                    held |= Holds[SimLevel][c];
                 }
                 int most = 0;
                 for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[most]) most = i;
@@ -1814,24 +2599,62 @@ namespace HexZoom
                 Surfaces[level][x] = Waters[level][x] == WaterKind.Ocean ? 0 : Math.Max((int)(surface / span), 1);
                 Temperatures[level][x] = (int)(warmth / span);
                 Rains[level][x] = (int)(rain / span);
-                Resources[level][x] = best;
+                Holds[level][x] = (ushort)held;
+                Resources[level][x] = Best(held);
                 // A beach if a good part of the shore in it has one: about 2 of 7 hexes or 7 of 49 are by the land.
                 int few = level == 1 ? 4 : 2;
                 if (Waters[level][x] == WaterKind.Ocean)
                     Shores[level][x] = (byte)((buried >= few ? 2 : sandy >= few ? 1 : 0) | Math.Min(waves / ocean / 250, 3) << 2);
             }
             int[] nb = Neighbours[level];
+            var leaving = new long[size * 6]; // the most water any river takes out through each side
             for (int a = 0; a < _n; a++)
             {
                 int b = _down[a];
                 if (b < 0 || RiverSize(_flow[a]) < least) continue;
                 int from = a / span, to = b / span;
-                if (from == to) continue;
+                if (from == to || Waters[level][from] == WaterKind.Ocean) continue; // a river can't come out of the sea
                 for (int d = 0; d < 6; d++)
                     if (nb[from * 6 + d] == to)
                     {
                         Link(level, from, d, to, _flow[a]);
+                        leaving[from * 6 + d] = Math.Max(leaving[from * 6 + d], _flow[a]);
                         break;
+                    }
+            }
+            SettleRivers(level, leaving);
+        }
+
+        /// <summary>
+        /// Makes the rivers on levels 1 and 2 run one way through each side, and never uphill. Where two cross the same side in opposite
+        /// directions, the bigger one counts. A hex's height there is an average, often higher than the valley the river takes through it, so
+        /// it's lowered to the river coming in.
+        /// </summary>
+        private void SettleRivers(int level, long[] leaving)
+        {
+            int[] nb = Neighbours[level], surface = Surfaces[level], height = Heights[level];
+            byte[] outlets = Outlets[level];
+            for (int x = 0; x < outlets.Length; x++)
+                for (int d = 0; d < 6; d++)
+                {
+                    if ((outlets[x] & 1 << d) == 0) continue;
+                    int to = nb[x * 6 + d], back = (d + 3) % 6;
+                    if ((outlets[to] & 1 << back) == 0) continue;
+                    if (leaving[x * 6 + d] >= leaving[to * 6 + back]) outlets[to] &= (byte)~(1 << back);
+                    else outlets[x] &= (byte)~(1 << d);
+                }
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                for (int x = 0; x < outlets.Length; x++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        if ((outlets[x] & 1 << d) == 0) continue;
+                        int to = nb[x * 6 + d];
+                        if (surface[to] <= surface[x]) continue;
+                        surface[to] = surface[x];
+                        height[to] = Math.Min(height[to], Waters[level][to] == WaterKind.Lake ? surface[x] - 1 : surface[x]);
+                        changed = true;
                     }
             }
         }
@@ -1846,12 +2669,14 @@ namespace HexZoom
         /// Smooth random values on level amps.Length (2 or 3), roughly between -amp and amp for each amp added up. Each level
         /// adds its own random values to the one above's, then blurs them twice, so there are big swells and small bumps.
         /// </summary>
-        private int[] Noise(int salt, params int[] amps)
+        private int[] Noise(int salt, params int[] amps) => NoiseOn(Neighbours, salt, amps);
+
+        private int[] NoiseOn(int[][] tables, int salt, params int[] amps)
         {
             int[] values = new int[0];
             for (int level = 1; level <= amps.Length; level++)
             {
-                int[] nb = Neighbours[level];
+                int[] nb = tables[level];
                 int size = nb.Length / 6;
                 ulong key = Salt(salt + level - 1);
                 var next = new int[size];

@@ -1,0 +1,753 @@
+race,year,event
+Emery,22,spawned
+Emery,22,+foraging_lore
+Emery,23,+oral_tradition
+Emery,24,+stone_tools
+Emery,24,+fire
+Emery,25,first knapping_floor
+Emery,25,first toolmaker
+Emery,25,+animism
+Emery,26,first spirit_shrine
+Emery,32,+basket_weaving
+Emery,32,ERA Tribal
+Emery,35,+shelter
+Emery,36,+spear_hunting
+Emery,37,+kinship
+Emery,37,+herbalism
+Emery,38,+trails
+Emery,38,first hut
+Emery,38,first basket_hut
+Emery,38,first basket_weaver
+Emery,37,Toramere grew into a village
+Emery,38,+seed_gathering
+Emery,38,+food_drying
+Emery,45,+tribal_council
+Emery,46,first smokehouse
+Emery,46,first meeting_hall
+Emery,46,first smoker
+Emery,46,+fishing
+Emery,48,BLIGHT
+Emery,48,Scouts back from looking for what lies beyond after 38 days: a few ore seams 11 tiles north-east of Toramere, rare stones 8 tiles east of Toramere, a little good farmland 8 tiles east of Toramere, saw Yaribrook, a Ewan camp of a few dozen people, 13 tiles north-east of Toramere; turned back short of food
+Emery,48,Scouts back from surveying a site for farmland after 20 days: surveyed the site 7 tiles south of Toramere: good farmland (dozens of fields) 9 tiles south of Toramere, an ore seam 8 tiles south of Toramere
+Emery,49,met Ewan
+Emery,51,+crystal_lore
+Emery,53,+woodworking
+Emery,54,first herbalists_hut
+Emery,54,first healer
+Emery,57,first timber_house
+Emery,60,town #2
+Emery,59,Founded Vorarstead, a camp, for farmland, after 42 days of building (4 loads carried there)
+Emery,60,+agriculture
+Emery,60,ERA Ancient
+Emery,61,+burial_rites
+Emery,62,+barter
+Emery,65,first jewellers_workshop
+Emery,65,DROUGHT
+Emery,65,first jeweller
+Emery,64,Scouts back from looking for what lies beyond after 37 days: several ore seams 18 tiles north-east of Toramere, rare stones 6 tiles east of Toramere, a little good farmland 6 tiles east of Toramere, saw Yaribrook, a Ewan camp of a few dozen people, 13 tiles north-east of Toramere; turned back short of food
+Emery,65,+shamanism
+Emery,66,first longhouse
+Emery,66,HUNGER Toramere
+Emery,66,Vorarstead grew into a village
+Emery,68,DROUGHT
+Emery,68,+rafts
+Emery,68,+palisade
+Emery,68,+tracking
+Emery,69,first palisade
+Emery,69,first watch_post
+Emery,69,+tanning
+Emery,70,first guard
+Emery,70,Scouts back from looking for what lies beyond after 16 days: a few ore seams 15 tiles south-west of Toramere, a forest of about a dozen tiles 14 tiles west of Toramere, rare stones in a few places 7 tiles west of Toramere, good farmland (about a dozen fields) 14 tiles south-west of Toramere; turned back short of food
+Emery,71,Toramere shrank to a camp
+Emery,74,first storyteller
+Emery,73,Scouts back from looking for what lies beyond after 34 days: several ore seams 19 tiles south-west of Toramere, a forest of about a dozen tiles 25 tiles south-west of Toramere, good farmland (about a dozen fields) 14 tiles west of Toramere; turned back short of food
+Emery,74,+animal_taming
+Emery,74,+bow_and_arrow
+Emery,74,+clothing
+Emery,75,first tannery
+Emery,75,first leatherworker
+Emery,76,+chiefdom
+Emery,77,+mining
+Emery,78,town #3
+Emery,77,Scouts back from surveying a site for ore after 44 days: surveyed the site 25 tiles south-west of Toramere: dozens of ore seams 28 tiles south-west of Toramere, a large forest 28 tiles south-west of Toramere, good farmland (about a dozen fields) 29 tiles south-west of Toramere
+Emery,77,Founded Yarhill, a camp, to mine ore, after 68 days of building (4 loads carried there)
+Emery,81,+irrigation
+Emery,84,Scouts back from looking for what lies beyond after 36 days: several ore seams 19 tiles north-east of Toramere, saw Yaribrook, a Ewan camp of a few dozen people, 13 tiles north-east of Toramere; turned back short of food
+Emery,85,Toramere grew into a village
+Emery,87,+husbandry
+Emery,88,+tree_planting
+Emery,94,+pottery
+Emery,95,DROUGHT
+Emery,97,first spirit_lodge
+Emery,97,first trading_post
+Emery,97,first shaman
+Emery,97,first merchant
+Emery,96,Vorarstead grew into a town
+Emery,98,+master_builders
+Emery,99,+ritualism
+Emery,100,+horseback_riding
+Emery,100,+weaving
+Emery,101,Toramere shrank to a camp
+Emery,102,+pictographs
+Emery,103,building companies
+Emery,106,Scouts back from looking for what lies beyond after 29 days: an ore seam 16 tiles south-west of Toramere, a few trees 24 tiles south of Toramere, a little good farmland 16 tiles south-west of Toramere; turned back short of food
+Emery,108,+magic_stones
+Emery,109,+priesthood
+Emery,110,+calendar
+Emery,110,+granaries
+Emery,112,Toramere grew into a village
+Emery,114,+rune_carving
+Emery,119,first weavers_workshop
+Emery,119,first weaver
+Emery,121,DROUGHT
+Emery,129,+brewing
+Emery,129,ERA Classical
+Emery,147,first chieftains_hall
+Emery,147,+sailing
+Emery,149,DROUGHT
+Emery,148,Toramere grew into a town
+Lachrymae,42,spawned
+Lachrymae,42,+foraging_lore
+Lachrymae,42,+oral_tradition
+Lachrymae,43,+fire
+Lachrymae,43,+stone_tools
+Lachrymae,44,+animism
+Lachrymae,45,first knapping_floor
+Lachrymae,48,first spirit_shrine
+Lachrymae,49,first toolmaker
+Lachrymae,49,+shelter
+Lachrymae,50,+basket_weaving
+Lachrymae,50,ERA Tribal
+Lachrymae,51,first basket_hut
+Lachrymae,51,BLIGHT
+Lachrymae,51,first basket_weaver
+Lachrymae,52,first hut
+Lachrymae,54,town #2
+Lachrymae,53,Founded Yarebrook, a camp, for farmland, after 40 days of building (4 loads carried there)
+Lachrymae,54,+spear_hunting
+Lachrymae,54,+kinship
+Lachrymae,54,+herbalism
+Lachrymae,54,+trails
+Lachrymae,54,Vorilstead grew into a village
+Lachrymae,55,+seed_gathering
+Lachrymae,56,+food_drying
+Lachrymae,58,first smokehouse
+Lachrymae,58,first smoker
+Lachrymae,60,HUNGER Vorilstead
+Lachrymae,61,DROUGHT
+Lachrymae,61,+tribal_council
+Lachrymae,61,+fishing
+Lachrymae,62,first meeting_hall
+Lachrymae,62,HUNGER Vorilstead
+Lachrymae,63,+woodworking
+Lachrymae,67,first herbalists_hut
+Lachrymae,67,first healer
+Lachrymae,69,first longhouse
+Lachrymae,69,first timber_house
+Lachrymae,69,HUNGER Yarebrook
+Lachrymae,69,first storyteller
+Lachrymae,71,+agriculture
+Lachrymae,71,ERA Ancient
+Lachrymae,71,+burial_rites
+Lachrymae,73,+shamanism
+Lachrymae,73,+palisade
+Lachrymae,74,+rafts
+Lachrymae,74,+mining
+Lachrymae,75,first palisade
+Lachrymae,75,first watch_post
+Lachrymae,75,first guard
+Lachrymae,76,BLIGHT
+Lachrymae,77,first spirit_lodge
+Lachrymae,77,+chiefdom
+Lachrymae,78,+irrigation
+Lachrymae,78,Yarebrook grew into a village
+Lachrymae,79,+tracking
+Lachrymae,80,+tanning
+Lachrymae,81,first shaman
+Lachrymae,80,Vorilstead grew into a town
+Lachrymae,81,+tree_planting
+Lachrymae,84,+pottery
+Lachrymae,85,first pottery_kiln
+Lachrymae,85,first potter
+Lachrymae,84,Scouts back from looking for what lies beyond after 26 days, 1 lost: an ore seam 11 tiles north-east of Vorilstead, a little good farmland 10 tiles north-east of Vorilstead
+Lachrymae,87,first chieftains_hall
+Lachrymae,88,town #3
+Lachrymae,88,first fire_circle
+Lachrymae,87,Founded Barargate, a camp, for farmland, after 37 days of building (9 loads carried there)
+Lachrymae,90,+animal_taming
+Lachrymae,90,+bow_and_arrow
+Lachrymae,90,Barargate grew into a village
+Lachrymae,91,+granaries
+Lachrymae,91,+pictographs
+Lachrymae,91,+clothing
+Lachrymae,92,first granary
+Lachrymae,92,+master_builders
+Lachrymae,93,first granary_keeper
+Lachrymae,94,building companies
+Lachrymae,94,first official
+Lachrymae,95,+ritualism
+Lachrymae,95,+husbandry
+Lachrymae,95,+calendar
+Lachrymae,96,first stone_circle
+Lachrymae,96,first tannery
+Lachrymae,96,first leatherworker
+Lachrymae,95,Yarebrook grew into a town
+Lachrymae,96,+brewing
+Lachrymae,96,ERA Classical
+Lachrymae,99,+weaving
+Lachrymae,100,+priesthood
+Lachrymae,101,first weavers_workshop
+Lachrymae,101,first weaver
+Lachrymae,101,+horseback_riding
+Lachrymae,106,+sailing
+Lachrymae,107,first temple
+Lachrymae,106,Barargate grew into a town
+Lachrymae,109,DROUGHT
+Lachrymae,112,PLAGUE x3 towns
+Lachrymae,113,town #4
+Lachrymae,113,first landing
+Lachrymae,113,HUNGER Dunwick
+Lachrymae,112,Founded Dunwick, a camp, for wood, after 37 days of building (13 loads carried there)
+Lachrymae,118,Dunwick grew into a village
+Lachrymae,119,Dunwick grew into a town
+Lachrymae,124,DROUGHT
+Lachrymae,126,+masonry
+Lachrymae,128,HUNGER Vorilstead
+Lachrymae,128,+wells
+Lachrymae,129,first well
+Lachrymae,130,HUNGER Dunwick
+Lachrymae,132,+divination
+Lachrymae,134,town #5
+Lachrymae,133,Founded Elenmoor, a camp, for farmland, after 1871 days of building (561 loads carried there)
+Lachrymae,133,Elenmoor grew into a village
+Lachrymae,133,Elenmoor grew into a town
+Lachrymae,136,first oracle
+Lachrymae,136,BLIGHT
+Lachrymae,137,first stone_house
+Lachrymae,139,town #6
+Lachrymae,139,HUNGER Elenmoor
+Lachrymae,139,BLIGHT
+Lachrymae,138,Founded Garhaven, a camp, for farmland, after 1226 days of building (359 loads carried there)
+Lachrymae,138,Garhaven grew into a town
+Lachrymae,138,Garhaven grew into a town
+Lachrymae,141,town #7
+Lachrymae,140,Founded Iroby, a camp, for farmland, after 48 days of building (11 loads carried there)
+Lachrymae,140,Iroby grew into a village
+Lachrymae,141,Iroby grew into a town
+Lachrymae,143,town #8
+Lachrymae,142,Founded Linton, a camp, for farmland, after 169 days of building (16 loads carried there)
+Lachrymae,145,town #9
+Lachrymae,144,Linton grew into a village
+Lachrymae,144,Founded Morewood, a camp, for farmland, after 53 days of building (8 loads carried there)
+Lachrymae,144,Morewood grew into a village
+Lachrymae,145,Morewood grew into a town
+Lachrymae,145,Linton grew into a town
+Lachrymae,146,met Serendia
+Lachrymae,146,+barter
+Lachrymae,148,town #10
+Lachrymae,147,Founded Osilholm, a camp, for farmland, after 47 days of building (6 loads carried there)
+Lachrymae,148,met Darla
+Lachrymae,149,first trading_post
+Lachrymae,149,PLAGUE x10 towns
+Lachrymae,149,first merchant
+Lachrymae,149,Osilholm grew into a village
+Lachrymae,149,Osilholm grew into a town
+Ewan,34,spawned
+Ewan,34,+foraging_lore
+Ewan,35,+oral_tradition
+Ewan,36,BLIGHT
+Ewan,36,+fire
+Ewan,36,+stone_tools
+Ewan,37,first knapping_floor
+Ewan,37,+animism
+Ewan,38,first spirit_shrine
+Ewan,42,DROUGHT
+Ewan,44,+basket_weaving
+Ewan,44,ERA Tribal
+Ewan,46,first toolmaker
+Ewan,47,BLIGHT
+Ewan,47,+shelter
+Ewan,49,met Emery
+Ewan,49,+trails
+Ewan,49,+herbalism
+Ewan,50,+spear_hunting
+Ewan,51,+food_drying
+Ewan,51,+seed_gathering
+Ewan,53,+kinship
+Ewan,61,+fishing
+Ewan,64,BLIGHT
+Ewan,64,+barter
+Ewan,69,DROUGHT
+Ewan,71,+crystal_lore<Emery
+Ewan,77,first hut
+Ewan,77,first basket_hut
+Ewan,77,first basket_weaver
+Ewan,77,+burial_rites<Emery
+Ewan,78,BLIGHT
+Ewan,80,+mining
+Ewan,84,+shamanism<Emery
+Ewan,91,+woodworking
+Ewan,94,+tracking<Emery
+Ewan,95,first timber_house
+Ewan,95,Yaribrook grew into a village
+Ewan,98,+tribal_council
+Ewan,100,first meeting_hall
+Ewan,102,+rafts
+Ewan,103,first smokehouse
+Ewan,103,first landing
+Ewan,103,first smoker
+Ewan,106,first herbalists_hut
+Ewan,106,first healer
+Ewan,109,+agriculture
+Ewan,109,ERA Ancient
+Ewan,110,DROUGHT
+Ewan,111,+tree_planting<Emery
+Ewan,111,+pottery<Emery
+Ewan,111,+palisade
+Ewan,111,Scouts back from surveying a site for farmland after 45 days: surveyed the site 18 tiles north-west of Yaribrook: good farmland (dozens of fields) 21 tiles north-west of Yaribrook, a few ore seams 6 tiles north of Yaribrook, saw Vorarstead, a Emery town of about 100 people, 8 tiles west of Yaribrook, saw Toramere, a Emery camp of a few dozen people, 13 tiles south-west of Yaribrook
+Ewan,113,town #2
+Ewan,112,Founded Bargate, a camp, for farmland, after 356 days of building (9 loads carried there)
+Ewan,114,first palisade
+Ewan,115,first pottery_kiln
+Ewan,115,first watch_post
+Ewan,115,first potter
+Ewan,115,first guard
+Ewan,117,first jewellers_workshop
+Ewan,117,BLIGHT
+Ewan,117,first jeweller
+Ewan,118,+chiefdom<Emery
+Ewan,120,+irrigation
+Ewan,124,+ritualism<Emery
+Ewan,125,first stone_circle
+Ewan,126,+granaries
+Ewan,126,+pictographs
+Ewan,127,town #3
+Ewan,127,HUNGER Duneby
+Ewan,126,Founded Duneby, a camp, for wood, after 53 days of building (6 loads carried there)
+Ewan,128,Bargate grew into a village
+Ewan,130,first longhouse
+Ewan,130,first storyteller
+Ewan,131,HUNGER Duneby
+Ewan,131,+tanning
+Ewan,133,+animal_taming
+Ewan,133,+bow_and_arrow
+Ewan,134,+master_builders
+Ewan,135,building companies
+Ewan,135,+calendar
+Ewan,135,Scouts back from looking for what lies beyond after 39 days: an ore seam 12 tiles north of Yaribrook, good farmland (several fields) 13 tiles north of Yaribrook, saw Vorarstead, a Emery town of about 200 people, 8 tiles west of Yaribrook, saw Toramere, a Emery village of about 80 people, 13 tiles south-west of Yaribrook; turned back short of food
+Ewan,139,+brewing
+Ewan,139,ERA Classical
+Ewan,139,+priesthood
+Ewan,141,first temple
+Ewan,141,first shaman
+Ewan,140,Yaribrook grew into a town
+Ewan,141,+husbandry
+Ewan,142,+clothing
+Ewan,143,first tannery
+Ewan,143,first leatherworker
+Ewan,143,+magic_stones<Emery
+Ewan,144,first trading_post
+Ewan,144,first merchant
+Ewan,144,+rune_carving<Emery
+Ewan,145,first granary
+Ewan,145,first granary_keeper
+Ewan,148,first fire_circle
+Ewan,148,DROUGHT
+Ewan,148,+weaving
+Ewan,149,HUNGER Duneby
+Ewan,148,Bargate grew into a town
+Ewan,149,+horseback_riding
+Ewan,149,Duneby grew into a village
+Serendia,48,spawned
+Serendia,48,+foraging_lore
+Serendia,48,+oral_tradition
+Serendia,49,+fire
+Serendia,49,+stone_tools
+Serendia,50,+animism
+Serendia,52,first knapping_floor
+Serendia,52,first spirit_shrine
+Serendia,52,first toolmaker
+Serendia,53,town #2
+Serendia,52,Founded Duniby, a camp, for farmland, after 82 days of building (9 loads carried there)
+Serendia,54,HUNGER Barhaven
+Serendia,54,+shelter
+Serendia,55,+basket_weaving
+Serendia,55,ERA Tribal
+Serendia,57,first basket_hut
+Serendia,58,HUNGER Barhaven
+Serendia,58,first basket_weaver
+Serendia,58,+spear_hunting
+Serendia,58,+kinship
+Serendia,58,+herbalism
+Serendia,59,+trails
+Serendia,59,+seed_gathering
+Serendia,59,+food_drying
+Serendia,61,first hut
+Serendia,61,DROUGHT
+Serendia,60,Barhaven grew into a village
+Serendia,64,HUNGER Barhaven
+Serendia,64,+fishing
+Serendia,64,+tribal_council
+Serendia,65,first meeting_hall
+Serendia,65,Duniby grew into a village
+Serendia,68,+woodworking
+Serendia,70,first smokehouse
+Serendia,70,first smoker
+Serendia,71,first timber_house
+Serendia,72,first herbalists_hut
+Serendia,72,first healer
+Serendia,74,+agriculture
+Serendia,74,ERA Ancient
+Serendia,74,+burial_rites
+Serendia,76,first longhouse
+Serendia,76,first storyteller
+Serendia,76,+rafts
+Serendia,77,+shamanism
+Serendia,78,town #3
+Serendia,78,first fire_circle
+Serendia,78,BLIGHT
+Serendia,77,Founded Fenmoor, a camp, for farmland, after 38 days of building (10 loads carried there)
+Serendia,78,+palisade
+Serendia,79,first palisade
+Serendia,79,first watch_post
+Serendia,79,first landing
+Serendia,79,HUNGER Barhaven
+Serendia,80,HUNGER Duniby
+Serendia,80,+mining
+Serendia,81,first guard
+Serendia,81,+irrigation
+Serendia,81,+tracking
+Serendia,82,+chiefdom
+Serendia,84,+tanning
+Serendia,84,+tree_planting
+Serendia,86,first spirit_lodge
+Serendia,86,first shaman
+Serendia,85,Barhaven grew into a town
+Serendia,85,Scouts back from looking for what lies beyond after 15 days: an ore seam 13 tiles north of Fenmoor, a few trees 16 tiles north of Fenmoor, good farmland (several fields) 12 tiles north of Fenmoor; turned back short of food
+Serendia,87,Duniby grew into a town
+Serendia,87,+pottery
+Serendia,88,first pottery_kiln
+Serendia,88,first potter
+Serendia,90,+animal_taming
+Serendia,90,+bow_and_arrow
+Serendia,92,first chieftains_hall
+Serendia,92,+clothing
+Serendia,92,+pictographs
+Serendia,92,+master_builders
+Serendia,93,+granaries
+Serendia,93,+ritualism
+Serendia,94,building companies
+Serendia,95,first stone_circle
+Serendia,95,first granary
+Serendia,94,Fenmoor grew into a village
+Serendia,95,+husbandry
+Serendia,97,first tannery
+Serendia,97,PLAGUE Fenmoor
+Serendia,97,first leatherworker
+Serendia,97,+brewing
+Serendia,97,ERA Classical
+Serendia,97,+calendar
+Serendia,98,first granary_keeper
+Serendia,100,BLIGHT
+Serendia,99,Scouts back from looking for what lies beyond after 21 days: an ore seam 17 tiles north-east of Fenmoor, a forest of several tiles 19 tiles north-east of Fenmoor, good farmland (about a dozen fields) 14 tiles north-east of Fenmoor; turned back short of food
+Serendia,101,+weaving
+Serendia,101,+sailing
+Serendia,102,first weavers_workshop
+Serendia,102,first weaver
+Serendia,102,first official
+Serendia,103,+horseback_riding
+Serendia,103,Fenmoor grew into a town
+Serendia,105,+priesthood
+Serendia,109,town #4
+Serendia,108,Founded Garewood, a camp, for farmland, after 42 days of building (5 loads carried there)
+Serendia,109,Garewood grew into a village
+Serendia,111,Garewood grew into a town
+Serendia,118,Scouts back from looking for what lies beyond after 42 days: a few ore seams 43 tiles east of Garewood, a large forest 38 tiles north-east of Garewood, good farmland (dozens of fields) 18 tiles east of Garewood; turned back short of food
+Serendia,120,town #5
+Serendia,120,BLIGHT
+Serendia,119,Founded Irarholm, a camp, for farmland, after 48 days of building (6 loads carried there)
+Serendia,121,HUNGER Irarholm
+Serendia,120,Irarholm grew into a town
+Serendia,120,Irarholm grew into a town
+Serendia,124,town #6
+Serendia,123,Founded Linaton, a camp, for farmland, after 48 days of building (6 loads carried there)
+Serendia,124,Linaton grew into a village
+Serendia,125,met Edmond
+Serendia,125,Scouts back from looking for what lies beyond after 39 days: an ore seam 35 tiles east of Garewood; turned back short of food
+Serendia,126,+barter
+Serendia,127,first trading_post
+Serendia,128,first temple
+Serendia,128,first merchant
+Serendia,128,+masonry
+Serendia,130,+wells
+Serendia,130,Scouts back from looking for what lies beyond after 38 days, 1 lost: several ore seams 38 tiles east of Garewood, rare stones in a few places 38 tiles east of Garewood, a little good farmland 38 tiles east of Garewood, saw Fenaton, a Edmond town of about 200 people, 40 tiles east of Garewood; turned back short of food
+Serendia,132,first well
+Serendia,132,first stone_house
+Serendia,131,Linaton grew into a town
+Serendia,132,met Darla
+Serendia,141,+divination
+Serendia,143,first oracle
+Serendia,143,PLAGUE Linaton <Edmond
+Serendia,144,PLAGUE x5 towns
+Serendia,145,+copper_working<Edmond
+Serendia,146,BLIGHT
+Serendia,146,met Lachrymae
+Serendia,148,first smithy
+Serendia,148,first harbour
+Serendia,149,first smith
+Darla,14,spawned
+Darla,14,+oral_tradition
+Darla,15,+stone_tools
+Darla,15,+foraging_lore
+Darla,16,first knapping_floor
+Darla,16,first toolmaker
+Darla,16,+fire
+Darla,16,+animism
+Darla,17,first spirit_shrine
+Darla,18,+spear_hunting
+Darla,23,+shelter
+Darla,26,+kinship
+Darla,26,ERA Tribal
+Darla,30,+basket_weaving
+Darla,30,+mining
+Darla,31,town #2
+Darla,30,Scouts back from surveying a site for ore after 38 days, 1 lost: surveyed the site 7 tiles south-east of Dunenholm: several ore seams 9 tiles south-east of Dunenholm, a forest of several tiles 14 tiles south-east of Dunenholm, a little good farmland 11 tiles south-east of Dunenholm
+Darla,30,Founded Fenton, a camp, to mine ore, after 39 days of building (5 loads carried there)
+Darla,31,+food_drying
+Darla,32,+fishing
+Darla,34,first hut
+Darla,34,first basket_hut
+Darla,34,first basket_weaver
+Darla,34,+tracking
+Darla,34,+tanning
+Darla,34,+herbalism
+Darla,34,Dunenholm grew into a village
+Darla,35,+trails
+Darla,36,+tribal_council
+Darla,37,first meeting_hall
+Darla,37,+seed_gathering
+Darla,41,first smokehouse
+Darla,42,BLIGHT
+Darla,43,+animal_taming
+Darla,43,+bow_and_arrow
+Darla,43,+clothing
+Darla,43,+woodworking
+Darla,44,first tannery
+Darla,44,first watch_post
+Darla,44,first leatherworker
+Darla,44,first smoker
+Darla,44,first guard
+Darla,45,first timber_house
+Darla,46,first herbalists_hut
+Darla,46,DROUGHT
+Darla,46,first healer
+Darla,54,+burial_rites
+Darla,59,Scouts back from looking for what lies beyond after 32 days: an ore seam 13 tiles south of Dunenholm, good farmland (dozens of fields) 10 tiles south-west of Dunenholm
+Darla,62,first longhouse
+Darla,62,first storyteller
+Darla,62,+rafts
+Darla,62,+palisade
+Darla,62,+shamanism
+Darla,63,first palisade
+Darla,62,Scouts back from looking for what lies beyond after 32 days: an ore seam 20 tiles north-east of Dunenholm, a few trees 21 tiles north-east of Dunenholm, good farmland (several fields) 18 tiles north-east of Dunenholm
+Darla,66,+chiefdom
+Darla,66,ERA Ancient
+Darla,69,+agriculture
+Darla,70,DROUGHT
+Darla,73,HUNGER Fenton
+Darla,73,DROUGHT
+Darla,79,DROUGHT
+Darla,81,+irrigation
+Darla,81,+husbandry
+Darla,81,+tree_planting
+Darla,82,+master_builders
+Darla,83,building companies
+Darla,91,+ritualism
+Darla,92,first stone_circle
+Darla,91,Fenton grew into a village
+Darla,93,BLIGHT
+Darla,93,+pottery
+Darla,94,first pottery_kiln
+Darla,94,first potter
+Darla,97,BLIGHT
+Darla,98,+weaving
+Darla,99,+pictographs
+Darla,100,+horseback_riding
+Darla,101,Scouts back from looking for what lies beyond after 21 days: an ore seam 21 tiles south-west of Dunenholm, good farmland (dozens of fields) 18 tiles south-west of Dunenholm
+Darla,103,+masonry
+Darla,104,first stone_house
+Darla,103,Scouts back from looking for what lies beyond after 24 days: an ore seam 15 tiles south of Dunenholm, a forest of several tiles 22 tiles south of Dunenholm, good farmland (dozens of fields) 18 tiles south of Dunenholm
+Darla,105,first spirit_lodge
+Darla,105,first shaman
+Darla,104,Dunenholm grew into a town
+Darla,105,+crystal_lore
+Darla,106,first jewellers_workshop
+Darla,106,first jeweller
+Darla,109,+copper_working
+Darla,110,town #3
+Darla,110,first smithy
+Darla,110,first smith
+Darla,109,Founded Garowood, a camp, for wood, after 38 days of building (9 loads carried there)
+Darla,110,+priesthood
+Darla,111,+calendar
+Darla,111,Scouts back from looking for what lies beyond after 23 days: an ore seam 21 tiles east of Dunenholm, a forest of several tiles 24 tiles east of Dunenholm, good farmland (about a dozen fields) 19 tiles east of Dunenholm
+Darla,112,+granaries
+Darla,114,+wells
+Darla,115,first well
+Darla,117,first granary
+Darla,117,first granary_keeper
+Darla,119,+rune_carving
+Darla,120,HUNGER Garowood
+Darla,121,+bronze_working
+Darla,124,first chieftains_hall
+Darla,124,first official
+Darla,126,+magic_stones
+Darla,126,+bronze_weapons
+Darla,127,+brewing
+Darla,127,ERA Classical
+Darla,132,BLIGHT
+Darla,132,met Serendia
+Darla,134,+barter
+Darla,135,first trading_post
+Darla,135,first merchant
+Darla,139,first runestone_circle
+Darla,139,first runecarver
+Darla,144,PLAGUE Fenton <Serendia
+Darla,145,+divination
+Darla,146,+iron_working
+Darla,147,first oracle
+Darla,148,first barracks
+Darla,148,met Edmond
+Darla,148,met Lachrymae
+Darla,149,PLAGUE Dunenholm <Lachrymae
+Darla,150,first weavers_workshop
+Darla,150,first weaver
+Edmond,25,spawned
+Edmond,25,+foraging_lore
+Edmond,26,+oral_tradition
+Edmond,26,+stone_tools
+Edmond,27,first knapping_floor
+Edmond,27,first toolmaker
+Edmond,27,+fire
+Edmond,27,+animism
+Edmond,28,first spirit_shrine
+Edmond,29,BLIGHT
+Edmond,29,+spear_hunting
+Edmond,35,+shelter
+Edmond,37,Scouts back from looking for what lies beyond after 54 days: several ore seams 9 tiles north of Fenaton, a large forest 9 tiles north of Fenaton, good farmland (dozens of fields) 10 tiles north of Fenaton; turned back short of food; lost their way for 1 day
+Edmond,39,+kinship
+Edmond,39,ERA Tribal
+Edmond,39,+basket_weaving
+Edmond,40,first basket_hut
+Edmond,40,first basket_weaver
+Edmond,41,town #2
+Edmond,40,Scouts back from surveying a site for wood after 56 days: surveyed the site 11 tiles north of Fenaton: a forest of about a dozen tiles 14 tiles north of Fenaton, several ore seams 11 tiles north of Fenaton, good farmland (dozens of fields) 12 tiles north of Fenaton
+Edmond,40,Founded Halenfell, a camp, for wood, after 67 days of building (3 loads carried there)
+Edmond,43,first hut
+Edmond,45,+food_drying
+Edmond,47,+mining
+Edmond,48,+fishing
+Edmond,48,+herbalism
+Edmond,48,+trails
+Edmond,51,Fenaton grew into a village
+Edmond,52,+seed_gathering
+Edmond,53,DROUGHT
+Edmond,55,+tribal_council
+Edmond,56,first meeting_hall
+Edmond,56,+tracking
+Edmond,57,+tanning
+Edmond,59,+woodworking
+Edmond,66,BLIGHT
+Edmond,66,+crystal_lore
+Edmond,68,HUNGER Fenaton
+Edmond,72,+burial_rites
+Edmond,73,first herbalists_hut
+Edmond,73,first healer
+Edmond,74,+animal_taming
+Edmond,74,+bow_and_arrow
+Edmond,74,+clothing
+Edmond,75,first watch_post
+Edmond,75,first guard
+Edmond,76,first tannery
+Edmond,76,first smokehouse
+Edmond,76,first leatherworker
+Edmond,77,first smoker
+Edmond,78,first timber_house
+Edmond,80,+shamanism
+Edmond,81,+rafts
+Edmond,82,first fire_circle
+Edmond,82,first storyteller
+Edmond,81,Scouts back from looking for what lies beyond after 66 days: several ore seams 13 tiles north-west of Fenaton, a forest of several tiles 22 tiles north-west of Fenaton, rare stones 21 tiles north-west of Fenaton, good farmland (a great many fields) 12 tiles north-west of Fenaton; turned back short of food
+Edmond,82,+palisade
+Edmond,83,first palisade
+Edmond,83,Scouts back from looking for what lies beyond after 37 days: a few ore seams 11 tiles north-west of Fenaton, good farmland (several fields) 10 tiles north-west of Fenaton; turned back short of food
+Edmond,86,first jewellers_workshop
+Edmond,86,first jeweller
+Edmond,88,HUNGER Halenfell
+Edmond,88,+chiefdom
+Edmond,88,ERA Ancient
+Edmond,88,+agriculture
+Edmond,90,Fenaton grew into a town
+Edmond,97,first spirit_lodge
+Edmond,97,first shaman
+Edmond,99,+irrigation
+Edmond,99,+husbandry
+Edmond,100,+tree_planting
+Edmond,102,+master_builders
+Edmond,102,+ritualism
+Edmond,103,first stone_circle
+Edmond,103,building companies
+Edmond,104,DROUGHT
+Edmond,106,+pottery
+Edmond,111,+weaving
+Edmond,111,+priesthood
+Edmond,112,+pictographs
+Edmond,112,+horseback_riding
+Edmond,114,first chieftains_hall
+Edmond,114,first pottery_kiln
+Edmond,114,first potter
+Edmond,114,first official
+Edmond,116,+granaries
+Edmond,117,+masonry
+Edmond,117,+calendar
+Edmond,120,first stone_house
+Edmond,120,first granary
+Edmond,120,first granary_keeper
+Edmond,125,met Serendia
+Edmond,126,+wells
+Edmond,126,+brewing
+Edmond,126,ERA Classical
+Edmond,127,first well
+Edmond,126,Halenfell grew into a village
+Edmond,127,+rune_carving
+Edmond,128,DROUGHT
+Edmond,128,+barter
+Edmond,129,first runestone_circle
+Edmond,129,first trading_post
+Edmond,129,first longhouse
+Edmond,129,first merchant
+Edmond,129,first runecarver
+Edmond,130,first temple
+Edmond,129,Halenfell grew into a town
+Edmond,134,+magic_stones
+Edmond,136,+copper_working
+Edmond,137,town #3
+Edmond,137,first smithy
+Edmond,137,first smith
+Edmond,136,Founded Irford, a camp, for wood, after 40 days of building (9 loads carried there)
+Edmond,140,+sailing<Serendia
+Edmond,140,Scouts back from looking for what lies beyond after 56 days: an ore seam 25 tiles north-east of Fenaton, a forest of about a dozen tiles 33 tiles north-east of Fenaton, good farmland (dozens of fields) 30 tiles north-east of Fenaton
+Edmond,141,Irford grew into a village
+Edmond,143,first weavers_workshop
+Edmond,143,PLAGUE x3 towns
+Edmond,142,Scouts back from looking for what lies beyond after 46 days: an ore seam 35 tiles north-west of Fenaton, a forest of several tiles 39 tiles north-west of Fenaton, good farmland (dozens of fields) 30 tiles north-west of Fenaton, saw Linaton, a Serendia town of about 200 people, 22 tiles west of Fenaton
+Edmond,142,Scouts back from surveying a site for rare stones after 24 days: surveyed the site 9 tiles west of Halenfell: an ore seam 12 tiles west of Halenfell, a forest of several tiles 14 tiles north-west of Halenfell, good farmland (about a dozen fields) 11 tiles north-west of Halenfell
+Edmond,144,town #4
+Edmond,143,Founded Linodale, a camp, for rare stones, after 42 days of building (7 loads carried there)
+Edmond,146,town #5
+Edmond,145,Founded Norfell, a camp, for rare stones, after 54 days of building (5 loads carried there)
+Edmond,146,+divination
+Edmond,147,first oracle
+Edmond,147,first weaver
+Edmond,148,met Darla
+Edmond,148,+bronze_working

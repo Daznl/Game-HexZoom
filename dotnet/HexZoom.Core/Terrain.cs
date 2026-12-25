@@ -38,6 +38,9 @@ namespace HexZoom
         /// <summary>0 a stream, 1 a river, 2 a big river, 3 a great river. Only means something if RiverSides isn't 0.</summary>
         public int RiverSize { get; }
         public Resource Resource { get; }
+        /// <summary>Everything under it, a bit for each resource (bit r - 1). Resource is the best of them.</summary>
+        public int Holds { get; }
+        public bool Has(Resource resource) => resource != Resource.None && (Holds & 1 << ((int)resource - 1)) != 0;
         /// <summary>What the waves do here: see WorldMap.Shores.</summary>
         public int Shore { get; }
         /// <summary>How much sand lies on the shore: 0 none, 1 a beach, 2 plenty.</summary>
@@ -46,7 +49,7 @@ namespace HexZoom
         public int Waves => Shore >> 2 & 3;
         public bool Cliff => (Shore & 16) != 0;
 
-        public Ground(int height, int surface, WaterKind water, int temperature, int rain, int river, Resource resource, int shore)
+        public Ground(int height, int surface, WaterKind water, int temperature, int rain, int river, Resource resource, int shore, int holds)
         {
             Height = height;
             Surface = surface;
@@ -56,6 +59,7 @@ namespace HexZoom
             RiverSides = river & 63;
             RiverSize = river >> 6;
             Resource = resource;
+            Holds = holds;
             Shore = shore;
         }
     }
@@ -80,7 +84,6 @@ namespace HexZoom
 
     /// <summary>
     /// What each biome looks like. For water, Low is the deep ocean and High the shallows by the shore.
-    /// The Godot game has a copy of these tables in hex_world.gd.
     /// </summary>
     public static class TerrainRules
     {
@@ -185,7 +188,7 @@ namespace HexZoom
             bool wet = shown <= Land.ShallowWater;
             int surface = wet ? ground.Surface : Math.Clamp(ground.Surface, low, high);
             return new Ground(wet ? surface - low : surface, surface, wet ? WaterKind.Lake : WaterKind.None, ground.Temperature,
-                ground.Rain, (byte)(ground.RiverSides | ground.RiverSize << 6), ground.Resource, ground.Shore);
+                ground.Rain, (byte)(ground.RiverSides | ground.RiverSize << 6), ground.Resource, ground.Shore, ground.Holds);
         }
 
         public static IReadOnlyList<(Land Land, int Weight)> Options(Biome biome, Altitude altitude, HighLow highLow) =>

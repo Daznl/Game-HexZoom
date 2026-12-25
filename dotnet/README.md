@@ -66,16 +66,36 @@ Level 4 leans each hex towards the level 3 neighbour it faces, with bumps as rou
 through the small hexes between level 3 hexes. There each river has cut its bed down to an even slope, so it runs in a gorge
 where it leaves a plateau or crosses a range, and hardly cuts at all on a plain. Levels 1 and 2 show the commonest land inside, average heights, the best
 resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
-resource; `render --show height` draws the height map with its rivers, and `--show waves` the waves, beaches (yellow) and cliffs (red-brown). It takes about a second for radius 30.
+resource; `render --show height` draws the height map with its rivers, and `--show waves` the waves, beaches (yellow) and cliffs (red-brown). It takes about half a second for radius 30.
+`history` runs the god simulator's races on the planet for N years (`--years 150 --out DIR [--seed N] [--pictures no]`) and writes `history.txt`,
+the timeline files and `history.png`: where the races start, their settlements and why, contacts, plagues, famines and extinctions. It takes about
+8 minutes for 150 years. The simulation is in `../sim` (`sim/Planet` is its bridge to this library).
+`--save FILE` saves the history at the end, or at the times in `--save-at` (`1,50,day400,voyage@60`); `--load FILE` carries one on to `--years`, with the
+save's own seed. A history saved and carried on is the same, byte for byte, as one never stopped (`../sim/reference/resume.ps1`).
+
 `compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what,
 and how much is plain, plateau, hills or mountains.
 
 A hex inside a biome, altitude or high/low edit is rolled from those instead, the old way, and smoothed.
 
+## The game uses it too
+
+The Godot game (`../godot`, Godot 4.6 .NET) gets its planet from this library through `godot/WorldBridge.cs`; it has no
+generator of its own. `ShownWorld` keeps what every level shows (land and tops after edits, and the shader's roofs) in
+arrays by hex number, and after an edit works out again only what's inside it. `../tools/play.ps1` builds the game and opens it.
+
+**Fingerprints:** `HexZoom.Tests/fingerprints.json` holds a hash of every level and field of 7 worlds. `FingerprintTests`
+fails, naming the worlds, levels and fields, if anything about them changes; `../godot/tests/fingerprints.gd` checks the
+game against the same file. For a change to the world that's meant:
+
+```
+$env:HEXZOOM_WRITE_FINGERPRINTS = 1; dotnet test HexZoom.Net.sln --filter Fingerprint; Remove-Item env:HEXZOOM_WRITE_FINGERPRINTS
+```
+
 New worlds have radius 30: 2,791 hexes on level 1 and 957,313 on level 4.
 
 | Project | What it is |
 | --- | --- |
-| `HexZoom.Core` | The planet, terrain and route finding. Written to compile inside Unity 2022.3 too. |
+| `HexZoom.Core` | The planet, terrain, what every level shows (`ShownWorld`) and route finding. Written to compile inside Unity 2022.3 too. |
 | `HexZoom.Cli` | The `hexzoom` command. |
-| `HexZoom.Tests` | Tests, including ones that check every hex is the same size, with six neighbours. |
+| `HexZoom.Tests` | Tests, including ones that check every hex is the same size, with six neighbours, and the fingerprints. |

@@ -1,0 +1,647 @@
+TIMELINE seed 3 Y0-Y150 | 3y/col | rows scaled 0..row max: ·=0 ▁▂▃▄▅▆▇█ blank=no data
+  per col: births/d.* summed, foodLow=min, unfed%=max, rest averaged | max/last/total are yearly values
+
+WORLD pop, shared scale (max 2321)
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ Emery           ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂  last 418
+ Lachrymae              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▄▄▄▅▅▆▆▇▇████  last 2192
+ Ewan                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  last 236
+ Serendia                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▄▅▅▅▅▅▆▆▇▇▇█▇▇█  last 2155
+ Darla        ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂  last 357
+ Edmond           ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂  last 511
+
+== Emery | start Y21 | alive | lifespan 75 birthAge 16 maxKids 5 ==
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ pop             ▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▄▅▅▆▆▆▇███  max 420@Y149 last 418
+ children        ▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▁▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▄▅▅▆▆▆▆▇██  max 195@Y149 last 190
+ employed        ▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▇████  max 251@Y149 last 251
+ idle            ····▂▁▁▁▁▁▁▂▂▂▂▁▁▁▁▃▂▂▂▂▂▃▃▄▃▄▂▄▄▅▃▄▄▅▇▇▅█▅▆  max 17@Y146 last 9
+ idle%           ·············▁▄█▂·▁▃▁▁▁▁·▅▁▁▁▁▁▁▁▃▃▁▁▁··▁▁▁▂  max 5.1@Y67 last 0.4
+ farmers         ▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▁▁▁▁▁▂▂▂▂▂▂▂▂▂▃▃▃▃▄▄▄▄▄▅▆▇▇██  max 135@Y148 last 135
+ fishers         ···············▁▂▂▂▂▂▃▂▁▂▃▃▃▃▃▄▄▄▄▄▄▄▅▆▇▇███  max 16@Y147 last 16
+ herders         ······················▁▂▂▂▂▃▃▂▂▂▂▄▃▄▄▄▅▆█▇██  max 46@Y150 last 46
+ hunters         ···············▅▆▆▆▅▆▆▆▇▆▇▇▇▇▇▇▇▇▇██▇▇▇█████  max 22@Y140 last 22
+ gatherers       ▁▁···▁▂▂▂▁▂▂▃▄▃▂▃▃▄▄▄▅▅▄▄▂▄▅▅▆▇▆▇▅▅▅▇█▆▇▅▇▄▄  max 31@Y133 last 15
+ crafts          ·····▁▁·▁▁▁▁▁▁▂▁▂▁▃▂▃▂▃▃▄▄▄▄▅▅▄▄▅▅▆▇▇▇██▇▇▆▇  max 11@Y141 last 8
+ services        ········▁▁▁▁▁▂▂·▂▂▃▃▃▂▃▄▃▄▅▅▅▅▅▅▆▆▆▆████▆▇▂▃  max 15@Y145 last 4
+ skill%          ▆▇█████████████▇▇███████████████████████████  max 113@Y33 last 107
+ masters         ·····▁▁▁▁▁▁▂▂▂▂▁▁▁▁▂▃▃▃▃▃▃▃▂▃▄▅▆▆▅▅▅▅▅▇█████  max 75@Y141 last 67
+ exports         ·························▁▂▃▂▃▃▄▂▂▅▅▃▇██▆▁··  total 1101 max 56@Y136
+ imports         ··········································█▃  total 1.6 max 1.3@Y149
+ tools%          ·▁▁▁▁▅█████████████████████████████████████▇  max 100@Y52 last 81.8
+ clothes%        ··················▆███████████████████████▇▇  max 100@Y83 last 82.8
+ births          ▁▁▁▁▁▁▁▁▂▂▁▁▂▁▁▂▂▂▁▂▁▂▂▃▃▂▂▂▃▃▃▂▃▃▅▅▅▄▅▄▇██▂  total 691 max 27@Y148
+ d.old           ·····················▃·▃·▃▆▃▃▃··▃█·▃▃▃▃·██▃▆  total 25 max 2@Y101
+ d.accid         ·······▃▃··▃····▃·▃▃·▆▆········▆▃▃█▃▃·▃█▃▆▆·  total 28 max 3@Y138
+ d.hunger        ·········▂·····█····························  total 20 max 8@Y66
+ d.disease       ·▁·····▁▁▁·▁▁▁▂▁▁▂▁▁▁▂▁▁▂▂▂▂▂▃▂▄▄▄▃▃▄▅▄▃▄▆█▄  total 203 max 10@Y150
+ d.child         ·······▁▁▁·▁▁▁▁▁·▃··▁▃▁▁▂▃▃▁▂▃▂▃▃▇▂▁▂▆▄▃▅██▄  total 104 max 5@Y120
+ child%          ▆▆▆▆▆▆▅▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇▇▇███████████  max 25.8@Y150 last 25.8
+ d.exped         ·······█········█·····████··········█·······  total 7 max 1@Y44
+ food            ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▃▃▄▄▅▄▅▅▆▆▆▇▇██▇  max 93.8k@Y149 last 79.4k
+ foodLow         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▃▃▃▅▅▄▄▅▆▆▆▇▆███  max 93.6k@Y149 last 79.4k
+ foodProd        ▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▃▃▃▄▄▃▃▄▄▄▅▅▅▅▅▆▆▆▆▇▇██▇  max 514@Y148 last 397
+ foodUse         ▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▆▆▆▇▇██  max 422@Y150 last 422
+ unfed%          ········██·····▆····························  max 51.4@Y45 last 0
+ hungryTow       ········██·····█····························  max 1@Y45 last 0
+ outlook%        ▆▆▅▅▆▆▇▅▆▆▆▆▆▆▆▆▆▆▆▇█████▆▆▇▇▇▇▇▇▇▆▆▆▆▆▆▆▆▆▅  max 206@Y89 last 117
+ birthMod%       ▇▇▄▂▄▆█▃▆▅█▆▇▇▇▅▆▆▇████▇█▅▆██████▇▇▇▆▇▇▇▅▇▅▂  max 180@Y39 last 31.6
+ workBirth       ████████████████████████████████████████████  max 100@Y22 last 100
+ storeCap        ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▁▁▂▂▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▅▆▆▆▇███  max 110.8k@Y149 last 110.3k
+ harvest%        ▆▇▇▇▇██▆█▇███▇▆▆▄▇▅▇█▇█▇▇▄▇▇███▇█▅▇████▇▇█▇▅  max 120@Y59 last 60.5
+ wood            ·····▁▁▁▁▁▁▁▁▂▃▂▂▄▄▆███▆▅▄▂▂▁▁▁▁▁▁········▁·  max 27.8k@Y82 last 0
+ woodShort       ·····▁▄▇▁▁▁▂█▂▁▁▂▁▁▁▁▁▁▁▂▂▄█▆▇▇▇▇▇██████████  max 98.4@Y145 last 97.6
+ oreShort%       ···················█▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  max 52.6@Y78 last 0
+ gemShort%       ··············▁█▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  max 14.8@Y67 last 0
+ houses          ▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▄▄▄▄▄▄▄▄▄▅▅▅▅▅▅▅▅▅▇▇▇▇▇▇▇███  max 91@Y150 last 91
+ beds            ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▃▄▄▄▄▄▄▄▄▄▅▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇███  max 836@Y150 last 836
+ homeless        ▂▁············▁█·········▂··▁▁···▁▄▄··▁▃▃▃▃·  max 26@Y67 last 0
+ crowded         ····▃▆▃············▁▂▂▂▂▂·······▄▅▃▃▇█▇▃▂▄▇▆  max 5@Y131 last 3
+ works           ·▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▅▅▆▆▆▆▇▇▇▇▇▇▇▇▇▇████████████  max 30@Y149 last 30
+ sites           ··············▂▆▁··▁·····▂··▁▁·▁▂▂▄▄▄▄▄▄▅▅▆█  max 5@Y148 last 4
+ builders        ············▁·▁▇▁··▁·····▄··▃▃·▁▁▃▃▃▃▃▃▃▃▃█▅  max 13@Y149 last 4
+ companies       ···························▁▂▂▂▂▂▂▄▄▄▄▄▄▅▆▇█  max 6@Y149 last 6
+ towns           ▃▃▃▃▃▃▃▃▃▃▃▃▃▆▆▆▆▆▆█████████████████████████  max 3@Y78 last 3
+ villages+       ·····▂▄▄▄▄▄▄▄▄▄▇▇▄▄▄▄▆████▇▄▄▄▆█████████████  max 2@Y67 last 2
+ towns+          ·························▃▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▆█  max 2@Y149 last 2
+ over%           ▃▃▄▄▅▅▂▃▃▃▃▃▄▄▄█▅▆▆▆▆▆▅▅▅█▄▄▄▄▅▄▅▅▅▅▅▆▆▆▇███  max 80.5@Y149 last 80.5
+ known           ▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▃▃▄▄▄▄▄▅▅▅▆▆▆▆▇▇▇▇▇████████  max 1098@Y150 last 1098
+ scouts          ·····▂▄▄▄▄▄·▄▄▄·▄▄▄▄▄▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆█████  max 4@Y139 last 4
+ porters         ·············█·····█························  max 9@Y78 last 0
+ carriers        ·············▃▅▅▄▅▂▃▃▃▃▃▄▄▃▂▂█▄▃▃▂▂▁▂▂▁▁▃▄▅▂  max 10@Y110 last 2
+ onRoad          ·············▂▂▄▃·▂▆▂▂▂▂·▅▂▂▃▂▃▂▃▆█▂▂▂····▁▄  max 14@Y123 last 7
+ awayStay        ·············█▄▁▃▂▂█···▁·▂·▁▂·▂▄▁▁······▄▇█▆  max 10@Y60 last 7
+ expeds          ·····▄▄▄▄█▄·▄▄▄·█▄▄█▄▄▄▄█▄▄▄█▄█▄█▄█▄█▄█▄█▄█▄  total 49 max 2@Y49
+ jobs            ▁▁▁▁▂▂▂▂▂▂▂▂▂▄▄▄▄▄▄▆▆▆▆▆▆▇▇█████████████████  max 910@Y149 last 888
+ techs           ▁▁▁▁▂▂▃▃▃▃▃▃▃▄▄▄▅▅▅▆▆▆▆▆▆▆▇▇▇▇██████████████  max 46@Y148 last 46
+ contacts        ·········▆██████████████████████████████████  max 1@Y49 last 1
+ wealth          ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▃▃▃▃▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▅▆▆▆▇██  max 17k@Y150 last 17k
+ market          ··············▂▁▂▁▁▂▂▂▂▃▂▂▂▂▁▃▂▃▃▁▂▄▂▁▁·▁▂█▆  max 86.8@Y149 last 43.6
+  constant: crowd%=100 foodCrowd%=100
+  always 0: smiths metal% d.epidem outbreaks ore cities lost
+  trades now/peak: toolmaker 3/4, leatherworker 2/7, weaver 2/3, basket_weaver 1/3, jeweller 0/1, healer 1/4, shaman 1/1, storyteller 1/3, smoker 0/3, guard 1/5, merchant 0/1
+  coverage now: tools 85%, jewellery 77%, clothing 87%, baskets 80%, healer 17%, shaman 25%, storyteller 25%, guard 25%
+  events:
+   Y22 spawned +foraging_lore; Y23 +oral_tradition; Y24 +stone_tools +fire
+   Y25 first knapping_floor first toolmaker +animism; Y26 first spirit_shrine; Y32 +basket_weaving ERA Tribal
+   Y35 +shelter; Y36 +spear_hunting; Y37 +kinship +herbalism Toramere grew into a village
+   Y38 +trails first hut first basket_hut first basket_weaver +seed_gathering +food_drying; Y45 +tribal_council
+   Y46 first smokehouse first meeting_hall first smoker +fishing
+   Y48 BLIGHT Scouts back from looking for what lies beyond after 38 days: a few ore seams 11 tiles north-east of Toramere, rare stones 8 tiles east of Toramere, a little good farmland 8 tiles east of Toramere, saw Yaribrook, a Ewan camp of a few dozen people, 13 tiles north-east of Toramere; turned back short of food Scouts back from surveying a site for farmland after 20 days: surveyed the site 7 tiles south of Toramere: good farmland (dozens of fields) 9 tiles south of Toramere, an ore seam 8 tiles south of Toramere
+   Y49 met Ewan; Y51 +crystal_lore; Y53 +woodworking; Y54 first herbalists_hut first healer; Y57 first timber_house
+   Y60 town #2 +agriculture ERA Ancient
+   Y59 Founded Vorarstead, a camp, for farmland, after 42 days of building (4 loads carried there); Y61 +burial_rites
+   Y62 +barter; Y65 first jewellers_workshop DROUGHT first jeweller +shamanism
+   Y64 Scouts back from looking for what lies beyond after 37 days: several ore seams 18 tiles north-east of Toramere, rare stones 6 tiles east of Toramere, a little good farmland 6 tiles east of Toramere, saw Yaribrook, a Ewan camp of a few dozen people, 13 tiles north-east of Toramere; turned back short of food
+   Y66 first longhouse HUNGER Toramere Vorarstead grew into a village; Y68 DROUGHT +rafts +palisade +tracking
+   Y69 first palisade first watch_post +tanning
+   Y70 first guard Scouts back from looking for what lies beyond after 16 days: a few ore seams 15 tiles south-west of Toramere, a forest of about a dozen tiles 14 tiles west of Toramere, rare stones in a few places 7 tiles west of Toramere, good farmland (about a dozen fields) 14 tiles south-west of Toramere; turned back short of food
+   Y71 Toramere shrank to a camp; Y74 first storyteller +animal_taming +bow_and_arrow +clothing
+   Y73 Scouts back from looking for what lies beyond after 34 days: several ore seams 19 tiles south-west of Toramere, a forest of about a dozen tiles 25 tiles south-west of Toramere, good farmland (about a dozen fields) 14 tiles west of Toramere; turned back short of food
+   Y75 first tannery first leatherworker; Y76 +chiefdom
+   Y77 +mining Scouts back from surveying a site for ore after 44 days: surveyed the site 25 tiles south-west of Toramere: dozens of ore seams 28 tiles south-west of Toramere, a large forest 28 tiles south-west of Toramere, good farmland (about a dozen fields) 29 tiles south-west of Toramere Founded Yarhill, a camp, to mine ore, after 68 days of building (4 loads carried there)
+   Y78 town #3; Y81 +irrigation
+   Y84 Scouts back from looking for what lies beyond after 36 days: several ore seams 19 tiles north-east of Toramere, saw Yaribrook, a Ewan camp of a few dozen people, 13 tiles north-east of Toramere; turned back short of food
+   Y85 Toramere grew into a village; Y87 +husbandry; Y88 +tree_planting; Y94 +pottery; Y95 DROUGHT
+   Y97 first spirit_lodge first trading_post first shaman first merchant; Y96 Vorarstead grew into a town
+   Y98 +master_builders; Y99 +ritualism; Y100 +horseback_riding +weaving; Y101 Toramere shrank to a camp
+   Y102 +pictographs; Y103 building companies
+   Y106 Scouts back from looking for what lies beyond after 29 days: an ore seam 16 tiles south-west of Toramere, a few trees 24 tiles south of Toramere, a little good farmland 16 tiles south-west of Toramere; turned back short of food
+   Y108 +magic_stones; Y109 +priesthood; Y110 +calendar +granaries; Y112 Toramere grew into a village
+   Y114 +rune_carving; Y119 first weavers_workshop first weaver; Y121 DROUGHT; Y129 +brewing ERA Classical
+   Y147 first chieftains_hall +sailing; Y149 DROUGHT; Y148 Toramere grew into a town
+
+== Lachrymae | start Y41 | alive | lifespan 34 birthAge 7 maxKids 6 ==
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ pop                    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▄▄▄▅▅▆▆▇▇████  max 2443@Y148 last 2192
+ children               ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▃▃▄▅▄▅▄▅▇▆▆▇███  max 959@Y146 last 790
+ employed               ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▄▄▅▅▅▆▇▇▇███  max 1697@Y148 last 1467
+ idle                   ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▂▄▄▃▅▂▅▆▅▅▆▆█  max 189@Y150 last 189
+ idle%                  ····▃▁▁▁▅▂▁▁▁▁▁▂▃▁▁▁▁▂▁▃▂▂▆▁▅▅▄▃█▃▅▃█  max 6.1@Y138 last 4.1
+ farmers                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▄▄▄▅▅▆▆▆▆▆▇▇██▇  max 774@Y147 last 633
+ fishers                ···········▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▄▄▅▆▇███▇  max 592@Y147 last 465
+ herders                ··················▂▃▂▃▃▄▄▄▅▅▆▆▆▆▇████  max 188@Y146 last 155
+ hunters                ···························▁▁▁▁▁▁▁▁▂█  max 27@Y150 last 27
+ gatherers              ▁·▄▂▅▄▄▃▃▃▇▁▄▃▂▂▄▂▇▄▆▆▂▆·▂▇▃▄▁▄█▇▂▄█▂  max 10@Y137 last 1
+ crafts                 ····▁···▁▁▁▁▁▁▁▁▁▁▂▁▃▂▁▃▁▃▅▄▅▁▅▇█▃▄▃▃  max 82@Y133 last 22
+ services               ·····▁▁▁▁▁▁▁▁▁▁▁▁▂▃▂▃▁▁▃▁▂▇▃▄▁▄▇█▂▂▃▁  max 80@Y138 last 6
+ skill%                 ▇████████████████████████████████████  max 103@Y73 last 100
+ masters                ·····▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▄▄▄▄▅▅▆▇█▇▆  max 232@Y146 last 142
+ imports                ···································█▅  total 728 max 399@Y149
+ tools%                 ··▄▇███████████▇▇█████▇█▇▅████▆▇█▇▆▆▇  max 100@Y61 last 80.7
+ clothes%               ··················▂▇██▇█▇▅████▆██▇▆▆█  max 99.8@Y138 last 89.8
+ births                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▄▄▂▅▃▃▅▆▄▇▆█▆▄  total 6339 max 275@Y150
+ d.old                  ······▁▁·▁·▁▁···▁·▁▁▂▂▂▂▃▂▂▄▄▄▅▆▇███▃  total 441 max 20@Y146
+ d.accid                ·▁▁·▁▁▁▁▁▁▁▁▁▁▁▂▂▁▂▂▃▁▃▁▃▄▅▄█▆▆▆▇▆▇█▃  total 310 max 15@Y147
+ d.hunger               ··▁···▂▁···▇▁···············▇█··▄····  total 63 max 14@Y77
+ d.disease              ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▃▂▂▂▂▂▂▃▂▃▃▃█▂  total 3338 max 570@Y149
+ d.epidem               ·······················▂···········█▁  total 615 max 469@Y149
+ d.child                ·▁▁▁·▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▃▂▂▂▂▂▂▃▂▃▃▃█▂  total 1837 max 282@Y149
+ child%                 ▅▅▅▅▅▅▅▅▅▅▅▅▅▆▇▇▇▇▇▇▇▇▇▇▇▇▇██████████  max 39@Y146 last 37.4
+ outbreaks              ·······················▄···········█·  max 6@Y149 last 0
+ d.exped                ··█········█·██·················█····  total 5 max 1@Y48
+ food                   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▃▄▅▄▅▅▃▄▅▅▆▇█▇█  max 463.7k@Y146 last 449.1k
+ foodLow                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▃▃▃▃▃▄▃▃▄▂▂▄▄▄▆█▆█  max 443.5k@Y146 last 401k
+ foodProd               ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▃▃▄▃▅▄▄▅▆▆▇▇███  max 2984@Y148 last 2638
+ foodUse                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▄▄▅▅▅▆▆▇▇███  max 2408@Y147 last 2083
+ unfed%                 ··▆···▆▆·▁·█▆··········▁····▂▂··▁····  max 75.9@Y77 last 0
+ hungryTow              ··▄···▄▄·▄·██··········▄····▄▄··▄····  max 2@Y77 last 0
+ outlook%               █▆▇██▇█▇█▇█▇██▇▇▇▇▇▇▇▆▆▆▇▆▆▆▅▆▆▆▆▆▆▆▇  max 212@Y65 last 136
+ birthMod%              ▇▄▅▇█▅▆▅█▇█▆▇█▇▅▅▆▇▇▆▅▃▅▆▃▅▂▂▃▃▂▃▃▄▃▅  max 180@Y43 last 101
+ workBirth              █████████████████████████████████████  max 100@Y42 last 100
+ storeCap               ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▄▄▅▅▅▆▆▇▇████  max 644k@Y146 last 577k
+ harvest%               █▆█▇█▅▅█▇█▇▇███▇▆▇█▇█▇▆██▆█▅▆▇█▇▇█▇██  max 120@Y52 last 113
+ wood                   ▁▁▁▂▃▄▆▇▇▇█▇▆▆▄▁▁▁▁▂▁▁▁▁·······▁▁▁▁▁▁  max 23.3k@Y73 last 584
+ ore                    ▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▅▅▅▅▆▆▇▇▇▇████  max 110.4k@Y148 last 106.4k
+ woodShort              ·····▁▁▁▁▁▁▁▁▁▁▆▇▇▆▇█▇███████████████  max 99.9@Y132 last 98.7
+ oreShort%              ····················▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█  max 4@Y150 last 4
+ houses                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▄▅▅▆▇███  max 936@Y150 last 936
+ beds                   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▃▃▄▄▅▅▆▆▇███  max 7142@Y150 last 7142
+ homeless               ▁·······▂▂·····▁▁····▁·▁▁▃▅▅▅█▆▇▃▁▅▅▄  max 102@Y129 last 19
+ crowded                ·▁▂·▁▁···▁▁▂··▂▂·▁▃▁▁▂▁▁▁▅▂··▁▂▂▁▁█▅▃  max 8@Y145 last 2
+ works                  ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▆▆▇▇██  max 162@Y150 last 162
+ sites                  ▁▁······▁▁▁▁··▁▁▁··▁▁▁▁▃▄▃▃▂▂▅▄▄▃▃▆▆█  max 77@Y150 last 77
+ builders               ········▁▁▁···▁▁▁··▁▁▁▁▂▂▂▂▁▃▆▃▃▂▂▄▅█  max 152@Y129 last 134
+ companies              ·················▁▁▁▁▁▂▃▄▄▄▄▄▆▆▇▇▆▇▇█  max 82@Y150 last 82
+ towns                  ▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▃▄▄▄▄▄▄▄▄▅▆▇██  max 10@Y148 last 10
+ villages+              ····▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▃▃▃▃▃▃▄▄▄▄▄▄▅▆▇██  max 10@Y150 last 10
+ towns+                 ·············▁▁▁▁▁▂▂▂▂▃▃▃▃▄▄▄▄▄▄▅▆▇██  max 10@Y150 last 10
+ over%                  ▃▃▃▄▄▂▂▂▃▃▄▅▅▄▃▄▅▆▆▄▄▆▅▅▅▆▆▇▆▇███▇▇▇▇  max 119@Y133 last 94.5
+ foodCrowd              █████████████████████████████████████  max 100@Y42 last 100
+ known                  ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▃▃▃▄▄▄▄▄▅▆███  max 2281@Y150 last 2281
+ scouts                 ··▄·▄▄·▄▄▄▄▆▆▆▆▆▆▆███████████████████  max 4@Y96 last 4
+ porters                ····▅··········█·······▃·····▃▃▃▃█▃▂·  max 14@Y88 last 0
+ carriers               ····▁▁▁▁▁▁▁▁▁▁▂▂▃▂▃▂▃▂▂▄▂▂▁▁▄██▂▇▅▆▇▅  max 82@Y134 last 46
+ onRoad                 ····▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▁▂██▇█▄▅▄▄  max 137@Y134 last 64
+ awayStay               ····▁···▁▁▁▁▁▁▁▁▁▁▂▁▁▁▁▃▂▃▃▂▄▆▄▃▃▄▆▇█  max 144@Y150 last 144
+ expeds                 ··█·▃·▃▃▃·▃▆▃▃▃▆▃▃▃▆▃▆▆▆▆▆▆▆▆▆▆█▆███·  total 55 max 2@Y48
+ jobs                   ▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▄▄▄▄▄▄▄▅▅▆▇██  max 2946@Y148 last 2905
+ techs                  ▁▁▁▂▂▃▃▃▃▃▄▄▅▅▅▅▆▆▇▇█████████████████  max 46@Y147 last 46
+ contacts               ··································▂▇█  max 2@Y148 last 2
+ wealth                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▄▄▅▅▆▆▆▇██  max 107.8k@Y150 last 107.8k
+ market                 ····▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▂▂▂▂▄▄▄▃▆▇▇█  max 1103@Y143 last 980
+  constant: crowd%=100
+  always 0: smiths exports metal% gemShort% cities lost
+  trades now/peak: toolmaker 9/44, leatherworker 9/42, weaver 4/16, basket_weaver 0/28, potter 0/5, healer 6/18, shaman 0/8, storyteller 0/13, smoker 0/13, guard 0/22, granary_keeper 0/4, official 0/4, merchant 0/2
+  coverage now: tools 75%, clothing 84%, baskets 39%, pottery 1%, healer 38%, granary_keeper 9%, jewellery 30%, storyteller 4%
+  events:
+   Y42 spawned +foraging_lore +oral_tradition; Y43 +fire +stone_tools; Y44 +animism; Y45 first knapping_floor
+   Y48 first spirit_shrine; Y49 first toolmaker +shelter; Y50 +basket_weaving ERA Tribal
+   Y51 first basket_hut BLIGHT first basket_weaver; Y52 first hut
+   Y54 town #2 +spear_hunting +kinship +herbalism +trails Vorilstead grew into a village
+   Y53 Founded Yarebrook, a camp, for farmland, after 40 days of building (4 loads carried there); Y55 +seed_gathering
+   Y56 +food_drying; Y58 first smokehouse first smoker; Y60 HUNGER Vorilstead; Y61 DROUGHT +tribal_council +fishing
+   Y62 first meeting_hall HUNGER Vorilstead; Y63 +woodworking; Y67 first herbalists_hut first healer
+   Y69 first longhouse first timber_house HUNGER Yarebrook first storyteller
+   Y71 +agriculture ERA Ancient +burial_rites; Y73 +shamanism +palisade; Y74 +rafts +mining
+   Y75 first palisade first watch_post first guard; Y76 BLIGHT; Y77 first spirit_lodge +chiefdom
+   Y78 +irrigation Yarebrook grew into a village; Y79 +tracking; Y80 +tanning Vorilstead grew into a town
+   Y81 first shaman +tree_planting
+   Y84 +pottery Scouts back from looking for what lies beyond after 26 days, 1 lost: an ore seam 11 tiles north-east of Vorilstead, a little good farmland 10 tiles north-east of Vorilstead
+   Y85 first pottery_kiln first potter
+   Y87 first chieftains_hall Founded Barargate, a camp, for farmland, after 37 days of building (9 loads carried there)
+   Y88 town #3 first fire_circle; Y90 +animal_taming +bow_and_arrow Barargate grew into a village
+   Y91 +granaries +pictographs +clothing; Y92 first granary +master_builders; Y93 first granary_keeper
+   Y94 building companies first official; Y95 +ritualism +husbandry +calendar Yarebrook grew into a town
+   Y96 first stone_circle first tannery first leatherworker +brewing ERA Classical; Y99 +weaving; Y100 +priesthood
+   Y101 first weavers_workshop first weaver +horseback_riding; Y106 +sailing Barargate grew into a town
+   Y107 first temple; Y109 DROUGHT
+   Y112 PLAGUE x3 towns Founded Dunwick, a camp, for wood, after 37 days of building (13 loads carried there)
+   Y113 town #4 first landing HUNGER Dunwick; Y118 Dunwick grew into a village; Y119 Dunwick grew into a town
+   Y124 DROUGHT; Y126 +masonry; Y128 HUNGER Vorilstead +wells; Y129 first well; Y130 HUNGER Dunwick; Y132 +divination
+   Y134 town #5
+   Y133 Founded Elenmoor, a camp, for farmland, after 1871 days of building (561 loads carried there) Elenmoor grew into a village Elenmoor grew into a town
+   Y136 first oracle BLIGHT; Y137 first stone_house; Y139 town #6 HUNGER Elenmoor BLIGHT
+   Y138 Founded Garhaven, a camp, for farmland, after 1226 days of building (359 loads carried there) Garhaven grew into a town Garhaven grew into a town
+   Y141 town #7 Iroby grew into a town
+   Y140 Founded Iroby, a camp, for farmland, after 48 days of building (11 loads carried there) Iroby grew into a village
+   Y143 town #8; Y142 Founded Linton, a camp, for farmland, after 169 days of building (16 loads carried there)
+   Y145 town #9 Morewood grew into a town Linton grew into a town
+   Y144 Linton grew into a village Founded Morewood, a camp, for farmland, after 53 days of building (8 loads carried there) Morewood grew into a village
+   Y146 met Serendia +barter; Y148 town #10 met Darla
+   Y147 Founded Osilholm, a camp, for farmland, after 47 days of building (6 loads carried there)
+   Y149 first trading_post PLAGUE x10 towns first merchant Osilholm grew into a village Osilholm grew into a town
+
+== Ewan | start Y33 | alive | lifespan 50 birthAge 11 maxKids 6 ==
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ pop                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▄▅▅▆▆▇██  max 236@Y149 last 236
+ children            ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▂▂▃▃▃▃▃▅▆▆▆▇██  max 113@Y149 last 108
+ employed            ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▃▃▄▄▄▅▅▆▇███  max 135@Y150 last 135
+ idle                ··▁▁▁··▁···▁▁▁·▁▁▁▁▁▁▁▁▁▁▂▂▂▁▂▂▃▃▁▃▅▄▄▆█  max 17@Y150 last 17
+ idle%               ··························▁▃▁·▁▁▂▁▂·▂▃▇█  max 6.3@Y148 last 5.3
+ farmers             ▁▁▁▂▂▁▁▂▂▂▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▄▅▅▅▅▅███▇█  max 69@Y142 last 65
+ fishers             ▁▁▁▁▁▂▁▁▁▁▁▁·▁▁▁▁▁▁▂▂▂▂▃▄▄▅▃▃▃▄▅▄▅▆▇█▇▇▅  max 20@Y141 last 10
+ herders             ····································▂██▇  max 21@Y149 last 15
+ hunters             ·································▁··▄███  max 4@Y145 last 3
+ gatherers           ▁▁··▁▃▆▆▆▆▆▅▆▆▆▆▅▆▆▅▆▅▃▅▄▄·▃▆▃▆▇█▇▅▄▃█▃▃  max 7@Y129 last 2
+ crafts              ·········▁··▁···▁▁·▁··▁▁▁··▂▂▂▁▂▂▁▂▂▃▆▆█  max 9@Y149 last 9
+ services            ························▁▁·▁▂▂▃▃▃▄▄▄▄█▆▃  max 12@Y145 last 4
+ skill%              ▆▇████████████████████████▇▇████████████  max 110@Y64 last 99.8
+ masters             ·····▁▂▂▂▂▂▁▂▂▂▂▁▂▂▂▂▂▂▃▃▂▁▁▁▁▂▄▅▅▅▆▇▇██  max 22@Y148 last 19
+ exports             ······································█▃  total 1.6 max 1.3@Y149
+ imports             ·····················▁▂▃▂▃▃▄▂▂▅▅▃▇██▆▁··  total 1101 max 56@Y136
+ tools%              ····▃▅▅▆▇▆▆▂▄▅▄▄▄▅▆▇▇█████▆▇████████████  max 100@Y106 last 96.4
+ clothes%            ·····················▁▄▅▅▅▅▅▄▂▃▄▄▄▅▅▅███  max 99.8@Y146 last 94.2
+ births              ▁▁▁▁▁▁···▁▁▁·▁▁▁▁▁▁▁▁▂▂▁▂▂▁▃▃▂▂▂▅▅▅▄▅▇█▁  total 395 max 18@Y148
+ d.old               ··········█···▄·····▄···▄▄▄····█▄▄█·█▄▄·  total 17 max 2@Y65
+ d.accid             ▄····▄··▄··▄·▄··▄······▄·█▄·▄·▄·██▄▄·▄▄·  total 20 max 1@Y34
+ d.hunger            ···▇▁·····················█···········▁·  total 18 max 7@Y112
+ d.disease           ▁·▁▁▁··▁·▂▂··▂·▂▁▁··▂▂▂▁▂▂▂▃▃▂▂▃▂▅▅▆▃▅█▃  total 109 max 7@Y148
+ d.child             ▁·▁·▁····▁···▁·▂▁···▁·▂▁·▁·▁▄▁▃▄▁▆▆▄▃▃█▄  total 61 max 4@Y150
+ child%              ▆▆▆▆▆▆▆▆▆▆▆▅▅▅▅▅▅▅▅▆▆▆▆▆▆▆▆▆▆▇▆▇▇▇██████  max 28.3@Y148 last 28.2
+ d.exped             ·····················▄··▄··········█▄···  total 5 max 2@Y139
+ food                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▄▅▆▆▆██▇  max 57.2k@Y148 last 43.4k
+ foodLow             ▁▁▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▄▅▆▆▇███  max 53.8k@Y148 last 43.4k
+ foodProd            ▁▁▁▁▁▁▁▂▂▂▁▁▁▁▁▁▁▁▂▁▂▂▂▂▃▂▂▃▃▄▅▅▆▆▆▇███▇  max 323@Y148 last 234
+ foodUse             ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▄▄▅▆▆▇██  max 232@Y150 last 232
+ unfed%              ···█▆·····················▆····▁▁▁▁▁▁▁▁·  max 80@Y43 last 0
+ hungryTow           ···██·····················█····████████·  max 1@Y42 last 0
+ outlook%            ▄▄▄▃▄▆▆▇▇█▆▅▄▅▆▅▆▅▅▄▅▅▄▅▅▅▃▅▅▅▆▆▆▆▅▅▅▅▅▄  max 306@Y62 last 114
+ birthMod%           ▇▅▆▁▃███████▅▆█▆███▄█▇▆██▇▂█▆▇█████▇▇█▆▁  max 180@Y50 last 18.6
+ workBirth           ████████████████████████████████████████  max 100@Y34 last 99.9
+ storeCap            ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▄▅▅▆▆▇██  max 68.6k@Y149 last 63.6k
+ harvest%            ▇▇▇▄▅██▇▇█▆▇▄▅█▆█▇▇▆▇▆▇▇█▆▅█▆▇█▇▇██▇█▇▆▅  max 120@Y61 last 67.2
+ wood                ▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▂█▅▄▄▄▅▅▄█▇▄·▂  max 1390@Y115 last 252
+ ore                 ▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▄▄▄▄▅▅▅▅▆▆▆▆▆▇▇▇▇██████  max 195.7k@Y150 last 195.7k
+ woodShort           ······▃███████▇████▇██▇▆▇▇▇▅▆▆▅▄▃▆▆█▆▆▇█  max 94.9@Y107 last 90.8
+ gemShort%           ··························▁▃▅▇▆▆▆▇▇▇▇▆▇█  max 41.6@Y149 last 40.8
+ houses              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▃▃▄▅▆█  max 75@Y150 last 75
+ beds                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▃▃▄▄▄▅▇█  max 718@Y150 last 718
+ homeless            ▁·············▁·········▁·▁·······▂·▂·█·  max 14@Y147 last 0
+ crowded             ···········▆▆···▂▆█▆▄▄·▄▂·····▆▂··▄▆▂···  max 2@Y89 last 0
+ works               ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▄▅▅▆▆▆▇▇█  max 34@Y150 last 34
+ sites               ··············▁·······▁·▁·▂▂···▁▃▃▃▃▅▃█▇  max 9@Y143 last 6
+ builders            ··············▁·······▁·▁·▁▁···▁▂▁▂▁▃▁▅█  max 25@Y150 last 25
+ companies           ··································▄▄▄▇██  max 10@Y148 last 10
+ towns               ▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▄▆▆▆▆█████████  max 3@Y127 last 3
+ villages+           ·····················▃▃▃▃▃▃▃▃▃▃▃▆▆▆▆▆▆▆█  max 3@Y150 last 3
+ towns+              ····································▄▄▆█  max 2@Y149 last 2
+ over%               ▃▃▄▄▃▃▃▃▃▃▃▃▃▃▃▃▃▄▄▅▅▅▃▃▃▄▄▄▆▇▇▇█▅▆▆▅▅█▇  max 80.8@Y149 last 62.5
+ known               ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▄▄▄▅▅▆▆▆▇▇▇██████  max 652@Y149 last 652
+ scouts              ·······▃▃··········▃▃▆·▆▆▆▆▆▆▆▆█████████  max 3@Y128 last 3
+ porters             ··························▄····█········  max 16@Y127 last 0
+ carriers            ··························▃▃▃▃▃▄▇▇█▃▇▇▇▇  max 13@Y135 last 10
+ onRoad              ··························▄▃▃·▂▅▁▁▃·█▅▇█  max 16@Y142 last 16
+ awayStay            ··························▂▂▂··▄▄▃▅▁███▆  max 20@Y143 last 15
+ expeds              ·······▄▄··········▄▄▄·█▄▄█▄█▄▄█▄▄▄▄▄▄▄▄  total 26 max 2@Y112
+ jobs                ▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▄▄▄▄▅▆▆▆▆▆▇▇█  max 963@Y150 last 963
+ techs               ▁▁▁▁▂▂▃▃▃▃▃▃▃▃▃▄▄▄▄▄▄▄▄▅▅▅▅▅▅▆▆▆▆▆▇▇████  max 45@Y150 last 45
+ contacts            ·····▆██████████████████████████████████  max 1@Y49 last 1
+ wealth              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▃▃▄▄▅▅▆▇██  max 10.2k@Y150 last 10.2k
+ market              ··························▁▅▃▃▅▇██▇█▆▅▆█  max 61.6@Y131 last 35.1
+  constant: crowd%=100 foodCrowd%=100
+  always 0: smiths metal% d.epidem outbreaks oreShort% cities lost
+  CRASH Y41->Y46 pop 22->13 (-41%) deaths: hunger 8 disease 2 child 1 | births 1
+  trades now/peak: toolmaker 1/3, leatherworker 5/7, basket_weaver 2/2, potter 0/1, jeweller 1/1, healer 2/3, shaman 1/1, storyteller 0/2, smoker 0/3, guard 1/3, granary_keeper 0/1, merchant 0/1
+  coverage now: tools 100%, jewellery 44%, clothing 99%, baskets 94%, pottery 0%, healer 35%
+  events:
+   Y34 spawned +foraging_lore; Y35 +oral_tradition; Y36 BLIGHT +fire +stone_tools; Y37 first knapping_floor +animism
+   Y38 first spirit_shrine; Y42 DROUGHT; Y44 +basket_weaving ERA Tribal; Y46 first toolmaker; Y47 BLIGHT +shelter
+   Y49 met Emery +trails +herbalism; Y50 +spear_hunting; Y51 +food_drying +seed_gathering; Y53 +kinship; Y61 +fishing
+   Y64 BLIGHT +barter; Y69 DROUGHT; Y71 +crystal_lore<Emery
+   Y77 first hut first basket_hut first basket_weaver +burial_rites<Emery; Y78 BLIGHT; Y80 +mining
+   Y84 +shamanism<Emery; Y91 +woodworking; Y94 +tracking<Emery; Y95 first timber_house Yaribrook grew into a village
+   Y98 +tribal_council; Y100 first meeting_hall; Y102 +rafts; Y103 first smokehouse first landing first smoker
+   Y106 first herbalists_hut first healer; Y109 +agriculture ERA Ancient; Y110 DROUGHT
+   Y111 +tree_planting<Emery +pottery<Emery +palisade Scouts back from surveying a site for farmland after 45 days: surveyed the site 18 tiles north-west of Yaribrook: good farmland (dozens of fields) 21 tiles north-west of Yaribrook, a few ore seams 6 tiles north of Yaribrook, saw Vorarstead, a Emery town of about 100 people, 8 tiles west of Yaribrook, saw Toramere, a Emery camp of a few dozen people, 13 tiles south-west of Yaribrook
+   Y113 town #2; Y112 Founded Bargate, a camp, for farmland, after 356 days of building (9 loads carried there)
+   Y114 first palisade; Y115 first pottery_kiln first watch_post first potter first guard
+   Y117 first jewellers_workshop BLIGHT first jeweller; Y118 +chiefdom<Emery; Y120 +irrigation; Y124 +ritualism<Emery
+   Y125 first stone_circle
+   Y126 +granaries +pictographs Founded Duneby, a camp, for wood, after 53 days of building (6 loads carried there)
+   Y127 town #3 HUNGER Duneby; Y128 Bargate grew into a village; Y130 first longhouse first storyteller
+   Y131 HUNGER Duneby +tanning; Y133 +animal_taming +bow_and_arrow; Y134 +master_builders
+   Y135 building companies +calendar Scouts back from looking for what lies beyond after 39 days: an ore seam 12 tiles north of Yaribrook, good farmland (several fields) 13 tiles north of Yaribrook, saw Vorarstead, a Emery town of about 200 people, 8 tiles west of Yaribrook, saw Toramere, a Emery village of about 80 people, 13 tiles south-west of Yaribrook; turned back short of food
+   Y139 +brewing ERA Classical +priesthood; Y141 first temple first shaman +husbandry; Y140 Yaribrook grew into a town
+   Y142 +clothing; Y143 first tannery first leatherworker +magic_stones<Emery
+   Y144 first trading_post first merchant +rune_carving<Emery; Y145 first granary first granary_keeper
+   Y148 first fire_circle DROUGHT +weaving Bargate grew into a town
+   Y149 HUNGER Duneby +horseback_riding Duneby grew into a village
+
+== Serendia | start Y47 | alive | lifespan 22 birthAge 5 maxKids 7 ==
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ pop                      ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▄▄▅▅▅▅▆▆▆▇▇█████  max 2155@Y150 last 2155
+ children                 ▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▄▄▅▅▅▄▅▆▆▇▇▇▇█▇█  max 798@Y146 last 745
+ employed                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▄▄▅▆▆▆▆▆▇▇██▇██  max 1487@Y143 last 1409
+ idle                     ·▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▄▄▄▆▄▅▂▇▆▅█▆▇▅█▃  max 222@Y147 last 68
+ idle%                    ·▇▄▂▃▁·▂▂▂▁▅▁▂▁▂▂▁▃▃▇▄▅▃▆█▄▂▅▃▃▇▂▂▃  max 6.2@Y53 last 0.8
+ farmers                  ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▄▄▅▅▆▅▆▆▇▇█████  max 871@Y150 last 871
+ fishers                  ···▁·▁▁▁▁▁▁▁▁▁▁▂▂▂▃▄▅▆████▇█████▇██  max 240@Y138 last 239
+ herders                  ················▂▃▄▄▄▅▆▆▆▆▇█████▇██  max 173@Y138 last 164
+ hunters                  ························▂▃▆▆▇▇████▇  max 19@Y137 last 16
+ gatherers                ▁·▁▁▁▁▁▁▁▂▁▁▁▁▁·▁···▁▁▁▂▂▃▁▂▂▁▅█▂▃▅  max 30@Y143 last 13
+ crafts                   ····▁▁▁▁▁▁▁▁▁▁▁▁▁···▁▁▂▄▂▂▂▄▃▆▇█▁▃▇  max 82@Y141 last 58
+ services                 ·······▁▁▁▁▁▁▁▁·▁·▁·▁▁▁▂▁▁▁▂▂▃▆█▂▂▃  max 83@Y143 last 27
+ smiths                   ·································█▅  max 18@Y149 last 10
+ skill%                   ▇██████████████████████████████████  max 100@Y67 last 96.8
+ masters                  ·····▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▄▄▅▆▆▆▆▇▇▇██  max 87@Y149 last 79
+ exports                  ······························▁█▁▁▁  total 17.4 max 6.9@Y142
+ imports                  ···························▂▅██▅▄▇▄  total 5113 max 471@Y136
+ tools%                   ·▂▂▃▇█████▆▇███▄▂▅▅▃▃▅▅█▆▆▄▇▆▇██▇▅▆  max 100@Y85 last 72.6
+ metal%                   ·····························▂▄▄▂▂█  max 22.1@Y150 last 22.1
+ clothes%                 ················▁▂▅▃▃▄▆█▇▆▄▇▇███▇▆█  max 100@Y118 last 92
+ births                   ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▂▃▄▄▅▄▄▂▆▆▅▇▅▆▆█▆▄  total 8954 max 362@Y149
+ d.old                    ····▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▄▄▅▅▆██▇██▇█▄  total 1291 max 48@Y150
+ d.accid                  ▁▁·▁·▁▁··▁▁▂▁▂▂▂▁▂▃▂▃▄▃▄▅▆▄█▄▄▆▆▆█▃  total 539 max 23@Y129
+ d.hunger                 ··▂··▂····█▃············▇▇·········  total 44 max 11@Y80
+ d.disease                ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▁▂▂▃▂▃▂▃▃▃▄▃▄▄█▄▂  total 4931 max 560@Y144
+ d.epidem                 ················▁··············▁█··  total 456 max 439@Y144
+ d.child                  ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▁▂▃▃▂▃▂▃▃▃▅▄▄▄█▅▂  total 2677 max 227@Y144
+ child%                   ▅▅▅▅▅▅▅▅▅▆▆▆▇▇▇▇▇█▇████████████████  max 42.6@Y147 last 41.8
+ outbreaks                ················▂··············▂█··  max 5@Y144 last 0
+ d.exped                  ·········█·········█·······█·····█·  total 4 max 1@Y76
+ food                     ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▄▄▄▅▃▄▅▅▆▆▇▇▇▆█  max 528.3k@Y150 last 528.3k
+ foodLow                  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▄▄▄▄▃▃▃▄▆▆▇▇▇▅█  max 487.1k@Y150 last 487.1k
+ foodProd                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▄▄▅▅▅▅▅▆▆▇▇▇████  max 2636@Y149 last 2371
+ foodUse                  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▄▄▅▅▆▅▆▆▆▇▇█████  max 2103@Y150 last 2103
+ unfed%                   ··▇▆·▅····██············▁▁·········  max 50.4@Y80 last 0
+ hungryTow                ··▄▄·▄····██············▄▄·········  max 2@Y80 last 0
+ outlook%                 ▇▅▆▆▆▅██▇█▅▆▆▆▆▅▅▅▆▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▆  max 220@Y69 last 137
+ birthMod%                █▃▅▄▅▃██▇█▄▇██▆▄▅▄▅▃▄▄▂▂▁▄▄▃▄▂▂▃▄▃▅  max 180@Y49 last 109
+ workBirth                ███████████████████████████████████  max 100@Y48 last 100
+ storeCap                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▄▅▅▅▅▅▆▆▇▇▇█▇▇█  max 620.6k@Y150 last 620.6k
+ harvest%                 ▇▇▆▆▅▅▇███▅▇███▇█▇▇███▇▇▆▆▆▇▇▇▇█▆██  max 120@Y68 last 107
+ wood                     ▁▁▁▁▂▂▂▂▄▆▇▇██▇▅▄▂▁▁▁▁▁▁▁▁▁▃▄▆▆▇▇█▇  max 43.7k@Y87 last 34.5k
+ ore                      ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▃▃▄▄▅▅▆███  max 214.6k@Y150 last 214.6k
+ woodShort                ····▂▄▄▃▃▄▄▅▄▄▄▄▅████████████▇▆▅▅██  max 99.9@Y115 last 92
+ oreShort%                ························▁▁▁▁▁▁▁▁▁██  max 52.5@Y148 last 51.2
+ houses                   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▄▄▅▅▆▆▇▇▇▇█████  max 780@Y144 last 780
+ beds                     ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▄▄▅▅▅▆▆▆▇▇████  max 7720@Y144 last 7720
+ homeless                 ▁▁▁·····▁··▁···▁▁·▂▁▁▁··█▁▁····▁···  max 81@Y121 last 0
+ crowded                  ·▃▁·▁▃▁▁▂▃▂·▃▆▄▂·▄▂▃▅▆▅▂·▂▂▄█▅▄▁▃▃▇  max 4@Y87 last 3
+ works                    ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▃▄▄▄▅▅▆▆▇▇▇▇▇██  max 207@Y150 last 207
+ sites                    ▁▁▁·▁···▁▁▁▁··▁▁▂▂▁▆▄▅▆▄█▅▃▁▁·▁▁▂▄·  max 42@Y121 last 0
+ builders                 ··▁·▁···▁▁▁▁··▁▁▁▁▁▂▃▂▂▁▆█▂▁▁·▁▂▁▁·  max 98@Y124 last 0
+ companies                ···············▁▂▃▃▄▅▆▇▇█████▇▇▆▆▆▆  max 44@Y121 last 30
+ towns                    ▂▂▃▃▃▃▃▃▃▃▄▄▄▄▄▄▄▄▄▄▅▆▆▆▇██████████  max 6@Y124 last 6
+ villages+                ····▁▂▃▃▃▃▃▃▃▃▃▄▄▄▄▄▅▆▆▆▇██████████  max 6@Y125 last 6
+ towns+                   ············▁▃▃▃▃▃▄▄▄▅▆▆▇▇▇▇███████  max 6@Y132 last 6
+ over%                    ▃▄▄▄▆▆▆▃▃▄▅▆▆▇▄▄▅▅▇▆▆▇▇▇▇▇▇████████  max 106@Y139 last 105
+ foodCrowd                ███████████████████████████████████  max 100@Y48 last 99.9
+ known                    ▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▃▄▄▄▅▅▆▇▇▇▇██████  max 1573@Y149 last 1573
+ scouts                   ·▄··▄▄▄·▄▆▆▆▆▆▆███████████████████·  max 4@Y94 last 0
+ porters                  ·▃········█·············▆▄·········  max 14@Y78 last 0
+ carriers                 ··▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▁▁▃▅▄▄▄▃▃▄▂█▄▄  max 103@Y146 last 44
+ onRoad                   ·▁▁▁▁▁·▁▁▁▁▁▁▁▁▁▁▁▂▃▃▂▃▂▆▃▂▂█▅▅█▃▁▄  max 137@Y141 last 54
+ awayStay                 ·▁▁▁▁▁·▁▁▁▁▁▁▁▁▁▁▁▂▁▂▂▄▁█▅▂▁▇▅▇█▃▁▁  max 154@Y141 last 5
+ expeds                   ·▆··▃▃▃·▃▆▃▃▆▃▃▃▃▃▆▆▆▆▆▆█▆▆▆▆▆▃▆▆▆·  total 49 max 2@Y53
+ jobs                     ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▅▅▆▆▇▇█▇███████  max 2084@Y147 last 1919
+ techs                    ▁▁▂▂▃▃▃▃▃▄▄▅▅▅▅▆▇▇▇████████████████  max 47@Y146 last 47
+ contacts                 ·························▁▃▃▆▆▆▆▇██  max 3@Y146 last 3
+ wealth                   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▃▃▄▄▄▅▅▅▆▇▇▇████  max 97.1k@Y150 last 97.1k
+ market                   ··▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▁▃▃▃▃▃▅▄▄▂▃▆█  max 1902@Y150 last 1902
+  constant: crowd%=100
+  always 0: gemShort% cities lost
+  trades now/peak: toolmaker 11/36, leatherworker 40/60, weaver 0/6, basket_weaver 1/31, potter 0/21, smith 6/18, healer 17/21, shaman 2/11, storyteller 0/16, smoker 5/24, guard 0/31, granary_keeper 2/5, official 0/6, merchant 1/8
+  coverage now: tools 72%, metal_tools 26%, jewellery 99%, clothing 94%, baskets 27%, pottery 50%, healer 72%, shaman 7%, smoker 6%, granary_keeper 9%
+  events:
+   Y48 spawned +foraging_lore +oral_tradition; Y49 +fire +stone_tools; Y50 +animism
+   Y52 first knapping_floor first spirit_shrine first toolmaker Founded Duniby, a camp, for farmland, after 82 days of building (9 loads carried there)
+   Y53 town #2; Y54 HUNGER Barhaven +shelter; Y55 +basket_weaving ERA Tribal; Y57 first basket_hut
+   Y58 HUNGER Barhaven first basket_weaver +spear_hunting +kinship +herbalism
+   Y59 +trails +seed_gathering +food_drying; Y61 first hut DROUGHT; Y60 Barhaven grew into a village
+   Y64 HUNGER Barhaven +fishing +tribal_council; Y65 first meeting_hall Duniby grew into a village; Y68 +woodworking
+   Y70 first smokehouse first smoker; Y71 first timber_house; Y72 first herbalists_hut first healer
+   Y74 +agriculture ERA Ancient +burial_rites; Y76 first longhouse first storyteller +rafts
+   Y77 +shamanism Founded Fenmoor, a camp, for farmland, after 38 days of building (10 loads carried there)
+   Y78 town #3 first fire_circle BLIGHT +palisade; Y79 first palisade first watch_post first landing HUNGER Barhaven
+   Y80 HUNGER Duniby +mining; Y81 first guard +irrigation +tracking; Y82 +chiefdom; Y84 +tanning +tree_planting
+   Y86 first spirit_lodge first shaman
+   Y85 Barhaven grew into a town Scouts back from looking for what lies beyond after 15 days: an ore seam 13 tiles north of Fenmoor, a few trees 16 tiles north of Fenmoor, good farmland (several fields) 12 tiles north of Fenmoor; turned back short of food
+   Y87 Duniby grew into a town +pottery; Y88 first pottery_kiln first potter; Y90 +animal_taming +bow_and_arrow
+   Y92 first chieftains_hall +clothing +pictographs +master_builders; Y93 +granaries +ritualism
+   Y94 building companies Fenmoor grew into a village; Y95 first stone_circle first granary +husbandry
+   Y97 first tannery PLAGUE Fenmoor first leatherworker +brewing ERA Classical +calendar; Y98 first granary_keeper
+   Y100 BLIGHT
+   Y99 Scouts back from looking for what lies beyond after 21 days: an ore seam 17 tiles north-east of Fenmoor, a forest of several tiles 19 tiles north-east of Fenmoor, good farmland (about a dozen fields) 14 tiles north-east of Fenmoor; turned back short of food
+   Y101 +weaving +sailing; Y102 first weavers_workshop first weaver first official
+   Y103 +horseback_riding Fenmoor grew into a town; Y105 +priesthood; Y109 town #4 Garewood grew into a village
+   Y108 Founded Garewood, a camp, for farmland, after 42 days of building (5 loads carried there)
+   Y111 Garewood grew into a town
+   Y118 Scouts back from looking for what lies beyond after 42 days: a few ore seams 43 tiles east of Garewood, a large forest 38 tiles north-east of Garewood, good farmland (dozens of fields) 18 tiles east of Garewood; turned back short of food
+   Y120 town #5 BLIGHT Irarholm grew into a town Irarholm grew into a town
+   Y119 Founded Irarholm, a camp, for farmland, after 48 days of building (6 loads carried there)
+   Y121 HUNGER Irarholm; Y124 town #6 Linaton grew into a village
+   Y123 Founded Linaton, a camp, for farmland, after 48 days of building (6 loads carried there)
+   Y125 met Edmond Scouts back from looking for what lies beyond after 39 days: an ore seam 35 tiles east of Garewood; turned back short of food
+   Y126 +barter; Y127 first trading_post; Y128 first temple first merchant +masonry
+   Y130 +wells Scouts back from looking for what lies beyond after 38 days, 1 lost: several ore seams 38 tiles east of Garewood, rare stones in a few places 38 tiles east of Garewood, a little good farmland 38 tiles east of Garewood, saw Fenaton, a Edmond town of about 200 people, 40 tiles east of Garewood; turned back short of food
+   Y132 first well first stone_house met Darla; Y131 Linaton grew into a town; Y141 +divination
+   Y143 first oracle PLAGUE Linaton <Edmond; Y144 PLAGUE x5 towns; Y145 +copper_working<Edmond
+   Y146 BLIGHT met Lachrymae; Y148 first smithy first harbour; Y149 first smith
+
+== Darla | start Y13 | alive | lifespan 88 birthAge 18 maxKids 4 ==
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ pop          ▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▅▅▅▆▆▆▇▇████  max 382@Y148 last 357
+ children     ▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▅▅▆▇▇▇████  max 171@Y148 last 162
+ employed     ▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▆▇▇████  max 240@Y148 last 222
+ idle         ····▂▂▂▂···▁▁▃▂▂▁·▁▃▂▄▃▄▁▂▅▄▄▃▃▂▂▄▅▄▄▄▄▄▆▆█▇▆▇▇  max 12@Y140 last 8
+ idle%        ······▁·············▂·▁█▁·▂▁▁▁▁▁▁▂▁▁▄▁▁▁▂▁▁▂▂▂▂  max 3.1@Y82 last 0.5
+ farmers      ▁▁▁▁▁▁▁▂▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▂▂▂▃▃▃▃▃▂▃▃▄▄▄▄▅▅▆▆▇███  max 111@Y147 last 92
+ herders      ·······················▁▂▂▂▂▁▂▁▂▂▂▃▃▄▃▄▅▅▆▇████  max 19@Y141 last 18
+ hunters      ▂▂▂▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▄▄▄▄▅▅▅▅▅▅▆▇▇▇▇▇▇▇▇▇▇███████  max 27@Y146 last 25
+ gatherers    ▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▄▃▄▄▅▅▆▆▇▇█████████████  max 50@Y143 last 44
+ crafts       ······▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▃▃▃▄▄▄▄▅█  max 19@Y150 last 19
+ services     ··········▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▄▄▄▄▅▅▆▆▇▇████  max 22@Y148 last 20
+ smiths       ································▄▆▃▃▃▃▃▃▃█▃▃▃▃▃  max 6@Y136 last 2
+ skill%       ▅▇▇▇█▇▇▇▇▇█████████████████████████████████████  max 118@Y68 last 111
+ masters      ····▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▂▂▂▂▃▃▃▃▄▄▄▅▅▅▅▆▆▆▆▆▆▇██  max 92@Y150 last 92
+ exports      ·········································▇▂▁▁█▅  total 1462 max 414@Y149
+ imports      ···········································▁▁█▄  total 408 max 150@Y148
+ tools%       ·▂▃▃▃▆███████████████████████████▂▁▁▁▁▁▁▁▁▁▁▁▃▂  max 100@Y37 last 22.2
+ metal%       ································▁▇███████████▆▇  max 100@Y137 last 77.7
+ clothes%     ··········▁████████████████████████████████████  max 100@Y46 last 99.9
+ births       ▁▁▁▂···▁▁▂▂▂▁·▁▂▂▃▂▁▁▁▂▃▃▃▂▂▂▃▄▃▄▃▃▃▅▅▆▆▅▆▆███▃  total 592 max 16@Y144
+ d.old        ···················▃·▃▃··▃····▃·▃▃····█·█▃▃▃█▃·  total 20 max 3@Y126
+ d.accid      ·····▃····▃·······▃··▃▃·▃·██·▃··█··▃▃···▃▃·▃█▃·  total 25 max 3@Y95
+ d.hunger     ·······································█····█··  total 2 max 1@Y129
+ d.disease    ········▁·▁▁▁▁▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▂▁▁▁▁▁▂▁▂▂▁▂▂▂▁▃█▁  total 194 max 49@Y149
+ d.epidem     ············································▂█·  total 53 max 44@Y149
+ d.child      ········▁··▁▁···▁▁·▁▁·▁·▁·▁·▁▂▁▁▁▁▁▂▁▁▁▁▁▁▁▁▂█▁  total 85 max 27@Y149
+ child%       ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇▇███████████████  max 19.3@Y148 last 19.2
+ outbreaks    ············································██·  max 1@Y144 last 0
+ d.exped      ······█··█··············█·····················█  total 4 max 1@Y31
+ food         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▁▂▂▂▂▂▂▂▃▃▃▄▅▅▅▆▆▆▇▇████  max 106.3k@Y148 last 96.1k
+ foodLow      ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▄▄▅▅▆▆▆▇▇████  max 103.6k@Y148 last 96.1k
+ foodProd     ▁▁▁▁▁▁▁▁▂▂▁▁▁▂▂▂▂▂▃▂▂▂▃▂▃▄▃▃▄▄▄▄▅▄▅▅▅▅▆▆▆▆▆███▇  max 646@Y148 last 497
+ foodUse      ▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▇▇████  max 374@Y148 last 352
+ unfed%       ····················▄▄▇█············▆▂▂▂▂▂▁▁▁▁▁  max 5.5@Y81 last 0.6
+ hungryTow    ····················████············███████████  max 1@Y73 last 1
+ outlook%     ▆▅▅▅▅▅▆▇█▇▆▅▅▆███▇▇▆▆▅█▅▇▇▇▆▇▇▇▇▇▆▇▆▆▆▆▆▆▆▅▆▆▆▆  max 271@Y37 last 167
+ birthMod%    ▇▇▆▆▆▆█████▇▃████████▇█▇████████████████▇██████  max 180@Y15 last 172
+ workBirth    ███████████████████████████████████████████████  max 100@Y14 last 100
+ storeCap     ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▄▅▅▅▆▆▆▇▇████  max 113k@Y148 last 105.6k
+ harvest%     ▇▆█▇▇▅▇▆▇█▆▅▅██▇▇▆▆▅▄▅▅▅█▇▇▆▆█▇▇█▇▇▇▇▇██▆▆▇█▇█▆  max 120@Y128 last 81.4
+ wood         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▄▇█▇▆▅▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁·  max 20.8k@Y81 last 0
+ ore          ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▃▄▄▄▅▅▆▆▇▇▇███  max 4.9M@Y150 last 4.9M
+ woodShort    ······▁▆▆▇▇▆████▇▆▇█▂▁▁▁▂▂▂▃▄▄▃▃▄▄▃▃▃▂▂▂▂▅█████  max 95.9@Y71 last 93.9
+ oreShort%    ······█▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  max 52.4@Y31 last 0.4
+ gemShort%    ·······························▃███▇▆▆▅▅▅▅▄▄▄▄▄  max 35@Y110 last 17
+ houses       ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▅▆▆▆▆▇▇███  max 110@Y150 last 110
+ beds         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▄▄▄▅▅▆▆▆▇▇▇███  max 1414@Y150 last 1414
+ homeless     ····················▅███····▂················▂·  max 10@Y82 last 0
+ works        ·▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▃▃▄▄▄▅▅▅▆▆▆▆▆▇▇▇▇▇████  max 41@Y150 last 41
+ sites        ····················▆▆▆▆··▃·▂···▂···▆▆▆▆▆▆▆▆▇██  max 4@Y149 last 3
+ builders     ····················▄▄▄▇··▆·█···█···▄▄▄▄▄▄▄▄█▆▆  max 12@Y98 last 3
+ companies    ·······················▃▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇███  max 5@Y145 last 5
+ towns        ▃▃▃▃▃▃▅▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▇██████████████  max 3@Y110 last 3
+ villages+    ·······▂▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▆████████████████████  max 2@Y92 last 2
+ towns+       ·······························████████████████  max 1@Y105 last 1
+ over%        ▃▄▅▆▆▆▆▆▃▃▄▄▄▄▄▄▅▅▆▆▆▆▆▆▇██▆▆▆▇▇▆▆▆▆▅▅▅▅▅▅▅▆▆▇▆  max 72.5@Y92 last 50.8
+ known        ▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▆▆▇▇▇██████████████  max 810@Y150 last 810
+ scouts       ·····▂▄·▄▄▄·▄▄▄·▄▄▄▄▄▄▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆█████  max 4@Y140 last 4
+ porters      ······█·························▅··············  max 8@Y31 last 0
+ carriers     ······▁▁▁▁▁▂▁▁▁▁▁▁▁▁▆··▂▆▂▆▆▆▆▆▂▆▆▆▄█▂▂▂▂▇██▂▃▂  max 12@Y138 last 3
+ onRoad       ······▂················█▂·▂▃▃▂▂▂▁▂▂▃▅▃▃▃▅▄▃▃▃▄▃  max 11@Y81 last 4
+ awayStay     ······▇·············▄▂▃▄▄·█▄▄▃▄▁▇▄▃▂█▂▂▂█▂▂▅▃▆▂  max 12@Y120 last 3
+ expeds       ·····▃▃·▃▃▃·▃▃▃·▃▃▆▃▃▃▃▃▃▃▆▃▃▃▆▃█▃▆▃▆▃▆▃▆▃▆▃▆▃▃  total 50 max 2@Y110
+ jobs         ▁▁▁▁▁▁▂▃▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▅▅▅▅▅▅▅▆▆▇██████████████  max 988@Y150 last 988
+ techs        ·▁▁▁▂▂▂▂▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇██████████  max 52@Y147 last 52
+ contacts     ········································▃▃▃▃▃▇█  max 3@Y148 last 3
+ wealth       ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▄▄▄▅▅▅▆▇▇███  max 14.9k@Y150 last 14.9k
+ market       ·······▁▁▁··▁·▁▁▁··▁···▁▁▁▂▁▁▁▂▂▄▁▂▂▃▁▃▂▂▁▄▇▄█▇  max 271@Y148 last 176
+  constant: crowd%=100 foodCrowd%=100
+  always 0: fishers crowded cities lost
+  trades now/peak: toolmaker 0/2, leatherworker 10/10, weaver 1/1, basket_weaver 2/3, potter 0/3, smith 2/6, jeweller 4/5, healer 4/4, shaman 1/2, storyteller 2/3, smoker 4/4, guard 5/6, granary_keeper 1/1, official 1/1, merchant 1/1, runecarver 1/1
+  coverage now: tools 18%, metal_tools 82%, jewellery 90%, clothing 100%, baskets 100%, pottery 57%, healer 94%, shaman 66%, storyteller 76%, smoker 83%, guard 100%, granary_keeper 83%, official 83%, merchant 73%, runecarver 83%
+  events:
+   Y14 spawned +oral_tradition; Y15 +stone_tools +foraging_lore
+   Y16 first knapping_floor first toolmaker +fire +animism; Y17 first spirit_shrine; Y18 +spear_hunting; Y23 +shelter
+   Y26 +kinship ERA Tribal
+   Y30 +basket_weaving +mining Scouts back from surveying a site for ore after 38 days, 1 lost: surveyed the site 7 tiles south-east of Dunenholm: several ore seams 9 tiles south-east of Dunenholm, a forest of several tiles 14 tiles south-east of Dunenholm, a little good farmland 11 tiles south-east of Dunenholm Founded Fenton, a camp, to mine ore, after 39 days of building (5 loads carried there)
+   Y31 town #2 +food_drying; Y32 +fishing
+   Y34 first hut first basket_hut first basket_weaver +tracking +tanning +herbalism Dunenholm grew into a village
+   Y35 +trails; Y36 +tribal_council; Y37 first meeting_hall +seed_gathering; Y41 first smokehouse; Y42 BLIGHT
+   Y43 +animal_taming +bow_and_arrow +clothing +woodworking
+   Y44 first tannery first watch_post first leatherworker first smoker first guard; Y45 first timber_house
+   Y46 first herbalists_hut DROUGHT first healer; Y54 +burial_rites
+   Y59 Scouts back from looking for what lies beyond after 32 days: an ore seam 13 tiles south of Dunenholm, good farmland (dozens of fields) 10 tiles south-west of Dunenholm
+   Y62 first longhouse first storyteller +rafts +palisade +shamanism Scouts back from looking for what lies beyond after 32 days: an ore seam 20 tiles north-east of Dunenholm, a few trees 21 tiles north-east of Dunenholm, good farmland (several fields) 18 tiles north-east of Dunenholm
+   Y63 first palisade; Y66 +chiefdom ERA Ancient; Y69 +agriculture; Y70 DROUGHT; Y73 HUNGER Fenton DROUGHT
+   Y79 DROUGHT; Y81 +irrigation +husbandry +tree_planting; Y82 +master_builders; Y83 building companies
+   Y91 +ritualism Fenton grew into a village; Y92 first stone_circle; Y93 BLIGHT +pottery
+   Y94 first pottery_kiln first potter; Y97 BLIGHT; Y98 +weaving; Y99 +pictographs; Y100 +horseback_riding
+   Y101 Scouts back from looking for what lies beyond after 21 days: an ore seam 21 tiles south-west of Dunenholm, good farmland (dozens of fields) 18 tiles south-west of Dunenholm
+   Y103 +masonry Scouts back from looking for what lies beyond after 24 days: an ore seam 15 tiles south of Dunenholm, a forest of several tiles 22 tiles south of Dunenholm, good farmland (dozens of fields) 18 tiles south of Dunenholm
+   Y104 first stone_house Dunenholm grew into a town; Y105 first spirit_lodge first shaman +crystal_lore
+   Y106 first jewellers_workshop first jeweller
+   Y109 +copper_working Founded Garowood, a camp, for wood, after 38 days of building (9 loads carried there)
+   Y110 town #3 first smithy first smith +priesthood
+   Y111 +calendar Scouts back from looking for what lies beyond after 23 days: an ore seam 21 tiles east of Dunenholm, a forest of several tiles 24 tiles east of Dunenholm, good farmland (about a dozen fields) 19 tiles east of Dunenholm
+   Y112 +granaries; Y114 +wells; Y115 first well; Y117 first granary first granary_keeper; Y119 +rune_carving
+   Y120 HUNGER Garowood; Y121 +bronze_working; Y124 first chieftains_hall first official
+   Y126 +magic_stones +bronze_weapons; Y127 +brewing ERA Classical; Y132 BLIGHT met Serendia; Y134 +barter
+   Y135 first trading_post first merchant; Y139 first runestone_circle first runecarver; Y144 PLAGUE Fenton <Serendia
+   Y145 +divination; Y146 +iron_working; Y147 first oracle; Y148 first barracks met Edmond met Lachrymae
+   Y149 PLAGUE Dunenholm <Lachrymae; Y150 first weavers_workshop first weaver
+
+== Edmond | start Y24 | alive | lifespan 66 birthAge 14 maxKids 5 ==
+ year     |0    |20    |40    |60   |80    |100   |120  |140
+ pop              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▃▃▄▄▄▄▅▅▅▆▇▇█▇██  max 511@Y150 last 511
+ children         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▄▄▄▅▅▅▆▇▇█▇██  max 240@Y150 last 240
+ employed         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▃▃▄▄▄▄▅▅▅▆▇▇████  max 312@Y150 last 312
+ idle             ···▁▁▁▁▁▁·▁▁▁▁▁▁▁▁▁▂▁▂▂▂▂▂▂▂▂▃▂▄▆▄▂▆▆▇▄█▅▆▅  max 23@Y120 last 11
+ idle%            ·····█▂··············▂·▁·····▁·▂█▂▆▅▁▂▄▄▄▁▁  max 4.9@Y41 last 0.2
+ farmers          ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▃▃▃▆▄▅▅▅▆▇█████  max 155@Y148 last 155
+ fishers          ················▁·▁▁▁▄▂▂▄▄▃▄▃▄▃█▃▅▅▃▄▇▇▇▃▅▆  max 11@Y136 last 5
+ herders          ·························▂▃▄▃▃▃▄▃▄▄▅▆▇▇▇███  max 38@Y150 last 38
+ hunters          ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▃▃▃▄▄▄▃▄▅▇▇████████  max 16@Y144 last 15
+ gatherers        ▁▁··▁▁▂▃▂▂▂▃▃▄▃▃▂▂▂▃▃▂▃▃▃▄▄▂▆▆▆·▇▇▅▅▇▇▆▄▇██  max 44@Y137 last 40
+ crafts           ·······▁▁▁·▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▄·▄▄▄▇▇██▆▇██  max 25@Y137 last 18
+ services         ················▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃·▃▄▃▅▆▇▇▆▇██  max 32@Y149 last 32
+ smiths           ·····································██▃▃▄▃  max 10@Y137 last 3
+ skill%           ▆▇████▇████████████████████████████████████  max 111@Y53 last 104
+ masters          ····▁▁▁·▁▁▁▁▂▂▂▂▁▁▁▁▂▂▂▃▃▄▄▄▄▅▅▃▃▃▄▄▅▇██▇██  max 81@Y141 last 63
+ exports          ···································▂▅▅▇▅▃█▄  total 4790 max 490@Y150
+ imports          ······································▁█·▁▃  total 20.7 max 6.8@Y143
+ tools%           ·▃▃▁▅▇▇███████████████████████████████▁▁▁▁▁  max 100@Y65 last 2.9
+ metal%           ·····································▁█████  max 99.2@Y139 last 97.1
+ clothes%         ·················▄█████████████████████████  max 100@Y78 last 100
+ births           ▁▁▁▁▁▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▂▃▁▃▄▃▂▄▅▆▃▇▆██▇█▂  total 954 max 34@Y140
+ d.old            ···············▂·▂▂········▄▄▅··█▄▂▅▄▄·▅▄▅·  total 33 max 3@Y121
+ d.accid          ···▂·▂··▂▂·▃···▃·····▂▂·▂·▂▂▂▂·▃▂▃▃▄▂·▂█▄▄▄  total 42 max 3@Y141
+ d.hunger         ··············█····························  total 1 max 1@Y68
+ d.disease        ·▁▁▁▁·▁▁▁·▁▁▁·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂█▃▃▁  total 368 max 83@Y143
+ d.epidem         ·······································█▂··  total 87 max 76@Y143
+ d.child          ·▁▁▁▁·▁▁▁·▁···▁▁▁·▁·▁·▁▁▁▁▁▁▁▁▁▁▂▂▂▁▂▁▂█▄▂▁  total 225 max 53@Y143
+ child%           ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▇▇▇▇███████████████  max 24.6@Y119 last 24.4
+ outbreaks        ·······································█▄··  max 2@Y143 last 0
+ d.exped          ··················▄···▄·▄····▄·····▄▄▄··█··  total 9 max 2@Y144
+ food             ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▄▅▅▄▆▆██▇██  max 142.6k@Y149 last 136.2k
+ foodLow          ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▄▄▄▄▆▇▇▆██  max 136.9k@Y149 last 136.2k
+ foodProd         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▄▄▅▄▆▆▇▇▆██  max 852@Y149 last 674
+ foodUse          ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▄▄▄▅▅▆▆▇▇█▇██  max 504@Y150 last 504
+ unfed%           ··············█······▁▁▁▁▁▁▁▁▁▁▁▁··········  max 50@Y68 last 0
+ hungryTow        ··············█······████████████··········  max 1@Y68 last 0
+ outlook%         █▇▆▇▇▇▇▇▇▇▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▆██▇▆▇▇▇▆█▇▇▇▇██  max 186@Y109 last 163
+ birthMod%        ▇▆▄▇▅▇▇▅█▆▁▆▇▇▅▆▅▅▆▇▅▅▇▅▆▆▆▁██▇▂▅▇▅▃▇▇▇▆▆██  max 180@Y50 last 166
+ storeCap         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▄▄▄▅▅▅▆▇▇▇██  max 155.8k@Y150 last 155.8k
+ harvest%         ▇▆▇▇██▇▇▇▇▄█▇█▇█▆█▇█▆█▇██▇▅▆██▇▆▆▇▆▆█▇█▇▆▇▇  max 119@Y57 last 85.9
+ wood             ······▁▁▁▁▁▁▁▁▁▁▁▁··▁▁··▁▁·▁··▁▁▁▁▁▂▂▃▇███▇  max 17.4k@Y148 last 14.2k
+ ore              ▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▃▃▃▃▃▄▄▄▄▅▅▅▅▆▆▆▆▇▇▇▇█████  max 2.2M@Y150 last 2.2M
+ woodShort        ·····▇▄▂▆█▇██▇████▆▇▆▇██▄▆▄▆▇▇▄▇▇▇▇▆▆▆▆▆▆▅▅  max 98.5@Y90 last 49.3
+ oreShort%        ·····································▁▅▆███  max 44.8@Y148 last 41.3
+ gemShort%        ································▁▂▃▅▆▆▆▇███  max 49.6@Y148 last 47.5
+ houses           ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▄▄▅▆▆▆▇████  max 149@Y146 last 149
+ beds             ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▃▄▅▆▆▆▇████  max 1888@Y146 last 1888
+ homeless         ▁····▁▁·▁········▁···▁▅█▁▃▂▁▂▁▁▂▁·▂▂···▂···  max 21@Y95 last 0
+ crowded          ···▂▄············▂▂▂▃▁▂▂·▂▂▁▃█▄·▃▂▄▃▂▆▅█▃▃▆  max 6@Y141 last 3
+ works            ·▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▃▃▃▄▄▅▅▆▆▇███  max 62@Y147 last 62
+ sites            ·····▃▁·▁········▂▁··▄▆▇▅▆▆▅▇▆▅██·▃▃···▅···  max 7@Y121 last 0
+ builders         ·····▁▁·▁········▁▁··▁▂▂▂▂▂▂▃▂▂▁█·▄▄···█···  max 42@Y142 last 0
+ companies        ··························▃▄▄▄▅▅█████████▇▇  max 9@Y142 last 7
+ towns            ▂▂▂▂▂▃▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▅▅▇██  max 5@Y146 last 5
+ villages+        ·········▂▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▅▆▆▆▆████  max 3@Y142 last 3
+ towns+           ······················▃▄▄▄▄▄▄▄▄▄▄▄▄▇███████  max 2@Y130 last 2
+ over%            ▃▄▅▅▅▅▅▅▅▅▂▂▂▃▃▃▄▄▄▄▅▆▆▂▃▃▃▃▄▄▄▄▇▇▇█▅▅▆▇▆▆▆  max 78.3@Y130 last 52.5
+ known            ▁▁▁▁▁▂▂▂▃▃▃▃▃▃▃▃▃▃▄▄▄▅▅▅▅▅▅▅▅▅▅▅▅▅▆▆▆▆▆▆▇██  max 1042@Y148 last 1042
+ scouts           ····▂▃·▃▃·▂▃▃·▃▃▃·▃▃▃▃▄▄▄▄▄▄▄▄▄▄▄▄▄▄▆▆▆▆█▆·  max 6@Y146 last 0
+ porters          ·····▄·······························▄·▅█··  max 12@Y146 last 0
+ carriers         ·····▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▃··········▃▃▄▇▃█▇▇▇█▄  max 27@Y137 last 12
+ onRoad           ·····▄▁·························▆▃▆▅▃▆▄█▅▁▂  max 22@Y142 last 4
+ awayStay         ·····▇···············▄▂▃▂▂▂▂▂▂▂█▇▂▆▄·▇██▄▅·  max 13@Y139 last 0
+ expeds           ····▃▃·▃▃·▃▃▃·▃▃▃·▃▃▃▃▆▃▃▃▃▃▃▆▃▆▃▆▃▆▃▆▃██▆·  total 45 max 2@Y143
+ jobs             ▁▁▁▁▁▂▂▂▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▄▄▄▄▄▅▅▄▅▅▅▅▆▆▇██  max 1372@Y150 last 1372
+ techs            ▁▁▁▁▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▇▇▇▇▇████████  max 51@Y149 last 51
+ contacts         ·································▂▄▄▄▄▄▄▄▇█  max 2@Y148 last 2
+ wealth           ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂▂▂▂▃▃▃▃▄▅▅▇████  max 26.1k@Y150 last 26.1k
+ market           ········▁··▁▁▁··▁▁▁▁▁···········▂▁▃▃▂▄▃█▅▄▇  max 238@Y142 last 153
+  constant: crowd%=100 workBirth%=100 foodCrowd%=100
+  always 0: cities lost
+  trades now/peak: toolmaker 0/5, leatherworker 7/10, weaver 0/1, basket_weaver 2/4, potter 6/9, smith 3/10, jeweller 0/3, healer 5/5, shaman 2/3, storyteller 4/4, smoker 6/6, guard 8/8, granary_keeper 2/2, official 2/2, merchant 2/2, runecarver 1/1
+  coverage now: metal_tools 95%, jewellery 64%, clothing 100%, baskets 100%, pottery 99%, healer 92%, shaman 76%, storyteller 86%, smoker 92%, guard 100%, granary_keeper 92%, official 92%, merchant 80%, runecarver 52%, tools 5%
+  events:
+   Y25 spawned +foraging_lore; Y26 +oral_tradition +stone_tools
+   Y27 first knapping_floor first toolmaker +fire +animism; Y28 first spirit_shrine; Y29 BLIGHT +spear_hunting
+   Y35 +shelter
+   Y37 Scouts back from looking for what lies beyond after 54 days: several ore seams 9 tiles north of Fenaton, a large forest 9 tiles north of Fenaton, good farmland (dozens of fields) 10 tiles north of Fenaton; turned back short of food; lost their way for 1 day
+   Y39 +kinship ERA Tribal +basket_weaving
+   Y40 first basket_hut first basket_weaver Scouts back from surveying a site for wood after 56 days: surveyed the site 11 tiles north of Fenaton: a forest of about a dozen tiles 14 tiles north of Fenaton, several ore seams 11 tiles north of Fenaton, good farmland (dozens of fields) 12 tiles north of Fenaton Founded Halenfell, a camp, for wood, after 67 days of building (3 loads carried there)
+   Y41 town #2; Y43 first hut; Y45 +food_drying; Y47 +mining; Y48 +fishing +herbalism +trails
+   Y51 Fenaton grew into a village; Y52 +seed_gathering; Y53 DROUGHT; Y55 +tribal_council
+   Y56 first meeting_hall +tracking; Y57 +tanning; Y59 +woodworking; Y66 BLIGHT +crystal_lore; Y68 HUNGER Fenaton
+   Y72 +burial_rites; Y73 first herbalists_hut first healer; Y74 +animal_taming +bow_and_arrow +clothing
+   Y75 first watch_post first guard; Y76 first tannery first smokehouse first leatherworker; Y77 first smoker
+   Y78 first timber_house; Y80 +shamanism
+   Y81 +rafts Scouts back from looking for what lies beyond after 66 days: several ore seams 13 tiles north-west of Fenaton, a forest of several tiles 22 tiles north-west of Fenaton, rare stones 21 tiles north-west of Fenaton, good farmland (a great many fields) 12 tiles north-west of Fenaton; turned back short of food
+   Y82 first fire_circle first storyteller +palisade
+   Y83 first palisade Scouts back from looking for what lies beyond after 37 days: a few ore seams 11 tiles north-west of Fenaton, good farmland (several fields) 10 tiles north-west of Fenaton; turned back short of food
+   Y86 first jewellers_workshop first jeweller; Y88 HUNGER Halenfell +chiefdom ERA Ancient +agriculture
+   Y90 Fenaton grew into a town; Y97 first spirit_lodge first shaman; Y99 +irrigation +husbandry; Y100 +tree_planting
+   Y102 +master_builders +ritualism; Y103 first stone_circle building companies; Y104 DROUGHT; Y106 +pottery
+   Y111 +weaving +priesthood; Y112 +pictographs +horseback_riding
+   Y114 first chieftains_hall first pottery_kiln first potter first official; Y116 +granaries; Y117 +masonry +calendar
+   Y120 first stone_house first granary first granary_keeper; Y125 met Serendia
+   Y126 +wells +brewing ERA Classical Halenfell grew into a village; Y127 first well +rune_carving
+   Y128 DROUGHT +barter
+   Y129 first runestone_circle first trading_post first longhouse first merchant first runecarver Halenfell grew into a town
+   Y130 first temple; Y134 +magic_stones
+   Y136 +copper_working Founded Irford, a camp, for wood, after 40 days of building (9 loads carried there)
+   Y137 town #3 first smithy first smith
+   Y140 +sailing<Serendia Scouts back from looking for what lies beyond after 56 days: an ore seam 25 tiles north-east of Fenaton, a forest of about a dozen tiles 33 tiles north-east of Fenaton, good farmland (dozens of fields) 30 tiles north-east of Fenaton
+   Y141 Irford grew into a village
+   Y143 first weavers_workshop PLAGUE x3 towns Founded Linodale, a camp, for rare stones, after 42 days of building (7 loads carried there)
+   Y142 Scouts back from looking for what lies beyond after 46 days: an ore seam 35 tiles north-west of Fenaton, a forest of several tiles 39 tiles north-west of Fenaton, good farmland (dozens of fields) 30 tiles north-west of Fenaton, saw Linaton, a Serendia town of about 200 people, 22 tiles west of Fenaton Scouts back from surveying a site for rare stones after 24 days: surveyed the site 9 tiles west of Halenfell: an ore seam 12 tiles west of Halenfell, a forest of several tiles 14 tiles north-west of Halenfell, good farmland (about a dozen fields) 11 tiles north-west of Halenfell
+   Y144 town #4; Y146 town #5 +divination
+   Y145 Founded Norfell, a camp, for rare stones, after 54 days of building (5 loads carried there)
+   Y147 first oracle first weaver; Y148 met Darla +bronze_working

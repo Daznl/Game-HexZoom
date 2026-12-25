@@ -1,0 +1,1561 @@
+race,year,event
+Elizabeth,46,spawned
+Elizabeth,46,+foraging_lore
+Elizabeth,47,+oral_tradition
+Elizabeth,47,+fire
+Elizabeth,47,+stone_tools
+Elizabeth,48,+animism
+Elizabeth,49,first knapping_floor
+Elizabeth,49,first toolmaker
+Elizabeth,50,first spirit_shrine
+Elizabeth,52,town #2
+Elizabeth,51,Founded Vorarstead, a camp, for farmland, after 57 days of building (8 loads carried there)
+Elizabeth,52,+shelter
+Elizabeth,54,+basket_weaving
+Elizabeth,54,ERA Tribal
+Elizabeth,55,first hut
+Elizabeth,55,first basket_hut
+Elizabeth,55,first basket_weaver
+Elizabeth,56,+spear_hunting
+Elizabeth,57,+kinship
+Elizabeth,57,+trails
+Elizabeth,57,+herbalism
+Elizabeth,57,Toramere grew into a village
+Elizabeth,58,+seed_gathering
+Elizabeth,58,+food_drying
+Elizabeth,59,first smokehouse
+Elizabeth,59,first smoker
+Elizabeth,61,first herbalists_hut
+Elizabeth,61,first healer
+Elizabeth,62,+fishing
+Elizabeth,62,+tribal_council
+Elizabeth,62,+woodworking
+Elizabeth,63,first meeting_hall
+Elizabeth,65,first longhouse
+Elizabeth,65,first storyteller
+Elizabeth,65,Vorarstead grew into a village
+Elizabeth,68,+agriculture
+Elizabeth,68,ERA Ancient
+Elizabeth,68,+rafts
+Elizabeth,69,first landing
+Elizabeth,70,first timber_house
+Elizabeth,70,+burial_rites
+Elizabeth,71,+palisade
+Elizabeth,71,+shamanism
+Elizabeth,72,first palisade
+Elizabeth,72,first watch_post
+Elizabeth,72,first fire_circle
+Elizabeth,72,first guard
+Elizabeth,73,+tracking
+Elizabeth,74,+chiefdom
+Elizabeth,74,+irrigation
+Elizabeth,74,Scouts back from looking for what lies beyond after 35 days: a few ore seams 21 tiles east of Vorarstead, a forest of several tiles 24 tiles east of Vorarstead, good farmland (dozens of fields) 20 tiles east of Vorarstead
+Elizabeth,74,Vorarstead grew into a town
+Elizabeth,75,+mining
+Elizabeth,75,+tree_planting
+Elizabeth,76,towns -> 4
+Elizabeth,76,first spirit_lodge
+Elizabeth,76,first shaman
+Elizabeth,75,Founded Yarhill, a camp, for farmland, after 42 days of building (7 loads carried there)
+Elizabeth,75,Scouts back from surveying a site for ore after 28 days: surveyed the site 9 tiles north of Yarhill: an ore seam 7 tiles north of Yarhill, a large forest 14 tiles north of Yarhill, good farmland (dozens of fields) 9 tiles north of Yarhill
+Elizabeth,75,Founded Barengate, a camp, to mine ore, after 47 days of building (5 loads carried there)
+Elizabeth,76,+tanning
+Elizabeth,77,Toramere grew into a town
+Elizabeth,79,+pottery
+Elizabeth,79,Scouts back from looking for what lies beyond after 34 days: an ore seam 13 tiles north-east of Vorarstead, a forest of several tiles 23 tiles north of Vorarstead, good farmland (dozens of fields) 18 tiles north of Vorarstead
+Elizabeth,79,Yarhill grew into a village
+Elizabeth,81,+animal_taming
+Elizabeth,81,+bow_and_arrow
+Elizabeth,82,first pottery_kiln
+Elizabeth,82,HUNGER Yarhill
+Elizabeth,82,first potter
+Elizabeth,81,Barengate grew into a village
+Elizabeth,82,+clothing
+Elizabeth,82,+ritualism
+Elizabeth,83,first tannery
+Elizabeth,83,first stone_circle
+Elizabeth,83,first leatherworker
+Elizabeth,83,+master_builders
+Elizabeth,83,+pictographs
+Elizabeth,84,building companies
+Elizabeth,84,+granaries
+Elizabeth,85,+husbandry
+Elizabeth,87,first chieftains_hall
+Elizabeth,87,first official
+Elizabeth,87,+sailing
+Elizabeth,87,+calendar
+Elizabeth,88,BLIGHT
+Elizabeth,88,Barengate grew into a town
+Elizabeth,89,+brewing
+Elizabeth,89,ERA Classical
+Elizabeth,89,+priesthood
+Elizabeth,89,+weaving
+Elizabeth,90,first weavers_workshop
+Elizabeth,90,first granary
+Elizabeth,90,first weaver
+Elizabeth,90,+horseback_riding
+Elizabeth,91,first granary_keeper
+Elizabeth,93,PLAGUE x4 towns
+Elizabeth,101,Yarhill grew into a town
+Elizabeth,105,DROUGHT
+Elizabeth,108,HUNGER Yarhill,Toramere
+Elizabeth,109,town #5
+Elizabeth,108,Scouts back from surveying a site for wood after 22 days: surveyed the site 9 tiles north-east of Barengate: a large forest 13 tiles north-east of Barengate, an ore seam 8 tiles east of Barengate, good farmland (a great many fields) 12 tiles north-east of Barengate
+Elizabeth,108,Founded Calwick, a camp, for wood, after 47 days of building (6 loads carried there)
+Elizabeth,108,Calwick grew into a village
+Elizabeth,110,Calwick grew into a town
+Elizabeth,111,first temple
+Elizabeth,113,+divination
+Elizabeth,114,first oracle
+Elizabeth,115,town #6
+Elizabeth,114,Founded Elibrook, a camp, for room, after 44 days of building (6 loads carried there)
+Elizabeth,115,Elibrook grew into a town
+Elizabeth,115,Elibrook grew into a town
+Elizabeth,116,+masonry
+Elizabeth,117,+wells
+Elizabeth,118,first well
+Elizabeth,118,first stone_house
+Elizabeth,119,Scouts back from surveying a site for wood after 14 days: surveyed the site 9 tiles south-east of Elibrook: a few trees 11 tiles east of Elibrook, an ore seam 10 tiles south-east of Elibrook, good farmland (a great many fields) 11 tiles south-east of Elibrook
+Elizabeth,121,town #7
+Elizabeth,120,Founded Gargate, a camp, for room, after 41 days of building (8 loads carried there)
+Elizabeth,120,Gargate grew into a village
+Elizabeth,120,Gargate grew into a town
+Elizabeth,123,DROUGHT
+Elizabeth,122,Scouts back from looking for what lies beyond after 38 days: a few ore seams 24 tiles west of Elibrook, a few trees 35 tiles north-west of Elibrook, rare stones in about a dozen places 43 tiles north-west of Elibrook, good farmland (a great many fields) 31 tiles west of Elibrook
+Elizabeth,124,town #8
+Elizabeth,123,Founded Ireby, a camp, for room, after 41 days of building (8 loads carried there)
+Elizabeth,123,Ireby grew into a village
+Elizabeth,125,HUNGER Gargate
+Elizabeth,124,Ireby grew into a town
+Elizabeth,131,town #9
+Elizabeth,131,PLAGUE x7 towns
+Elizabeth,130,Founded Linilmoor, a camp, for wood, after 39 days of building (6 loads carried there)
+Elizabeth,130,Linilmoor grew into a village
+Elizabeth,130,Linilmoor grew into a town
+Elizabeth,132,PLAGUE x2 towns
+Elizabeth,135,town #10
+Elizabeth,134,Founded Morahaven, a camp, for room, after 46 days of building (4 loads carried there)
+Elizabeth,134,Morahaven grew into a village
+Elizabeth,135,Morahaven grew into a town
+Elizabeth,136,Scouts back from surveying a site for room to settle after 14 days: surveyed the site 8 tiles north of Elibrook: good farmland (a great many fields) 11 tiles north of Elibrook, a forest of several tiles 12 tiles north of Elibrook, an ore seam 12 tiles north of Elibrook
+Elizabeth,138,town #11
+Elizabeth,138,BLIGHT
+Elizabeth,138,PLAGUE Morahaven
+Elizabeth,137,Founded Osenholm, a camp, for room, after 44 days of building (10 loads carried there)
+Elizabeth,137,Osenholm grew into a village
+Elizabeth,137,Osenholm grew into a town
+Elizabeth,141,town #12
+Elizabeth,140,Founded Ravton, a camp, for farmland, after 38 days of building (12 loads carried there)
+Elizabeth,141,Ravton grew into a town
+Elizabeth,141,Ravton grew into a town
+Elizabeth,143,town #13
+Elizabeth,143,BLIGHT
+Elizabeth,142,Founded Torowood, a camp, for room, after 34 days of building (10 loads carried there)
+Elizabeth,142,Torowood grew into a village
+Elizabeth,142,Torowood grew into a town
+Elizabeth,146,town #14
+Elizabeth,145,Founded Ulford, a camp, for room, after 50 days of building (8 loads carried there)
+Elizabeth,146,Ulford grew into a village
+Elizabeth,146,Ulford grew into a town
+Elizabeth,148,town #15
+Elizabeth,147,Scouts back from surveying a site for room to settle after 14 days: surveyed the site 11 tiles north-east of Gargate: good farmland (dozens of fields) 13 tiles north-east of Gargate, an ore seam 13 tiles north of Gargate
+Elizabeth,147,Founded Wenidale, a camp, for room, after 39 days of building (10 loads carried there)
+Elizabeth,147,Wenidale grew into a village
+Elizabeth,147,Wenidale grew into a town
+Elizabeth,150,town #16
+Elizabeth,149,Founded Ashilfell, a camp, for farmland, after 46 days of building (5 loads carried there)
+Elizabeth,149,Ashilfell grew into a village
+Pellanor,31,spawned
+Pellanor,31,+foraging_lore
+Pellanor,31,+oral_tradition
+Pellanor,32,+fire
+Pellanor,32,+stone_tools
+Pellanor,33,first knapping_floor
+Pellanor,33,+animism
+Pellanor,34,first spirit_shrine
+Pellanor,34,first toolmaker
+Pellanor,39,town #2
+Pellanor,38,Founded Yarebrook, a camp, for farmland, after 118 days of building (7 loads carried there)
+Pellanor,40,HUNGER Vorilstead
+Pellanor,40,+basket_weaving
+Pellanor,40,ERA Tribal
+Pellanor,40,+shelter
+Pellanor,40,An expedition looking for what lies beyond never came back
+Pellanor,43,+spear_hunting
+Pellanor,43,+kinship
+Pellanor,44,+trails
+Pellanor,44,+herbalism
+Pellanor,45,first hut
+Pellanor,45,+seed_gathering
+Pellanor,46,+food_drying
+Pellanor,51,+fishing
+Pellanor,52,first basket_hut
+Pellanor,52,DROUGHT
+Pellanor,52,first basket_weaver
+Pellanor,52,+tribal_council
+Pellanor,60,+woodworking
+Pellanor,62,first timber_house
+Pellanor,62,first meeting_hall
+Pellanor,61,Vorilstead grew into a village
+Pellanor,65,+agriculture
+Pellanor,65,ERA Ancient
+Pellanor,66,first smokehouse
+Pellanor,67,first smoker
+Pellanor,66,Yarebrook grew into a village
+Pellanor,67,+burial_rites
+Pellanor,67,+rafts
+Pellanor,69,first landing
+Pellanor,71,+shamanism
+Pellanor,72,first herbalists_hut
+Pellanor,72,first healer
+Pellanor,73,Scouts back from looking for what lies beyond after 55 days: several ore seams 22 tiles north-west of Yarebrook, a large forest 24 tiles west of Yarebrook, good farmland (dozens of fields) 19 tiles west of Yarebrook
+Pellanor,74,+palisade
+Pellanor,75,first palisade
+Pellanor,75,first watch_post
+Pellanor,75,first guard
+Pellanor,75,+tracking
+Pellanor,75,+irrigation
+Pellanor,76,first longhouse
+Pellanor,76,first storyteller
+Pellanor,78,+chiefdom
+Pellanor,78,Scouts back from looking for what lies beyond after 55 days, 1 lost: an ore seam 21 tiles west of Yarebrook, a large forest 21 tiles west of Yarebrook, good farmland (dozens of fields) 19 tiles west of Yarebrook
+Pellanor,79,+tree_planting
+Pellanor,80,+mining
+Pellanor,81,town #3
+Pellanor,80,Founded Barargate, a camp, to mine ore, after 48 days of building (6 loads carried there)
+Pellanor,82,+tanning
+Pellanor,83,+pottery
+Pellanor,88,+animal_taming
+Pellanor,88,+bow_and_arrow
+Pellanor,89,+pictographs
+Pellanor,90,first spirit_lodge
+Pellanor,90,first shaman
+Pellanor,89,Vorilstead grew into a town
+Pellanor,91,+clothing
+Pellanor,91,+granaries
+Pellanor,92,HUNGER Barargate
+Pellanor,92,+master_builders
+Pellanor,93,first tannery
+Pellanor,93,building companies
+Pellanor,92,Barargate grew into a village
+Pellanor,93,+ritualism
+Pellanor,94,first pottery_kiln
+Pellanor,94,first stone_circle
+Pellanor,94,first leatherworker
+Pellanor,94,first potter
+Pellanor,94,+husbandry
+Pellanor,95,+calendar
+Pellanor,98,DROUGHT
+Pellanor,98,Yarebrook grew into a town
+Pellanor,100,+brewing
+Pellanor,100,ERA Classical
+Pellanor,101,+weaving
+Pellanor,101,+priesthood
+Pellanor,102,first weavers_workshop
+Pellanor,102,first weaver
+Pellanor,103,BLIGHT
+Pellanor,104,first chieftains_hall
+Pellanor,104,first official
+Pellanor,104,+horseback_riding
+Pellanor,104,Scouts back from looking for what lies beyond after 38 days: an ore seam 20 tiles south-west of Yarebrook, a large forest 33 tiles south-west of Yarebrook, good farmland (a great many fields) 27 tiles south-west of Yarebrook
+Pellanor,105,+sailing
+Pellanor,107,+crystal_lore
+Pellanor,108,first jewellers_workshop
+Pellanor,108,BLIGHT
+Pellanor,108,first jeweller
+Pellanor,113,Scouts back from looking for what lies beyond after 35 days, 1 lost: a few ore seams 18 tiles west of Yarebrook, a forest of about a dozen tiles 25 tiles west of Yarebrook, good farmland (dozens of fields) 23 tiles west of Yarebrook
+Pellanor,115,+rune_carving
+Pellanor,118,BLIGHT
+Pellanor,118,Scouts back from looking for what lies beyond after 39 days: an ore seam 18 tiles north-west of Yarebrook, good farmland (several fields) 11 tiles west of Yarebrook; turned back short of food
+Pellanor,121,DROUGHT
+Pellanor,122,HUNGER Vorilstead
+Pellanor,122,Scouts back from looking for what lies beyond after 29 days, 1 lost: an ore seam 24 tiles south-west of Yarebrook, good farmland (several fields) 24 tiles south-west of Yarebrook
+Pellanor,125,Barargate grew into a town
+Pellanor,128,first temple
+Pellanor,128,Scouts back from looking for what lies beyond after 44 days: a few ore seams 24 tiles north of Yarebrook, a forest of several tiles 25 tiles north of Yarebrook, good farmland (dozens of fields) 22 tiles north of Yarebrook; turned back short of food
+Pellanor,131,BLIGHT
+Pellanor,135,first runestone_circle
+Pellanor,136,PLAGUE x2 towns
+Pellanor,136,Scouts back from looking for what lies beyond after 59 days, 2 lost: an ore seam 33 tiles west of Yarebrook, a forest of several tiles 40 tiles west of Yarebrook, good farmland (dozens of fields) 37 tiles west of Yarebrook
+Pellanor,141,+divination
+Pellanor,142,+masonry
+Pellanor,144,DROUGHT
+Pellanor,145,town #4
+Pellanor,144,Founded Dunwick, a camp, for farmland, after 49 days of building (6 loads carried there)
+Pellanor,144,Dunwick grew into a village
+Pellanor,145,+wells
+Pellanor,146,first well
+Pellanor,146,first stone_house
+Pellanor,146,HUNGER Barargate
+Pellanor,147,HUNGER Vorilstead
+Pellanor,149,first fire_circle
+Pellanor,149,Dunwick grew into a town
+Dalia,20,spawned
+Dalia,20,+stone_tools
+Dalia,20,+foraging_lore
+Dalia,21,first knapping_floor
+Dalia,21,first toolmaker
+Dalia,21,+oral_tradition
+Dalia,21,+fire
+Dalia,22,+spear_hunting
+Dalia,22,+animism
+Dalia,23,first spirit_shrine
+Dalia,29,+shelter
+Dalia,32,BLIGHT
+Dalia,32,+kinship
+Dalia,32,ERA Tribal
+Dalia,32,Yaribrook grew into a village
+Dalia,33,+basket_weaving
+Dalia,34,town #2
+Dalia,33,Founded Bargate, a camp, for farmland, after 51 days of building (7 loads carried there)
+Dalia,35,first hut
+Dalia,35,first basket_hut
+Dalia,35,first basket_weaver
+Dalia,35,+food_drying
+Dalia,35,+fishing
+Dalia,37,+tracking
+Dalia,37,+trails
+Dalia,38,+herbalism
+Dalia,38,+tanning
+Dalia,39,+seed_gathering
+Dalia,41,+tribal_council
+Dalia,42,first meeting_hall
+Dalia,42,BLIGHT
+Dalia,47,+animal_taming
+Dalia,47,+bow_and_arrow
+Dalia,47,+clothing
+Dalia,48,first watch_post
+Dalia,48,first smokehouse
+Dalia,48,first smoker
+Dalia,48,first guard
+Dalia,48,+woodworking
+Dalia,49,first tannery
+Dalia,49,first leatherworker
+Dalia,55,first timber_house
+Dalia,59,+burial_rites
+Dalia,60,first herbalists_hut
+Dalia,60,first healer
+Dalia,60,+rafts
+Dalia,60,+agriculture
+Dalia,60,ERA Ancient
+Dalia,61,first landing
+Dalia,61,+mining
+Dalia,64,DROUGHT
+Dalia,65,+shamanism
+Dalia,65,+palisade
+Dalia,66,first palisade
+Dalia,68,first longhouse
+Dalia,68,first storyteller
+Dalia,71,+chiefdom
+Dalia,72,+irrigation
+Dalia,74,+husbandry
+Dalia,74,+tree_planting
+Dalia,82,+pottery
+Dalia,83,first pottery_kiln
+Dalia,83,first potter
+Dalia,85,first spirit_lodge
+Dalia,85,first shaman
+Dalia,84,Yaribrook grew into a town
+Dalia,85,Bargate grew into a village
+Dalia,89,DROUGHT
+Dalia,89,+weaving
+Dalia,90,+master_builders
+Dalia,90,+ritualism
+Dalia,90,+pictographs
+Dalia,91,first stone_circle
+Dalia,91,building companies
+Dalia,92,+horseback_riding
+Dalia,93,town #3
+Dalia,93,DROUGHT
+Dalia,92,Founded Duneby, a camp, for wood, after 61 days of building (4 loads carried there)
+Dalia,94,town #4
+Dalia,93,Founded Elarmoor, a camp, to mine ore, after 50 days of building (6 loads carried there)
+Dalia,95,HUNGER Duneby,Elarmoor
+Dalia,96,+granaries
+Dalia,97,first granary
+Dalia,98,HUNGER Duneby
+Dalia,98,first granary_keeper
+Dalia,98,+calendar
+Dalia,100,HUNGER Duneby
+Dalia,100,+priesthood
+Dalia,102,HUNGER Duneby
+Dalia,103,first chieftains_hall
+Dalia,103,first official
+Dalia,106,+brewing
+Dalia,106,ERA Classical
+Dalia,109,first fire_circle
+Dalia,111,HUNGER Duneby
+Dalia,113,Bargate grew into a town
+Dalia,113,Scouts back from looking for what lies beyond after 37 days: an ore seam 33 tiles south-east of Yaribrook, a forest of several tiles 38 tiles south-east of Yaribrook
+Dalia,120,+sailing
+Dalia,124,PLAGUE x3 towns
+Dalia,125,DROUGHT
+Dalia,129,first harbour
+Dalia,129,Scouts back from looking for what lies beyond after 50 days, 2 lost: an ore seam 38 tiles east of Yaribrook, a large forest 43 tiles east of Yaribrook
+Dalia,131,+divination
+Dalia,132,first oracle
+Dalia,134,Scouts back from looking for what lies beyond after 50 days: an ore seam 43 tiles south-east of Yaribrook, a large forest 44 tiles south-east of Yaribrook
+Dalia,135,Scouts back from looking for what lies beyond after 39 days, 1 lost: a few ore seams 20 tiles east of Yaribrook, a large forest 23 tiles north-east of Yaribrook
+Dalia,136,Elarmoor grew into a village
+Dalia,141,first weavers_workshop
+Dalia,143,BLIGHT
+Dalia,143,first weaver
+Dalia,145,Scouts back from looking for what lies beyond after 33 days: an ore seam 18 tiles east of Yaribrook; turned back short of food
+Dalia,149,BLIGHT
+Ephoreans,8,spawned
+Ephoreans,8,+foraging_lore
+Ephoreans,9,+animism
+Ephoreans,10,+oral_tradition
+Ephoreans,25,+stone_tools
+Ephoreans,25,+fire
+Ephoreans,40,EXTINCT
+Elsie,24,spawned
+Elsie,24,+foraging_lore
+Elsie,24,+oral_tradition
+Elsie,25,DROUGHT
+Elsie,25,+stone_tools
+Elsie,25,+fire
+Elsie,26,first knapping_floor
+Elsie,26,+animism
+Elsie,34,BLIGHT
+Elsie,35,first spirit_shrine
+Elsie,35,+spear_hunting
+Elsie,38,first toolmaker
+Elsie,39,BLIGHT
+Elsie,39,+basket_weaving
+Elsie,39,ERA Tribal
+Elsie,40,DROUGHT
+Elsie,43,+shelter
+Elsie,49,+herbalism
+Elsie,49,+trails
+Elsie,50,+food_drying
+Elsie,51,+seed_gathering
+Elsie,54,+kinship
+Elsie,55,+fishing
+Elsie,57,+mining
+Elsie,60,first hut
+Elsie,60,first basket_hut
+Elsie,60,first basket_weaver
+Elsie,61,Dunenholm grew into a village
+Elsie,67,+tribal_council
+Elsie,67,+tracking
+Elsie,68,first meeting_hall
+Elsie,68,first smokehouse
+Elsie,69,first smoker
+Elsie,69,+tanning
+Elsie,71,+woodworking
+Elsie,72,first timber_house
+Elsie,77,BLIGHT
+Elsie,78,+burial_rites
+Elsie,79,first herbalists_hut
+Elsie,79,first healer
+Elsie,80,+rafts
+Elsie,81,town #2
+Elsie,81,first landing
+Elsie,80,Founded Fenton, a camp, for farmland, after 37 days of building (5 loads carried there)
+Elsie,81,+agriculture
+Elsie,81,ERA Ancient
+Elsie,85,+shamanism
+Elsie,87,+animal_taming
+Elsie,87,+bow_and_arrow
+Elsie,88,first watch_post
+Elsie,88,first guard
+Elsie,88,+clothing
+Elsie,89,+palisade
+Elsie,90,first tannery
+Elsie,90,first longhouse
+Elsie,90,first palisade
+Elsie,90,first leatherworker
+Elsie,93,+irrigation
+Elsie,96,+tree_planting
+Elsie,97,Fenton grew into a village
+Elsie,99,BLIGHT
+Elsie,100,+chiefdom
+Elsie,100,+husbandry
+Elsie,103,first storyteller
+Elsie,103,+pottery
+Elsie,104,first pottery_kiln
+Elsie,104,first potter
+Elsie,111,first fire_circle
+Elsie,111,+pictographs
+Elsie,115,+ritualism
+Elsie,115,+weaving
+Elsie,116,first stone_circle
+Elsie,116,+master_builders
+Elsie,116,+horseback_riding
+Elsie,117,building companies
+Elsie,118,+granaries
+Elsie,120,+calendar
+Elsie,126,first spirit_lodge
+Elsie,126,first shaman
+Elsie,125,Dunenholm grew into a town
+Elsie,125,Fenton grew into a town
+Elsie,127,+priesthood
+Elsie,129,+brewing
+Elsie,129,ERA Classical
+Elsie,131,+crystal_lore
+Elsie,132,first jewellers_workshop
+Elsie,132,first jeweller
+Elsie,131,Scouts back from looking for what lies beyond after 32 days: a few ore seams 32 tiles south of Dunenholm, a large forest 34 tiles south of Dunenholm, good farmland (a great many fields) 24 tiles south-east of Dunenholm; turned back short of food
+Elsie,133,town #3
+Elsie,132,Founded Garowood, a camp, for rare stones, after 35 days of building (11 loads carried there)
+Elsie,134,first granary
+Elsie,134,first granary_keeper
+Elsie,138,first chieftains_hall
+Elsie,138,first official
+Elsie,141,+rune_carving
+Elsie,143,Scouts back from looking for what lies beyond after 31 days: several ore seams 32 tiles south of Dunenholm, a large forest 30 tiles south of Dunenholm, good farmland (dozens of fields) 23 tiles south of Dunenholm
+Elsie,147,+sailing
+Elsie,148,first harbour
+Elsie,147,Scouts back from looking for what lies beyond after 43 days, 1 lost: about a dozen ore seams 39 tiles south of Dunenholm, a large forest 42 tiles south-east of Dunenholm, good farmland (dozens of fields) 38 tiles south of Dunenholm
+Brantley,45,spawned
+Brantley,45,+foraging_lore
+Brantley,45,+oral_tradition
+Brantley,46,+stone_tools
+Brantley,46,+fire
+Brantley,47,+animism
+Brantley,49,first knapping_floor
+Brantley,48,Scouts back from surveying a site for farmland after 49 days, 1 lost: surveyed the site 7 tiles east of Fenaton: good farmland (about a dozen fields) 8 tiles east of Fenaton, a few trees 10 tiles north-east of Fenaton, several ore seams 9 tiles east of Fenaton
+Brantley,52,+basket_weaving
+Brantley,52,ERA Tribal
+Brantley,53,first spirit_shrine
+Brantley,53,first basket_hut
+Brantley,53,+shelter
+Brantley,54,first toolmaker
+Brantley,54,first basket_weaver
+Brantley,53,Scouts back from surveying a site for farmland after 45 days: surveyed the site 10 tiles south-east of Fenaton: several ore seams 12 tiles east of Fenaton
+Brantley,54,+trails
+Brantley,55,first hut
+Brantley,55,+herbalism
+Brantley,55,+spear_hunting
+Brantley,55,+kinship
+Brantley,56,town #2
+Brantley,55,Fenaton grew into a village
+Brantley,55,Founded Halenfell, a camp, for farmland, after 59 days of building (4 loads carried there)
+Brantley,56,+seed_gathering
+Brantley,56,+food_drying
+Brantley,57,first herbalists_hut
+Brantley,57,first smokehouse
+Brantley,57,first healer
+Brantley,58,first smoker
+Brantley,60,+fishing
+Brantley,60,+tribal_council
+Brantley,62,first meeting_hall
+Brantley,64,+woodworking
+Brantley,66,first longhouse
+Brantley,66,first storyteller
+Brantley,67,first timber_house
+Brantley,67,Scouts back from looking for what lies beyond after 53 days: an ore seam 9 tiles east of Fenaton, a large forest 21 tiles east of Fenaton, good farmland (dozens of fields) 12 tiles east of Fenaton; turned back short of food
+Brantley,68,+agriculture
+Brantley,68,ERA Ancient
+Brantley,68,+burial_rites
+Brantley,69,+rafts
+Brantley,70,first landing
+Brantley,69,Halenfell grew into a village
+Brantley,70,+shamanism
+Brantley,70,+tracking
+Brantley,70,+mining
+Brantley,71,first spirit_lodge
+Brantley,71,+palisade
+Brantley,72,first palisade
+Brantley,72,first watch_post
+Brantley,72,first shaman
+Brantley,73,first fire_circle
+Brantley,73,first guard
+Brantley,72,Scouts back from looking for what lies beyond after 50 days: a few ore seams 13 tiles east of Fenaton; turned back short of food
+Brantley,73,+tanning
+Brantley,73,+chiefdom
+Brantley,73,Fenaton grew into a town
+Brantley,74,+irrigation
+Brantley,77,+tree_planting
+Brantley,77,+animal_taming
+Brantley,77,+bow_and_arrow
+Brantley,78,+crystal_lore
+Brantley,79,town #3
+Brantley,79,first jewellers_workshop
+Brantley,79,first jeweller
+Brantley,78,Founded Irford, a camp, for farmland, after 47 days of building (5 loads carried there)
+Brantley,79,+clothing
+Brantley,79,+pottery
+Brantley,80,first pottery_kiln
+Brantley,80,first tannery
+Brantley,80,HUNGER Fenaton
+Brantley,80,first leatherworker
+Brantley,80,first potter
+Brantley,82,first chieftains_hall
+Brantley,81,Halenfell grew into a town
+Brantley,83,town #4
+Brantley,82,Founded Linodale, a camp, for rare stones, after 37 days of building (10 loads carried there)
+Brantley,83,+husbandry
+Brantley,83,+master_builders
+Brantley,84,HUNGER Linodale
+Brantley,84,first official
+Brantley,84,+ritualism
+Brantley,84,+pictographs
+Brantley,85,first stone_circle
+Brantley,85,building companies
+Brantley,86,+granaries
+Brantley,87,first granary
+Brantley,87,first granary_keeper
+Brantley,87,Irford grew into a village
+Brantley,88,+calendar
+Brantley,88,+weaving
+Brantley,89,+horseback_riding
+Brantley,90,first weavers_workshop
+Brantley,90,first weaver
+Brantley,90,+brewing
+Brantley,90,ERA Classical
+Brantley,90,+priesthood
+Brantley,92,Linodale grew into a village
+Brantley,93,+rune_carving
+Brantley,94,first runestone_circle
+Brantley,94,first runecarver
+Brantley,94,+sailing
+Brantley,95,first harbour
+Brantley,94,Scouts back from looking for what lies beyond after 30 days: a few ore seams 26 tiles north-east of Fenaton, good farmland (about a dozen fields) 28 tiles north-east of Fenaton
+Brantley,97,town #5
+Brantley,96,Founded Norfell, a camp, for rare stones, after 42 days of building (7 loads carried there)
+Brantley,98,Linodale grew into a town
+Brantley,98,Norfell grew into a village
+Brantley,101,Irford grew into a town
+Brantley,102,Scouts back from looking for what lies beyond after 32 days: about a dozen ore seams 15 tiles west of Fenaton, a large forest 22 tiles west of Fenaton, good farmland (about a dozen fields) 21 tiles north-west of Fenaton; turned back short of food
+Brantley,104,Norfell grew into a town
+Brantley,106,first temple
+Brantley,106,PLAGUE x5 towns
+Brantley,109,Scouts back from looking for what lies beyond after 39 days: an ore seam 30 tiles north-east of Fenaton, good farmland (about a dozen fields) 29 tiles north-east of Fenaton
+Brantley,113,+masonry
+Brantley,115,first stone_house
+Brantley,115,+wells
+Brantley,116,first well
+Brantley,116,+divination
+Brantley,117,town #6
+Brantley,117,first oracle
+Brantley,116,Founded Penimere, a camp, for room, after 51 days of building (6 loads carried there)
+Brantley,116,Penimere grew into a town
+Brantley,116,Penimere grew into a town
+Brantley,118,HUNGER Penimere
+Brantley,120,HUNGER Fenaton
+Brantley,122,town #7
+Brantley,121,Founded Ravilstead, a camp, for room, after 54 days of building (6 loads carried there)
+Brantley,121,Ravilstead grew into a town
+Brantley,121,Ravilstead grew into a town
+Brantley,123,HUNGER Ravilstead
+Brantley,124,town #8
+Brantley,123,Scouts back from surveying a site for room to settle after 21 days: surveyed the site 10 tiles east of Ravilstead: good farmland (dozens of fields) 12 tiles east of Ravilstead, a large forest 15 tiles east of Ravilstead, an ore seam 17 tiles east of Ravilstead
+Brantley,123,Founded Torahill, a camp, for room, after 52 days of building (5 loads carried there)
+Brantley,123,Torahill grew into a village
+Brantley,125,HUNGER Ravilstead
+Brantley,125,PLAGUE Ravilstead
+Brantley,124,Torahill grew into a town
+Brantley,126,town #9
+Brantley,125,Founded Vorargate, a camp, for rare stones, after 52 days of building (5 loads carried there)
+Brantley,126,Vorargate grew into a town
+Brantley,126,Vorargate grew into a town
+Brantley,128,HUNGER Vorargate
+Brantley,129,town #10
+Brantley,128,Founded Yarwick, a camp, for room, after 39 days of building (10 loads carried there)
+Brantley,129,Yarwick grew into a town
+Brantley,129,Yarwick grew into a town
+Brantley,129,Scouts back from looking for what lies beyond after 56 days: an ore seam 36 tiles east of Fenaton, rare stones 26 tiles east of Fenaton, good farmland (dozens of fields) 36 tiles east of Fenaton; turned back short of food
+Brantley,131,town #11
+Brantley,130,Founded Barobrook, a camp, for room, after 51 days of building (12 loads carried there)
+Brantley,130,Barobrook grew into a village
+Brantley,131,Barobrook grew into a town
+Brantley,133,+magic_stones
+Brantley,137,town #12
+Brantley,137,PLAGUE x6 towns
+Brantley,136,Founded Calhaven, a camp, for room, after 60 days of building (6 loads carried there)
+Brantley,136,Calhaven grew into a village
+Brantley,138,PLAGUE x5 towns
+Brantley,137,Calhaven grew into a town
+Brantley,141,town #13
+Brantley,141,HUNGER Eliby
+Brantley,140,Founded Eliby, a camp, for room, after 62 days of building (5 loads carried there)
+Brantley,141,Eliby grew into a town
+Brantley,141,Eliby grew into a town
+Brantley,141,Scouts back from looking for what lies beyond after 57 days: an ore seam 38 tiles south-east of Fenaton, rare stones 42 tiles south-east of Fenaton, good farmland (dozens of fields) 39 tiles east of Fenaton
+Brantley,143,HUNGER Eliby
+Brantley,144,+elemental_magic
+Brantley,144,+healing_magic
+Brantley,145,town #14
+Brantley,145,HUNGER Eliby
+Brantley,144,Founded Garmoor, a camp, for room, after 57 days of building (6 loads carried there)
+Brantley,144,Garmoor grew into a village
+Brantley,145,Garmoor grew into a town
+Brantley,147,town #15
+Brantley,146,Scouts back from surveying a site for room to settle after 20 days: surveyed the site 11 tiles south of Barobrook: good farmland (a great many fields) 14 tiles south of Barobrook, a large forest 17 tiles south-east of Barobrook, an ore seam 16 tiles south-east of Barobrook
+Brantley,146,Founded Irehaven, a camp, for room, after 58 days of building (9 loads carried there)
+Brantley,146,Irehaven grew into a town
+Brantley,146,Irehaven grew into a town
+Brantley,148,PLAGUE Garmoor
+Brantley,149,town #16
+Brantley,148,Founded Kelarholm, a camp, for room, after 66 days of building (5 loads carried there)
+Brantley,148,Kelarholm grew into a village
+Brantley,148,Kelarholm grew into a town
+Xylara,45,spawned
+Xylara,45,+foraging_lore
+Xylara,45,+oral_tradition
+Xylara,46,DROUGHT
+Xylara,46,+stone_tools
+Xylara,46,+fire
+Xylara,47,+animism
+Xylara,50,first knapping_floor
+Xylara,50,first spirit_shrine
+Xylara,50,first toolmaker
+Xylara,51,town #2
+Xylara,50,Founded Kelaford, a camp, for farmland, after 144 days of building (8 loads carried there)
+Xylara,51,+shelter
+Xylara,54,first hut
+Xylara,54,+basket_weaving
+Xylara,54,ERA Tribal
+Xylara,56,first basket_hut
+Xylara,57,HUNGER Kelaford
+Xylara,57,first basket_weaver
+Xylara,57,+trails
+Xylara,58,+spear_hunting
+Xylara,58,+kinship
+Xylara,58,Halarfell grew into a village
+Xylara,59,+herbalism
+Xylara,60,HUNGER Kelaford
+Xylara,60,+seed_gathering
+Xylara,60,+food_drying
+Xylara,62,first smokehouse
+Xylara,62,first smoker
+Xylara,65,+tribal_council
+Xylara,66,first herbalists_hut
+Xylara,66,HUNGER Kelaford
+Xylara,66,first healer
+Xylara,66,+fishing
+Xylara,67,first meeting_hall
+Xylara,67,+woodworking
+Xylara,69,first timber_house
+Xylara,69,Scouts back from looking for what lies beyond after 31 days, 1 lost: a few ore seams 15 tiles north-west of Halarfell, a forest of several tiles 17 tiles north-west of Halarfell, good farmland (about a dozen fields) 11 tiles north-west of Halarfell
+Xylara,71,+rafts
+Xylara,72,first longhouse
+Xylara,72,first landing
+Xylara,72,first storyteller
+Xylara,73,+agriculture
+Xylara,73,ERA Ancient
+Xylara,74,+burial_rites
+Xylara,75,+mining
+Xylara,75,+shamanism
+Xylara,76,town #3
+Xylara,75,Kelaford grew into a village
+Xylara,75,Scouts back from surveying a site for ore after 37 days: surveyed the site 15 tiles north-west of Halarfell: an ore seam 17 tiles north-west of Halarfell, a large forest 21 tiles north-west of Halarfell, good farmland (dozens of fields) 17 tiles north-west of Halarfell
+Xylara,75,Founded Linenstead, a camp, to mine ore, after 44 days of building (6 loads carried there)
+Xylara,76,+tracking
+Xylara,76,+palisade
+Xylara,77,first palisade
+Xylara,77,first watch_post
+Xylara,77,first guard
+Xylara,80,+chiefdom
+Xylara,81,+irrigation
+Xylara,83,+tree_planting
+Xylara,83,+tanning
+Xylara,85,Halarfell grew into a town
+Xylara,86,first spirit_lodge
+Xylara,86,first shaman
+Xylara,86,Linenstead grew into a village
+Xylara,87,+pottery
+Xylara,88,first pottery_kiln
+Xylara,89,first potter
+Xylara,90,+animal_taming
+Xylara,90,+bow_and_arrow
+Xylara,93,+sailing
+Xylara,93,+pictographs
+Xylara,93,+clothing
+Xylara,94,+master_builders
+Xylara,94,+granaries
+Xylara,95,building companies
+Xylara,95,Kelaford grew into a town
+Xylara,96,+husbandry
+Xylara,97,first chieftains_hall
+Xylara,97,first tannery
+Xylara,98,first leatherworker
+Xylara,98,+calendar
+Xylara,99,+brewing
+Xylara,99,ERA Classical
+Xylara,100,first granary
+Xylara,100,+ritualism
+Xylara,101,first stone_circle
+Xylara,101,first granary_keeper
+Xylara,102,+weaving
+Xylara,103,first weavers_workshop
+Xylara,103,first weaver
+Xylara,103,Linenstead grew into a town
+Xylara,104,+horseback_riding
+Xylara,108,DROUGHT
+Xylara,108,first official
+Xylara,108,+priesthood
+Xylara,112,town #4
+Xylara,111,Founded Norhill, a camp, for farmland, after 40 days of building (11 loads carried there)
+Xylara,114,Norhill grew into a village
+Xylara,119,first fire_circle
+Xylara,120,first temple
+Xylara,119,Norhill grew into a town
+Xylara,121,BLIGHT
+Xylara,127,+masonry
+Xylara,128,first stone_house
+Xylara,129,PLAGUE x4 towns
+Xylara,129,+wells
+Xylara,130,first well
+Xylara,135,town #5
+Xylara,134,Founded Penomere, a camp, for room, after 42 days of building (6 loads carried there)
+Xylara,135,Penomere grew into a village
+Xylara,135,Penomere grew into a town
+Xylara,137,town #6
+Xylara,137,BLIGHT
+Xylara,136,Founded Selstead, a camp, for room, after 34 days of building (12 loads carried there)
+Xylara,136,Selstead grew into a village
+Xylara,137,Selstead grew into a town
+Xylara,138,+divination
+Xylara,140,first oracle
+Xylara,141,+copper_working
+Xylara,142,first harbour
+Xylara,142,first smithy
+Xylara,142,first smith
+Xylara,146,town #7
+Xylara,145,Founded Toribrook, a camp, for room, after 40 days of building (8 loads carried there)
+Xylara,145,Toribrook grew into a village
+Xylara,147,BLIGHT
+Xylara,146,Toribrook grew into a town
+Xylara,148,HUNGER Toribrook
+Xylara,149,town #8
+Xylara,148,Scouts back from surveying a site for farmland after 23 days: surveyed the site 19 tiles north-east of Toribrook: good farmland (a great many fields) 17 tiles north-east of Toribrook, a few trees 29 tiles north-east of Toribrook, an ore seam 14 tiles east of Toribrook
+Xylara,148,Founded Vorilgate, a camp, for farmland, after 44 days of building (5 loads carried there)
+Xylara,148,Vorilgate grew into a village
+Xylara,150,HUNGER Vorilgate
+Xylara,149,Vorilgate grew into a town
+Zephyra,12,spawned
+Zephyra,12,+foraging_lore
+Zephyra,12,+oral_tradition
+Zephyra,13,+fire
+Zephyra,13,+stone_tools
+Zephyra,14,first knapping_floor
+Zephyra,14,+animism
+Zephyra,15,first spirit_shrine
+Zephyra,15,first toolmaker
+Zephyra,21,+basket_weaving
+Zephyra,21,ERA Tribal
+Zephyra,23,+shelter
+Zephyra,25,+spear_hunting
+Zephyra,25,+kinship
+Zephyra,26,+herbalism
+Zephyra,27,+trails
+Zephyra,28,+seed_gathering
+Zephyra,28,+food_drying
+Zephyra,28,Scouts back from looking for what lies beyond after 34 days: an ore seam 13 tiles south-west of Kelemere, good farmland (about a dozen fields) 8 tiles south-west of Kelemere
+Zephyra,32,Scouts back from looking for what lies beyond after 39 days, 1 lost: an ore seam 10 tiles west of Kelemere, good farmland (dozens of fields) 11 tiles west of Kelemere
+Zephyra,34,first hut
+Zephyra,34,first basket_hut
+Zephyra,34,first basket_weaver
+Zephyra,34,+fishing
+Zephyra,35,Kelemere grew into a village
+Zephyra,36,+tribal_council
+Zephyra,37,first meeting_hall
+Zephyra,47,+woodworking
+Zephyra,49,DROUGHT
+Zephyra,53,first timber_house
+Zephyra,56,first smokehouse
+Zephyra,56,first smoker
+Zephyra,56,+rafts
+Zephyra,56,+agriculture
+Zephyra,56,ERA Ancient
+Zephyra,57,first landing
+Zephyra,58,+burial_rites
+Zephyra,59,town #2
+Zephyra,58,Founded Linilstead, a camp, for farmland, after 36 days of building (6 loads carried there)
+Zephyra,63,PLAGUE Kelemere
+Zephyra,65,+shamanism
+Zephyra,71,+tracking
+Zephyra,74,+irrigation
+Zephyra,75,+palisade
+Zephyra,76,first palisade
+Zephyra,76,first watch_post
+Zephyra,77,first guard
+Zephyra,82,+tree_planting
+Zephyra,89,+pottery
+Zephyra,90,first herbalists_hut
+Zephyra,90,first healer
+Zephyra,96,+mining
+Zephyra,97,town #3
+Zephyra,96,Founded Norahill, a camp, to mine ore, after 43 days of building (4 loads carried there)
+Zephyra,101,+tanning
+Zephyra,102,first longhouse
+Zephyra,102,first storyteller
+Zephyra,103,HUNGER Linilstead
+Zephyra,105,+chiefdom
+Zephyra,106,HUNGER Linilstead
+Zephyra,106,DROUGHT
+Zephyra,109,HUNGER Linilstead
+Zephyra,109,+granaries
+Zephyra,110,+pictographs
+Zephyra,111,+animal_taming
+Zephyra,111,+bow_and_arrow
+Zephyra,118,+clothing
+Zephyra,120,HUNGER Norahill
+Zephyra,120,+calendar
+Zephyra,123,+husbandry
+Zephyra,123,+ritualism
+Zephyra,124,first tannery
+Zephyra,124,first leatherworker
+Zephyra,125,BLIGHT
+Zephyra,125,+master_builders
+Zephyra,126,+brewing
+Zephyra,126,ERA Classical
+Zephyra,128,first stone_circle
+Zephyra,128,building companies
+Zephyra,127,Norahill grew into a village
+Zephyra,127,Linilstead grew into a village
+Zephyra,128,+sailing
+Zephyra,137,Norahill shrank to a camp
+Zephyra,137,+weaving
+Zephyra,143,+horseback_riding
+Zephyra,148,Norahill grew into a village
+Serrulia,51,spawned
+Serrulia,51,+foraging_lore
+Serrulia,51,+oral_tradition
+Serrulia,52,+fire
+Serrulia,52,+stone_tools
+Serrulia,53,+animism
+Serrulia,55,first spirit_shrine
+Serrulia,55,first knapping_floor
+Serrulia,55,first toolmaker
+Serrulia,55,Scouts back from looking for what lies beyond after 33 days: an ore seam 12 tiles north-west of Morstead, good farmland (about a dozen fields) 11 tiles north-west of Morstead
+Serrulia,56,+shelter
+Serrulia,57,town #2
+Serrulia,56,Founded Norebrook, a camp, for farmland, after 42 days of building (6 loads carried there)
+Serrulia,58,+basket_weaving
+Serrulia,58,ERA Tribal
+Serrulia,59,first basket_hut
+Serrulia,60,first basket_weaver
+Serrulia,60,+spear_hunting
+Serrulia,61,first hut
+Serrulia,61,BLIGHT
+Serrulia,61,+kinship
+Serrulia,61,+herbalism
+Serrulia,61,+trails
+Serrulia,62,HUNGER Morstead
+Serrulia,61,Morstead grew into a village
+Serrulia,62,+seed_gathering
+Serrulia,62,+food_drying
+Serrulia,64,first smokehouse
+Serrulia,65,first smoker
+Serrulia,65,+tribal_council
+Serrulia,66,+fishing
+Serrulia,67,first meeting_hall
+Serrulia,66,Scouts back from looking for what lies beyond after 39 days: an ore seam 8 tiles south-west of Morstead, a large forest 15 tiles south-west of Morstead, a little good farmland 13 tiles south-west of Morstead; turned back short of food
+Serrulia,67,+woodworking
+Serrulia,68,first herbalists_hut
+Serrulia,68,first healer
+Serrulia,67,Norebrook grew into a village
+Serrulia,72,first timber_house
+Serrulia,73,first longhouse
+Serrulia,73,first storyteller
+Serrulia,73,+agriculture
+Serrulia,73,ERA Ancient
+Serrulia,73,+burial_rites
+Serrulia,73,+rafts
+Serrulia,74,first fire_circle
+Serrulia,74,+shamanism
+Serrulia,74,Scouts back from looking for what lies beyond after 37 days: several ore seams 15 tiles south of Morstead, a forest of about a dozen tiles 13 tiles south of Morstead; turned back short of food
+Serrulia,75,+palisade
+Serrulia,76,first spirit_lodge
+Serrulia,76,first palisade
+Serrulia,76,first watch_post
+Serrulia,76,first shaman
+Serrulia,76,first guard
+Serrulia,77,+mining
+Serrulia,77,+chiefdom
+Serrulia,78,DROUGHT
+Serrulia,78,+tracking
+Serrulia,78,+irrigation
+Serrulia,80,town #3
+Serrulia,80,HUNGER Norebrook,Penilgate
+Serrulia,79,Founded Penilgate, a camp, for farmland, after 50 days of building (6 loads carried there)
+Serrulia,80,+tree_planting
+Serrulia,80,+tanning
+Serrulia,81,HUNGER Morstead
+Serrulia,81,Morstead grew into a town
+Serrulia,83,+pottery
+Serrulia,83,Norebrook grew into a town
+Serrulia,86,+animal_taming
+Serrulia,86,+bow_and_arrow
+Serrulia,87,first pottery_kiln
+Serrulia,87,+ritualism
+Serrulia,88,first potter
+Serrulia,88,+pictographs
+Serrulia,88,+clothing
+Serrulia,88,+master_builders
+Serrulia,89,first stone_circle
+Serrulia,89,building companies
+Serrulia,88,Penilgate grew into a village
+Serrulia,89,+granaries
+Serrulia,91,first chieftains_hall
+Serrulia,91,first granary
+Serrulia,91,+husbandry
+Serrulia,92,+calendar
+Serrulia,93,first tannery
+Serrulia,93,first leatherworker
+Serrulia,93,first granary_keeper
+Serrulia,93,first official
+Serrulia,94,+brewing
+Serrulia,94,ERA Classical
+Serrulia,95,+priesthood
+Serrulia,96,+weaving
+Serrulia,98,first weavers_workshop
+Serrulia,98,first weaver
+Serrulia,98,+horseback_riding
+Serrulia,99,+sailing
+Serrulia,104,Penilgate grew into a town
+Serrulia,110,first temple
+Serrulia,112,town #4
+Serrulia,111,Founded Selawick, a camp, for wood, after 49 days of building (4 loads carried there)
+Serrulia,111,Selawick grew into a village
+Serrulia,112,Selawick grew into a town
+Serrulia,115,HUNGER Selawick,Penilgate
+Serrulia,120,HUNGER Selawick,Penilgate
+Serrulia,121,HUNGER Morstead
+Serrulia,125,DROUGHT
+Serrulia,126,+divination
+Serrulia,127,first oracle
+Serrulia,128,HUNGER Selawick
+Serrulia,131,PLAGUE x2 towns
+Serrulia,134,town #5
+Serrulia,133,Founded Ularmoor, a camp, for farmland, after 50 days of building (7 loads carried there)
+Serrulia,137,+masonry
+Serrulia,137,Ularmoor grew into a village
+Serrulia,138,Ularmoor grew into a town
+Serrulia,139,+wells
+Serrulia,140,first well
+Serrulia,141,DROUGHT
+Serrulia,141,Scouts back from looking for what lies beyond after 52 days: an ore seam 26 tiles south-east of Morstead, good farmland (a great many fields) 24 tiles south-east of Morstead
+Alice,48,spawned
+Alice,48,+foraging_lore
+Alice,49,+oral_tradition
+Alice,49,+fire
+Alice,49,+stone_tools
+Alice,51,+animism
+Alice,52,first spirit_shrine
+Alice,52,first knapping_floor
+Alice,52,first toolmaker
+Alice,56,+shelter
+Alice,56,+basket_weaving
+Alice,56,ERA Tribal
+Alice,57,first basket_hut
+Alice,57,first basket_weaver
+Alice,58,town #2
+Alice,57,Founded Pengate, a camp, for farmland, after 56 days of building (6 loads carried there)
+Alice,60,+spear_hunting
+Alice,60,+herbalism
+Alice,60,+trails
+Alice,60,Scouts back from looking for what lies beyond after 37 days: an ore seam 10 tiles east of Norobrook, a large forest 12 tiles east of Norobrook, good farmland (a great many fields) 14 tiles east of Norobrook; turned back short of food
+Alice,61,+kinship
+Alice,61,+seed_gathering
+Alice,61,+food_drying
+Alice,62,first hut
+Alice,61,Norobrook grew into a village
+Alice,65,first smokehouse
+Alice,65,first smoker
+Alice,66,+fishing
+Alice,66,+tribal_council
+Alice,67,first meeting_hall
+Alice,67,+woodworking
+Alice,68,first herbalists_hut
+Alice,68,first healer
+Alice,67,Pengate grew into a village
+Alice,72,first timber_house
+Alice,72,HUNGER Norobrook
+Alice,73,+agriculture
+Alice,73,ERA Ancient
+Alice,73,+burial_rites
+Alice,74,first fire_circle
+Alice,74,first storyteller
+Alice,74,+rafts
+Alice,75,first landing
+Alice,75,+shamanism
+Alice,76,town #3
+Alice,76,first longhouse
+Alice,75,Founded Seliby, a camp, for farmland, after 43 days of building (7 loads carried there)
+Alice,76,+palisade
+Alice,77,first palisade
+Alice,77,first watch_post
+Alice,77,first guard
+Alice,78,first spirit_lodge
+Alice,78,+chiefdom
+Alice,78,+tracking
+Alice,78,+mining
+Alice,79,first shaman
+Alice,78,Pengate grew into a town
+Alice,79,+irrigation
+Alice,80,town #4
+Alice,80,HUNGER Seliby
+Alice,79,Scouts back from surveying a site for ore after 22 days: surveyed the site 7 tiles south-east of Norobrook: a few ore seams 7 tiles south of Norobrook, a forest of about a dozen tiles 13 tiles south-east of Norobrook, good farmland (dozens of fields) 10 tiles south-east of Norobrook
+Alice,79,Founded Ulilmoor, a camp, to mine ore, after 38 days of building (10 loads carried there)
+Alice,80,+tanning
+Alice,80,+tree_planting
+Alice,81,Norobrook grew into a town
+Alice,83,+pottery
+Alice,84,first pottery_kiln
+Alice,85,first potter
+Alice,85,+animal_taming
+Alice,85,+bow_and_arrow
+Alice,86,+ritualism
+Alice,87,first stone_circle
+Alice,86,Ulilmoor grew into a village
+Alice,87,+clothing
+Alice,87,+master_builders
+Alice,88,first chieftains_hall
+Alice,88,building companies
+Alice,88,first official
+Alice,88,+pictographs
+Alice,89,+granaries
+Alice,90,+husbandry
+Alice,91,+calendar
+Alice,92,first tannery
+Alice,92,first leatherworker
+Alice,91,Scouts back from looking for what lies beyond after 39 days: an ore seam 21 tiles east of Pengate, a forest of several tiles 24 tiles east of Pengate, good farmland (dozens of fields) 19 tiles east of Pengate; turned back short of food
+Alice,93,+brewing
+Alice,93,ERA Classical
+Alice,93,+priesthood
+Alice,94,+weaving
+Alice,95,first weavers_workshop
+Alice,95,first weaver
+Alice,97,+horseback_riding
+Alice,98,Seliby grew into a village
+Alice,98,Scouts back from looking for what lies beyond after 30 days: a few ore seams 24 tiles south-east of Pengate, a large forest 28 tiles south-east of Pengate, good farmland (dozens of fields) 26 tiles south-east of Pengate; turned back short of food
+Alice,101,Seliby grew into a town
+Alice,103,first temple
+Alice,103,+sailing
+Alice,104,first granary
+Alice,104,first granary_keeper
+Alice,106,Ulilmoor grew into a town
+Alice,113,BLIGHT
+Alice,118,+masonry
+Alice,119,town #5
+Alice,119,PLAGUE x5 towns
+Alice,118,Founded Wenahaven, a camp, for room, after 45 days of building (8 loads carried there)
+Alice,118,Wenahaven grew into a village
+Alice,118,Wenahaven grew into a town
+Alice,119,+wells
+Alice,120,first well
+Alice,120,+divination
+Alice,121,first oracle
+Alice,125,town #6
+Alice,125,first stone_house
+Alice,124,Founded Yararholm, a camp, for room, after 39 days of building (9 loads carried there)
+Alice,124,Yararholm grew into a village
+Alice,125,Yararholm grew into a town
+Alice,129,town #7
+Alice,128,Founded Barton, a camp, for room, after 38 days of building (6 loads carried there)
+Alice,128,Barton grew into a village
+Alice,129,Barton grew into a town
+Alice,131,town #8
+Alice,130,Founded Dunenwood, a camp, for room, after 39 days of building (8 loads carried there)
+Alice,130,Dunenwood grew into a village
+Alice,130,Dunenwood grew into a town
+Alice,132,HUNGER Barton
+Alice,134,town #9
+Alice,133,Founded Fenford, a camp, for room, after 39 days of building (11 loads carried there)
+Alice,133,Fenford grew into a village
+Alice,133,Fenford grew into a town
+Alice,134,+copper_working
+Alice,135,first harbour
+Alice,135,first smithy
+Alice,135,PLAGUE x3 towns
+Alice,135,first smith
+Alice,136,town #10
+Alice,135,Founded Garidale, a camp, for room, after 40 days of building (9 loads carried there)
+Alice,135,Garidale grew into a village
+Alice,136,Garidale grew into a town
+Alice,138,town #11
+Alice,137,Founded Irfell, a camp, for room, after 38 days of building (5 loads carried there)
+Alice,138,Irfell grew into a village
+Alice,140,town #12
+Alice,140,PLAGUE x9 towns
+Alice,139,Irfell grew into a town
+Alice,139,Founded Lineford, a camp, to mine ore, after 35 days of building (12 loads carried there)
+Alice,139,Lineford grew into a village
+Alice,140,Lineford grew into a town
+Eloise,8,spawned
+Eloise,8,+foraging_lore
+Eloise,8,+oral_tradition
+Eloise,9,+fire
+Eloise,9,+stone_tools
+Eloise,10,+animism
+Eloise,11,first knapping_floor
+Eloise,11,first toolmaker
+Eloise,12,first spirit_shrine
+Eloise,17,+basket_weaving
+Eloise,17,ERA Tribal
+Eloise,20,+shelter
+Eloise,22,+spear_hunting
+Eloise,23,+kinship
+Eloise,24,+herbalism
+Eloise,25,+trails
+Eloise,26,+seed_gathering
+Eloise,26,+food_drying
+Eloise,30,first hut
+Eloise,30,first basket_hut
+Eloise,30,first basket_weaver
+Eloise,34,+fishing
+Eloise,37,BLIGHT
+Eloise,36,Penhaven grew into a village
+Eloise,42,+tribal_council
+Eloise,43,first meeting_hall
+Eloise,45,first smokehouse
+Eloise,45,first smoker
+Eloise,48,+woodworking
+Eloise,53,town #2
+Eloise,52,Founded Seloby, a camp, for farmland, after 40 days of building (4 loads carried there)
+Eloise,54,BLIGHT
+Eloise,55,+agriculture
+Eloise,55,ERA Ancient
+Eloise,56,first timber_house
+Eloise,56,+burial_rites
+Eloise,57,HUNGER Seloby
+Eloise,59,DROUGHT
+Eloise,60,HUNGER Seloby
+Eloise,61,HUNGER Penhaven
+Eloise,60,Scouts back from looking for what lies beyond after 39 days: an ore seam 20 tiles south-east of Penhaven, good farmland (several fields) 9 tiles east of Penhaven
+Eloise,61,Seloby grew into a village
+Eloise,62,+shamanism
+Eloise,62,+mining
+Eloise,63,+rafts
+Eloise,67,+palisade
+Eloise,68,first palisade
+Eloise,68,first watch_post
+Eloise,68,first guard
+Eloise,69,first herbalists_hut
+Eloise,70,first healer
+Eloise,70,+irrigation
+Eloise,73,DROUGHT
+Eloise,75,+tree_planting
+Eloise,76,+tracking
+Eloise,77,Scouts back from looking for what lies beyond after 46 days: a few ore seams 22 tiles south-east of Penhaven, a large forest 16 tiles east of Penhaven, good farmland (dozens of fields) 16 tiles east of Penhaven
+Eloise,78,+pottery
+Eloise,79,first pottery_kiln
+Eloise,79,first potter
+Eloise,80,+chiefdom
+Eloise,85,+tanning
+Eloise,86,DROUGHT
+Eloise,85,Scouts back from looking for what lies beyond after 47 days: a few ore seams 24 tiles south-east of Penhaven, a large forest 21 tiles east of Penhaven, good farmland (about a dozen fields) 19 tiles east of Penhaven; turned back short of food
+Eloise,89,DROUGHT
+Eloise,90,first longhouse
+Eloise,90,first storyteller
+Eloise,93,+granaries
+Eloise,94,+pictographs
+Eloise,97,DROUGHT
+Eloise,98,+animal_taming
+Eloise,98,+bow_and_arrow
+Eloise,101,+clothing
+Eloise,103,+calendar
+Eloise,103,+master_builders
+Eloise,104,building companies
+Eloise,104,DROUGHT
+Eloise,104,+brewing
+Eloise,104,ERA Classical
+Eloise,104,Seloby grew into a town
+Eloise,106,first spirit_lodge
+Eloise,106,first shaman
+Eloise,106,+husbandry
+Eloise,106,Scouts back from looking for what lies beyond after 45 days, 1 lost: an ore seam 18 tiles north of Penhaven, a forest of about a dozen tiles 18 tiles north of Penhaven, rare stones in a few places 22 tiles north of Penhaven, good farmland (dozens of fields) 17 tiles north-west of Penhaven; turned back short of food
+Eloise,108,first tannery
+Eloise,108,first leatherworker
+Eloise,108,+ritualism
+Eloise,109,first stone_circle
+Eloise,116,+weaving
+Eloise,117,first weavers_workshop
+Eloise,117,first weaver
+Eloise,118,DROUGHT
+Eloise,118,+priesthood
+Eloise,121,+horseback_riding
+Eloise,135,first granary
+Eloise,135,PLAGUE x2 towns
+Eloise,135,first granary_keeper
+Eloise,136,first tavern
+Eloise,144,first chieftains_hall
+Eloise,144,first official
+Halcyonites,22,spawned
+Halcyonites,22,+foraging_lore
+Halcyonites,22,+oral_tradition
+Halcyonites,24,+stone_tools
+Halcyonites,24,+fire
+Halcyonites,24,+animism
+Halcyonites,25,first knapping_floor
+Halcyonites,25,first spirit_shrine
+Halcyonites,25,first toolmaker
+Halcyonites,32,+basket_weaving
+Halcyonites,32,ERA Tribal
+Halcyonites,33,+shelter
+Halcyonites,35,+spear_hunting
+Halcyonites,35,+kinship
+Halcyonites,35,An expedition looking for what lies beyond never came back
+Halcyonites,37,first hut
+Halcyonites,37,first basket_hut
+Halcyonites,37,first basket_weaver
+Halcyonites,36,Selarholm grew into a village
+Halcyonites,37,+herbalism
+Halcyonites,38,+trails
+Halcyonites,39,+seed_gathering
+Halcyonites,39,+food_drying
+Halcyonites,42,+mining
+Halcyonites,44,+tribal_council
+Halcyonites,45,first meeting_hall
+Halcyonites,46,first smokehouse
+Halcyonites,46,first smoker
+Halcyonites,47,+fishing
+Halcyonites,51,first herbalists_hut
+Halcyonites,51,first healer
+Halcyonites,51,+woodworking
+Halcyonites,53,first timber_house
+Halcyonites,59,+burial_rites
+Halcyonites,64,town #2
+Halcyonites,64,HUNGER Ulton
+Halcyonites,63,Founded Ulton, a camp, for farmland, after 56 days of building (3 loads carried there)
+Halcyonites,64,+agriculture
+Halcyonites,64,ERA Ancient
+Halcyonites,65,+shamanism
+Halcyonites,67,HUNGER Selarholm
+Halcyonites,67,+rafts
+Halcyonites,68,HUNGER Ulton
+Halcyonites,67,Scouts back from looking for what lies beyond after 76 days, 1 lost: a few ore seams 23 tiles south-east of Selarholm, a forest of about a dozen tiles 26 tiles east of Selarholm
+Halcyonites,68,+palisade
+Halcyonites,69,first longhouse
+Halcyonites,69,first watch_post
+Halcyonites,69,first palisade
+Halcyonites,69,first storyteller
+Halcyonites,69,first guard
+Halcyonites,73,+chiefdom
+Halcyonites,75,+tracking
+Halcyonites,77,+tanning
+Halcyonites,77,+irrigation
+Halcyonites,79,DROUGHT
+Halcyonites,80,HUNGER Ulton
+Halcyonites,80,+tree_planting
+Halcyonites,82,HUNGER Selarholm
+Halcyonites,84,DROUGHT
+Halcyonites,84,Ulton grew into a village
+Halcyonites,86,HUNGER Selarholm
+Halcyonites,86,BLIGHT
+Halcyonites,87,+pottery
+Halcyonites,88,+animal_taming
+Halcyonites,88,+bow_and_arrow
+Halcyonites,89,first pottery_kiln
+Halcyonites,89,first potter
+Halcyonites,89,+clothing
+Halcyonites,90,BLIGHT
+Halcyonites,91,first tannery
+Halcyonites,91,first leatherworker
+Halcyonites,97,+husbandry
+Halcyonites,98,+master_builders
+Halcyonites,98,+pictographs
+Halcyonites,100,BLIGHT
+Halcyonites,101,building companies
+Halcyonites,102,+granaries
+Halcyonites,106,BLIGHT
+Halcyonites,106,+ritualism
+Halcyonites,107,first stone_circle
+Halcyonites,108,+calendar
+Halcyonites,109,+weaving
+Halcyonites,110,first weavers_workshop
+Halcyonites,110,first weaver
+Halcyonites,111,first spirit_lodge
+Halcyonites,111,first shaman
+Halcyonites,110,Ulton grew into a town
+Halcyonites,112,+horseback_riding
+Halcyonites,112,Selarholm grew into a town
+Halcyonites,115,+priesthood
+Halcyonites,116,+brewing
+Halcyonites,116,ERA Classical
+Halcyonites,119,first granary
+Halcyonites,119,first granary_keeper
+Halcyonites,119,+masonry
+Halcyonites,120,first stone_house
+Halcyonites,122,first chieftains_hall
+Halcyonites,123,first official
+Halcyonites,123,+copper_working
+Halcyonites,124,first smithy
+Halcyonites,124,first smith
+Halcyonites,123,Scouts back from surveying a site for ore after 34 days: surveyed the site 23 tiles south-east of Ulton: several ore seams 25 tiles south-east of Ulton, a large forest 27 tiles south-east of Ulton, good farmland (about a dozen fields) 11 tiles east of Ulton
+Halcyonites,125,town #3
+Halcyonites,124,Founded Wenowood, a camp, to mine ore, after 49 days of building (6 loads carried there)
+Halcyonites,126,+wells
+Halcyonites,127,first well
+Halcyonites,128,Scouts back from looking for what lies beyond after 42 days: an ore seam 25 tiles west of Selarholm, a large forest 34 tiles west of Selarholm, rare stones in several places 34 tiles west of Selarholm, good farmland (dozens of fields) 30 tiles west of Selarholm
+Halcyonites,146,Scouts back from looking for what lies beyond after 55 days, 1 lost: an ore seam 26 tiles east of Selarholm, a forest of about a dozen tiles 31 tiles east of Selarholm, good farmland (about a dozen fields) 34 tiles east of Selarholm
+Halcyonites,148,+divination
+Halcyonites,149,first oracle
+Eliot,35,spawned
+Eliot,36,+oral_tradition
+Eliot,36,+stone_tools
+Eliot,37,first knapping_floor
+Eliot,37,first toolmaker
+Eliot,37,+foraging_lore
+Eliot,37,+fire
+Eliot,37,+animism
+Eliot,38,first spirit_shrine
+Eliot,38,+spear_hunting
+Eliot,43,DROUGHT
+Eliot,44,+shelter
+Eliot,48,first hut
+Eliot,49,+kinship
+Eliot,49,ERA Tribal
+Eliot,49,Ulaton grew into a village
+Eliot,50,+mining
+Eliot,53,+tracking
+Eliot,53,+tanning
+Eliot,54,+food_drying
+Eliot,54,+fishing
+Eliot,54,+basket_weaving
+Eliot,55,first smokehouse
+Eliot,55,first basket_hut
+Eliot,55,first basket_weaver
+Eliot,55,first smoker
+Eliot,56,+tribal_council
+Eliot,57,first meeting_hall
+Eliot,58,+herbalism
+Eliot,59,+trails
+Eliot,60,+woodworking
+Eliot,61,first herbalists_hut
+Eliot,61,first healer
+Eliot,61,+animal_taming
+Eliot,61,+bow_and_arrow
+Eliot,61,+clothing
+Eliot,62,first tannery
+Eliot,62,first watch_post
+Eliot,62,first leatherworker
+Eliot,62,first guard
+Eliot,62,+seed_gathering
+Eliot,64,first timber_house
+Eliot,66,first longhouse
+Eliot,66,first storyteller
+Eliot,68,BLIGHT
+Eliot,67,Scouts back from looking for what lies beyond after 55 days: about a dozen ore seams 18 tiles north of Ulaton, a large forest 19 tiles north of Ulaton, rare stones in a few places 22 tiles north of Ulaton, good farmland (several fields) 15 tiles north of Ulaton; turned back short of food
+Eliot,68,+burial_rites
+Eliot,70,+rafts
+Eliot,71,first landing
+Eliot,71,+palisade
+Eliot,72,first palisade
+Eliot,72,+shamanism
+Eliot,72,+chiefdom
+Eliot,72,ERA Ancient
+Eliot,73,first spirit_lodge
+Eliot,73,first shaman
+Eliot,73,Ulaton grew into a town
+Eliot,74,town #2
+Eliot,73,Founded Wenarfell, a camp, for farmland, after 40 days of building (4 loads carried there)
+Eliot,78,Scouts back from looking for what lies beyond after 57 days: a few ore seams 17 tiles north of Ulaton, a large forest 20 tiles north of Ulaton, good farmland (dozens of fields) 18 tiles north of Ulaton
+Eliot,79,+agriculture
+Eliot,81,Scouts back from looking for what lies beyond after 38 days: an ore seam 10 tiles south-east of Ulaton, good farmland (dozens of fields) 13 tiles south of Ulaton
+Eliot,82,+ritualism
+Eliot,84,first stone_circle
+Eliot,83,Scouts back from looking for what lies beyond after 59 days: about a dozen ore seams 9 tiles north-east of Ulaton, a large forest 16 tiles north-east of Ulaton, good farmland (dozens of fields) 19 tiles north-east of Ulaton; turned back short of food
+Eliot,85,first chieftains_hall
+Eliot,85,first official
+Eliot,85,+master_builders
+Eliot,85,+tree_planting
+Eliot,85,+irrigation
+Eliot,85,+husbandry
+Eliot,86,building companies
+Eliot,89,+priesthood
+Eliot,89,Scouts back from looking for what lies beyond after 34 days: several ore seams 10 tiles south-east of Ulaton, a forest of about a dozen tiles 13 tiles east of Ulaton; turned back short of food
+Eliot,89,Wenarfell grew into a village
+Eliot,90,+pottery
+Eliot,91,first pottery_kiln
+Eliot,91,first potter
+Eliot,92,+weaving
+Eliot,93,town #3
+Eliot,92,Founded Ashford, a camp, for wood, after 42 days of building (7 loads carried there)
+Eliot,93,+pictographs
+Eliot,93,+horseback_riding
+Eliot,94,first fire_circle
+Eliot,94,HUNGER Ashford
+Eliot,95,BLIGHT
+Eliot,96,first weavers_workshop
+Eliot,96,HUNGER Ashford
+Eliot,96,first weaver
+Eliot,96,+granaries
+Eliot,97,first granary
+Eliot,97,first granary_keeper
+Eliot,97,Ashford grew into a village
+Eliot,97,+calendar
+Eliot,99,Scouts back from looking for what lies beyond after 31 days, 1 lost: several ore seams 12 tiles east of Ulaton, a large forest 17 tiles north-east of Ulaton, rare stones 16 tiles north-east of Ulaton, good farmland (dozens of fields) 19 tiles north-east of Ulaton; turned back short of food
+Eliot,101,first temple
+Eliot,100,Wenarfell grew into a town
+Eliot,102,+brewing
+Eliot,102,ERA Classical
+Eliot,102,+masonry
+Eliot,104,first stone_house
+Eliot,105,Scouts back from looking for what lies beyond after 26 days: a few ore seams 14 tiles east of Ulaton, a few trees 13 tiles east of Ulaton, good farmland (several fields) 17 tiles east of Ulaton; turned back short of food
+Eliot,106,+wells
+Eliot,107,first well
+Eliot,107,Scouts back from looking for what lies beyond after 31 days: an ore seam 12 tiles east of Ulaton, a forest of about a dozen tiles 18 tiles east of Ulaton, good farmland (dozens of fields) 17 tiles east of Ulaton; turned back short of food
+Eliot,108,+copper_working
+Eliot,109,first smithy
+Eliot,109,first smith
+Eliot,109,+sailing
+Eliot,110,first harbour
+Eliot,115,Ashford grew into a town
+Eliot,119,+divination
+Eliot,120,first oracle
+Eliot,124,Scouts back from looking for what lies beyond after 61 days, 1 lost: an ore seam 42 tiles west of Ulaton, a forest of about a dozen tiles 41 tiles west of Ulaton, good farmland (a great many fields) 26 tiles west of Ulaton
+Eliot,126,Scouts back from looking for what lies beyond after 54 days: an ore seam 38 tiles west of Ulaton, a forest of several tiles 40 tiles west of Ulaton, good farmland (a great many fields) 31 tiles west of Ulaton
+Eliot,129,town #4
+Eliot,128,Founded Barodale, a camp, for room, after 40 days of building (8 loads carried there)
+Eliot,128,Barodale grew into a village
+Eliot,131,town #5
+Eliot,130,Barodale grew into a town
+Eliot,130,Founded Dunfell, a camp, for room, after 45 days of building (6 loads carried there)
+Eliot,131,Dunfell grew into a village
+Eliot,133,town #6
+Eliot,132,Scouts back from surveying a site for room to settle after 24 days: surveyed the site 14 tiles north of Ashford: good farmland (a great many fields) 17 tiles north-west of Ashford, a large forest 20 tiles north-west of Ashford, an ore seam 15 tiles north of Ashford
+Eliot,132,Founded Fenimere, a camp, for room, after 46 days of building (6 loads carried there)
+Eliot,132,Dunfell grew into a town
+Eliot,135,town #7
+Eliot,134,Fenimere grew into a village
+Eliot,134,Founded Halstead, a camp, for room, after 49 days of building (7 loads carried there)
+Eliot,136,HUNGER Halstead
+Eliot,136,+bronze_working
+Eliot,137,town #8
+Eliot,136,Halstead grew into a village
+Eliot,136,Founded Kelehill, a camp, for room, after 44 days of building (6 loads carried there)
+Eliot,136,Kelehill grew into a village
+Eliot,136,Fenimere grew into a town
+Eliot,137,+bronze_weapons
+Eliot,139,town #9
+Eliot,138,Kelehill grew into a town
+Eliot,138,Founded Linargate, a camp, for room, after 60 days of building (5 loads carried there)
+Eliot,139,Linargate grew into a village
+Eliot,141,town #10
+Eliot,141,HUNGER Norawick
+Eliot,140,Founded Norawick, a camp, for room, after 50 days of building (8 loads carried there)
+Eliot,141,Norawick grew into a village
+Eliot,143,town #11
+Eliot,143,HUNGER Penenbrook
+Eliot,142,Linargate grew into a town
+Eliot,142,Founded Penenbrook, a camp, for room, after 58 days of building (6 loads carried there)
+Eliot,144,first barracks
+Eliot,143,Penenbrook grew into a village
+Eliot,144,+mounted_warfare
+Eliot,145,town #12
+Eliot,145,HUNGER Selhaven
+Eliot,144,Founded Selhaven, a camp, for room, after 54 days of building (10 loads carried there)
+Eliot,144,Scouts back from looking for what lies beyond after 37 days: an ore seam 37 tiles south-west of Ulaton, a large forest 40 tiles south-west of Ulaton, good farmland (a great many fields) 33 tiles south-west of Ulaton
+Eliot,145,Norawick grew into a town
+Eliot,145,Penenbrook grew into a town
+Eliot,145,Selhaven grew into a village
+Eliot,147,town #13
+Eliot,146,Scouts back from looking for what lies beyond after 51 days: a few ore seams 41 tiles north-west of Ulaton, a forest of about a dozen tiles 44 tiles north-west of Ulaton, good farmland (a great many fields) 38 tiles north-west of Ulaton
+Eliot,146,Founded Toroby, a camp, for room, after 54 days of building (6 loads carried there)
+Eliot,146,Toroby grew into a village
+Eliot,147,Selhaven grew into a town
+Eliot,149,town #14
+Eliot,148,Toroby grew into a town
+Eliot,148,Founded Vormoor, a camp, for room, after 46 days of building (6 loads carried there)
+Eliot,149,+writing
+Eliot,149,+iron_working
+Eliot,150,first scriptorium
+Eliot,150,first scribe
+Eliot,149,Vormoor grew into a village
+Eliot,149,Halstead grew into a town

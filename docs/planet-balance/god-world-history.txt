@@ -1,0 +1,415 @@
+HISTORY of god-world.json (seed 42, radius 30), 150 years, simulation seed 1
+13 races on 37,430 tiles of land (not counting ice); ran in 381.9 s
+
+HOMELANDS
+  Ephoreans (Highland) starts at Vuvethial Uplands: 1466 tiles, Highland
+  Eloise (Lowland) starts at Hekrar Reach: 3396 tiles, Temperate
+  Zephyra (Desert) starts at Vugraegourk Reach: 5074 tiles, Temperate
+  Dalia (Lowland) starts at Paeshus Vale: 1657 tiles, Lowland
+  Halcyonites (Mountain) starts at Tedashaem Reach: 3666 tiles, Temperate
+  Elsie (Mountain) starts at Shudiark Wastes: 4349 tiles, Desert
+  Pellanor (Swamp) starts at Kiarial Vale: 3325 tiles, Lowland
+  Eliot (Land) starts at Naerur Reach: 648 tiles, Temperate
+  Brantley (Land) starts at Guliark Reach: 1854 tiles, Temperate
+  Xylara (Land) starts at Nosiavous Vale: 253 tiles, Lowland
+  Elizabeth (Desert) starts at Nabel Vale: 1771 tiles, Lowland
+  Alice (Highland) starts at Grekre Reach: 3308 tiles, Temperate
+  Serrulia (Swamp) starts at Nukrolath Reach: 1933 tiles, Temperate
+  land with no homeland (islands too small to start a race, left to sailors): 4,730 tiles
+
+AFTER 150 YEARS
+  race (likes)                  start   people  camps villages towns cities  settlements  techs  era                  contacts  fate
+  Ephoreans (Highland)              7      303      1        0     1      0            2     46  Classical                   1  alive
+  Eloise (Lowland)                  7      378      1        0     1      0            2     44  Classical                   1  alive
+  Zephyra (Desert)                 11      262      1        1     1      0            3     42  Classical                   0  alive
+  Dalia (Lowland)                  19      474      1        1     1      0            3     44  Classical                   1  alive
+  Halcyonites (Mountain)           21      542      0        1     1      0            2     44  Classical                   0  alive
+  Elsie (Mountain)                 23      621      0        0     2      0            2     47  Classical                   1  alive
+  Pellanor (Swamp)                 30     2078      2        0     4      0            6     44  Classical                   0  alive
+  Eliot (Land)                     34     2721      2        3     6      0           11     45  Classical                   1  alive
+  Brantley (Land)                  44     3017      0        0    11      0           11     46  Classical                   1  alive
+  Xylara (Land)                    44     4195      1        0    11      0           12     45  Classical                   2  alive
+  Elizabeth (Desert)               45     4883      1        0    15      0           16     45  Classical                   0  alive
+  Alice (Highland)                 47     4474      1        1    16      0           18     44  Classical                   0  alive
+  Serrulia (Swamp)                 50     3520      1        1    13      0           15     45  Classical                   0  alive
+
+SETTLEMENTS (every one standing at the end: year founded, size, what it was founded for, and why there)
+  Ephoreans:
+    Y0   Barhaven           Town      - Where Ephoreans first settled, in the land they were given.
+    Y54  Duniby             Camp     land - For farmland, Y54. 100 % of Ephoreans's fields were worked. This site: farmland worth 46 flat fields in walking reach; on highland, which they like; 9 tiles from Barhaven. Scouts reported good farmland (dozens of fields) 11 tiles south of Barhaven in Y45. Chosen over 2 other sites (9 tiles south of Barhaven; 11 tiles south of Barhaven) after a survey in Y53.
+  Eloise:
+    Y0   Penhaven           Town      - Where Eloise first settled, in the land they were given.
+    Y66  Seloby             Camp     land - For farmland, Y66. 100 % of Eloise's fields were worked. This site: farmland worth 21 flat fields in walking reach; on land, which they like; 9 tiles from Penhaven. Scouts reported a little good farmland 12 tiles south-west of Penhaven in Y63. Chosen over 2 other sites (11 tiles south of Penhaven; 11 tiles south-west of Penhaven).
+  Zephyra:
+    Y0   Kelemere           Village   - Where Zephyra first settled, in the land they were given.
+    Y36  Linilstead         Town     land - For farmland, Y36. 100 % of Zephyra's fields were worked. This site: farmland worth 44 flat fields in walking reach; beside water; 9 tiles from Kelemere. Scouts reported good farmland (dozens of fields) 9 tiles north of Kelemere in Y36. Chosen over 2 other sites (11 tiles east of Kelemere; 8 tiles east of Kelemere) after a survey in Y36.
+    Y57  Norahill           Camp     ore - For ore, Y56. Zephyra had no ore at all. This site: 1 known ore tile within 3 tiles (the nearest 2 away); farmland worth 33 flat fields in walking reach; beside water; 13 tiles from Linilstead. Scouts reported a few ore seams 21 tiles north-east of Kelemere in Y47. Chosen over 2 other sites (9 tiles east of Linilstead; 9 tiles north-east of Linilstead) after a survey in Y56.
+  Dalia:
+    Y0   Yaribrook          Town      - Where Dalia first settled, in the land they were given.
+    Y87  Bargate            Camp     ore - For ore, Y87. Dalia had no ore at all. This site: 1 known ore tile within 3 tiles (the nearest 3 away); farmland worth 15 flat fields in walking reach; beside water; 18 tiles from Yaribrook. Scouts reported an ore seam 21 tiles east of Yaribrook in Y72. Chosen over 2 other sites (22 tiles east of Yaribrook; 22 tiles east of Yaribrook) after a survey in Y87.
+    Y123 Duneby             Village  land - For farmland, Y123. 100 % of Dalia's fields were worked. This site: farmland worth 71 flat fields in walking reach; beside water; on lowland, which they like; 12 tiles from Bargate. Scouts reported good farmland (a great many fields) 14 tiles south-east of Bargate in Y122. Chosen over 2 other sites (14 tiles south of Bargate; 18 tiles south of Bargate) after a survey in Y122.
+  Halcyonites:
+    Y0   Selarholm          Town      - Where Halcyonites first settled, in the land they were given.
+    Y67  Ulton              Village  land - For farmland, Y67. 100 % of Halcyonites's fields were worked. This site: farmland worth 29 flat fields in walking reach; beside water; 13 tiles from Selarholm. Scouts reported good farmland (several fields) 13 tiles south-west of Selarholm in Y65. Chosen over 2 other sites (5 tiles north of Selarholm; 8 tiles south-west of Selarholm) after a survey in Y65.
+  Elsie:
+    Y0   Dunenholm          Town      - Where Elsie first settled, in the land they were given.
+    Y74  Fenton             Town     ore - For ore, Y74. Elsie had no ore at all. This site: 1 known ore tile within 3 tiles (the nearest 2 away); farmland worth 33 flat fields in walking reach; beside water; on highland, which they like; 10 tiles from Dunenholm. Scouts reported an ore seam 12 tiles south of Dunenholm in Y74. Chosen over 1 other site (12 tiles south-west of Dunenholm) after a survey in Y74.
+  Pellanor:
+    Y0   Vorilstead         Town      - Where Pellanor first settled, in the land they were given.
+    Y60  Yarebrook          Town     land - For farmland, Y60. 100 % of Pellanor's fields were worked. This site: farmland worth 42 flat fields in walking reach; beside water; 17 tiles from Vorilstead. Scouts reported good farmland (about a dozen fields) 18 tiles south of Vorilstead in Y59. Chosen over 2 other sites (10 tiles south-east of Vorilstead; 18 tiles south of Vorilstead) after a survey in Y58.
+    Y70  Barargate          Town     ore - For ore, Y70. Pellanor had no ore at all. This site: 1 known ore tile within 3 tiles (the nearest 3 away); farmland worth 21 flat fields in walking reach; beside water; 12 tiles from Vorilstead. Scouts reported an ore seam 13 tiles north-east of Vorilstead in Y70. Chosen over 2 other sites (16 tiles north-east of Vorilstead; 11 tiles north-east of Vorilstead) after a survey in Y70.
+    Y131 Dunwick            Town     land - For farmland, Y131. 100 % of Pellanor's fields were worked. This site: farmland worth 25 flat fields in walking reach; 16 tiles from Barargate. Scouts reported good farmland (dozens of fields) 17 tiles east of Barargate in Y129. Chosen over 2 other sites (18 tiles north-east of Barargate; 15 tiles north-east of Barargate) after a survey in Y129.
+    Y147 Elenmoor           Camp     crowding - For room to settle, Y147. Dunwick was 1.2x as full as is comfortable. This site: farmland worth 28 flat fields in walking reach; 11 tiles from Vorilstead. Scouts reported a little good farmland 15 tiles east of Vorilstead in Y147. Chosen over 2 other sites (24 tiles north-west of Barargate; 7 tiles east of Vorilstead) after a survey in Y147.
+    Y149 Garhaven           Camp     crowding - For room to settle, Y149. Dunwick was 1.3x as full as is comfortable. This site: farmland worth 36 flat fields in walking reach; 24 tiles from Barargate. Scouts reported good farmland (about a dozen fields) 28 tiles west of Barargate in Y149. Chosen over 2 other sites (30 tiles north of Barargate; 8 tiles south of Vorilstead) after a survey in Y149.
+  Eliot:
+    Y0   Ulaton             Town      - Where Eliot first settled, in the land they were given.
+    Y43  Wenarfell          Town     land - For farmland, Y43. 100 % of Eliot's fields were worked. This site: farmland worth 17 flat fields in walking reach; beside water; on land, which they like; 7 tiles from Ulaton. Scouts reported a little good farmland 10 tiles west of Ulaton in Y43. Chosen over 2 other sites (11 tiles west of Ulaton; 11 tiles south-west of Ulaton) after a survey in Y42.
+    Y77  Ashford            Town     ore - For ore, Y77. Eliot had no ore at all. This site: 1 known ore tile within 3 tiles (the nearest 3 away); farmland worth 45 flat fields in walking reach; beside water; on land, which they like; 10 tiles from Ulaton. Scouts reported an ore seam 12 tiles south-east of Wenarfell in Y68. Chosen over 2 other sites (8 tiles south-east of Ulaton; 7 tiles south of Ulaton) after a survey in Y77.
+    Y116 Barodale           Town     land - For farmland, Y116. 100 % of Eliot's fields were worked. This site: farmland worth 36 flat fields in walking reach; 10 tiles from Wenarfell. Chosen over 2 other sites (11 tiles east of Ulaton; 11 tiles south-west of Ulaton) after a survey in Y115.
+    Y127 Dunfell            Town     crowding - For room to settle, Y127. Ashford was 1.2x as full as is comfortable. This site: farmland worth 43 flat fields in walking reach; beside water; on lowland, which they like; 11 tiles from Ulaton. Scouts reported a little good farmland 15 tiles east of Ulaton in Y127. Chosen over 2 other sites (52 tiles north-east of Ulaton; 53 tiles north-east of Ulaton) after a survey in Y127.
+    Y129 Fenimere           Town     crowding - For room to settle, Y129. Ashford was 1.2x as full as is comfortable. This site: farmland worth 36 flat fields in walking reach; beside water; on land, which they like; 50 tiles from Dunfell (overseas). Scouts reported good farmland (dozens of fields) 48 tiles north-east of Dunfell in Y129. Chosen over 2 other sites (46 tiles north-east of Dunfell; 46 tiles north-east of Dunfell) after a survey in Y129.
+    Y135 Halstead           Village  crowding - For room to settle, Y135. Ashford was 1.2x as full as is comfortable. This site: farmland worth 30 flat fields in walking reach; on land, which they like; 10 tiles from Fenimere. Scouts reported good farmland (dozens of fields) 9 tiles north-east of Fenimere in Y134. Chosen over 2 other sites (10 tiles east of Fenimere; 6 tiles north-east of Fenimere) after a survey in Y134.
+    Y140 Kelehill           Camp     crowding - For room to settle, Y140. Ashford was 1.2x as full as is comfortable. This site: farmland worth 25 flat fields in walking reach; beside water; on land, which they like; 8 tiles from Halstead. Scouts reported good farmland (dozens of fields) 6 tiles north of Halstead in Y139. Chosen over 2 other sites (7 tiles north-east of Halstead; 7 tiles north-west of Halstead) after a survey in Y139.
+    Y145 Linargate          Camp     crowding - For room to settle, Y145. Ashford was 1.2x as full as is comfortable. This site: farmland worth 40 flat fields in walking reach; beside water; on hill, which they like; 9 tiles from Halstead. Scouts reported good farmland (dozens of fields) 11 tiles south-east of Halstead in Y145. Chosen over 2 other sites (23 tiles north-west of Wenarfell; 7 tiles north-east of Halstead) after a survey in Y145.
+    Y147 Norawick           Village  crowding - For room to settle, Y147. Ashford was 1.2x as full as is comfortable. This site: farmland worth 41 flat fields in walking reach; 23 tiles from Wenarfell. Scouts reported a little good farmland 20 tiles north-west of Wenarfell in Y147. Chosen over 2 other sites (7 tiles north-east of Halstead; 6 tiles south-east of Fenimere) after a survey in Y147.
+    Y149 Penenbrook         Village  crowding - For room to settle, Y149. Ashford was 1.3x as full as is comfortable. This site: farmland worth 32 flat fields in walking reach; on land, which they like; 10 tiles from Halstead. Scouts reported good farmland (dozens of fields) 9 tiles north-east of Halstead in Y149. Chosen over 2 other sites (6 tiles south-east of Fenimere; 10 tiles south-east of Fenimere) after a survey in Y149.
+  Brantley:
+    Y0   Fenaton            Town      - Where Brantley first settled, in the land they were given.
+    Y49  Halenfell          Town     land - For farmland, Y48. 100 % of Brantley's fields were worked. This site: farmland worth 16 flat fields in walking reach; beside water; on land, which they like; 6 tiles from Fenaton. Scouts reported a little good farmland 6 tiles north-west of Fenaton in Y48. Chosen over 2 other sites (5 tiles south-east of Fenaton; 5 tiles north of Fenaton) after a survey in Y48.
+    Y75  Irford             Town     ore - For ore, Y75. Brantley had no ore at all. This site: 3 known ore tiles within 3 tiles (the nearest 2 away); farmland worth 22 flat fields in walking reach; beside water; on land, which they like; 8 tiles from Fenaton. Scouts reported a few ore seams 6 tiles south-east of Fenaton in Y55. Chosen over 2 other sites (19 tiles south-east of Fenaton; 8 tiles south-east of Fenaton).
+    Y115 Linodale           Town     crowding - For room to settle, Y115. Irford was 1.3x as full as is comfortable. This site: farmland worth 37 flat fields in walking reach; beside water; on land, which they like; 14 tiles from Irford. Scouts reported good farmland (about a dozen fields) 13 tiles south-west of Irford in Y115. Chosen over 2 other sites (23 tiles south-west of Irford; 6 tiles north-east of Fenaton) after a survey in Y115.
+    Y130 Norfell            Town     crowding - For room to settle, Y130. Irford was 1.2x as full as is comfortable. This site: farmland worth 32 flat fields in walking reach; beside water; on land, which they like; 9 tiles from Fenaton. Scouts reported good farmland (dozens of fields) 9 tiles north-east of Fenaton in Y130. Chosen over 2 other sites (10 tiles north-east of Halenfell; 9 tiles west of Linodale) after a survey in Y130.
+    Y135 Penimere           Town     crowding - For room to settle, Y135. Irford was 1.2x as full as is comfortable. This site: farmland worth 30 flat fields in walking reach; on lowland, which they like; 14 tiles from Linodale. Scouts reported good farmland (dozens of fields) 12 tiles south-west of Linodale in Y135. Chosen over 2 other sites (14 tiles west of Linodale; 11 tiles south-east of Irford) after a survey in Y135.
+    Y137 Ravilstead         Town     crowding - For room to settle, Y137. Irford was 1.3x as full as is comfortable. This site: farmland worth 34 flat fields in walking reach; beside water; on lowland, which they like; 10 tiles from Penimere. Scouts reported good farmland (dozens of fields) 8 tiles south-west of Penimere in Y137. Chosen over 2 other sites (10 tiles south-west of Penimere; 10 tiles west of Penimere) after a survey in Y137.
+    Y139 Torahill           Town     crowding - For room to settle, Y139. Irford was 1.3x as full as is comfortable. This site: farmland worth 25 flat fields in walking reach; beside water; 11 tiles from Ravilstead. Scouts reported good farmland (a great many fields) 7 tiles west of Ravilstead in Y139. Chosen over 2 other sites (9 tiles south-west of Ravilstead; 10 tiles west of Ravilstead) after a survey in Y139.
+    Y141 Vorargate          Town     crowding - For room to settle, Y141. Irford was 1.2x as full as is comfortable. This site: farmland worth 28 flat fields in walking reach; beside water; on land, which they like; 8 tiles from Torahill. Scouts reported good farmland (a great many fields) 6 tiles south of Torahill in Y141. Chosen over 2 other sites (8 tiles south-west of Torahill; 7 tiles south-east of Torahill) after a survey in Y141.
+    Y143 Yarwick            Town     crowding - For room to settle, Y143. Irford was 1.2x as full as is comfortable. This site: farmland worth 51 flat fields in walking reach; on lowland, which they like; 9 tiles from Penimere. Scouts reported good farmland (dozens of fields) 11 tiles south of Penimere in Y143. Chosen over 2 other sites (8 tiles south of Penimere; 11 tiles south-east of Irford) after a survey in Y143.
+    Y145 Barobrook          Town     crowding - For room to settle, Y145. Irford was 1.3x as full as is comfortable. This site: farmland worth 47 flat fields in walking reach; beside water; on hill, which they like; 11 tiles from Irford. Chosen over 2 other sites (16 tiles south-east of Linodale; 19 tiles south-east of Linodale).
+  Xylara:
+    Y0   Halarfell          Town      - Where Xylara first settled, in the land they were given.
+    Y54  Kelaford           Town     land - For farmland, Y53. 100 % of Xylara's fields were worked. This site: farmland worth 27 flat fields in walking reach; beside water; on lowland, which they like; 7 tiles from Halarfell. Scouts reported good farmland (about a dozen fields) 8 tiles north-east of Halarfell in Y52. Chosen over 2 other sites (7 tiles east of Halarfell; 5 tiles north of Halarfell) after a survey in Y52.
+    Y96  Linenstead         Town     land - For farmland, Y96. 100 % of Xylara's fields were worked. This site: farmland worth 37 flat fields in walking reach; beside water; on hill, which they like; 13 tiles from Kelaford. Scouts reported a little good farmland 17 tiles east of Kelaford in Y95. Chosen over 2 other sites (6 tiles north-west of Kelaford; 18 tiles north-east of Kelaford) after a survey in Y95.
+    Y106 Norhill            Town     crowding - For room to settle, Y106. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 69 flat fields in walking reach; on lowland, which they like; 11 tiles from Kelaford. Scouts reported good farmland (a great many fields) 11 tiles north-west of Kelaford in Y106. Chosen over 2 other sites (12 tiles north-west of Kelaford; 9 tiles north of Kelaford) after a survey in Y106.
+    Y108 Penomere           Town     crowding - For room to settle, Y108. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 34 flat fields in walking reach; beside water; on land, which they like; 10 tiles from Linenstead. Scouts reported good farmland (several fields) 12 tiles north of Linenstead in Y108. Chosen over 2 other sites (14 tiles north-east of Linenstead; 53 tiles north-west of Norhill) after a survey in Y108.
+    Y110 Selstead           Town     crowding - For room to settle, Y110. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 44 flat fields in walking reach; beside water; on hill, which they like; 36 tiles from Halarfell (overseas). Chosen over 2 other sites (34 tiles south of Halarfell; 37 tiles south of Halarfell) after a survey in Y110.
+    Y113 Toribrook          Town     crowding - For room to settle, Y113. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 37 flat fields in walking reach; beside water; on hill, which they like; 14 tiles from Selstead (overseas). Scouts reported a little good farmland 9 tiles south of Selstead in Y113. Chosen over 2 other sites (10 tiles south of Selstead; 53 tiles north-west of Norhill) after a survey in Y113.
+    Y115 Vorilgate          Town     crowding - For room to settle, Y115. Kelaford was 1.3x as full as is comfortable. This site: farmland worth 31 flat fields in walking reach; beside water; on hill, which they like; 9 tiles from Toribrook. Scouts reported good farmland (about a dozen fields) 11 tiles east of Toribrook in Y115. Chosen over 2 other sites (9 tiles east of Toribrook; 5 tiles south of Toribrook) after a survey in Y115.
+    Y117 Yarawick           Town     crowding - For room to settle, Y117. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 37 flat fields in walking reach; beside water; on hill, which they like; 72 tiles from Norhill (overseas). Scouts reported good farmland (about a dozen fields) 70 tiles west of Norhill in Y117. Chosen over 2 other sites (67 tiles west of Norhill; 66 tiles west of Norhill) after a survey in Y117.
+    Y144 Bararmoor          Town     crowding - For room to settle, Y143. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 41 flat fields in walking reach; beside water; on hill, which they like; 11 tiles from Toribrook. Scouts reported good farmland (dozens of fields) 10 tiles south of Toribrook in Y143. Chosen over 2 other sites (11 tiles south of Toribrook; 11 tiles south-west of Toribrook) after a survey in Y143.
+    Y146 Calhaven           Town     crowding - For room to settle, Y146. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 29 flat fields in walking reach; beside water; on land, which they like; 10 tiles from Bararmoor. Scouts reported good farmland (dozens of fields) 7 tiles south-east of Bararmoor in Y146. Chosen over 2 other sites (10 tiles south-east of Bararmoor; 6 tiles south of Bararmoor) after a survey in Y146.
+    Y149 Elenby             Camp     crowding - For room to settle, Y148. Kelaford was 1.2x as full as is comfortable. This site: farmland worth 33 flat fields in walking reach; beside water; on land, which they like; 11 tiles from Calhaven. Scouts reported good farmland (several fields) 10 tiles south of Calhaven in Y148. Chosen over 2 other sites (11 tiles south-west of Calhaven; 11 tiles south of Calhaven) after a survey in Y148.
+  Elizabeth:
+    Y0   Toramere           Town      - Where Elizabeth first settled, in the land they were given.
+    Y52  Vorarstead         Town     land - For farmland, Y52. 100 % of Elizabeth's fields were worked. This site: farmland worth 10 flat fields in walking reach; beside water; on sand, which they like; 4 tiles from Toramere. Chosen over 2 other sites (7 tiles south of Toramere; 5 tiles north-west of Toramere) after a survey in Y51.
+    Y102 Yarhill            Town     wood - For wood, Y102. Elizabeth was 50 % short of wood, with its own sources all worked. This site: 37 known wood tiles within 3 tiles (one on the site itself); farmland worth 27 flat fields in walking reach; 10 tiles from Vorarstead. Scouts reported a large forest 11 tiles south-east of Vorarstead in Y102. Chosen over 2 other sites (11 tiles south-east of Vorarstead; 8 tiles east of Vorarstead) after a survey in Y102.
+    Y105 Barengate          Town     land - For farmland, Y105. 88 % of Elizabeth's fields were worked. This site: farmland worth 54 flat fields in walking reach; 30 tiles from Toramere. Scouts reported good farmland (dozens of fields) 29 tiles south-west of Toramere in Y105. Chosen over 2 other sites (11 tiles west of Toramere; 7 tiles north-west of Toramere) after a survey in Y105.
+    Y118 Calwick            Town     crowding - For room to settle, Y118. Barengate was 1.2x as full as is comfortable. This site: farmland worth 23 flat fields in walking reach; beside water; 15 tiles from Barengate. Scouts reported good farmland (a great many fields) 13 tiles south-west of Barengate in Y118. Chosen over 2 other sites (12 tiles south-west of Barengate; 11 tiles south-west of Barengate) after a survey in Y118.
+    Y120 Elibrook           Town     crowding - For room to settle, Y120. Barengate was 1.2x as full as is comfortable. This site: farmland worth 28 flat fields in walking reach; beside water; 10 tiles from Barengate. Scouts reported good farmland (about a dozen fields) 13 tiles west of Barengate in Y120. Chosen over 2 other sites (6 tiles south-east of Calwick; 9 tiles north-west of Calwick) after a survey in Y120.
+    Y122 Gargate            Town     crowding - For room to settle, Y122. Barengate was 1.2x as full as is comfortable. This site: farmland worth 33 flat fields in walking reach; 9 tiles from Calwick. Scouts reported good farmland (a great many fields) 8 tiles south-east of Calwick in Y122. Chosen over 2 other sites (11 tiles south of Calwick; 10 tiles south-east of Calwick) after a survey in Y122.
+    Y124 Ireby              Town     crowding - For room to settle, Y124. Barengate was 1.3x as full as is comfortable. This site: farmland worth 34 flat fields in walking reach; beside water; 11 tiles from Toramere. Scouts reported a little good farmland 11 tiles north-west of Toramere in Y124. Chosen over 2 other sites (5 tiles south of Gargate; 7 tiles north-west of Toramere) after a survey in Y124.
+    Y132 Linilmoor          Town     crowding - For room to settle, Y132. Yarhill was 1.2x as full as is comfortable. This site: farmland worth 42 flat fields in walking reach; 10 tiles from Gargate. Scouts reported good farmland (a great many fields) 8 tiles south of Gargate in Y132. Chosen over 2 other sites (8 tiles south of Gargate; 9 tiles south-east of Gargate) after a survey in Y132.
+    Y134 Morahaven          Town     crowding - For room to settle, Y134. Barengate was 1.3x as full as is comfortable. This site: farmland worth 43 flat fields in walking reach; 8 tiles from Barengate. Scouts reported good farmland (dozens of fields) 8 tiles east of Calwick in Y134. Chosen over 2 other sites (6 tiles west of Elibrook; 12 tiles west of Ireby) after a survey in Y134.
+    Y137 Osenholm           Town     crowding - For room to settle, Y137. Barengate was 1.2x as full as is comfortable. This site: farmland worth 37 flat fields in walking reach; beside water; 11 tiles from Elibrook. Scouts reported good farmland (about a dozen fields) 10 tiles west of Elibrook in Y137. Chosen over 2 other sites (7 tiles west of Elibrook; 12 tiles west of Ireby) after a survey in Y137.
+    Y139 Ravton             Town     crowding - For room to settle, Y139. Barengate was 1.3x as full as is comfortable. This site: farmland worth 27 flat fields in walking reach; 10 tiles from Osenholm. Scouts reported good farmland (a great many fields) 7 tiles west of Osenholm in Y139. Chosen over 2 other sites (10 tiles west of Osenholm; 7 tiles north-west of Osenholm) after a survey in Y139.
+    Y141 Torowood           Town     crowding - For room to settle, Y141. Barengate was 1.3x as full as is comfortable. This site: farmland worth 44 flat fields in walking reach; 11 tiles from Ravton. Scouts reported good farmland (dozens of fields) 7 tiles west of Ravton in Y141. Chosen over 2 other sites (10 tiles south-west of Ravton; 11 tiles west of Ravton) after a survey in Y141.
+    Y143 Ulford             Town     crowding - For room to settle, Y143. Barengate was 1.4x as full as is comfortable. This site: farmland worth 36 flat fields in walking reach; beside water; 10 tiles from Ireby. Scouts reported good farmland (about a dozen fields) 12 tiles south-west of Ireby in Y143. Chosen over 2 other sites (12 tiles west of Ireby; 13 tiles west of Ireby) after a survey in Y143.
+    Y145 Wenidale           Town     crowding - For room to settle, Y145. Barengate was 1.4x as full as is comfortable. This site: farmland worth 39 flat fields in walking reach; beside water; 10 tiles from Torowood. Scouts reported good farmland (a great many fields) 7 tiles south of Torowood in Y145. Chosen over 2 other sites (9 tiles south-east of Torowood; 7 tiles south-east of Torowood) after a survey in Y145.
+    Y149 Ashilfell          Camp     crowding - For room to settle, Y149. Barengate was 1.2x as full as is comfortable. This site: farmland worth 34 flat fields in walking reach; 7 tiles from Wenidale. Scouts reported good farmland (about a dozen fields) 10 tiles south-west of Wenidale in Y149. Chosen over 2 other sites (11 tiles south-west of Wenidale; 9 tiles south of Wenidale) after a survey in Y149.
+  Alice:
+    Y0   Norobrook          Town      - Where Alice first settled, in the land they were given.
+    Y53  Pengate            Town     land - For farmland, Y53. 100 % of Alice's fields were worked. This site: farmland worth 22 flat fields in walking reach; beside water; on mountain, which they like; 9 tiles from Norobrook. Scouts reported good farmland (several fields) 7 tiles south-west of Norobrook in Y53. Chosen over 2 other sites (7 tiles south-west of Norobrook; 8 tiles east of Norobrook) after a survey in Y53.
+    Y107 Seliby             Town     crowding - For room to settle, Y107. Norobrook was 1.2x as full as is comfortable. This site: farmland worth 29 flat fields in walking reach; 17 tiles from Norobrook. Scouts reported good farmland (a great many fields) 14 tiles south of Norobrook in Y107. Chosen over 2 other sites (16 tiles south of Norobrook; 14 tiles south of Norobrook) after a survey in Y107.
+    Y109 Ulilmoor           Town     crowding - For room to settle, Y109. Norobrook was 1.2x as full as is comfortable. This site: farmland worth 46 flat fields in walking reach; beside water; 13 tiles from Pengate. Scouts reported good farmland (dozens of fields) 12 tiles south-west of Pengate in Y109. Chosen over 2 other sites (5 tiles south of Seliby; 23 tiles south-west of Pengate) after a survey in Y109.
+    Y120 Wenahaven          Town     crowding - For room to settle, Y120. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 28 flat fields in walking reach; beside water; 10 tiles from Seliby. Scouts reported good farmland (a great many fields) 13 tiles south-east of Seliby in Y120. Chosen over 2 other sites (11 tiles south of Seliby; 12 tiles south-east of Seliby) after a survey in Y120.
+    Y122 Yararholm          Town     crowding - For room to settle, Y122. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 37 flat fields in walking reach; beside water; 7 tiles from Norobrook. Scouts reported good farmland (dozens of fields) 9 tiles south-east of Norobrook in Y122. Chosen over 2 other sites (12 tiles south of Ulilmoor; 11 tiles south-east of Norobrook) after a survey in Y122.
+    Y126 Barton             Town     crowding - For room to settle, Y126. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 36 flat fields in walking reach; 14 tiles from Wenahaven. Scouts reported good farmland (a great many fields) 10 tiles south-west of Wenahaven in Y126. Chosen over 2 other sites (13 tiles west of Wenahaven; 12 tiles south-west of Wenahaven) after a survey in Y126.
+    Y128 Dunenwood          Town     crowding - For room to settle, Y128. Ulilmoor was 1.3x as full as is comfortable. This site: farmland worth 49 flat fields in walking reach; on highland, which they like; 12 tiles from Ulilmoor. Scouts reported good farmland (dozens of fields) 13 tiles south of Ulilmoor in Y128. Chosen over 2 other sites (13 tiles north-west of Barton; 13 tiles north-west of Barton) after a survey in Y128.
+    Y130 Fenford            Town     crowding - For room to settle, Y130. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 30 flat fields in walking reach; beside water; 11 tiles from Barton. Scouts reported good farmland (a great many fields) 8 tiles south of Barton in Y130. Chosen over 2 other sites (10 tiles south of Barton; 9 tiles south of Barton) after a survey in Y130.
+    Y132 Garidale           Town     crowding - For room to settle, Y132. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 25 flat fields in walking reach; beside water; 10 tiles from Fenford. Scouts reported good farmland (a great many fields) 7 tiles south of Fenford in Y132. Chosen over 2 other sites (10 tiles south of Fenford; 8 tiles south of Fenford) after a survey in Y132.
+    Y134 Irfell             Town     crowding - For room to settle, Y134. Ulilmoor was 1.3x as full as is comfortable. This site: farmland worth 24 flat fields in walking reach; 10 tiles from Garidale. Scouts reported good farmland (a great many fields) 7 tiles south-east of Garidale in Y134. Chosen over 2 other sites (9 tiles south-east of Garidale; 10 tiles east of Garidale) after a survey in Y134.
+    Y136 Lineford           Town     crowding - For room to settle, Y136. Ulilmoor was 1.3x as full as is comfortable. This site: farmland worth 40 flat fields in walking reach; on highland, which they like; 10 tiles from Garidale. Scouts reported good farmland (dozens of fields) 7 tiles south-west of Garidale in Y136. Chosen over 2 other sites (10 tiles south-west of Garidale; 8 tiles south-west of Garidale) after a survey in Y136.
+    Y138 Norarstead         Town     crowding - For room to settle, Y138. Ulilmoor was 1.3x as full as is comfortable. This site: farmland worth 43 flat fields in walking reach; on hill, which they like; 11 tiles from Fenford. Scouts reported good farmland (dozens of fields) 8 tiles west of Fenford in Y138. Chosen over 2 other sites (11 tiles west of Fenford; 5 tiles south of Irfell) after a survey in Y138.
+    Y141 Osahill            Town     crowding - For room to settle, Y140. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 25 flat fields in walking reach; beside water; 7 tiles from Irfell. Scouts reported good farmland (dozens of fields) 7 tiles south of Irfell in Y140. Chosen over 2 other sites (6 tiles south-east of Wenahaven; 7 tiles south-east of Lineford) after a survey in Y140.
+    Y143 Ravenmere          Town     crowding - For room to settle, Y143. Ulilmoor was 1.3x as full as is comfortable. This site: farmland worth 30 flat fields in walking reach; 11 tiles from Wenahaven. Scouts reported good farmland (a great many fields) 7 tiles south-east of Wenahaven in Y143. Chosen over 2 other sites (11 tiles east of Wenahaven; 11 tiles south-east of Wenahaven) after a survey in Y143.
+    Y145 Torwick            Town     crowding - For room to settle, Y145. Ulilmoor was 1.4x as full as is comfortable. This site: farmland worth 34 flat fields in walking reach; beside water; 10 tiles from Ravenmere. Scouts reported good farmland (a great many fields) 7 tiles south-east of Ravenmere in Y145. Chosen over 2 other sites (10 tiles south of Ravenmere; 9 tiles east of Ravenmere) after a survey in Y145.
+    Y147 Vorobrook          Village  crowding - For room to settle, Y147. Ulilmoor was 1.4x as full as is comfortable. This site: farmland worth 28 flat fields in walking reach; beside water; 9 tiles from Garidale. Scouts reported good farmland (dozens of fields) 9 tiles south-east of Lineford in Y147. Chosen over 2 other sites (6 tiles west of Lineford; 5 tiles south-west of Norarstead) after a survey in Y147.
+    Y149 Yargate            Camp     crowding - For room to settle, Y149. Ulilmoor was 1.2x as full as is comfortable. This site: farmland worth 23 flat fields in walking reach; beside water; 7 tiles from Lineford. Scouts reported good farmland (dozens of fields) 8 tiles west of Lineford in Y149. Chosen over 2 other sites (10 tiles south-west of Norarstead; 6 tiles south-west of Norarstead) after a survey in Y149.
+  Serrulia:
+    Y0   Morstead           Town      - Where Serrulia first settled, in the land they were given.
+    Y58  Norebrook          Town     land - For farmland, Y57. 100 % of Serrulia's fields were worked. This site: farmland worth 25 flat fields in walking reach; beside water; on swamp, which they like; 8 tiles from Morstead. Scouts reported good farmland (dozens of fields) 7 tiles south-east of Morstead in Y57. Chosen over 2 other sites (9 tiles south-east of Morstead; 5 tiles south-east of Morstead) after a survey in Y57.
+    Y71  Penilgate          Town     ore - For ore, Y71. Serrulia had no ore at all. This site: 1 known ore tile within 3 tiles (the nearest 3 away); farmland worth 19 flat fields in walking reach; beside water; 6 tiles from Morstead. Chosen over 1 other site (5 tiles east of Morstead) after a survey in Y71.
+    Y115 Selawick           Town     crowding - For room to settle, Y115. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 23 flat fields in walking reach; beside water; 13 tiles from Norebrook. Scouts reported good farmland (dozens of fields) 15 tiles south-east of Norebrook in Y115. Chosen over 2 other sites (16 tiles south-east of Norebrook; 11 tiles south-east of Norebrook) after a survey in Y115.
+    Y117 Ularmoor           Town     crowding - For room to settle, Y117. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 24 flat fields in walking reach; beside water; 14 tiles from Selawick. Scouts reported good farmland (dozens of fields) 16 tiles east of Selawick in Y117. Chosen over 2 other sites (15 tiles east of Selawick; 12 tiles east of Selawick) after a survey in Y117.
+    Y119 Vorhaven           Town     crowding - For room to settle, Y119. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 23 flat fields in walking reach; beside water; 11 tiles from Ularmoor. Scouts reported good farmland (a great many fields) 13 tiles south-east of Ularmoor in Y119. Chosen over 2 other sites (12 tiles south-east of Ularmoor; 11 tiles north of Ularmoor) after a survey in Y119.
+    Y132 Yaroby             Town     crowding - For room to settle, Y132. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 23 flat fields in walking reach; beside water; 11 tiles from Ularmoor. Scouts reported good farmland (dozens of fields) 14 tiles north-east of Ularmoor in Y132. Chosen over 2 other sites (11 tiles north of Ularmoor; 15 tiles north of Ularmoor) after a survey in Y132.
+    Y134 Barmoor            Town     crowding - For room to settle, Y134. Norebrook was 1.3x as full as is comfortable. This site: farmland worth 24 flat fields in walking reach; beside water; 11 tiles from Yaroby. Scouts reported good farmland (dozens of fields) 10 tiles north-west of Yaroby in Y134. Chosen over 2 other sites (11 tiles south of Selawick; 11 tiles north-west of Yaroby) after a survey in Y134.
+    Y136 Duniwood           Town     crowding - For room to settle, Y136. Norebrook was 1.3x as full as is comfortable. This site: farmland worth 24 flat fields in walking reach; beside water; 11 tiles from Selawick. Scouts reported good farmland (dozens of fields) 9 tiles south of Selawick in Y136. Chosen over 2 other sites (10 tiles south-east of Vorhaven; 15 tiles west of Norebrook) after a survey in Y136.
+    Y138 Fenholm            Town     crowding - For room to settle, Y138. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 23 flat fields in walking reach; beside water; 11 tiles from Vorhaven. Scouts reported good farmland (a great many fields) 12 tiles south-east of Vorhaven in Y138. Chosen over 2 other sites (11 tiles south-east of Vorhaven; 15 tiles south-east of Vorhaven) after a survey in Y138.
+    Y140 Gareton            Town     crowding - For room to settle, Y140. Norebrook was 1.3x as full as is comfortable. This site: farmland worth 27 flat fields in walking reach; 15 tiles from Norebrook. Scouts reported good farmland (dozens of fields) 17 tiles west of Norebrook in Y140. Chosen over 2 other sites (11 tiles west of Norebrook; 11 tiles north-east of Norebrook) after a survey in Y140.
+    Y143 Irarfell           Town     crowding - For room to settle, Y143. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 31 flat fields in walking reach; beside water; 11 tiles from Norebrook. Chosen over 2 other sites (10 tiles south-west of Barmoor; 10 tiles east of Yaroby).
+    Y145 Linaford           Village  crowding - For room to settle, Y145. Norebrook was 1.3x as full as is comfortable. This site: farmland worth 24 flat fields in walking reach; 11 tiles from Vorhaven. Scouts reported good farmland (dozens of fields) 12 tiles east of Yaroby in Y145. Chosen over 2 other sites (9 tiles south of Norebrook; 9 tiles south-east of Irarfell) after a survey in Y145.
+    Y147 Norendale          Town     crowding - For room to settle, Y147. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 27 flat fields in walking reach; beside water; 8 tiles from Selawick. Scouts reported good farmland (dozens of fields) 11 tiles south of Norebrook in Y147. Chosen over 2 other sites (10 tiles south of Norebrook; 9 tiles south-east of Irarfell) after a survey in Y147.
+    Y149 Oshill             Camp     crowding - For room to settle, Y149. Norebrook was 1.2x as full as is comfortable. This site: farmland worth 37 flat fields in walking reach; beside water; on swamp, which they like; 9 tiles from Irarfell. Scouts reported good farmland (about a dozen fields) 10 tiles south-east of Irarfell in Y149. Chosen over 2 other sites (9 tiles south-west of Vorhaven; 6 tiles east of Fenholm) after a survey in Y149.
+
+FOUNDINGS, with their reasons (90)
+  Y36  Zephyra            Founded Linilstead, a camp, for farmland, after 37 days of building (5 loads carried there)
+  Y43  Eliot              Founded Wenarfell, a camp, for farmland, after 65 days of building (5 loads carried there)
+  Y49  Brantley           Founded Halenfell, a camp, for farmland, after 61 days of building (5 loads carried there)
+  Y52  Elizabeth          Founded Vorarstead, a camp, for farmland, after 39 days of building (8 loads carried there)
+  Y53  Alice              Founded Pengate, a camp, for farmland, after 59 days of building (4 loads carried there)
+  Y54  Ephoreans          Founded Duniby, a camp, for farmland, after 41 days of building (4 loads carried there)
+  Y54  Xylara             Founded Kelaford, a camp, for farmland, after 55 days of building (5 loads carried there)
+  Y57  Zephyra            Founded Norahill, a camp, to mine ore, after 51 days of building (3 loads carried there)
+  Y58  Serrulia           Founded Norebrook, a camp, for farmland, after 298 days of building (14 loads carried there)
+  Y60  Pellanor           Founded Yarebrook, a camp, for farmland, after 46 days of building (3 loads carried there)
+  Y66  Eloise             Founded Seloby, a camp, for farmland, after 39 days of building (4 loads carried there)
+  Y67  Halcyonites        Founded Ulton, a camp, for farmland, after 50 days of building (3 loads carried there)
+  Y70  Pellanor           Founded Barargate, a camp, to mine ore, after 42 days of building (4 loads carried there)
+  Y71  Serrulia           Founded Penilgate, a camp, to mine ore, after 37 days of building (8 loads carried there)
+  Y74  Elsie              Founded Fenton, a camp, to mine ore, after 48 days of building (3 loads carried there)
+  Y75  Brantley           Founded Irford, a camp, to mine ore, after 39 days of building (8 loads carried there)
+  Y77  Eliot              Founded Ashford, a camp, to mine ore, after 45 days of building (7 loads carried there)
+  Y87  Dalia              Founded Bargate, a camp, to mine ore, after 58 days of building (3 loads carried there)
+  Y96  Xylara             Founded Linenstead, a camp, for farmland, after 42 days of building (9 loads carried there)
+  Y102 Elizabeth          Founded Yarhill, a camp, for wood, after 35 days of building (12 loads carried there)
+  Y105 Elizabeth          Founded Barengate, a camp, for farmland, after 58 days of building (6 loads carried there)
+  Y106 Xylara             Founded Norhill, a camp, for room, after 41 days of building (5 loads carried there)
+  Y107 Alice              Founded Seliby, a camp, for room, after 44 days of building (7 loads carried there)
+  Y108 Xylara             Founded Penomere, a camp, for room, after 54 days of building (7 loads carried there)
+  Y109 Alice              Founded Ulilmoor, a camp, for room, after 45 days of building (7 loads carried there)
+  Y110 Xylara             Founded Selstead, a camp, for room, after 53 days of building (6 loads carried there)
+  Y113 Xylara             Founded Toribrook, a camp, for room, after 53 days of building (8 loads carried there)
+  Y115 Brantley           Founded Linodale, a camp, for room, after 46 days of building (6 loads carried there)
+  Y115 Serrulia           Founded Selawick, a camp, for room, after 45 days of building (7 loads carried there)
+  Y115 Xylara             Founded Vorilgate, a camp, for room, after 64 days of building (6 loads carried there)
+  Y116 Eliot              Founded Barodale, a camp, for farmland, after 43 days of building (8 loads carried there)
+  Y117 Serrulia           Founded Ularmoor, a camp, for room, after 53 days of building (7 loads carried there)
+  Y117 Xylara             Founded Yarawick, a camp, for room, after 66 days of building (5 loads carried there)
+  Y118 Elizabeth          Founded Calwick, a camp, for room, after 60 days of building (5 loads carried there)
+  Y119 Serrulia           Founded Vorhaven, a camp, for room, after 58 days of building (8 loads carried there)
+  Y120 Alice              Founded Wenahaven, a camp, for room, after 47 days of building (6 loads carried there)
+  Y120 Elizabeth          Founded Elibrook, a camp, for room, after 54 days of building (5 loads carried there)
+  Y122 Alice              Founded Yararholm, a camp, for room, after 40 days of building (4 loads carried there)
+  Y122 Elizabeth          Founded Gargate, a camp, for room, after 47 days of building (10 loads carried there)
+  Y123 Dalia              Founded Duneby, a camp, for farmland, after 47 days of building (7 loads carried there)
+  Y124 Elizabeth          Founded Ireby, a camp, for room, after 38 days of building (11 loads carried there)
+  Y126 Alice              Founded Barton, a camp, for room, after 43 days of building (8 loads carried there)
+  Y127 Eliot              Founded Dunfell, a camp, for room, after 40 days of building (4 loads carried there)
+  Y128 Alice              Founded Dunenwood, a camp, for room, after 47 days of building (7 loads carried there)
+  Y129 Eliot              Founded Fenimere, a camp, for room, after 55 days of building (5 loads carried there)
+  Y130 Alice              Founded Fenford, a camp, for room, after 51 days of building (7 loads carried there)
+  Y130 Brantley           Founded Norfell, a camp, for room, after 34 days of building (11 loads carried there)
+  Y131 Pellanor           Founded Dunwick, a camp, for farmland, after 42 days of building (7 loads carried there)
+  Y132 Alice              Founded Garidale, a camp, for room, after 61 days of building (5 loads carried there)
+  Y132 Elizabeth          Founded Linilmoor, a camp, for room, after 53 days of building (9 loads carried there)
+  Y132 Serrulia           Founded Yaroby, a camp, for room, after 50 days of building (5 loads carried there)
+  Y134 Alice              Founded Irfell, a camp, for room, after 48 days of building (10 loads carried there)
+  Y134 Elizabeth          Founded Morahaven, a camp, for room, after 50 days of building (12 loads carried there)
+  Y134 Serrulia           Founded Barmoor, a camp, for room, after 44 days of building (7 loads carried there)
+  Y135 Brantley           Founded Penimere, a camp, for room, after 46 days of building (6 loads carried there)
+  Y135 Eliot              Founded Halstead, a camp, for room, after 60 days of building (8 loads carried there)
+  Y136 Alice              Founded Lineford, a camp, for room, after 60 days of building (9 loads carried there)
+  Y136 Serrulia           Founded Duniwood, a camp, for room, after 46 days of building (9 loads carried there)
+  Y137 Brantley           Founded Ravilstead, a camp, for room, after 47 days of building (8 loads carried there)
+  Y137 Elizabeth          Founded Osenholm, a camp, for room, after 55 days of building (4 loads carried there)
+  Y138 Alice              Founded Norarstead, a camp, for room, after 48 days of building (6 loads carried there)
+  Y138 Serrulia           Founded Fenholm, a camp, for room, after 53 days of building (10 loads carried there)
+  Y139 Brantley           Founded Torahill, a camp, for room, after 53 days of building (5 loads carried there)
+  Y139 Elizabeth          Founded Ravton, a camp, for room, after 51 days of building (4 loads carried there)
+  Y140 Eliot              Founded Kelehill, a camp, for room, after 55 days of building (14 loads carried there)
+  Y140 Serrulia           Founded Gareton, a camp, for room, after 56 days of building (5 loads carried there)
+  Y141 Alice              Founded Osahill, a camp, for room, after 72 days of building (5 loads carried there)
+  Y141 Brantley           Founded Vorargate, a camp, for room, after 59 days of building (5 loads carried there)
+  Y141 Elizabeth          Founded Torowood, a camp, for room, after 65 days of building (4 loads carried there)
+  Y143 Alice              Founded Ravenmere, a camp, for room, after 54 days of building (5 loads carried there)
+  Y143 Brantley           Founded Yarwick, a camp, for room, after 40 days of building (6 loads carried there)
+  Y143 Elizabeth          Founded Ulford, a camp, for room, after 49 days of building (6 loads carried there)
+  Y143 Serrulia           Founded Irarfell, a camp, for room, after 39 days of building (10 loads carried there)
+  Y144 Xylara             Founded Bararmoor, a camp, for room, after 68 days of building (6 loads carried there)
+  Y145 Alice              Founded Torwick, a camp, for room, after 53 days of building (5 loads carried there)
+  Y145 Brantley           Founded Barobrook, a camp, for room, after 44 days of building (8 loads carried there)
+  Y145 Eliot              Founded Linargate, a camp, for room, after 49 days of building (10 loads carried there)
+  Y145 Elizabeth          Founded Wenidale, a camp, for room, after 52 days of building (5 loads carried there)
+  Y145 Serrulia           Founded Linaford, a camp, for room, after 51 days of building (6 loads carried there)
+  Y146 Xylara             Founded Calhaven, a camp, for room, after 57 days of building (11 loads carried there)
+  Y147 Alice              Founded Vorobrook, a camp, for room, after 47 days of building (12 loads carried there)
+  Y147 Eliot              Founded Norawick, a camp, for room, after 47 days of building (6 loads carried there)
+  Y147 Pellanor           Founded Elenmoor, a camp, for room, after 42 days of building (10 loads carried there)
+  Y147 Serrulia           Founded Norendale, a camp, for room, after 41 days of building (13 loads carried there)
+  Y149 Alice              Founded Yargate, a camp, for room, after 61 days of building (5 loads carried there)
+  Y149 Eliot              Founded Penenbrook, a camp, for room, after 67 days of building (5 loads carried there)
+  Y149 Elizabeth          Founded Ashilfell, a camp, for room, after 51 days of building (9 loads carried there)
+  Y149 Pellanor           Founded Garhaven, a camp, for room, after 49 days of building (7 loads carried there)
+  Y149 Serrulia           Founded Oshill, a camp, for room, after 42 days of building (6 loads carried there)
+  Y149 Xylara             Founded Elenby, a camp, for room, after 76 days of building (8 loads carried there)
+
+FIRST CONTACTS (8)
+  Y79  Elsie              met Xylara
+  Y79  Xylara             met Elsie
+  Y88  Brantley           met Eliot
+  Y88  Eliot              met Brantley
+  Y91  Dalia              met Eloise
+  Y91  Eloise             met Dalia
+  Y118 Ephoreans          met Xylara
+  Y118 Xylara             met Ephoreans
+
+PLAGUES (17)
+  Y108 Elizabeth          PLAGUE x3 towns
+  Y113 Eliot              PLAGUE Wenarfell
+  Y121 Brantley           PLAGUE Irford
+  Y122 Brantley           PLAGUE x3 towns
+  Y125 Halcyonites        PLAGUE x2 towns
+  Y135 Xylara             PLAGUE Halarfell
+  Y137 Serrulia           PLAGUE x7 towns
+  Y138 Serrulia           PLAGUE x2 towns
+  Y142 Eliot              PLAGUE x5 towns
+  Y143 Brantley           PLAGUE x9 towns <Eliot
+  Y143 Eliot              PLAGUE x3 towns
+  Y144 Xylara             PLAGUE Toribrook
+  Y145 Ephoreans          PLAGUE Barhaven <Xylara
+  Y145 Xylara             PLAGUE x5 towns <Ephoreans
+  Y148 Alice              PLAGUE x4 towns
+  Y149 Alice              PLAGUE x13 towns
+  Y150 Elizabeth          PLAGUE Yarhill
+
+FAMINES (a settlement gone hungry, a drought or a blight) (123)
+  Y27  Dalia              BLIGHT
+  Y32  Zephyra            DROUGHT
+  Y34  Elsie              BLIGHT
+  Y37  Eliot              BLIGHT
+  Y44  Zephyra            BLIGHT
+  Y45  Elsie              DROUGHT
+  Y47  Eliot              BLIGHT
+  Y47  Pellanor           DROUGHT
+  Y48  Halcyonites        BLIGHT
+  Y50  Halcyonites        DROUGHT
+  Y52  Eloise             BLIGHT
+  Y52  Ephoreans          DROUGHT
+  Y53  Elizabeth          BLIGHT
+  Y54  Alice              DROUGHT
+  Y54  Elizabeth          DROUGHT
+  Y54  Zephyra            DROUGHT
+  Y55  Pellanor           DROUGHT
+  Y57  Alice              HUNGER Pengate
+  Y57  Dalia              DROUGHT
+  Y57  Serrulia           DROUGHT
+  Y58  Zephyra            HUNGER Norahill
+  Y59  Alice              HUNGER Pengate
+  Y59  Eliot              DROUGHT
+  Y59  Serrulia           HUNGER Morstead
+  Y60  Halcyonites        BLIGHT
+  Y61  Serrulia           HUNGER Morstead
+  Y62  Alice              HUNGER Pengate
+  Y63  Pellanor           HUNGER Yarebrook
+  Y63  Zephyra            HUNGER Linilstead
+  Y64  Dalia              DROUGHT
+  Y66  Zephyra            HUNGER Linilstead
+  Y68  Serrulia           DROUGHT
+  Y69  Halcyonites        HUNGER Ulton
+  Y73  Pellanor           HUNGER Yarebrook
+  Y74  Pellanor           BLIGHT
+  Y74  Zephyra            DROUGHT
+  Y75  Eloise             DROUGHT
+  Y75  Pellanor           HUNGER Yarebrook
+  Y75  Pellanor           DROUGHT
+  Y76  Elsie              HUNGER Fenton
+  Y76  Pellanor           HUNGER Vorilstead
+  Y77  Brantley           DROUGHT
+  Y78  Brantley           HUNGER Fenaton
+  Y79  Alice              DROUGHT
+  Y79  Eliot              HUNGER Ashford
+  Y80  Serrulia           BLIGHT
+  Y80  Zephyra            HUNGER Linilstead
+  Y81  Xylara             BLIGHT
+  Y82  Dalia              BLIGHT
+  Y82  Zephyra            HUNGER Linilstead
+  Y82  Zephyra            BLIGHT
+  Y85  Elizabeth          DROUGHT
+  Y85  Zephyra            HUNGER Linilstead
+  Y86  Serrulia           BLIGHT
+  Y86  Zephyra            HUNGER Norahill
+  Y87  Brantley           DROUGHT
+  Y88  Dalia              HUNGER Bargate
+  Y88  Serrulia           HUNGER Morstead,Norebrook
+  Y89  Eloise             DROUGHT
+  Y89  Zephyra            DROUGHT
+  Y90  Dalia              HUNGER Bargate
+  Y92  Dalia              HUNGER Bargate
+  Y94  Elsie              DROUGHT
+  Y95  Eliot              DROUGHT
+  Y95  Eloise             HUNGER Seloby
+  Y97  Zephyra            BLIGHT
+  Y98  Dalia              HUNGER Bargate
+  Y99  Pellanor           DROUGHT
+  Y100 Elizabeth          DROUGHT
+  Y101 Dalia              HUNGER Bargate
+  Y101 Serrulia           BLIGHT
+  Y103 Eliot              BLIGHT
+  Y105 Brantley           DROUGHT
+  Y109 Alice              DROUGHT
+  Y109 Xylara             DROUGHT
+  Y111 Xylara             HUNGER Penomere
+  Y111 Zephyra            HUNGER Norahill
+  Y112 Alice              HUNGER Pengate
+  Y114 Halcyonites        BLIGHT
+  Y114 Xylara             HUNGER Penomere
+  Y115 Eloise             BLIGHT
+  Y116 Ephoreans          DROUGHT
+  Y118 Eliot              HUNGER Barodale
+  Y120 Alice              BLIGHT
+  Y120 Xylara             DROUGHT
+  Y123 Xylara             HUNGER Penomere
+  Y123 Zephyra            HUNGER Norahill
+  Y124 Alice              HUNGER Wenahaven,Seliby
+  Y125 Dalia              HUNGER Duneby
+  Y125 Elizabeth          DROUGHT
+  Y125 Pellanor           DROUGHT
+  Y125 Zephyra            HUNGER Norahill
+  Y126 Brantley           BLIGHT
+  Y127 Alice              HUNGER Barton
+  Y128 Zephyra            HUNGER Norahill
+  Y130 Dalia              DROUGHT
+  Y130 Pellanor           DROUGHT
+  Y130 Zephyra            HUNGER Norahill
+  Y131 Brantley           BLIGHT
+  Y131 Eliot              HUNGER Fenimere
+  Y132 Brantley           HUNGER Norfell
+  Y133 Alice              HUNGER Garidale
+  Y133 Zephyra            HUNGER Norahill
+  Y135 Serrulia           HUNGER Barmoor
+  Y136 Alice              HUNGER Irfell
+  Y139 Brantley           DROUGHT
+  Y140 Alice              HUNGER Lineford
+  Y142 Alice              HUNGER Osahill
+  Y142 Alice              BLIGHT
+  Y143 Alice              HUNGER Lineford
+  Y144 Elizabeth          HUNGER Ulford
+  Y144 Serrulia           HUNGER Fenholm
+  Y145 Elizabeth          DROUGHT
+  Y146 Alice              HUNGER Ravenmere
+  Y147 Eliot              HUNGER Kelehill
+  Y148 Eliot              HUNGER Norawick
+  Y148 Elizabeth          HUNGER Ulford
+  Y148 Elsie              BLIGHT
+  Y149 Alice              HUNGER Vorobrook
+  Y149 Serrulia           HUNGER Linaford
+  Y150 Alice              BLIGHT
+  Y150 Eliot              HUNGER Linargate
+  Y150 Xylara             HUNGER Elenby
+
+EXTINCTIONS and settlements lost (0)
+
+DEATHS
+  Ephoreans          Disease 196, OldAge 24, Accident 23, Expedition 9
+  Eloise             Disease 121, Accident 20, OldAge 16, Expedition 8, Hunger 4
+  Zephyra            Disease 92, Accident 16, OldAge 13, Hunger 11, Expedition 4
+  Dalia              Disease 221, Accident 30, OldAge 29, Expedition 9, Hunger 8
+  Halcyonites        Disease 227, OldAge 25, Accident 22, Hunger 10, Expedition 5
+  Elsie              Disease 271, Accident 40, OldAge 30, Hunger 7, Expedition 6
+  Pellanor           Disease 1,207, Accident 114, OldAge 83, Hunger 13, Expedition 6
+  Eliot              Disease 2,709, Accident 254, OldAge 167, Expedition 5, Hunger 3
+  Brantley           Disease 5,718, OldAge 1,008, Accident 526, Hunger 19, Expedition 11
+  Xylara             Disease 6,717, OldAge 719, Accident 648, Hunger 30, Expedition 5
+  Elizabeth          Disease 7,700, OldAge 1,151, Accident 732, Expedition 8, Hunger 3
+  Alice              Disease 8,180, OldAge 1,180, Accident 734, Hunger 92, Expedition 9
+  Serrulia           Disease 7,681, OldAge 1,634, Accident 729, Hunger 18, Expedition 11

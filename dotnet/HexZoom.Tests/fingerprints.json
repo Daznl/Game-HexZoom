@@ -1,0 +1,635 @@
+{
+  "About": "Fingerprints of 7 worlds: per level and field, the first 16 hex digits of the SHA-256 of every hex's value by number (lowest byte first). Checked by FingerprintTests.cs and godot/tests/fingerprints.gd. Rewrite only for a change to the world that is meant: see FingerprintTests.cs.",
+  "Worlds": [
+    {
+      "Radius": 1,
+      "Seed": 0,
+      "Edits": {},
+      "Fingerprints": {
+        "1": {
+          "flow": "837885c8f8091aea",
+          "height": "0367e2257f278f30",
+          "holds": "be6ec5e4d71b2f1c",
+          "land": "f384ee9a37ed9474",
+          "outlets": "837885c8f8091aea",
+          "rain": "471104469ad2054e",
+          "resource": "7b9d24192b4f64bd",
+          "river": "837885c8f8091aea",
+          "shore": "64925d5112f0f50b",
+          "temperature": "b6a501be250cfceb",
+          "top": "a323bf69673f96b3",
+          "water": "80b58320867cc52d"
+        },
+        "2": {
+          "flow": "78877fa898f0b4c4",
+          "height": "cfbe210a32da83a6",
+          "holds": "34b232c4e1c9ee3d",
+          "land": "d2bec670b987f046",
+          "outlets": "78877fa898f0b4c4",
+          "rain": "c4040f2a2c0bc436",
+          "resource": "eae4d6eca8bf8266",
+          "river": "78877fa898f0b4c4",
+          "shore": "5faae8d863d7e867",
+          "temperature": "274dfd9e8e14e585",
+          "top": "01d1880d0870c4a7",
+          "water": "dab88c28e42b6060"
+        },
+        "3": {
+          "flow": "71b2704d43499eee",
+          "height": "58ac7ca75cdc20d0",
+          "holds": "ee7249569196fde9",
+          "land": "475e58d1838ac289",
+          "outlets": "934c8019c7172e37",
+          "rain": "1fcb4baa7a4e0521",
+          "resource": "96d5f51c27b2cc32",
+          "river": "23b1130b1b7a71de",
+          "shore": "47cbff70470b0728",
+          "temperature": "c87becc1f37e908d",
+          "top": "532e0a80fb159990",
+          "water": "42fdfbcd95d8c001"
+        },
+        "4": {
+          "flow": "eca92848db544178",
+          "height": "4b251fca7dc3e3d2",
+          "holds": "5595a88ba7ccbb31",
+          "land": "773e2d483d5ae79d",
+          "outlets": "2d46a826d2159e1c",
+          "rain": "05225f3f2eb08934",
+          "resource": "19403c5f3310ae49",
+          "river": "2f8d1eed4ca944d2",
+          "shore": "a8069939342df300",
+          "temperature": "9f855a9092a5621e",
+          "top": "b10df6ebf0136bb5",
+          "water": "fd711893cbb127b6"
+        },
+        "roofs": {
+          "roofs": "5e8f3b5e9edcb825"
+        }
+      }
+    },
+    {
+      "Radius": 3,
+      "Seed": 42,
+      "Edits": {},
+      "Fingerprints": {
+        "1": {
+          "flow": "ab24a95f44ceca5d",
+          "height": "0e22c8f70e3d4a54",
+          "holds": "a5f122467af5f30f",
+          "land": "5139b5203e11fc64",
+          "outlets": "ab24a95f44ceca5d",
+          "rain": "9b00856546c4cac1",
+          "resource": "5ece1abeee72c84c",
+          "river": "ab24a95f44ceca5d",
+          "shore": "6dd2f720a74fcaa8",
+          "temperature": "58f3c534f77d1c5e",
+          "top": "a81dbe1ede9cf7b9",
+          "water": "18e65357163ea0a8"
+        },
+        "2": {
+          "flow": "6d38a4fbdd3f2075",
+          "height": "0ab7f64b4756a627",
+          "holds": "fa53747b11ee238a",
+          "land": "3a8c002b9697cb80",
+          "outlets": "6d38a4fbdd3f2075",
+          "rain": "d138581eedfe15e7",
+          "resource": "df83c30d7f90bf7d",
+          "river": "6d38a4fbdd3f2075",
+          "shore": "31791b5925324fda",
+          "temperature": "956d8fe2df992623",
+          "top": "53eef9ce441158e7",
+          "water": "c043a71e4cb0689f"
+        },
+        "3": {
+          "flow": "5646bbfacdcd9c78",
+          "height": "075b8094e2414247",
+          "holds": "dfc0735a60e5cc1d",
+          "land": "e17f0dd201a486da",
+          "outlets": "2d323964de99806c",
+          "rain": "796a7349737d8aae",
+          "resource": "c2503280107e8279",
+          "river": "5426352d7557f15f",
+          "shore": "3fa0597a672a525a",
+          "temperature": "0b0873ba90c1215c",
+          "top": "5bc7055df646628f",
+          "water": "cd25786ad6a053cb"
+        },
+        "4": {
+          "flow": "ad2978787cca64a0",
+          "height": "34f3683a36e8c68e",
+          "holds": "0f80f5b0f647f4e9",
+          "land": "88ea03f6ac66e1f6",
+          "outlets": "603e6e4f00a1af0a",
+          "rain": "0175c349660e7d4f",
+          "resource": "8412514568a37d70",
+          "river": "382ec4c5d40f34a3",
+          "shore": "7289e80a0620c9a5",
+          "temperature": "f83749abfc82a019",
+          "top": "485bbe2b86e9e062",
+          "water": "515e60c8da00e847"
+        },
+        "roofs": {
+          "roofs": "0906d371f12e1057"
+        }
+      }
+    },
+    {
+      "Radius": 3,
+      "Seed": 999999,
+      "Edits": {
+        "9": {
+          "Biome": "Water",
+          "IsEmpty": false
+        },
+        "9-2": {
+          "Land": "Peak",
+          "IsEmpty": false
+        },
+        "9-21": {
+          "Biome": "Desert",
+          "IsEmpty": false
+        },
+        "3": {
+          "Altitude": "High",
+          "IsEmpty": false
+        },
+        "4-1": {
+          "HighLow": "Low",
+          "IsEmpty": false
+        },
+        "6-366": {
+          "Land": "IceCap",
+          "IsEmpty": false
+        },
+        "7-12": {
+          "Biome": "Plains",
+          "Altitude": "Low",
+          "IsEmpty": false
+        },
+        "0": {
+          "Biome": "Plains",
+          "IsEmpty": false
+        },
+        "8-3": {
+          "Biome": "Swamp",
+          "IsEmpty": false
+        },
+        "8-34": {
+          "Land": "Forest",
+          "IsEmpty": false
+        }
+      },
+      "Fingerprints": {
+        "1": {
+          "flow": "ab24a95f44ceca5d",
+          "height": "5ab683311d2ed37e",
+          "holds": "7e918bb6deaedfa1",
+          "land": "a888c5ca1cf603f1",
+          "outlets": "ab24a95f44ceca5d",
+          "rain": "62496e60c6bbdfe3",
+          "resource": "fdd86bdf8237a2d7",
+          "river": "ab24a95f44ceca5d",
+          "shore": "52bfbf8a0ddefafa",
+          "temperature": "a8fb1f506dc09b6b",
+          "top": "e972ef25cb609ea2",
+          "water": "7ca3775908ed3650"
+        },
+        "2": {
+          "flow": "6d38a4fbdd3f2075",
+          "height": "970cd26cef023e8e",
+          "holds": "ff879f8608501647",
+          "land": "cd2239df951e7514",
+          "outlets": "6d38a4fbdd3f2075",
+          "rain": "518c218b44758854",
+          "resource": "e59356047b3bd72a",
+          "river": "6d38a4fbdd3f2075",
+          "shore": "5d078da6906e9bee",
+          "temperature": "3cf45a7bb11c5501",
+          "top": "ccbe78e5041d0798",
+          "water": "a7b29bca811d83d7"
+        },
+        "3": {
+          "flow": "c471d22798edd681",
+          "height": "35c529ea106c3558",
+          "holds": "fc7bd3c457fd539d",
+          "land": "39514fadd8907f24",
+          "outlets": "810437d15bb5d6b5",
+          "rain": "59743efd0ea2b848",
+          "resource": "e4bb7797852d355d",
+          "river": "50e552ab49c7759d",
+          "shore": "50e38801cb479aae",
+          "temperature": "b5fefcac6ed33038",
+          "top": "3bf8ed69ac1c0967",
+          "water": "d7f9ebcd2b6b5bce"
+        },
+        "4": {
+          "flow": "cb17ce5a63b81568",
+          "height": "ee75ba61e0461319",
+          "holds": "ac9f8cdf5680271d",
+          "land": "abbae66449c582b2",
+          "outlets": "bcf69b71ee15b6e8",
+          "rain": "c1da3012907ccd54",
+          "resource": "3f95cbe0966cfdee",
+          "river": "7e9eea3193b333bd",
+          "shore": "c6711b09db59eb77",
+          "temperature": "b0f89c79a926e198",
+          "top": "edfaa1d891a1d068",
+          "water": "8cff19f5957a15b7"
+        },
+        "roofs": {
+          "roofs": "d738766e0964a4d6"
+        }
+      }
+    },
+    {
+      "Radius": 5,
+      "Seed": 2147483647,
+      "Edits": {
+        "9": {
+          "Biome": "Water",
+          "IsEmpty": false
+        },
+        "9-2": {
+          "Land": "Peak",
+          "IsEmpty": false
+        },
+        "9-21": {
+          "Biome": "Desert",
+          "IsEmpty": false
+        },
+        "3": {
+          "Altitude": "High",
+          "IsEmpty": false
+        },
+        "4-1": {
+          "HighLow": "Low",
+          "IsEmpty": false
+        },
+        "6-366": {
+          "Land": "IceCap",
+          "IsEmpty": false
+        },
+        "7-12": {
+          "Biome": "Plains",
+          "Altitude": "Low",
+          "IsEmpty": false
+        },
+        "0": {
+          "Biome": "Plains",
+          "IsEmpty": false
+        },
+        "8-3": {
+          "Biome": "Swamp",
+          "IsEmpty": false
+        },
+        "8-34": {
+          "Land": "Forest",
+          "IsEmpty": false
+        }
+      },
+      "Fingerprints": {
+        "1": {
+          "flow": "2795ec931b5b17c9",
+          "height": "671554af5bb8ea56",
+          "holds": "ffc7b0b151bea85b",
+          "land": "06d5b93090f156b6",
+          "outlets": "2795ec931b5b17c9",
+          "rain": "f69ec446e7a6e653",
+          "resource": "494fc69c0b9d2665",
+          "river": "2795ec931b5b17c9",
+          "shore": "02de9f305f35abd6",
+          "temperature": "950ea6cd433449ba",
+          "top": "ebf73950d11dd04e",
+          "water": "25a318e4e0f314e0"
+        },
+        "2": {
+          "flow": "695f7ca8fe3dd652",
+          "height": "6174b0f746de44bd",
+          "holds": "a794dff8036b79f9",
+          "land": "718c47acc8dde56d",
+          "outlets": "695f7ca8fe3dd652",
+          "rain": "14dd3cef7c6472a5",
+          "resource": "05faebf5dc2bcae2",
+          "river": "695f7ca8fe3dd652",
+          "shore": "896d0fa50287625c",
+          "temperature": "bc823ecd22cc9121",
+          "top": "814b77f234369a15",
+          "water": "6b03350ca48ec1c3"
+        },
+        "3": {
+          "flow": "aaa6092760bdb636",
+          "height": "4c6b78a9649ffd11",
+          "holds": "51d0e9fa10ad82ef",
+          "land": "a9cc729c65558749",
+          "outlets": "10bc3b5727e014da",
+          "rain": "cb47a8e2055c352b",
+          "resource": "fd6fbf23852c4772",
+          "river": "6fce849ae121ff87",
+          "shore": "89619799eceff9ec",
+          "temperature": "eacff24aaf392b3b",
+          "top": "fd111707140b3d14",
+          "water": "725492e6f7c3fc2d"
+        },
+        "4": {
+          "flow": "5760d7b38826bc7f",
+          "height": "ef460d973ffb4947",
+          "holds": "c0d48d150a651df8",
+          "land": "ea16cb40b9ff5920",
+          "outlets": "af75a892bc4e6f78",
+          "rain": "cc1d4e99fe7f68a3",
+          "resource": "92a94c65785e7f33",
+          "river": "67df537a802fb367",
+          "shore": "4e304a7a52448c3e",
+          "temperature": "de3c94768c59bbec",
+          "top": "7d376e9be0eff4fa",
+          "water": "852bc906ce9aa353"
+        },
+        "roofs": {
+          "roofs": "fdb73e2c569323a5"
+        }
+      }
+    },
+    {
+      "Radius": 20,
+      "Seed": 42,
+      "Edits": {
+        "9": {
+          "Biome": "Water",
+          "IsEmpty": false
+        },
+        "9-2": {
+          "Land": "Peak",
+          "IsEmpty": false
+        },
+        "9-21": {
+          "Biome": "Desert",
+          "IsEmpty": false
+        },
+        "3": {
+          "Altitude": "High",
+          "IsEmpty": false
+        },
+        "4-1": {
+          "HighLow": "Low",
+          "IsEmpty": false
+        },
+        "6-366": {
+          "Land": "IceCap",
+          "IsEmpty": false
+        },
+        "7-12": {
+          "Biome": "Plains",
+          "Altitude": "Low",
+          "IsEmpty": false
+        },
+        "0": {
+          "Biome": "Plains",
+          "IsEmpty": false
+        },
+        "8-3": {
+          "Biome": "Swamp",
+          "IsEmpty": false
+        },
+        "8-34": {
+          "Land": "Forest",
+          "IsEmpty": false
+        }
+      },
+      "Fingerprints": {
+        "1": {
+          "flow": "f6e4ced324b530e0",
+          "height": "c7543cb5ee108551",
+          "holds": "b9c48aa28797d818",
+          "land": "bd5b6d9ece4f1020",
+          "outlets": "d2f1881753ea41da",
+          "rain": "c06eaf5b7d77f0da",
+          "resource": "85e9cb3c12952b27",
+          "river": "675d08b77f2ba5ce",
+          "shore": "68808cb80a64cf42",
+          "temperature": "b47e489478c3f47c",
+          "top": "8a2bb7e72f914910",
+          "water": "89761443d06031ac"
+        },
+        "2": {
+          "flow": "b2c849728b0d4689",
+          "height": "cc0452a232f562a5",
+          "holds": "680033042e50c681",
+          "land": "1611d9923402d330",
+          "outlets": "2246e9c50b74d5b5",
+          "rain": "37bfda6ce3eb547d",
+          "resource": "cdd6b432f7a562ad",
+          "river": "0688965065778ee4",
+          "shore": "65a1d8b146f36091",
+          "temperature": "d68ff5279d5e5b5f",
+          "top": "5498c353d945c043",
+          "water": "0d9470cfc354d631"
+        },
+        "3": {
+          "flow": "af45c73a020c878e",
+          "height": "5c8868366adf14ab",
+          "holds": "e0b58251bd4b3ae0",
+          "land": "f8e38750f4370661",
+          "outlets": "6ca35ef2cb872124",
+          "rain": "d28c09665e655196",
+          "resource": "942801bf46a75d50",
+          "river": "f7f8c5e17cd171c9",
+          "shore": "172f4a959962d5b3",
+          "temperature": "34e2eaae199424f8",
+          "top": "607f215a609ee5a5",
+          "water": "73247e715913eeae"
+        },
+        "4": {
+          "flow": "2cf08a02ba8f4a15",
+          "height": "530681e21e989eb6",
+          "holds": "8f48eaeff1ecfb57",
+          "land": "670077f129d69ec8",
+          "outlets": "20bc42fe68ba6b64",
+          "rain": "b71a7481ebd0de35",
+          "resource": "20320297e7616950",
+          "river": "15b5dbb19c79b0e6",
+          "shore": "ed3858b646c315ed",
+          "temperature": "a7d66dd22c0a33f2",
+          "top": "e2e4ee780b2d43bb",
+          "water": "246092141b508b01"
+        },
+        "roofs": {
+          "roofs": "5c7c8f2b163f7684"
+        }
+      }
+    },
+    {
+      "Radius": 30,
+      "Seed": 42,
+      "Edits": {},
+      "Fingerprints": {
+        "1": {
+          "flow": "7e0ee5d6ec36d58d",
+          "height": "0ad5cdb702ea7970",
+          "holds": "09dc6794802dc5e7",
+          "land": "e9080ab45cc77c21",
+          "outlets": "11ac872938dd7b55",
+          "rain": "d8d50ebab9b5ece3",
+          "resource": "06dfaf66346c2e71",
+          "river": "413b576d4e32f326",
+          "shore": "b158313011365483",
+          "temperature": "f97af3ce1f989352",
+          "top": "f63f1524a8c1cf5c",
+          "water": "9923a254c6ddaa2d"
+        },
+        "2": {
+          "flow": "bde6d8c527538971",
+          "height": "88640aed1413accb",
+          "holds": "fe95f2fb77f855ce",
+          "land": "d850ed7c9185c8c4",
+          "outlets": "a4cabdb0d3c22a4c",
+          "rain": "e3382ab049eab71d",
+          "resource": "f8afe71cc6980c80",
+          "river": "3386d53ceebab3b3",
+          "shore": "0f4c1493fa92e5cf",
+          "temperature": "9f3019a7f2acfe6d",
+          "top": "60d25e009e678a39",
+          "water": "b680f97e8a9e3763"
+        },
+        "3": {
+          "flow": "0489f703487e3b69",
+          "height": "287758b367fe8495",
+          "holds": "0d3f6b6e64a0eb36",
+          "land": "a64a493c588647a0",
+          "outlets": "d4d7f5438f5bcb6b",
+          "rain": "40102d265da9620a",
+          "resource": "7132a6c8bd16d52a",
+          "river": "fe33c945bb6662d6",
+          "shore": "e41b4e8731e129af",
+          "temperature": "11f4a36cf7d42e6b",
+          "top": "337579f5872b8e65",
+          "water": "d28117a5a11beaf6"
+        },
+        "4": {
+          "flow": "dc6cc9bc4464797b",
+          "height": "dbf4a01fccebff76",
+          "holds": "b9f91391dd39487d",
+          "land": "d3de5ad51b68863c",
+          "outlets": "14cfe82970281e2d",
+          "rain": "0f6510d79377a4d9",
+          "resource": "1bc11b3cb578fab1",
+          "river": "8dda825b313dc5c2",
+          "shore": "736e4e4010a6a4ae",
+          "temperature": "96490754e172b576",
+          "top": "71730064e8cb669b",
+          "water": "f9f2fc8325535d8f"
+        },
+        "roofs": {
+          "roofs": "512b817f5af0f541"
+        }
+      }
+    },
+    {
+      "Radius": 30,
+      "Seed": 99,
+      "Edits": {
+        "9": {
+          "Biome": "Water",
+          "IsEmpty": false
+        },
+        "9-2": {
+          "Land": "Peak",
+          "IsEmpty": false
+        },
+        "9-21": {
+          "Biome": "Desert",
+          "IsEmpty": false
+        },
+        "3": {
+          "Altitude": "High",
+          "IsEmpty": false
+        },
+        "4-1": {
+          "HighLow": "Low",
+          "IsEmpty": false
+        },
+        "6-366": {
+          "Land": "IceCap",
+          "IsEmpty": false
+        },
+        "7-12": {
+          "Biome": "Plains",
+          "Altitude": "Low",
+          "IsEmpty": false
+        },
+        "0": {
+          "Biome": "Plains",
+          "IsEmpty": false
+        },
+        "8-3": {
+          "Biome": "Swamp",
+          "IsEmpty": false
+        },
+        "8-34": {
+          "Land": "Forest",
+          "IsEmpty": false
+        }
+      },
+      "Fingerprints": {
+        "1": {
+          "flow": "87b60e2582f2d782",
+          "height": "f2a92e4b7e0dd0ff",
+          "holds": "7ef31b7261a78496",
+          "land": "269446438d35cf2a",
+          "outlets": "d1ea8ef641417e10",
+          "rain": "e23ff30316589f1c",
+          "resource": "d9bb76baa481bf9a",
+          "river": "25ace597bee793dc",
+          "shore": "cd1d633a0ec51a97",
+          "temperature": "c3458752438e4f06",
+          "top": "e7ba472ef9eaf5e1",
+          "water": "e4f38fc64c44b95b"
+        },
+        "2": {
+          "flow": "5ef02a17fb5dc1e7",
+          "height": "954e821264fdb48e",
+          "holds": "8a05841c01f191ac",
+          "land": "46750a754660afa3",
+          "outlets": "153cbcce090273fe",
+          "rain": "5cbe53da292948fd",
+          "resource": "ae9c85ebaa9c3a04",
+          "river": "2bf935688872d21a",
+          "shore": "ae33e87264211371",
+          "temperature": "44ea463ec2920256",
+          "top": "cb30477400de3f64",
+          "water": "fe5a38b2a4d12d72"
+        },
+        "3": {
+          "flow": "7b600dbf07f51867",
+          "height": "8559602954c50e22",
+          "holds": "7b709f9fefb2d522",
+          "land": "1361a59a3009e38c",
+          "outlets": "a37daa2c82bfd7ba",
+          "rain": "610ed6f7552807e2",
+          "resource": "64bd5941c83f30b3",
+          "river": "a278618613538df5",
+          "shore": "7b77dbdf3d3a1ca8",
+          "temperature": "ca57c8505b494cc3",
+          "top": "72398dd47908d513",
+          "water": "10985067e25eb384"
+        },
+        "4": {
+          "flow": "3bab7d287b2d7c58",
+          "height": "0865ea6b0931106c",
+          "holds": "14e4392a8cfdaccc",
+          "land": "4bde0feb1fb85688",
+          "outlets": "cb9e02e0b0e90478",
+          "rain": "8fde7d9eaeef7d19",
+          "resource": "c28e905da49c41b6",
+          "river": "8a7da4119863193c",
+          "shore": "7f8c6178f0fe13f5",
+          "temperature": "8b240c898cac50bb",
+          "top": "34ee1c3244c41b18",
+          "water": "53638e00f5318837"
+        },
+        "roofs": {
+          "roofs": "edf09f2923037114"
+        }
+      }
+    }
+  ]
+}

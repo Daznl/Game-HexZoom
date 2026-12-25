@@ -1,0 +1,20 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+
+  <!-- The game's C#: the bridge to the .NET planet in dotnet/HexZoom.Core. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <RootNamespace>HexZoomGame</RootNamespace>
+    <!-- Godot loads the Debug build when it runs the game. The generator is far too slow unoptimised. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Core is always built in Release, for the same reason. -->
+    <ProjectReference Include="..\dotnet\HexZoom.Core\HexZoom.Core.csproj" AdditionalProperties="Configuration=Release" />
+    <!-- The race simulation, which runs on its own thread inside the game (SimHost.cs). Also always Release. -->
+    <ProjectReference Include="..\sim\Planet\RaceProgression.Planet.csproj" AdditionalProperties="Configuration=Release" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,964 @@
+{
+  "version": 1,
+  "name": "God simulator on the hex planet",
+  "description": "Builds every stage of docs/GOD_SIMULATOR_PLAN.md in order without pausing, each on its own branch merged into the local god-simulator branch, with nothing pushed.",
+  "stages": [
+    {
+      "id": "stage-0",
+      "title": "Stage 0: close what's open",
+      "steps": [
+        {
+          "id": "s0-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s0-branch",
+          "kind": "create-branch",
+          "branch": "god-0-groundwork"
+        },
+        {
+          "id": "s0-read",
+          "kind": "instruct",
+          "title": "Read the plan and the project",
+          "text": "Read CLAUDE.md, HANDOFF.md, docs/GOD_SIMULATOR_PLAN.md and dotnet/README.md in full. Then read C:\\Users\\danie\\Desktop\\Gamemaker\\God-Simulator-Rebuilt\\docs\\HANDOFF.md and skim the files in its race-progression\\docs folder. Treat that project as read-only. Check with git that the current branch, god-0-groundwork, starts from god-simulator and already contains the river-directions commit. Change nothing yet. Reply with a short summary of the state of both projects and anything in the plan that no longer matches the code."
+        },
+        {
+          "id": "s0-build",
+          "kind": "instruct",
+          "title": "Settle the open points and write the rules",
+          "text": "Do stage 0 of docs/GOD_SIMULATOR_PLAN.md only. Don't start stage 1.\n\n1. Create docs/GOD_BUILD_RULES.md, the standing rules for every later session:\n- Work through without asking questions. Where something is open, take the plan's suggestion, or else the most sensible choice, and log it in docs/DECISIONS.md with the reason and how to change it.\n- Never push, never open a pull request, never touch main. This GitHub repository is public and the simulation code is private. Finished stages are merged into the local branch god-simulator.\n- C:\\Users\\danie\\Desktop\\Gamemaker\\God-Simulator-Rebuilt is read-only. If git work on it is needed, make a local clone in a temporary folder.\n- Never change HexZoomWorld\\world.json. Run tests that paint or rename on a copy of a world.\n- TODO.md is not ours: never edit or commit it.\n- No paid art generation. Reuse pictures that exist in either project or draw them with a script.\n- Commit each finished, working part to the stage's branch with a clear message.\n- Build complete features reachable in the game, with tests, not stubs. Report failures exactly as they are.\n- Keep the project's own rules: every hex has 6 neighbours, HexZoom.Core stays netstandard2.1, C# 9 and package free.\n\n2. Create docs/DECISIONS.md with the first entries: nothing is pushed until the code's home is settled; the simulation lives in Hex Zoom from now on and the old project stays as reference; the planet is radius 30; river-directions is included in god-simulator but still awaits a look, so main is unchanged.\n\n3. Copy C:\\Users\\danie\\Desktop\\Gamemaker\\HexZoomWorld\\preview-radius30.json to god-world.json in the same folder, unless that file exists. Check that its names and edits match world.json and carry over any that are missing, in god-world.json only.\n\n4. Point to the rules file from CLAUDE.md and mark stage 0's state in the plan.\n\n5. Record a baseline: build Release, run dotnet test dotnet/HexZoom.Net.sln, py godot/tests/parity.py, and godot/tests/drive.gd on a world copy. Fix anything that fails. Reply with the results."
+        },
+        {
+          "id": "s0-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the groundwork",
+          "text": "Check that the rules file, decisions log and god-world.json exist, world.json is unchanged, and the baseline test results were reported. Have the worker fix failures. If one can't be fixed after several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s0-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s0-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s0-merge",
+          "kind": "merge-branch",
+          "branch": "god-0-groundwork",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s0-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-1",
+      "title": "Stage 1: one engine",
+      "steps": [
+        {
+          "id": "s1-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s1-branch",
+          "kind": "create-branch",
+          "branch": "god-1-one-engine"
+        },
+        {
+          "id": "s1-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 1 of docs/GOD_SIMULATOR_PLAN.md. Then read godot/main.gd, planet.gd, hex_world.gd, world_map.gd, hex_map.gdshader and the tests in godot/tests, and the matching C# in dotnet/HexZoom.Core. Find the .NET version of Godot on this PC and check it runs. Change nothing yet. Reply with how you will let the game use the C# planet and which calls it needs."
+        },
+        {
+          "id": "s1-build-engine",
+          "kind": "instruct",
+          "title": "Move the game to Godot .NET",
+          "text": "Build the first half of stage 1: move the game in godot/ to Godot .NET. Don't delete the GDScript generator yet, and don't start stage 2.\n\n- Add the C# project and solution for the game, referencing dotnet/HexZoom.Core, with HexZoom.Core itself unchanged in target and free of packages.\n- Write a C# bridge that gives the game everything it now gets from world_map.gd, planet.gd and hex_world.gd: lands, heights, surfaces, rivers, flows, outlets, resources, shores, neighbour tables, edits, painting, undo and reload when the world file changes. Pass whole packed arrays, never one call per hex.\n- Build the planet away from the main thread and show a simple loading state.\n- Let the game run on either the old or the new source for now, so they can be compared.\n- Add a launch script in the repository that builds first and opens the game on the visible desktop. Keep a backup of HexZoomWorld\\Play.cmd, point it at the .NET engine, and add PlayGod.cmd beside it that opens god-world.json.\n\nRun the game and drive.gd on the new source, and fix what fails. Reply with load times, old against new."
+        },
+        {
+          "id": "s1-build-switch",
+          "kind": "instruct",
+          "title": "Prove it matches, then drop the old copy",
+          "text": "Finish stage 1. Don't start stage 2.\n\n1. For all 7 parity worlds, compare every hex on every level between the old GDScript source and the new C# one inside the game: land, height, river, flow, outlets, resource and shore. Include worlds with edits. They must be exactly the same before anything is deleted.\n2. Save fingerprints of those worlds as a test, so later changes to the generator are still noticed.\n3. Only once everything matches, delete world_map.gd and the terrain rules in hex_world.gd, with everything that existed only to keep two copies the same. Replace parity.py with the fingerprint test.\n4. Measure painting, undo and load time at radius 30. Painting must be as quick as before, and loading should take about one or two seconds.\n5. Run dotnet test and drive.gd, and look at shot.gd pictures of several places to see that the drawing is unchanged.\n6. Update CLAUDE.md, HANDOFF.md and dotnet/README.md for the single engine.\n\nReply with the comparison result, the timings and the test results."
+        },
+        {
+          "id": "s1-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the engine move",
+          "text": "All 7 worlds must match exactly, with drive.gd and dotnet test passing and painting as quick as before. Keep the worker fixing until the worlds match: the old generator may only be deleted after that. Record any lesser problem that survives several attempts in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s1-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s1-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s1-merge",
+          "kind": "merge-branch",
+          "branch": "god-1-one-engine",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s1-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": "Stage 2: bring the simulation in, still on squares",
+      "steps": [
+        {
+          "id": "s2-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s2-branch",
+          "kind": "create-branch",
+          "branch": "god-2-simulation-in"
+        },
+        {
+          "id": "s2-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 2 of docs/GOD_SIMULATOR_PLAN.md. In C:\\Users\\danie\\Desktop\\Gamemaker\\God-Simulator-Rebuilt, which is read-only, read docs/HANDOFF.md, docs/ARCHITECTURE.md, docs/DATA_CONTRACT.md, race-progression/README.md and the code in race-progression/Core and Races. The version to bring over is branch detailed-terrain, commit 8998d86. Change nothing yet. Reply with a list of every file that does square-grid maths: distances, neighbours, everything within reach, stepping towards something, compass directions and map edges."
+        },
+        {
+          "id": "s2-build-copy",
+          "kind": "instruct",
+          "title": "Copy the simulation in with its history",
+          "text": "Build the first half of stage 2. Change no simulation behaviour, and don't start stage 3.\n\n- Make a local clone of God-Simulator-Rebuilt in a temporary folder and work from commit 8998d86 there, never in the original folder.\n- Bring race-progression's Core, Races, Tests and docs into this repository as sim/, keeping their git history. Include the data files they need, the bundled test world and the data contract. Leave out its Game folder, the map generator and legacy.\n- Add the projects to a solution so one command builds and tests everything.\n- Run the full test suite in the clone and here. The same tests must pass in both.\n- Before touching any code, save reference histories from the untouched clone: 150-year timelines and event files for the bundled world on seeds 1 to 3, and Aethelgard seed 1 if its map file is available.\n- Write a script that reruns those histories here and compares them byte for byte.\n\nReply with the test counts in both places and the comparison result."
+        },
+        {
+          "id": "s2-build-grid",
+          "kind": "instruct",
+          "title": "Put all square maths behind one grid",
+          "text": "Finish stage 2 by putting every bit of square-grid maths in sim/ behind one grid. Don't add hexes yet, and don't start stage 3.\n\n- Define the grid's questions: how far apart two tiles are, a tile's neighbours, everything within a reach, the next step towards a tile, the walk between two tiles, the compass direction in words, whether a place exists, and a stable number for each tile.\n- Write the square grid first, with exactly the old results in exactly the old order, because the order decides the dice.\n- Move every user over: scouting, sailing, landmasses, roads, travel, founding, land, forests, territory sharing, spawn points, markets, disease and the tile inspector. Search until no hand-written neighbour, distance or edge check is left outside the grid.\n- Remove the assumption of a width by height map from the parts a planet will use.\n- Test every question of the grid, including at edges and corners.\n- After each system you move, rerun the byte comparison, so a difference is caught where it starts.\n- Check that speed has not got noticeably worse.\n\nFinish with the full test suite and the byte comparison on every reference history. Reply with both results."
+        },
+        {
+          "id": "s2-wait",
+          "kind": "wait-for-worker",
+          "title": "Check nothing changed",
+          "text": "Every test brought over must pass and every reference history must be identical to the last byte. This is what makes the later stages safe, so keep the worker on it until both are true."
+        },
+        {
+          "id": "s2-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s2-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s2-merge",
+          "kind": "merge-branch",
+          "branch": "god-2-simulation-in",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s2-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": "Stage 3: the planet as their world",
+      "steps": [
+        {
+          "id": "s3-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s3-branch",
+          "kind": "create-branch",
+          "branch": "god-3-planet-world"
+        },
+        {
+          "id": "s3-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 3 of docs/GOD_SIMULATOR_PLAN.md, with its sections on what fits and what doesn't. Read the grid in sim/, how sim/ loads a world, shares out territories and picks starting places, and Planet.cs, WorldMap.cs, HexWorld.cs and Terrain.cs in dotnet/HexZoom.Core. Change nothing yet. Reply with how each Hex Zoom land type, resource and river will become something the simulation understands."
+        },
+        {
+          "id": "s3-build-land",
+          "kind": "instruct",
+          "title": "Build the hex grid and the land",
+          "text": "Build the first part of stage 3: the hex grid and the bridge that turns the planet into the simulation's world. Don't build homelands or the history command yet.\n\n- Hex grid: one tile is one level 3 hex, with 6 neighbours and wrapping all the way round. Answer every question the square grid answers. Test that a walk round the planet comes home, distances are the same both ways, every reach has the right number of hexes, and steps always get closer across the joined edges.\n- Bridge: one small project that reads the planet for the simulation. HexZoom.Core must know nothing about races.\n- Land: forest and jungle become ground of the right height with trees on it, and ice and tundra become snow. Cover every land type, coasts, lakes, shallow and deep sea, and painted land.\n- Rivers: carry over which sides they cross, their size and their flow, for water, fishing, travel and crossings.\n- Woods: an amount of timber from rain and warmth. Game and fish the same way, by land, climate and kind of water.\n- Ore and stones: iron, copper, tin and coal are ore; gold, silver, gems, marble and salt are rare stones; oil waits. Give each deposit a richness from the rock's story.\n- Names for seas, lakes and lands where the simulation needs them.\n\nTest the conversion on several seeds and print a table of what each planet holds beside Aethelgard's figures. Commit when it works, and reply with the table."
+        },
+        {
+          "id": "s3-build-history",
+          "kind": "instruct",
+          "title": "Build homelands and hexzoom history",
+          "text": "Build the second part of stage 3: homelands and the history command. Don't start drawing in the game.\n\n- Homelands: choose good starting places by food, water, wood, climate and room, then share the land out from them, with borders falling on mountains, big rivers and coasts. None on the ice. Match each race to land it likes. Aim for about 13 races on a radius 30 planet, fewer on a smaller one, and the same result every time for a seed.\n- Run the whole simulation on the planet: births, jobs, farming, scouting, sailing, founding, roads, trade, disease and technology. Fix every place that still assumes squares or a flat map.\n- Add hexzoom history --world FILE --years N --seed N. It prints each race's people, settlements, technology, foundings with reasons, first contacts, plagues, famines and extinctions, writes a timeline file, and draws the planet with race colours, borders, settlements by size and roads.\n- Add options for a picture every so many years and for running several seeds side by side.\n- Test that the same seed gives the same history twice, that a 50-year run stays sound, and that the ledger's books balance.\n\nRun 150 years on god-world.json, look at the picture yourself and fix what looks wrong. Commit, and reply with the summary and the picture's path."
+        },
+        {
+          "id": "s3-build-balance",
+          "kind": "instruct",
+          "title": "Measure and balance six planets",
+          "text": "Finish stage 3 with the balance. Don't start stage 4.\n\n- Run hexzoom history for 150 years on six radius 30 planets: seeds 7, 42, 99, 1234, 5 and 2024. Compare people, settlements, why they were founded, races that died out, hunger, technology and contacts with Aethelgard's figures, from sim/'s docs or a fresh run.\n- 3 steps now reach 36 hexes, not 24 squares, so towns feed more people, and ore is scarcer. Correct for this in as few numbers as possible, kept in one documented place. Don't change the planet's generator to do it.\n- Find out why any race dies out or stays stuck, and fix the cause rather than the symptom.\n- Goal: no more extinctions than on Aethelgard, with people and settlements in the same range, on all six.\n- Check that the square-grid reference histories from stage 2 are still byte-identical.\n- Save before and after tables in docs/PLANET_BALANCE.md, with one picture per planet beside god-world.json.\n- Run every test.\n\nReply with the final table and the test results."
+        },
+        {
+          "id": "s3-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the planet's history",
+          "text": "Check that hexzoom history runs 150 years on all six seeds, races, settlements and extinctions are in Aethelgard's range, all tests pass and the stage 2 histories still match. Have the worker keep tuning if not. After several real attempts, record what remains in docs/PLANET_BALANCE.md and carry on."
+        },
+        {
+          "id": "s3-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s3-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s3-merge",
+          "kind": "merge-branch",
+          "branch": "god-3-planet-world",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s3-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-4",
+      "title": "Stage 4: watch it happen",
+      "steps": [
+        {
+          "id": "s4-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s4-branch",
+          "kind": "create-branch",
+          "branch": "god-4-watch-it-happen"
+        },
+        {
+          "id": "s4-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md, and 'How it will work' and stage 4 in docs/GOD_SIMULATOR_PLAN.md. Read godot/main.gd, the C# bridge, hex_map.gdshader with its texture limits, and how sim/ steps through days and keeps settlements, territory and roads. Look at the settlement pictures in C:\\Users\\danie\\Desktop\\Gamemaker\\God-Simulator-Rebuilt\\race-progression\\Game, which is read-only. Change nothing yet. Reply with your design for the thread, the picture it hands over and how towns, roads and borders will be drawn."
+        },
+        {
+          "id": "s4-build-clock",
+          "kind": "instruct",
+          "title": "Run the simulation behind the game",
+          "text": "Build the first part of stage 4: the simulation running inside the game on its own thread. Don't draw settlements yet.\n\n- The simulation owns its data. After each day it hands over a finished, unchanging picture of the world: date, who owns what, settlements, roads, travellers, race totals and new events. The game never reads live simulation data.\n- Hand over only what changed where that saves time, and never make the drawing wait.\n- A clock with pause, slow, normal and fast, on buttons and keys that don't clash with the existing controls, showing year and season. When history gets heavy the years pass more slowly while the planet still turns smoothly.\n- Starting a new history on the open world with a chosen seed, with progress shown while races are made.\n- A clean stop on quitting, changing world or an error, and errors shown in the game instead of freezing it.\n- Test that the history in the game is identical to hexzoom history for the same world and seed at every speed, and after many pauses.\n\nMeasure frame times while a late, heavy history runs. Commit, and reply with the results."
+        },
+        {
+          "id": "s4-build-map",
+          "kind": "instruct",
+          "title": "Draw settlements, borders, roads and bridges",
+          "text": "Build the second part of stage 4: the history on the map.\n\n- Race colours that are easy to tell apart on every land, as a soft tint and clear borders following the hex edges. Borders show from level 1.\n- Settlements in 5 sizes, from camp to great city, with capitals marked, shown from level 2. They stand on the real height of their hex and clear of its river, using the generator's river flow and outlets.\n- Pictures in the calm style of the map art. Adapt the settlement pictures already made for the old project or draw new ones by script in art-source. Don't use paid art generation.\n- Roads from hex to hex that bend like the rivers do, get wider with better technology, and cross rivers on bridges. Summed up sensibly on higher levels.\n- Settlements and roads in front of or behind mountains as they should be when the view is tilted or turned, and on every side of the ball.\n- A switch for each layer: borders, settlements, roads and resources.\n- Stay within the renderer's texture limits.\n\nTake shot.gd pictures on every level, tilted and flat, at years 10, 50, 100 and 150. Look at them yourself and fix crowding, wrong placing and shader errors. Commit, and reply with the pictures' paths and frame times."
+        },
+        {
+          "id": "s4-build-inspect",
+          "kind": "instruct",
+          "title": "Click a hex and finish the first playable",
+          "text": "Finish stage 4, the first playable version. Don't start stage 5.\n\n- Click a hex to see whose it is, its land and climate, what's left on it (wood, ore, stone, game, fish), how its forest is managed, and who works there. On a settlement: name, size, people, founding year, why it was founded, food, stores and buildings. Read only the picture handed over.\n- Fit this into the existing inspector without breaking painting, naming or undo.\n- A small bar with the world's totals: year, people, races alive and settlements.\n- Cover the new controls in the game's help and in HANDOFF.md.\n- Extend drive.gd: start a history, change speeds, pause, inspect a town, switch layers, change level, quit while it runs.\n- Play 150 years on god-world.json. The map must stay smooth at year 150 and the final history must equal hexzoom history for that seed.\n- Run all tests. Save a set of pictures beside god-world.json.\n\nReply with frame times at years 1, 100 and 150, and the test results."
+        },
+        {
+          "id": "s4-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the first playable version",
+          "text": "Check that the game plays 150 years smoothly, its history equals the command's, towns, borders and roads show on the right levels in the pictures, and drive.gd and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s4-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s4-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s4-merge",
+          "kind": "merge-branch",
+          "branch": "god-4-watch-it-happen",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s4-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-5",
+      "title": "Stage 5: meet the people",
+      "steps": [
+        {
+          "id": "s5-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s5-branch",
+          "kind": "create-branch",
+          "branch": "god-5-meet-the-people"
+        },
+        {
+          "id": "s5-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 5 of docs/GOD_SIMULATOR_PLAN.md. Read the old panels in C:\\Users\\danie\\Desktop\\Gamemaker\\God-Simulator-Rebuilt\\race-progression\\Game\\Scripts, which is read-only: RaceDashboard.cs, RaceInfoPanel.cs, TechnologyPanel.cs and PeoplePanel.cs. Read the picture the simulation hands to the game and the game's current interface. Change nothing yet. Reply with what each panel shows and what must be added to the picture for it."
+        },
+        {
+          "id": "s5-build-panels",
+          "kind": "instruct",
+          "title": "Build the Races, Technology and People panels",
+          "text": "Build the three panels of stage 5 over the planet, restyled to fit Hex Zoom. Don't build the event feed yet.\n\n- Races: every race side by side, with people, births and deaths, hunger, settlements, capital, food and stores, wealth and market, jobs, founding, scout reports, other races met, and its preferences. Sortable, with small graphs over time and a button that flies to the capital.\n- Technology: the tree by era for a chosen race, with known, being learned and locked, what each one does, where it was learned from, and the buildings it allows. Include the Buildings view.\n- People: search and filter everyone, with a person's family, home, job and skill, health, what they are doing now and where, and their life story. Links between relatives, and a button to fly to them or follow them.\n- The panels read only the picture handed over between days. Ask for heavy details such as one person's life on demand, answered between days, so nothing races or freezes.\n- Long lists stay quick with 28,000 people.\n- Panels close easily, don't hide the whole planet and work at 1280x720 and 2560x1400.\n\nTest them on a young and an old world. Commit, and reply with screenshots' paths and results."
+        },
+        {
+          "id": "s5-build-feed",
+          "kind": "instruct",
+          "title": "Build the event feed and names on the map",
+          "text": "Finish stage 5 with events and names. Don't start stage 6.\n\n- A feed of events: settlements founded and abandoned, plague, famine, first contact, new eras and key technologies, voyages and landfalls, lost expeditions, new capitals, great people born and died, races dying out. Clicking one flies smoothly to the place on the planet and opens it.\n- Filters by kind and race, grouping of repeated small events, a short pop-up for important ones, and an option to pause on chosen kinds.\n- A history view of the whole world: a timeline of major events with graphs of people and settlements by race.\n- Names on the map for towns and races, by importance and zoom, without overlaps, hidden behind the ball, readable on every land. Names the player gave to places stay and come first.\n- Extend drive.gd to open every panel, search a person, click an event and check where the view lands.\n- Check frame times at year 150 with panels open, and run all tests.\n\nReply with pictures' paths, frame times and the results."
+        },
+        {
+          "id": "s5-wait",
+          "kind": "wait-for-worker",
+          "title": "Check panels, feed and names",
+          "text": "Check that all three panels work on an old world without freezing, events fly to the right place, names don't overlap badly, and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s5-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s5-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s5-merge",
+          "kind": "merge-branch",
+          "branch": "god-5-meet-the-people",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s5-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-6",
+      "title": "Stage 6: save and load",
+      "steps": [
+        {
+          "id": "s6-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s6-branch",
+          "kind": "create-branch",
+          "branch": "god-6-save-and-load"
+        },
+        {
+          "id": "s6-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 6 of docs/GOD_SIMULATOR_PLAN.md. Go through every class in sim/ that holds state, including static fields, caches, dictionaries whose order matters and every source of dice. Change nothing yet. Reply with a full list of the state a save needs and what can be worked out again after loading."
+        },
+        {
+          "id": "s6-build-format",
+          "kind": "instruct",
+          "title": "Build the save file",
+          "text": "Build the save format of stage 6. Don't build the game's menus yet.\n\n- Save everything, in a file kept beside the world file: date, dice, races, people, families, life stories, health, skills, jobs, stores, goods, technology, buildings, settlements, roads, territory, land stocks, forests, the ledger, scouts' maps and reports, expeditions, porters, caravans, markets, events and graphs.\n- Keep links between people and places by stable numbers, and keep the order of every list that decides the dice.\n- A version number, with a way to read older versions later. Compress it, write to a temporary file first and swap it in, and check it on loading, so a crash never ruins a save.\n- Record which world, seed and edits it belongs to, and say clearly when they don't match.\n- Add hexzoom history options to save at a year and carry on from a save.\n- Add a test that fails when someone adds state to the simulation without saving it.\n- Main test: saving at year 100, loading and running to 150 gives exactly the same history as never stopping. Also test saves at years 1 and 50, in winter, and during voyages, founding and caravans, on several seeds.\n\nCommit, and reply with the results, file sizes and times."
+        },
+        {
+          "id": "s6-build-menus",
+          "kind": "instruct",
+          "title": "Build saving and loading in the game",
+          "text": "Finish stage 6 in the game. Don't start stage 7.\n\n- Save, save as and load, with a list showing each history's name, year, people, races, date saved and a small picture. Delete asks first.\n- Autosave every so many game years and on quitting, keeping the last few, without a visible stutter: take the state between days and write it on another thread.\n- Opening a world carries on its latest history, with the choice to start a new one.\n- Restore the view, speed, switched layers and event feed too.\n- Clear messages for a missing, damaged, older or mismatched save. Never overwrite a save that failed to load.\n- Extend drive.gd: play, save, quit, start again, load and check the year and people, then load a damaged file.\n- Run the year 100 to 150 test inside the game as well, and all other tests.\n\nReply with the results, how long a year 150 save and load take, and its size."
+        },
+        {
+          "id": "s6-wait",
+          "kind": "wait-for-worker",
+          "title": "Check saving changes nothing",
+          "text": "The history after saving at year 100 and loading must be exactly the same as without stopping, on several seeds, and all tests must pass. Keep the worker on an exact match. Record any lesser problem that survives several attempts in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s6-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s6-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s6-merge",
+          "kind": "merge-branch",
+          "branch": "god-6-save-and-load",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s6-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-7",
+      "title": "Stage 7: be a god",
+      "steps": [
+        {
+          "id": "s7-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s7-branch",
+          "kind": "create-branch",
+          "branch": "god-7-be-a-god"
+        },
+        {
+          "id": "s7-read",
+          "kind": "instruct",
+          "title": "Read the context and design the powers",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 7 of docs/GOD_SIMULATOR_PLAN.md. Read how painting reaches the world, how sim/ reacts when land changes, and its food, weather, health, scouting and people code. Then write the design in docs/GOD_POWERS.md, with no other changes yet. Settle the plan's open points like this unless the code gives a strong reason not to: belief pays for powers, people notice and worship, and a switch makes all powers free. Log these choices in docs/DECISIONS.md. Reply with a summary of each power, its cost, reach, length and effects."
+        },
+        {
+          "id": "s7-build-land",
+          "kind": "instruct",
+          "title": "Make painted land reach the people",
+          "text": "Build the first part of stage 7 from docs/GOD_POWERS.md: the land you change reaches the people on it. Don't build the other powers yet.\n\n- Send every change to the simulation as a command carried out between days, recorded with its day, so the same commands always give the same history and saves hold them.\n- Raise a mountain and roads, fields and buildings on it are lost; people flee, get hurt or die, and roads are planned again round it. Lower it and the land opens up.\n- Plant a forest and it grows timber and can be felled. Remove one and its wood, game and foraging go.\n- Sink land under water: towns are drowned or become ports, survivors travel to the nearest town, islands become cut off. Raise land from the sea and scouts can find and settle it.\n- Change desert, swamp, jungle, ice or lowland and its farming, game and travel follow. Place ore, rare stones, fish and game.\n- Undo restores the land, while history stays as it happened. Explain this in the game.\n- The ledger books everything a god adds or destroys under its own name, and still balances.\n- Events and life stories record what happened.\n\nTest each case, saving and loading in the middle, and repeatability. Commit, and reply with the results."
+        },
+        {
+          "id": "s7-build-powers",
+          "kind": "instruct",
+          "title": "Build the powers",
+          "text": "Build the second part of stage 7: every power in docs/GOD_POWERS.md. Build them all fully, each with an aim preview on the hexes, a cost, real effects in the simulation, a visible effect on the planet, an event, life story entries and tests.\n\n- Weather: rain, drought, a storm at sea, a hard winter and a mild one, with effects on crops, rivers, travel and ships.\n- Harvest: a blessing and a blight.\n- Health: a plague that travels with people, a cure, and healing one person.\n- Earth: a volcano that raises land, burns what is near and later leaves rich soil; an earthquake; a flood along a river or coast; a wildfire that spreads through dry woods; a meteor that leaves ore.\n- Life: fill the woods with game, the water with fish, bless births in a town.\n- Guidance: guide scouts to a place, call settlers to a site, show a race a vein of ore, calm or stir feelings between two races.\n- Speaking to one person: inspire a calling, a discovery, a journey or a change of heart, with consequences in their life.\n\nAdd a powers bar with short descriptions, keys and waiting times. Commit, and reply with each power's test results and pictures' paths."
+        },
+        {
+          "id": "s7-build-belief",
+          "kind": "instruct",
+          "title": "Build belief and worship",
+          "text": "Finish stage 7 with belief. Don't start stage 8.\n\n- People who see or hear of a wonder believe more or fear more, by how near they were, what it did to them and who told them. Belief spreads through families, towns, travellers and trade, fades over the years, and differs between people and races.\n- Belief gives the power that pays for acts, by the number and strength of believers. Show the amount, where it comes from and each race's mood: love, fear, doubt.\n- Worship: shrines and temples as real buildings with materials and builders, priests as a profession, holy places where wonders happened, yearly festivals, prayers for rain, food, healing or children shown as requests on the map, and stronger belief when one is answered.\n- Consequences: a cruel god is feared and some lose faith, pilgrims travel, towns are named after wonders.\n- Show belief in the Races, People and settlement panels, the feed and as a map layer.\n- Save and load all of it. A history with no powers used must stay stable: measure six seeds and tune.\n- Extend drive.gd to use every power once. Run all tests.\n\nReply with the measurements, test results and pictures' paths."
+        },
+        {
+          "id": "s7-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the powers and belief",
+          "text": "Check that every power in docs/GOD_POWERS.md works in the game and has tests, painted land affects the people, belief grows and pays for powers, saves hold it all and the ledger balances. Have the worker finish anything missing. After several real attempts at a problem, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s7-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s7-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s7-merge",
+          "kind": "merge-branch",
+          "branch": "god-7-be-a-god",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s7-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-8",
+      "title": "Stage 8: life close up",
+      "steps": [
+        {
+          "id": "s8-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s8-branch",
+          "kind": "create-branch",
+          "branch": "god-8-life-close-up"
+        },
+        {
+          "id": "s8-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md and stage 8 of docs/GOD_SIMULATOR_PLAN.md. Read how settlements, roads and names are drawn now, how level 4 rivers and heights work in WorldMap.cs, and the building, job, forest and travel code in sim/, above all Travel.Position. Change nothing yet. Reply with how a town will spread over its 7 small hexes and how travellers will be drawn smoothly between days."
+        },
+        {
+          "id": "s8-build-towns",
+          "kind": "instruct",
+          "title": "Spread towns over their small hexes",
+          "text": "Build the first part of stage 8: towns and worked land on level 4. Don't draw travellers yet.\n\n- A town spreads over its 7 small hexes as it grows: centre first, then houses, workshops, fields, storehouses, walls, a shrine or temple, a landing or harbour on the side with water, a mine where the ore is. Keep clear of the river and steep ground, and put the same thing in the same place every time for a seed.\n- Show the real simulation: the buildings it has, sites being built with their progress, houses by number and kind, and fields by the jobs on them. Other worked hexes show fields, felled woods, stumps, regrowth, clearings, mines, quarries, hunting camps and fishing places.\n- Different looks by era and by the land: timber, stone, desert, cold and jungle.\n- Fields change with the season, snow lies in cold winters, smoke rises from used hearths and lights show at night if the game has a night side.\n- Damage from fire, flood, plague or a volcano shows and is repaired over time.\n- Reuse existing pictures or draw new ones by script in art-source, calm and matching the map. Don't use paid art generation.\n- Fade smoothly between the level 2 and 3 symbols and the close view.\n\nMeasure frame times over the biggest city. Look at pictures of towns of every size on every kind of land and fix what looks wrong. Commit, and reply with the results and pictures' paths."
+        },
+        {
+          "id": "s8-build-travellers",
+          "kind": "instruct",
+          "title": "Draw the people on the move",
+          "text": "Finish stage 8 with travellers and daily life. Don't start stage 9's list.\n\n- Draw settlers, builders, porters with loads, market carriers, scouts, survey parties, pilgrims, families moving and ships where the simulation says they are, moving smoothly between days along roads, paths and water, at every game speed.\n- Pictures by kind, race colour and technology: on foot, with pack animals, carts, rafts and sailing ships. Group them when many are close or the view is far.\n- People working near town on level 4: farmers, woodcutters, miners, hunters and fishers in numbers that match the jobs, plus a busier market in bigger towns.\n- Click a traveller for who they are, where from, where to, why and what they carry. Follow one with the camera, and open them in the People panel.\n- Animals by land and climate where game is plentiful, fewer where it's hunted out.\n- Quiet, optional sounds made by script for towns, sea, wind and important events, with a volume setting.\n- A switch for each new layer, and fewer details drawn when frames get slow.\n- Extend drive.gd to find, click and follow a traveller on land and at sea. Run all tests and measure frames at year 150.\n\nReply with frame times, results and pictures' paths."
+        },
+        {
+          "id": "s8-wait",
+          "kind": "wait-for-worker",
+          "title": "Check level 4 is alive",
+          "text": "Check in the pictures that towns of all sizes spread sensibly and stay clear of rivers, travellers move where the simulation has them, frames stay smooth over the biggest city, and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s8-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s8-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s8-merge",
+          "kind": "merge-branch",
+          "branch": "god-8-life-close-up",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s8-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-ore",
+      "title": "Stage 9.1: ore that runs out",
+      "steps": [
+        {
+          "id": "s9a-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9a-branch",
+          "kind": "create-branch",
+          "branch": "god-9-1-ore"
+        },
+        {
+          "id": "s9a-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs read RESOURCES_PLAN.md, above all the world ledger and phase 3. Read the land stock, ledger, mining job, market and founding code. Change nothing yet. Reply with how mines work today and where ore still comes from nothing."
+        },
+        {
+          "id": "s9a-build",
+          "kind": "instruct",
+          "title": "Build finite ore and real metals",
+          "text": "Build phase 3 of RESOURCES_PLAN.md, ore and rare stones that run out, on the planet. Don't start on animals or farming.\n\n- A seam holds an amount from its richness, and everything mined comes out of it. Remove the ledger's 'from nothing' entries for ore and stones.\n- Without mining technology only the surface share can be reached. Mining, bronze, iron and steel each reach deeper. Yields hold, then fall as the reachable part runs out, the jobs close, and new technology reopens old mines.\n- Mines dig only while ore is needed for building, trades, a sensible reserve or the market.\n- Tell the planet's metals apart: copper, tin, iron, coal, gold, silver, gems, marble and salt each have uses. Bronze needs copper and tin, steel needs iron and coal, and salt keeps food. Races without one must trade, scout for it or use a substitute, and must not get stuck.\n- Smelting and charcoal as steps with fuel, workers and buildings, booked as recipes in the ledger.\n- Prospectors find hidden seams, and mine accidents happen and get rarer with technology.\n- Show reserves in the inspector, worked-out mines on the map, new finds and spent mines in the feed, and save all of it.\n- Test each rule and the monthly ledger.\n\nMeasure six planets at year 150 against before, tune in few numbers and record it in docs/PLANET_BALANCE.md. Run all tests. Reply with the table and results."
+        },
+        {
+          "id": "s9a-wait",
+          "kind": "wait-for-worker",
+          "title": "Check ore and metals",
+          "text": "Check that no ore or stone comes from nothing, the ledger balances, races can still progress on all six planets, saves hold the new state and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s9a-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9a-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9a-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-1-ore",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9a-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-animals",
+      "title": "Stage 9.2: animals",
+      "steps": [
+        {
+          "id": "s9b-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9b-branch",
+          "kind": "create-branch",
+          "branch": "god-9-2-animals"
+        },
+        {
+          "id": "s9b-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs read RESOURCES_PLAN.md phase 4 and FOOD.md. Read the hunting, fishing, herding, hides, wool and travel code. Change nothing yet. Reply with how game, fish and herds work today and what still comes from nothing."
+        },
+        {
+          "id": "s9b-build",
+          "kind": "instruct",
+          "title": "Build wild animals, fish and herds",
+          "text": "Build phase 4 of RESOURCES_PLAN.md, real animals, on the planet. Don't start the farming year.\n\n- Wild animals by land and climate: for example deer and boar in forests, horses and cattle on plains, goats in mountains, camels in deserts, reindeer on tundra. They breed fastest at about half full, thin out when hunted, spread to neighbouring hexes, and move with the seasons where it makes sense.\n- Wolves and other hunters that follow game and sometimes attack herds and travellers.\n- Fish in rivers, lakes, shores and open sea, with stocks that thin and recover. Better boats reach further, and whales and shellfish are found where they belong.\n- Taming: a race can only herd what lives near it or what it trades for. Herds are counted animals that are born, age, eat pasture, get sick, are slaughtered, stolen or sold.\n- Food, hides, wool, milk and manure come from real animals. Remove the remaining 'from nothing' entries for them in the ledger.\n- Horses, oxen, camels and reindeer pull ploughs and carts and carry loads, changing travel and carrying.\n- Yields follow the stock, settlements switch food sources when one runs low, and over-hunting has consequences.\n- Show herds and wildlife on level 4, stocks in the inspector, and events for new tamings, collapses and animal plagues. Let the god powers for game and fish use the new stocks. Save all of it.\n- Test each rule and the monthly ledger.\n\nMeasure six planets at year 150, tune, and record it in docs/PLANET_BALANCE.md. Run all tests. Reply with the table and results."
+        },
+        {
+          "id": "s9b-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the animals",
+          "text": "Check that food, hides and wool come only from real animals, wildlife neither dies out everywhere nor explodes, the ledger balances, saves work and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s9b-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9b-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9b-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-2-animals",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9b-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-farming",
+      "title": "Stage 9.3: the farming year and farming by climate",
+      "steps": [
+        {
+          "id": "s9c-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9c-branch",
+          "kind": "create-branch",
+          "branch": "god-9-3-farming-year"
+        },
+        {
+          "id": "s9c-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs read RESOURCES_PLAN.md phase 5, FOOD.md and FOOD_REALISM_PLAN.md. Read the food, job, season, storage, birth and migration code, and how the planet gives warmth and rain. Change nothing yet. Reply with how food flows through a year today and what depends on it."
+        },
+        {
+          "id": "s9c-build-year",
+          "kind": "instruct",
+          "title": "Build the farming year",
+          "text": "Build phase 5 of RESOURCES_PLAN.md, the farming year, behind one switch so it can be measured alone. Don't build crops by climate yet.\n\n- Spring: plough and sow. Summer: tend a crop that stands in the fields. Autumn: bring in the harvest, changed by the year's weather, drought or blight. Winter: threshing, repairs and crafts.\n- Seed is kept back from the harvest, and eating it in a famine hurts the next year.\n- Grain and ready food are separate stores. Grain keeps for long, more so with granaries. Milling turns it into food only as fast as the work allows, by hand, by mills on rivers and by windmills.\n- Fresh meat, fish and milk spoil fast unless dried, smoked or salted.\n- Settlements plan to last to the next harvest: they ration, trade, send for food, slaughter animals or move before people starve. Births and moves follow the harvest against a year's need.\n- Idle winter workers get other work.\n- Book it all in the ledger, save it, and show the standing crop, stores and months of food left in the inspector and panels. Fields on the map follow the farming year.\n- Test a good year, a failed harvest, a hard winter, and a settlement with grain but nobody to mill it.\n\nMeasure six planets with the switch off and on, and tune until races survive and grow sensibly. Commit, and reply with the table."
+        },
+        {
+          "id": "s9c-build-climate",
+          "kind": "instruct",
+          "title": "Build crops by warmth and rain",
+          "text": "Finish this stage with farming by climate. Don't start on tired soil.\n\n- Crops with their own needs for warmth, rain, height and soil: for example wheat, barley, rye, rice, maize, millet, potatoes, olives, dates and vines. Each differs in yield, work, keeping and sowing time.\n- Each race starts with crops that grew wild near its homeland and gets others through trade, contact, scouts or long experience.\n- The length of the growing year follows the planet's warmth, with two harvests in warm wet lands and none on ice.\n- Deserts live by rivers, oases, herds and irrigation. Jungles clear and move their plots. Tundra lives by herds, hunting and fishing. Mountains build terraces. Flood plains are rich and sometimes flood.\n- Irrigation, terraces and drained swamps are built works that need labour and upkeep.\n- Site choice, homelands, founding and scouts' reports use the new farming values.\n- Rain, drought and winter powers act on real crops.\n- Show crops in the inspector and on level 4 fields, a map layer for how well land feeds people, and events for new crops.\n- Save all of it and test crops in each climate.\n\nTurn the farming year on for good. Measure six planets at year 150, tune, and update docs/PLANET_BALANCE.md. Run all tests. Reply with the table, people by climate and the results."
+        },
+        {
+          "id": "s9c-wait",
+          "kind": "wait-for-worker",
+          "title": "Check food through the year",
+          "text": "Check that races survive and grow on six planets with the farming year on, climates feed people differently, the ledger balances, saves work and all tests pass. This is the biggest change to growth, so have the worker keep tuning if races collapse. After several real attempts, have what remains recorded and carry on."
+        },
+        {
+          "id": "s9c-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9c-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9c-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-3-farming-year",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9c-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-soil",
+      "title": "Stage 9.4: tired soil",
+      "steps": [
+        {
+          "id": "s9d-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9d-branch",
+          "kind": "create-branch",
+          "branch": "god-9-4-tired-soil"
+        },
+        {
+          "id": "s9d-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs read RESOURCES_PLAN.md phase 6. Read the farming year, crop, herd and land code. Change nothing yet. Reply with how field strength will be stored and who will read it."
+        },
+        {
+          "id": "s9d-build",
+          "kind": "instruct",
+          "title": "Build tired soil and land care",
+          "text": "Build phase 6 of RESOURCES_PLAN.md, soil that tires, on the planet. Don't start on ruins.\n\n- Each field's strength falls with cropping and recovers with rest, by crop, soil and climate. Without care, a field worked every year falls towards half.\n- Settlements rest their weakest fields when they have land to spare, and work everything when hungry and pay for it later.\n- Rotation, beans, manure from real herds, ash and river mud restore strength. Ploughs raise yields and tire the soil faster.\n- Bare steep land loses soil to rain after its forest is cleared, dry overworked land turns to dust, and badly drained irrigation turns salty. Terraces, trees and fallow protect it. Keep the planet's base terrain unchanged: store this as the simulation's own land state.\n- Floods and volcanoes renew soil.\n- Cleared land left alone goes through grass and scrub back to forest over decades.\n- Farmers learn from failure, and good land care spreads between towns as knowledge.\n- Show soil strength, its trend and why in the inspector, a map layer, and tired, resting and dusty fields on level 4. Add a god power that renews the soil.\n- Save it and test each rule.\n\nMeasure six planets for 250 years, watching whether towns decline and recover rather than only grow. Tune, and update docs/PLANET_BALANCE.md. Run all tests. Reply with the table and results."
+        },
+        {
+          "id": "s9d-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the soil",
+          "text": "Check that soil falls and recovers as described, land care helps, races survive 250 years on six planets, saves work and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s9d-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9d-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9d-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-4-tired-soil",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9d-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-ruins",
+      "title": "Stage 9.5: ruins and fewer, truer settlements",
+      "steps": [
+        {
+          "id": "s9e-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9e-branch",
+          "kind": "create-branch",
+          "branch": "god-9-5-ruins"
+        },
+        {
+          "id": "s9e-read",
+          "kind": "instruct",
+          "title": "Read the context",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs read RESOURCES_PLAN.md phase 7 and its brief about fewer settlements, FOUNDING.md and EXPLORATION_AND_SETTLEMENTS.md. Read the founding, migration, building and settlement code. Change nothing yet. Reply with why settlements are founded on the planet today and what stops one from ever ending."
+        },
+        {
+          "id": "s9e-build",
+          "kind": "instruct",
+          "title": "Build abandonment, ruins and better founding",
+          "text": "Build phase 7 of RESOURCES_PLAN.md, settlements that empty out and are founded only under real need. Don't start on barter or coins.\n\n- A settlement whose reason is gone, with its seam spent, forest cut, soil worn out, water lost or too much plague or disaster, loses households to better places through real journeys. When nobody is left it is abandoned.\n- Its buildings stand empty and fall apart over decades, its stores are carried off, rot or are found later, and roads that nobody uses fade.\n- The place becomes a ruin with a full story, for example 'Ruins of Ashford: founded Y75 for ore; abandoned Y140, its ore seam worked out; at most 140 people (Y110)'.\n- Ruins can be resettled by any race, starting with what still stands. Travellers shelter there, and scouts report them and may find old tools, treasure or lost knowledge. Holy places and pilgrimages can outlive a town.\n- Found only under real need: raise the bar for farmland and crowding, and let towns first clear, improve or trade.\n- Towns grow into different kinds by what they live from: farming, mining, fishing, port, market, holy and capital, with matching names and looks. Capitals can move.\n- Dying races leave last survivors who join others or die out, with a proper ending in the feed.\n- Draw ruins and fading roads on all levels, and add a list of ruins to the history view. Save all of it.\n- Test each way a town can end, and resettling.\n\nMeasure six planets for 250 years. Aim for clearly fewer settlements at the same order of people. Tune, and update docs/PLANET_BALANCE.md. Run all tests. Reply with the table and results."
+        },
+        {
+          "id": "s9e-wait",
+          "kind": "wait-for-worker",
+          "title": "Check ruins and founding",
+          "text": "Check that spent towns empty into ruins with their story, ruins can be resettled, there are clearly fewer settlements than before without races collapsing, saves work and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s9e-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9e-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9e-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-5-ruins",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9e-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-coins",
+      "title": "Stage 9.6: barter, then coins",
+      "steps": [
+        {
+          "id": "s9f-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9f-branch",
+          "kind": "create-branch",
+          "branch": "god-9-6-barter-and-coins"
+        },
+        {
+          "id": "s9f-read",
+          "kind": "instruct",
+          "title": "Read the context and design the trade",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs read WEALTH.md and the section 'Wealth: barter, then coins' in RESOURCES_PLAN.md. Read the market, caravan, trade and wealth code. Then write the design in docs/BARTER_AND_COINS.md from that brief, and change nothing else yet. Settle open points yourself and log them in docs/DECISIONS.md. Reply with a summary."
+        },
+        {
+          "id": "s9f-build-barter",
+          "kind": "instruct",
+          "title": "Build barter and trade between races",
+          "text": "Build the first part of docs/BARTER_AND_COINS.md: barter. Don't build coins yet.\n\n- Remove the wealth that appears from nothing each month. Settlements trade goods for goods, at each side's own values from its supply and demand.\n- Goods really travel both ways with carriers, with loads, time and food for the road. Trades can go through a chain when two sides don't want each other's goods.\n- Replace the gifts between races with real trade between races that have met, by land and sea, needing merchants. Remove the instant founding purse: founders carry real goods.\n- Trade routes form where trade repeats, and towns on them grow into market towns. Merchants are people with skill, and some become known.\n- Crafters make what buyers within reach wanted and didn't get, and miners and woodcutters work for the market too.\n- News, crops, animals, belief, technology and disease travel with traders.\n- Carriers can be lost to storms, wolves and bad winters, and the ledger books what is lost.\n- Show routes as a map layer, what each town wants and offers, and yearly trade by partner. Save all of it.\n- Test fair trades, chains, distance, sea routes and lost caravans.\n\nMeasure six planets for hunger, crafts and technology against before. Commit, and reply with the table and results."
+        },
+        {
+          "id": "s9f-build-coins",
+          "kind": "instruct",
+          "title": "Build each race's own coins",
+          "text": "Finish this stage with coins from docs/BARTER_AND_COINS.md. Don't start on war.\n\n- With the Currency technology a race mints coins from a material it chooses: wood, shell, copper, silver or gold. They are real things made in a mint from real material, booked in the ledger, and can be worn out, lost, hoarded or melted.\n- Inside the race coins take over from barter step by step. Each settlement values things in coins by its own supply and demand.\n- Each race values another's coins by what they buy at home, so rates differ and drift. Money changers work in market towns.\n- Minting too much makes coins worth less, too few slows trade, and rulers react.\n- Households have wages, savings and belongings, so there are rich and poor families, inheritance and gifts. Towns collect taxes and pay for buildings, roads, granaries, festivals and help in famine.\n- Luxuries such as furniture, jewellery and fine clothing are bought by those who can afford them.\n- Give coins names and a drawn picture per race. Show prices over time, exchange rates and the richest families and towns in the panels. Add events for first coins, booms and crashes.\n- Save all of it and test minting, rates, taxes and the monthly ledger.\n\nMeasure six planets for 250 years, tune, and update docs/PLANET_BALANCE.md. Run all tests. Reply with the table and results."
+        },
+        {
+          "id": "s9f-wait",
+          "kind": "wait-for-worker",
+          "title": "Check barter and coins",
+          "text": "Check that no wealth comes from nothing, goods and coins really travel, coin values differ between races, hunger isn't clearly worse than before, the ledger balances, saves work and all tests pass. Have the worker fix what fails. After several real attempts, have it recorded in HANDOFF.md and carry on."
+        },
+        {
+          "id": "s9f-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9f-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9f-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-6-barter-and-coins",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9f-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-war",
+      "title": "Stage 9.7: war and peace",
+      "steps": [
+        {
+          "id": "s9g-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9g-branch",
+          "kind": "create-branch",
+          "branch": "god-9-7-war-and-peace"
+        },
+        {
+          "id": "s9g-read",
+          "kind": "instruct",
+          "title": "Read the context and design war",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and stage 9 of docs/GOD_SIMULATOR_PLAN.md. In sim/'s docs find every mention of war, raiding, weapons and a settlement breaking away as a new race. Read the contact, territory, travel, weapons, profession, belief and trade code. Then write the design in docs/WAR_AND_PEACE.md, and change nothing else yet. War needs causes, costs and endings, and must not wipe out every small race. Log choices in docs/DECISIONS.md. Reply with a summary."
+        },
+        {
+          "id": "s9g-build-relations",
+          "kind": "instruct",
+          "title": "Build relations, leaders and borders",
+          "text": "Build the first part of docs/WAR_AND_PEACE.md: how races feel about each other and who decides. Don't build fighting yet.\n\n- Each race has leaders who are real people with a character, chosen by birth, age, skill or belief, who age, die and are followed by others. Disputed successions can happen.\n- Feelings between races from remembered events: trade, gifts, help in famine, shared belief, marriages, crowding, stolen hunting grounds, broken promises. They fade slowly.\n- Borders that move with settlement and use, with disputes over land, ore, fish, water and holy places.\n- Messengers really travel to make trade agreements, border agreements, alliances, marriages, tribute, demands and threats. Answers depend on the leader, strength, need and feelings.\n- Towns far from the capital, with other beliefs, high taxes or hunger grow restless, and can break away as a new race with its own name, colour, leader and coins.\n- A Relations view with every race's feelings and why, agreements and leaders. A map layer for relations, and events for all of it.\n- The power that calms or stirs feelings uses this system. Save all of it.\n- Test agreements, successions, disputes and a breakaway.\n\nRun six planets for 200 years and check that histories differ and make sense. Commit, and reply with examples and results."
+        },
+        {
+          "id": "s9g-build-war",
+          "kind": "instruct",
+          "title": "Build raids, armies, sieges and peace",
+          "text": "Finish this stage with war from docs/WAR_AND_PEACE.md. Don't start the final stage.\n\n- Raids for food, animals, ore and goods by small bands, and wars over land, mines, holy places, revenge or independence.\n- Fighters are real people taken from work, with skill, real weapons and armour from real metal, food for the road, pack animals, horses and ships. Calling them up costs the harvest.\n- Armies march over the real land with supply, seasons, mountains, river crossings and sea landings, and go hungry when supply fails.\n- Battles decided by numbers, skill, weapons, ground, weather, leaders and morale, with wounded, prisoners, flight and named deaths in life stories.\n- Watchtowers, walls, gates and sieges with hunger and disease inside and outside. Towns can be taken, plundered, burnt, spared or become ruins. Refugees travel.\n- Peace through exhaustion, terms, tribute, land, marriage or alliance. Conquered towns keep their people and may rebel. Veterans, widows, monuments and memories remain.\n- Powers that help or hinder: storm a fleet, part two armies, shield a town, inspire a leader.\n- Draw bands, armies, fleets, sieges, burning towns and battlefields at every level. Add a war list with causes, course and losses, and events that fly there.\n- Save in the middle of a war, test every rule, and keep the ledger balanced.\n\nMeasure six planets for 300 years: wars should be occasional and have causes, and most races should survive. Tune, and update docs/PLANET_BALANCE.md. Run all tests. Reply with the table and results."
+        },
+        {
+          "id": "s9g-wait",
+          "kind": "wait-for-worker",
+          "title": "Check war and peace",
+          "text": "Check that wars have causes, costs and endings, most races survive 300 years on six planets, towns can break away, saving in the middle of a war works, the ledger balances and all tests pass. Have the worker tune if war is constant or never happens. After several real attempts, have what remains recorded and carry on."
+        },
+        {
+          "id": "s9g-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9g-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9g-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-7-war-and-peace",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9g-close",
+          "kind": "close-session"
+        }
+      ]
+    },
+    {
+      "id": "stage-9-speed",
+      "title": "Stage 9.8: speed and the finished whole",
+      "steps": [
+        {
+          "id": "s9h-session",
+          "kind": "new-session"
+        },
+        {
+          "id": "s9h-branch",
+          "kind": "create-branch",
+          "branch": "god-9-8-speed-and-finish"
+        },
+        {
+          "id": "s9h-read",
+          "kind": "instruct",
+          "title": "Read the context and measure",
+          "text": "Read docs/GOD_BUILD_RULES.md and follow it all session: no questions, no pushing, never touch main. Read CLAUDE.md, all of HANDOFF.md, docs/DECISIONS.md, docs/PLANET_BALANCE.md and docs/GOD_SIMULATOR_PLAN.md. Then profile a Release history on god-world.json for 300 years and the game at years 150 and 300. Change no code yet. Reply with where the time goes, the slowest single days, memory use, and a list of every unfinished or failing item recorded by earlier stages."
+        },
+        {
+          "id": "s9h-build-speed",
+          "kind": "instruct",
+          "title": "Make late history fast",
+          "text": "Make late history fast. Don't add new features.\n\n- Start with the changes that keep every history identical: no repeated searches, better data layout, less memory thrown away, caches that are cleared correctly, and work shared over threads only where the order of results and dice stays fixed. Prove each one with a byte comparison of histories.\n- Then replace the daily death rolls, 40-50 % of a late run, with draws per town and age group that give the same odds. This changes how seeds play out, so check deaths by age and cause and population curves against before on six planets, and log it in docs/DECISIONS.md.\n- Spread heavy monthly and yearly work over several days where that doesn't change the rules, to remove the long single days.\n- Speed up the picture handed over, the map layers, panels with many people, and saving.\n- Aim for at least 3 times faster at year 150 than at the start of this stage, with smooth frames at year 300. Report the true figures whatever they are.\n- Add a speed test that warns when a later change makes it much slower.\n\nRun all tests, including saving at year 100 and running on to 150. Commit, and reply with before and after figures."
+        },
+        {
+          "id": "s9h-build-finish",
+          "kind": "instruct",
+          "title": "Fix what's left and finish the game",
+          "text": "Finish the whole project. Work through the list, and build each item completely.\n\n- Fix every unfinished or failing item earlier stages recorded in HANDOFF.md, the most serious first.\n- Play long histories on six planets, some left alone and some with many powers used. Fix crashes, stuck races, broken stories, wrong numbers and ugly places on the map.\n- A start screen: continue, new world with seed and size, new history with number of races and starting options, load, settings and quit.\n- Settings for sound, text size, frame limits, detail, autosave, pausing on events and free powers.\n- A short guided start that shows the clock, zooming, clicking, panels and powers, with help for each panel.\n- A chronicle that tells a world's history in readable chapters by era, with its great people, wars, wonders, cities and ruins, which can be saved as a text file with pictures.\n- Make the panels, map layers and powers bar look like one game, at 1280x720 and 2560x1400.\n- Extend drive.gd to go from the start screen through a full game, and run every test.\n- Update README.md, CLAUDE.md and the plan's status for all stages. Write docs/WHAT_WAS_BUILT.md: what each stage added, how to try it, the choices made, measured results and known problems, stated honestly.\n\nDon't push anything. Reply with the final test results, the known problems and the paths of the best pictures."
+        },
+        {
+          "id": "s9h-wait",
+          "kind": "wait-for-worker",
+          "title": "Check the finished game",
+          "text": "Check that the full game plays from the start screen to year 300 without crashing, speed figures before and after were reported, every test result is stated, and docs/WHAT_WAS_BUILT.md lists what was built and any known problems. Have the worker fix what fails. After several real attempts, have it listed there and carry on."
+        },
+        {
+          "id": "s9h-handoff",
+          "kind": "handoff"
+        },
+        {
+          "id": "s9h-commit",
+          "kind": "commit"
+        },
+        {
+          "id": "s9h-merge",
+          "kind": "merge-branch",
+          "branch": "god-9-8-speed-and-finish",
+          "target": "god-simulator"
+        },
+        {
+          "id": "s9h-close",
+          "kind": "close-session"
+        }
+      ]
+    }
+  ]
+}

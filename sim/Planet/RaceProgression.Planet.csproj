@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The bridge: reads a Hex Zoom planet (HexZoom.Core) and gives the simulation its world: a hex grid
+       behind IGrid, and a block for every level 3 hex. HexZoom.Core knows nothing of races; this is the
+       only place the two meet. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>SimPlanet</RootNamespace>
+    <AssemblyName>RaceProgression.Planet</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core\RaceProgression.Core.csproj" />
+    <ProjectReference Include="..\Races\RaceProgression.Races.csproj" />
+    <ProjectReference Include="..\..\dotnet\HexZoom.Core\HexZoom.Core.csproj" />
+  </ItemGroup>
+
+</Project>

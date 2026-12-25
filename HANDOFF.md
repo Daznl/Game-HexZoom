@@ -23,8 +23,10 @@ technical fix that looks "forced" gets rejected.
 Branch `feat/crops-before-herds` (local, from `god-river-ways`), decisions 269-285. The game now runs on Godot 4.8 and .NET 10; `tools\play.ps1`
 finds the winget install. Land is ranked so that crops take the good ground, and people want four kinds of food. Not judged by the owner yet.
 Decisions 277-279 (herds on the fallow, good ground for crops) came after the owner still saw too many pastures.
-Decisions 280-285 hold every feature of the civilisations against real life: `docs/CIVILISATION_FEATURES.md` has the list, the verdicts and the figures. Next decision number: **286**.
-Missed target: urban share 26 % (under 15 %). Not looked at on screen: raids, clans, the new firewood. Saves made before them load (`herds-on-fallow-year150` played on ten years from a copy: people 2,914 to 3,940, as children now eat less).
+Decisions 280-285 hold every feature of the civilisations against real life: `docs/CIVILISATION_FEATURES.md` has the list, the verdicts and the figures. Next decision number: **289**.
+Decisions 286-288 (2026-12-25, the owner: whatever is realistic): people carry loads up slopes of 200 m a small hex, more slowly the steeper; a town needs a quarter of its workers off the
+land; gold deposits run out. Not looked at on screen. Offered, not answered: wayside inns that grow into towns. A world grown with them: `..\HexZoomWorld\real-life-year150`.
+Not looked at on screen: raids, clans, the new firewood. Saves made before them load (`herds-on-fallow-year150` played on ten years from a copy: people 2,914 to 3,940, as children now eat less).
 New world grown with these rules: `..\HexZoomWorld\herds-on-fallow-year150`, and the one before them `crops-variety-year150` (outside the repository).
 
 Known failing sim tests, all failing on `god-river-ways` too: `CodeReferenceTests` (1), `MarketTests` (3), `PlanetHistoryTests.A_50_year_run`, `ScoutingTests` (2),

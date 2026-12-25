@@ -165,6 +165,8 @@ namespace SimPlanet.Saving
             migrations.Added[("Shock", "By")] = _ => null;
             // Saves from before herds grazed the fields: the next month works it out.
             migrations.Added[("Herd", "Stubble")] = _ => 0;
+            // Decision 287: made up over the following year; until then its places are villages.
+            migrations.Added[("Town", "TownWork")] = _ => 0f;
             return migrations;
         }
     }

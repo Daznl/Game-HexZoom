@@ -36,7 +36,7 @@ public class Job
     public TileStock Stock;
     // Closed by the settlement for now (it needs no more of what the job brings in, see Forests).
     public bool Closed;
-    // No way there on foot from its settlement (see Tracks.CanWalk).
+    // No way there on foot from its settlement (see Tracks.Walk).
     public bool CutOff;
     // Felling a forest being cleared for fields: planned work, ranked above everyday gathering.
     public bool Clearing;
@@ -133,10 +133,12 @@ public class JobManager
         (0.5f, null), (1f, "mining"), (1f, "mining"), (1f, "mining"), (1f, "mining"),
     };
     public static readonly IReadOnlyList<(float yield, string tech)> StoneSlots = new List<(float, string)> { (0.5f, null), (1f, "mining"), (1f, "mining") };
-    // Gold and silver are washed out of the gravel and picked from the surface from the start; a mine reaches more.
+    // Gold and silver are washed out of the gravel and picked from the surface from the start; a mine reaches more. A day's
+    // digging gives very little (decision 288), but each bit is worth PreciousWorth loads of anything else.
+    public const int PreciousWorth = 6;
     public static readonly IReadOnlyList<(float yield, string tech)> PreciousSlots = new List<(float, string)>
     {
-        (0.6f, null), (0.6f, null), (1f, "mining"), (1f, "mining"),
+        (0.12f, null), (0.12f, null), (0.2f, "mining"), (0.2f, "mining"),
     };
     // Fruit and nuts from planted trees: less than a first field, and nothing for six years.
     public static readonly IReadOnlyList<(float yield, string tech)> OrchardSlots = new List<(float, string)>
@@ -776,6 +778,19 @@ public class JobManager
         }
     }
 
+    // A history saved before decision 288 digs gold as fast as stone: its diggings are brought to today's yields. The deposits keep
+    // what they held.
+    public void NewDiggings(RaceManager raceManager)
+    {
+        foreach (WorkedTile tile in workedTiles.Values)
+        {
+            var old = tile.Work.Where(w => w.Resource == GameResource.Precious && w.Slots != null && w.Slots[0].yield != PreciousSlots[0].yield).ToList();
+            if (old.Count == 0) continue;
+            foreach (TileWork gold in old) gold.Slots = PreciousSlots;
+            Refresh(raceManager, tile);
+        }
+    }
+
     // Sets the yield of every job on the tile from its distance and today's walking cost, and adds
     // the slots that now bring in something. Jobs are never removed, so workers keep their places.
     private void Refresh(RaceManager raceManager, WorkedTile tile)
@@ -988,7 +1003,7 @@ public class JobManager
                     job.Priority = (int)(job.ResourcesGathered * store.LuxuryResourcePriority);
                     break;
                 case GameResource.Precious:
-                    job.Priority = (int)(job.ResourcesGathered * store.PreciousPriority);
+                    job.Priority = (int)(job.ResourcesGathered * PreciousWorth * store.PreciousPriority);
                     break;
             }
         }

@@ -41,7 +41,7 @@ public class RealismRecorder
     private readonly GameManager game;
     private readonly List<RaceState> races;
     private readonly StringBuilder raceRows = new StringBuilder("race,year,people,food_jobs,jobs,land_worked,slots_standing,builder_jobs,land_builder_jobs\n");
-    private readonly StringBuilder townRows = new StringBuilder("race,year,town,name,founded,tier,people,births,deaths,river,coast,road,capital\n");
+    private readonly StringBuilder townRows = new StringBuilder("race,year,town,name,founded,tier,people,births,deaths,river,coast,road,capital,town_work,market,gold,ornaments\n");
     private readonly StringBuilder moreRows = new StringBuilder("race,year,people,techs,crop_rotation,selective_breeding,plough,iron,trade_routes,wells,sanitation,"
         + "field_slots,resting_slots,herd_food_share,specialists,surplus_fed,trade_spent,load_porter,load_pack,load_cart,load_road,load_boat,load_ship,"
         + "abandoned,declining,capital_moves\n");
@@ -302,7 +302,7 @@ public class RealismRecorder
             {
                 TownTrack t = TrackOf(s, town);
                 var (river, coast, road) = Site_(r, town);
-                townRows.AppendLine($"{s.Name},{year},{t.Id},{t.Name},{town.FoundedYear},{town.TownLevel},{census.GetValueOrDefault(town)},{t.Births},{t.Deaths},{river},{coast},{road},{(r.Capital == town ? 1 : 0)}");
+                townRows.AppendLine($"{s.Name},{year},{t.Id},{t.Name},{town.FoundedYear},{town.TownLevel},{census.GetValueOrDefault(town)},{t.Births},{t.Deaths},{river},{coast},{road},{(r.Capital == town ? 1 : 0)},{town.TownWork.ToString("0.###", inv)},{(Settlements.HasMarket(town) ? 1 : 0)},{town.Store.Precious},{(r.trades?.GoodStock(town, "ornaments") ?? 0f).ToString("0", inv)}");
                 t.Births = t.Deaths = 0;
             }
             MoreYear(s, year);

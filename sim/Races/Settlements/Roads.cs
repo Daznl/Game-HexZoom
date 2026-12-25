@@ -46,8 +46,9 @@ public static class Roads
     // On a planet: the most a road may climb or drop from one small hex to the next, in metres, whatever the race knows
     // (decision 260).
     public const int MaxStep = 25;
-    // The most anybody can walk up or down from one small hex to the next: a steeper step is a cliff (decision 266).
-    public const int MaxWalk = 60;
+    // The most anybody walks up or down with a load from one small hex to the next, in metres (decision 286). As the planet is
+    // drawn, 100 m is a slope of about 13 %, so this is one of 25 %, as steep as porters' and mule paths usually go.
+    public const int MaxWalk = 200;
     // What each step along a river adds: the bank is soft and floods, but it is the way through a gorge.
     public const float BankCost = 0.1f;
     // The most a road may climb or drop in one step of a square map's tiles, in metres: more as the race learns to cut and bank.

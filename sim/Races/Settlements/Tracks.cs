@@ -22,7 +22,7 @@ public static class Tracks
         GameResource.MainOre => 4f,
         GameResource.BonusOre => 6f,
         GameResource.LuxuryResource => 12f,
-        GameResource.Precious => 20f,
+        GameResource.Precious => 20f * JobManager.PreciousWorth,
         GameResource.BonusFood or GameResource.BonusWood => 1.5f,
         _ => 1f,
     };
@@ -46,7 +46,7 @@ public static class Tracks
             if (there.blockType is Blocktype.Swamp or Blocktype.Swamplowland or Blocktype.Mountain or Blocktype.Snow) cost += 0.25f;
             if (there.hasWood || there.hasBonusWood) cost += 0.1f;
         }
-        // Only a steep step slows a walker much: a climb or drop beyond 200 m.
+        // On a square map only a steep step slows a walker: a climb or drop beyond 200 m. (On a planet: Walk.)
         if (heights != null)
         {
             int climb = heights[grid.Index(to.x, to.y)] - heights[grid.Index(from.x, from.y)];
@@ -57,42 +57,61 @@ public static class Tracks
         return path ? cost * PathStep : cost;
     }
 
-    // Whether there is a way between the middles of two neighbouring tiles, over them and the tiles beside them, with no
-    // step steeper than walkers go (Roads.MaxWalk). Always, where either is water: boats and shores.
-    public static bool CanWalk(GameManager game, (int x, int y) a, (int x, int y) b)
+    // The slope of a climb of a metre from one small hex to the next, as the planet is drawn (main.gd's LIFT).
+    public const float SlopePerMetre = 0.00127f;
+
+    // How much longer a step takes there and back for its slope, against level ground: Tobler's hiking function, the mean of
+    // going up and coming down. 1.1 at 60 m, 1.3 at 100 m, 2 at 200 m.
+    public static float SlopeFactor(int climb)
+    {
+        double slope = Math.Abs(climb) * SlopePerMetre;
+        double Pace(double s) => Math.Exp(3.5 * (Math.Abs(s + 0.05) - 0.05));
+        return (float)((Pace(slope) + Pace(-slope)) / 2);
+    }
+
+    // What the slopes make of the walk between the middles of two neighbouring tiles, over them and the tiles beside them: 1 on
+    // level ground, more for climbs and ways round, and infinite where every way has a step too steep to carry a load over
+    // (Roads.MaxWalk). 1 where either is water: boats and shores.
+    public static float Walk(GameManager game, (int x, int y) a, (int x, int y) b)
     {
         SmallGround small = game.small;
-        if (small == null) return true;
+        if (small == null) return 1f;
         IGrid grid = game.Grid;
         int from = grid.Index(a.x, a.y), to = grid.Index(b.x, b.y);
-        long key = (long)Math.Min(from, to) * grid.Count + Math.Max(from, to);
-        if (small.Walkable.TryGetValue(key, out bool known)) return known;
+        if (from > to) (from, to, a, b) = (to, from, b, a);
+        long key = (long)from * grid.Count + to;
+        if (small.Walks.TryGetValue(key, out float known)) return known;
+        if (ExpeditionManager.IsWater(game.gameMapBlocks[a.x, a.y]) || ExpeditionManager.IsWater(game.gameMapBlocks[b.x, b.y]))
+            return small.Walks[key] = 1f;
 
-        bool found = ExpeditionManager.IsWater(game.gameMapBlocks[a.x, a.y]) || ExpeditionManager.IsWater(game.gameMapBlocks[b.x, b.y]);
-        if (!found)
+        var tiles = new HashSet<int> { from, to };
+        foreach (var end in new[] { a, b })
+            foreach (var (x, y) in grid.Neighbours(end.x, end.y)) tiles.Add(grid.Index(x, y));
+        int start = SmallGround.Middle(from), goal = SmallGround.Middle(to);
+        var best = new Dictionary<int, float> { [start] = 0f };
+        var open = new PriorityQueue<int, (float, int)>();
+        open.Enqueue(start, (0f, start));
+        float walk = float.PositiveInfinity;
+        while (open.TryDequeue(out int here, out var spent))
         {
-            var tiles = new HashSet<int> { from, to };
-            foreach (var end in new[] { a, b })
-                foreach (var (x, y) in grid.Neighbours(end.x, end.y)) tiles.Add(grid.Index(x, y));
-            int goal = SmallGround.Middle(to);
-            var seen = new HashSet<int> { SmallGround.Middle(from) };
-            var open = new Queue<int>(seen);
-            while (!found && open.Count > 0)
+            if (here == goal) { walk = spent.Item1 / StepsAcross; break; }
+            if (spent.Item1 > best[here]) continue;
+            for (int side = 0; side < 6; side++)
             {
-                int here = open.Dequeue();
-                for (int side = 0; side < 6 && !found; side++)
-                {
-                    int next = small.Neighbours[here * 6 + side];
-                    if (!tiles.Contains(SmallGround.Tile(next)) || Math.Abs(small.Heights[next] - small.Heights[here]) > Roads.MaxWalk
-                        || small.Land[next] == SmallGround.Kind.Peak && next != goal || !seen.Add(next)) continue;
-                    found = next == goal;
-                    open.Enqueue(next);
-                }
+                int next = small.Neighbours[here * 6 + side], climb = Math.Abs(small.Heights[next] - small.Heights[here]);
+                if (!tiles.Contains(SmallGround.Tile(next)) || climb > Roads.MaxWalk
+                    || small.Land[next] == SmallGround.Kind.Peak && next != goal) continue;
+                float total = spent.Item1 + SlopeFactor(climb);
+                if (best.TryGetValue(next, out float before) && before <= total) continue;
+                best[next] = total;
+                open.Enqueue(next, (total, next));
             }
         }
-        small.Walkable[key] = found;
-        return found;
+        return small.Walks[key] = walk;
     }
+
+    // Small hexes walked from the middle of a tile to the middle of the next, by the shortest way.
+    private const float StepsAcross = 3f;
 
     // The easiest way from a settlement to every tile within reach steps of it: how long it is, and the tile before.
     public static Dictionary<(int x, int y), (float effort, (int x, int y) from)> From(RaceManager race, (int x, int y) town, int reach)
@@ -113,9 +132,12 @@ public static class Tracks
             {
                 if (grid.Steps(town.x, town.y, next.x, next.y) > reach) continue;
                 bool road = (links[here.x, here.y] & GameManager.RoadBit(grid.SideTo(here.x, here.y, next.x, next.y))) != 0;
-                if (!road && !CanWalk(race.gameManager, here, next)) continue;
-                float? step = Step(map, race.gameManager.heights, here, next, cameBy, road, wear.GetValueOrDefault(Link(grid, here, next)) >= Worn);
+                float walk = road ? 1f : Walk(race.gameManager, here, next);
+                if (float.IsInfinity(walk)) continue;
+                float? step = Step(map, race.gameManager.small == null ? race.gameManager.heights : null, here, next, cameBy, road,
+                                   wear.GetValueOrDefault(Link(grid, here, next)) >= Worn);
                 if (step == null) continue;
+                step *= walk;
                 float total = best + step.Value;
                 if (found.TryGetValue(next, out var known) && known.effort <= total) continue;
                 found[next] = (total, here);

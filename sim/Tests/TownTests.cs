@@ -16,16 +16,19 @@ public class TownTests
         foreach (bool market in flags) foreach (bool defence in flags) foreach (bool hub in flags)
         {
             for (int i = 1; i < people.Length; i++)
-                Assert.True(Settlements.TierOf(people[i], market, defence, hub) >= Settlements.TierOf(people[i - 1], market, defence, hub));
+                Assert.True(Settlements.TierOf(people[i], market, defence, hub, 1f) >= Settlements.TierOf(people[i - 1], market, defence, hub, 1f));
         }
         foreach (int n in people)
         {
-            Assert.True(Settlements.TierOf(n, true, false, false) >= Settlements.TierOf(n, false, false, false));
-            Assert.True(Settlements.TierOf(n, true, true, false) >= Settlements.TierOf(n, true, false, false));
-            Assert.True(Settlements.TierOf(n, true, true, true) >= Settlements.TierOf(n, true, true, false));
+            Assert.True(Settlements.TierOf(n, true, false, false, 1f) >= Settlements.TierOf(n, false, false, false, 1f));
+            Assert.True(Settlements.TierOf(n, true, true, false, 1f) >= Settlements.TierOf(n, true, false, false, 1f));
+            Assert.True(Settlements.TierOf(n, true, true, true, 1f) >= Settlements.TierOf(n, true, true, false, 1f));
         }
-        Assert.Equal(5, Settlements.TierOf(2000, true, true, true));
-        Assert.Equal(2, Settlements.TierOf(2000, false, true, true));
+        Assert.Equal(5, Settlements.TierOf(2000, true, true, true, 1f));
+        Assert.Equal(2, Settlements.TierOf(2000, false, true, true, 1f));
+        // However many they are, people who farm live in a village; a place of 120 that lives by its trades is a town.
+        Assert.Equal(2, Settlements.TierOf(2000, true, true, true, 0.1f));
+        Assert.Equal(3, Settlements.TierOf(120, true, false, false, Settlements.TownShare));
         // Nothing can write it.
         Assert.False(typeof(Town).GetProperty(nameof(Town.TownLevel)).CanWrite);
     }

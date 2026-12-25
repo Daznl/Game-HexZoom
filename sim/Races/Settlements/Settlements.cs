@@ -20,7 +20,7 @@ public static class Settlements
     {
         new SettlementTier { Level = 1, Name = "Camp",       People = 0 },
         new SettlementTier { Level = 2, Name = "Village",    People = 30 },
-        new SettlementTier { Level = 3, Name = "Town",       People = 120 },    // with a market
+        new SettlementTier { Level = 3, Name = "Town",       People = 120 },    // with a market, and enough town work (TownShare)
         new SettlementTier { Level = 4, Name = "City",       People = 500 },    // and a defensive work
         new SettlementTier { Level = 5, Name = "Great City", People = 2000 },   // and a harbour or road hub
     };
@@ -125,6 +125,7 @@ public static class Settlements
 
     // Towns are unhealthy before they are full (package S4): from this share of capacity, in places of town size, births fall
     // and illness rises, in step with how full the place is, up to MaxStrain. Wells halve it, and sanitation halves it again.
+    public const int CrowdedPeople = 120;
     public const float StrainShare = 0.6f;
     public const float MaxStrain = 1.5f;
     // At strain 1 (a town just full, with neither): half the births lost, and twice the everyday illness.
@@ -132,7 +133,7 @@ public static class Settlements
 
     public static float UrbanStrain(Town town, RaceManager race)
     {
-        if (town.Headcount < Tiers[2].People) return 0f;
+        if (town.Headcount < CrowdedPeople) return 0f;
         float full = town.Headcount / Capacity(town);
         float strain = Math.Clamp((full - StrainShare) / (1f - StrainShare), 0f, MaxStrain);
         if (race.technology?.Knows("wells") == true) strain /= 2f;
@@ -148,23 +149,39 @@ public static class Settlements
     public static bool HasMarket(Town town) => town.Has("marketplace") || town.Has("trading_post");
     public static bool HasDefence(Town town) => town.Has("palisade") || town.Has("stone_walls") || town.Has("warded_walls") || town.Has("castle");
 
-    // What a place of this many people and these functions is called, 1 to 5. Each name needs those below it.
-    public static int TierOf(int people, bool market, bool defence, bool hub)
+    // The share of its workers that must live by crafts, trade, services or mining before a place is a town (decision 287). A big
+    // village that farms is still a village, and a small stop on a road that lives by its travellers becomes a town.
+    public const float TownShare = 0.25f;
+
+    // What a place of this many people, functions and town work is called, 1 to 5. Each name needs those below it.
+    public static int TierOf(int people, bool market, bool defence, bool hub, float townWork)
     {
         if (people < Tiers[1].People) return 1;
-        if (people < Tiers[2].People || !market) return 2;
+        if (people < Tiers[2].People || !market || townWork < TownShare) return 2;
         if (people < Tiers[3].People || !defence) return 3;
         if (people < Tiers[4].People || !hub) return 4;
         return 5;
     }
 
     public static int TierOf(Town town) =>
-        TierOf(town.Headcount, HasMarket(town), HasDefence(town), town.Has("harbour") || town.RoadHub);
+        TierOf(town.Headcount, HasMarket(town), HasDefence(town), town.Has("harbour") || town.RoadHub, town.TownWork);
 
     public static SettlementTier Tier(Town town) => Tiers[TierOf(town) - 1];
 
     // Roads leaving the settlement's tile in this many directions make it a hub.
     public const int HubRoads = 3;
+
+    // The share of the gold and silver in a settlement's store that is gone each year: worn away, buried with the dead, or hidden
+    // and never found again. Two in a hundred, as historians reckon for old coinages (decision 288).
+    public const float PreciousLoss = 0.02f;
+
+    private static void LosePrecious(Town town, RaceManager race)
+    {
+        int lost = (int)Math.Round(Math.Max(0, town.Store.Precious) * PreciousLoss);
+        if (lost <= 0) return;
+        town.Store.Precious -= lost;
+        Ledger.Out(race, TradeMaterial.Precious, "worn, buried and hidden", lost);
+    }
 
     private static bool IsRoadHub(Town town, RaceManager race)
     {
@@ -331,7 +348,7 @@ public static class Settlements
     {
         var towns = race.buildingManager.AllTowns;
         float Pay(Town t) => t.Wealth / Math.Max(1, census.GetValueOrDefault(t));
-        Town city = towns.Where(t => census.GetValueOrDefault(t) >= Tiers[2].People && census.GetValueOrDefault(t) < Capacity(t)
+        Town city = towns.Where(t => census.GetValueOrDefault(t) >= CrowdedPeople && census.GetValueOrDefault(t) < Capacity(t)
                                      && t.FamineYears == 0 && !LifeCycle.Failing(t) && spare(t) > 0)
                          .OrderByDescending(Pay).FirstOrDefault();
         if (city == null) return 0;
@@ -339,7 +356,7 @@ public static class Settlements
         IGrid grid = race.Grid;
         int wanted = (int)Math.Ceiling(census[city] * ArrivalShare), moved = 0;
         foreach (Town village in towns.Where(t => t != city && census.GetValueOrDefault(t) > MinCapacity
-                                                  && census.GetValueOrDefault(t) < Tiers[2].People && Pay(t) < Pay(city))
+                                                  && census.GetValueOrDefault(t) < CrowdedPeople && Pay(t) < Pay(city))
                                       .OrderBy(t => grid.Steps(t.Location.x, t.Location.y, city.Location.x, city.Location.y)))
         {
             if (moved >= wanted) break;
@@ -360,6 +377,24 @@ public static class Settlements
 
     // ---- Measuring (monthly) ----
 
+    // Each settlement's workers with a job, and those of them who live by town work: crafts, services, ore, stone and gold.
+    // Builders and scouts count as neither: they come from field and workshop alike.
+    private static Dictionary<Town, (int town, int all)> Employed(RaceManager race)
+    {
+        var found = new Dictionary<Town, (int town, int all)>();
+        foreach (Job job in race.jobManager?.activeJobs ?? new List<Job>())
+        {
+            if (job.AssignedCharacter == null || job.ResourceType is GameResource.Builder or GameResource.Explorer) continue;
+            Town home = HomeOf(job.AssignedCharacter, race);
+            if (home == null) continue;
+            bool townWork = job.ResourceType is GameResource.Craft or GameResource.Service or GameResource.MainOre or GameResource.BonusOre
+                or GameResource.LuxuryResource or GameResource.Precious;
+            var (town, all) = found.GetValueOrDefault(home);
+            found[home] = (town + (townWork ? 1 : 0), all + 1);
+        }
+        return found;
+    }
+
     // How far below a name's people a place must fall before it is told that it shrank, so one on the line isn't told of
     // every month.
     public const float ShrankShare = 0.8f;
@@ -369,11 +404,16 @@ public static class Settlements
     {
         var changes = new List<(Town, bool)>();
         var census = Census(race);
+        var employed = Employed(race);
         foreach (Town town in race.buildingManager.AllTowns)
         {
             town.Headcount = census.GetValueOrDefault(town);
             town.RoadHub = IsRoadHub(town, race);
+            // Over about a year, so that a name doesn't come and go with the season.
+            float share = employed.TryGetValue(town, out var hands) ? hands.town / (float)hands.all : 0f;
+            town.TownWork += (share - town.TownWork) / 12f;
             MeasureSupports(town, race);
+            if (race.timeCounter.currentMonth % 12 == 0) LosePrecious(town, race);
             town.CrowdStrain = UrbanStrain(town, race);
             town.PressedMonths = town.Headcount > PressureShare * Capacity(town) ? town.PressedMonths + 1 : 0;
 

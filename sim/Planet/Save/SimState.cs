@@ -194,6 +194,8 @@ namespace SimPlanet.Saving
                 race.jobManager.NewYields(race);
             }
 
+            foreach (RaceManager race in session.Races) race.jobManager?.NewDiggings(race);
+
             Rng.RestoreState(root.Dice);
         }
     }

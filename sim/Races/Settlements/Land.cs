@@ -16,6 +16,8 @@ public static class Land
     // A kept forest of richness 50 (50,000 wood) regrows about 1,400 a year at half: about what one
     // woodcutter brings in, so a kept forest tile keeps one woodcutter busy for good.
     // Ore and rare stone come only out of the seam (package L7), so the seams hold enough for generations of digging.
+    // Gold and silver lie in small amounts: two people washing the gravel empty a middling deposit in about three years, a rich one in seven (decision 288).
+    public const float PreciousPerPoint = 50f;
     public const float WoodPerPoint = 1000f, OrePerPoint = 1000f, StonePerPoint = 500f, GamePerPoint = 20f;
     // On a planet, where the animals are known, a game tile holds enough to keep about one hunter busy if it is not overhunted.
     public const float WildGamePerPoint = 500f;
@@ -65,7 +67,7 @@ public static class Land
         stock.Wood = stock.WoodFull = ((block.hasWood ? r[2] : 0) + (block.hasBonusWood ? r[3] : 0)) * WoodPerPoint;
         stock.Ore = stock.OreFull = ((block.hasMainOre ? r[4] : 0) + (block.hasBonusOre ? r[5] : 0)) * OrePerPoint;
         stock.Stone = stock.StoneFull = (block.hasLuxuryResource ? r[6] : 0) * StonePerPoint;
-        stock.Precious = stock.PreciousFull = (block.hasPrecious ? r[7] : 0) * StonePerPoint;
+        stock.Precious = stock.PreciousFull = (block.hasPrecious ? r[7] : 0) * PreciousPerPoint;
         stock.Animals = block.animals;
         int game = block.hasBonusFood ? r[1] : ThinGame(block) ? ThinGamePoints : 0;
         stock.Game = stock.GameFull = game * (block.animals != 0 ? WildGamePerPoint : GamePerPoint);

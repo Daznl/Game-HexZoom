@@ -55,7 +55,7 @@ public static class Ways
         {
             // As gentle as a road where there is such a way, else as steep as walkers go.
             (List<int> cells, List<int> labour, List<int> wood)? way = null;
-            foreach (int step in new[] { Roads.MaxStep, Roads.MaxWalk })
+            foreach (int step in new[] { Roads.MaxStep, 60, 120, Roads.MaxWalk })
                 if ((way = Roads.Route(game, a, b, step, null, out _, game.trailNodes[a], game.trailNodes[b])) != null) break;
             if (way == null) continue;
             game.trails[link] = new Trail { Way = way.Value.cells };

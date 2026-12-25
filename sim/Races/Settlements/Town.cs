@@ -15,6 +15,8 @@ public class Town
     // fuel support, and the months in a row it has been near the smallest of those.
     public int Headcount { get; set; }
     public bool RoadHub { get; set; }
+    // The share of its workers who live by crafts, trade, services or mining, not by the land, over the last year or so (see Settlements.TierOf).
+    public float TownWork { get; set; }
     public float FoodSupport { get; set; }
     public float WaterSupport { get; set; }
     public float FuelSupport { get; set; }

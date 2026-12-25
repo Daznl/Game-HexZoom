@@ -26,7 +26,7 @@ public static class Raids
     // Deaths for each raider in the party, among the people raided and among the raiders, when a raid succeeds and when it is beaten off.
     public const float KilledWon = 0.12f, KilledLost = 0.04f, FallenWon = 0.03f, FallenLost = 0.10f;
     // The most a raid takes or destroys, before walls.
-    public const float FoodShare = 0.3f, HerdShare = 0.3f, FieldShare = 1f / 3f;
+    public const float FoodShare = 0.3f, GoldShare = 0.5f, HerdShare = 0.3f, FieldShare = 1f / 3f;
     // Months a burnt field can't be worked: that year's crop is gone.
     public const int BurntMonths = 6;
 
@@ -106,13 +106,17 @@ public static class Raids
 
         int killed = Kill(other, defenders, party * (won ? KilledWon : KilledLost));
         int fallen = Kill(race, able.Take(party).ToList(), party * (won ? FallenWon : FallenLost));
-        int food = 0, beasts = 0, burnt = 0;
+        int food = 0, gold = 0, beasts = 0, burnt = 0;
         if (won)
         {
             // As much as they can carry home, of what isn't behind the walls.
             food = (int)Math.Min(Math.Max(0, target.Store.Food) * FoodShare / walls, (party - fallen) * Founding.Load(race, byBoat: false));
             target.Store.Food -= food;
             from.Store.Food += food;
+            // Gold weighs next to nothing: whatever they find.
+            gold = (int)(Math.Max(0, target.Store.Precious) * GoldShare / walls);
+            target.Store.Precious -= gold;
+            from.Store.Precious += gold;
             beasts = Herds.DriveOff(game, other, target, race, from, HerdShare / walls);
             burnt = Burn(game, other, target, FieldShare / walls);
         }
@@ -121,6 +125,7 @@ public static class Raids
         game.Ledger.Tally(nameof(ShockKind.Raid), "killed", killed + fallen);
         var spoils = new List<string>();
         if (food > 0) spoils.Add($"{food:N0} food");
+        if (gold > 0) spoils.Add($"{gold:N0} gold");
         if (beasts > 0) spoils.Add($"{beasts} beast{(beasts == 1 ? "" : "s")}");
         string took = spoils.Count > 0 ? $", carrying off {string.Join(" and ", spoils)}" : "";
         string fires = burnt > 0 ? $"{(took == "" ? "," : " and")} burning {burnt} plot{(burnt == 1 ? "" : "s")}" : "";

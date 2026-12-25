@@ -1426,7 +1426,7 @@ SmallGround.Land : field Kind[]
 SmallGround.Neighbours : field Int32[]
 SmallGround.RiverSize : field Byte[]
 SmallGround.Rivers : field Byte[]
-SmallGround.Walkable : field Dictionary<Int64,Boolean>
+SmallGround.Walks : field Dictionary<Int64,Single>
 SpawnPointFilterFunctions.gameManager : field GameManager
 SquareGrid.Height : field Int32
 SquareGrid.Points : static readonly String[]
@@ -1627,6 +1627,7 @@ Town.RuinedWorks : field Int32
 Town.SplitYear : field Int32
 Town.Store : field ResourceStruct
 Town.ToldLevel : field Int32
+Town.TownWork : field Single
 Town.UnoccupiedHouse : field List<Building>
 Town.WantsLand : field List<LandWant>
 Town.WaterSupport : field Single

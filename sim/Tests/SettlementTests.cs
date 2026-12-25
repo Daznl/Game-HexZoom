@@ -217,7 +217,8 @@ public class SettlementTests
             Assert.Contains(races, r => r.explorationManager.accessibleBlocks.ExploredBlocks.Count > knownAtStart[r] + 50);
 
             Assert.Contains(races, r => r.buildingManager.AllTowns.Count > 1);
-            Assert.Contains(races, r => r.buildingManager.AllTowns.Any(t => t.TownLevel >= 3));
+            // Places grow past a town's people; whether they are called one goes by their work (Settlements.TownShare).
+            Assert.Contains(races, r => r.buildingManager.AllTowns.Any(t => t.Headcount >= Settlements.Tiers[2].People));
             Assert.Contains(races, r => r.technology.Contacts.Count > 0);
             Assert.Contains(races, r => r.explorationManager.ExpeditionsSent > 0);
             foreach (RaceManager race in races)

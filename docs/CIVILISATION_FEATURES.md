@@ -42,14 +42,14 @@ Verdicts: **Realistic**; **Close enough** (simplified, but it behaves like the r
 | Forests | `Forests`: a tile holds a stock that regrows; kept at half, worked harder when short, cleared for fields | **Realistic**: managed woodland |
 | Firewood | Each person needed 1 wood a year, a fifth of what their share of a hut takes, and most of it was never taken from any forest | **Mended** (283): about 12 a year in mild lands, 7 in hot, up to 24 in cold; households gather it from the forests round them. Brush, straw and dung burn too |
 | Mining | Every settlement with ore kept at least one miner, who dug whether or not it was wanted: 958 ore a person lay unused at year 150 | **Mended** (281): miners look for seams and learn, but bring ore home only while the settlement has a use for it |
-| Gold and silver | Always dug, whatever is in store (decision 263) | **Left**: the owner's choice. Hoards are real, though this one never stops |
+| Gold and silver | Always dug, whatever is in store (decision 263); deposits were huge and nothing was ever lost | **Mended** (288): small deposits that run out, slow digging, 2 % lost a year, and raiders take it |
 
 ## Settlements
 
 | Feature | What the code does | Verdict |
 |---|---|---|
 | Size | `Settlements.Measure`: the least of what food, water and fuel support | **Realistic**: these are what held places back |
-| Names | Camp, village 30, town 120 with a market, city 500 with defences, great city 2,000 | **Left**: a farming village of 120 with a market counts as a town, so the urban share is over its target (figures below). Where the line lies is the owner's, as the target is measured by it |
+| Names | Camp, village 30, town 120 with a market, city 500 with defences, great city 2,000 | **Mended** (287): a farming village of 120 with a market counted as a town; now a quarter of its workers must live by crafts, trade, services or mining too |
 | Town health | From 60 % full a place of 120 or more is unhealthy, less with wells and sanitation; arrivals keep it up | **Realistic**, on target |
 | Capital | `Capitals`: the seat moves to a place that has outgrown it | **Realistic** |
 
@@ -87,7 +87,7 @@ Verdicts: **Realistic**; **Close enough** (simplified, but it behaves like the r
 | Trade between peoples | `TradeManager`: surplus goods are sold to peoples in contact, with no cost of carrying | **Left**: contacts are few, so it moves little; it needs caravans between peoples, a package of its own |
 | Wealth | `Wealth`: half a unit a person a month from nowhere, up to five years' worth | **Left**: it stands for work the sim doesn't show; making it earned would rebalance every price |
 | Roads | Built for labour where trade or a site pays for them, at most 25 m of climb a step; footpaths wear in and fade | **Realistic** |
-| Walking limit | Nobody walks a step over 60 m | **Left** for the owner: 100 m is recommended |
+| Walking limit | Nobody walked a step over 60 m, a slope of only 8 % as drawn | **Mended** (286): up to 200 m (25 %) with a load, and slopes slow people as they really do |
 
 ## Population and health
 
@@ -150,5 +150,7 @@ Means of ten worlds (seeds 1-10) at year 150. Before is decision 280's build wit
 | Births / deaths, per 1,000 a year | | 69 / 62 | 71 / 68 |
 | Raids, all ten worlds | | 0 | 157, in few of the worlds |
 | Biggest place | | 285 | 310 |
+
+With 286-288 (2026-12-25): people 6,550, peoples alive 126 of 129, urban share **0.2 %**, fields to a pasture 5.8, herds 5.3 % of food, fields resting 61 %.
 
 Not measured here: growth per settlement, urban births against deaths.

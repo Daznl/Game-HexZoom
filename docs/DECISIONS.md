@@ -1420,3 +1420,24 @@ The features and the verdicts are in `CIVILISATION_FEATURES.md`; the targets in 
      and when that stands a quarter of its households move there with their share of the food. It had been the last reason of all to found, so it never happened, and
      nobody moved. Villages living by kinship broke up at about this size. Seeds 1-10 at year 150: 232 settlements founded so; people 4,665 and 4,729, settlements 59.6 and 60.3 a seed, fields to a
      pasture 6.1 and 6.4, herds 5.4 and 5.0 % of food. It was tried to bring the urban share down and **did not** (24 and 26 %): people went on filling other places.
+
+## Slopes, towns and gold as in real life (2026-12-25)
+
+The owner, asked where the town line, the walking limit and gold should lie: whatever is realistic. Seeds 1-10 at year 150 in all figures.
+
+286. **People walk up to 200 m from one small hex to the next with a load** (`Roads.MaxWalk`, was 60 in 266), and **slopes slow them** (`Tracks.Walk`,
+     `SlopeFactor`): Tobler's hiking function, the mean of up and down, on the least tiring way over the small hexes: 1.1 at 60 m, 1.3 at 100 m, 2 at 200 m. As a world of
+     radius 30 is drawn (`LIFT`), 100 m is a slope of about 13 %, so 60 m was a gentle 8 %; 200 m is 25 %. Porters in Nepal carry on up to 50 %. The
+     scale is by the drawing, as a small hex is nominally about 23 km. Roads stay at 25 m (260). Footpaths try 25, 60, 120, then 200 m. Only trips to work are
+     limited: scouts, settlers and raiders never were. With 288's first try, before and after: people 4,729 and 6,428; peoples alive 108 and 126 of 129.
+     So bands hardly ever die out now, where a fifth of them did.
+287. **A town is a place that doesn't live off the land** (`Settlements.TownShare`): 120 people, a market, and a quarter of its workers in crafts, trade, services
+     or mining (`Town.TownWork`, about a year's mean; saved). A size alone called farming villages towns: places of over 200 people had a median of 1 % in such work. English
+     boroughs were as small as 300 people. Town health and arrivals still go by 120 people (`CrowdedPeople`). Urban share 25 and 0.2 %: one town in ten
+     worlds. Nothing in the target changed, only what is called a town. Not built: wayside inns that live by travellers, which would become towns by this rule.
+288. **Gold runs out and wears away.** A deposit holds a tenth of what it did (`PreciousPerPoint` 50, was 500), a digger brings in 1 a day (about a sixth of before), each worth six
+     loads in choosing work (`PreciousWorth`). Two people empty a middling deposit in about three years, a rich one in seven; real placer fields faded in 2 to 15. Of what is in
+     store 2 % is lost a year, worn, buried or hidden (`PreciousLoss`; historians use 2 % for Roman coin), and raiders take up to half of it (`Raids.GoldShare`). It is still dug whatever is in
+     store (263). In store at year 150: about 76,000 a world; one world had 746,000 before (`HANDOFF.md`, an earlier build). Still far more than goldworkers use. Older saves dig at the
+     new pace (`JobManager.NewDiggings`) but keep their big deposits and stores.
+     All three together, before and after: people 4,729 and 6,550; peoples alive 108 and 126; fields to a pasture 6.4 and 5.8; herds 5.0 and 5.3 % of food; fields resting 59 and 61 %.
